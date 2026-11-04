@@ -1,0 +1,165 @@
+id: m18-documentation
+phase: 3
+order: 18
+title: Documentation, Freshness & Exposures
+summary: Document models and columns, generate the docs site, check source freshness and declare exposures.
+level: intermediate
+minutes: 70
+skills: [documentation, sources]
+objectives: [d6.1, d6.2, d7.1, d7.2, d5.4]
+pdf_chapters: ["Documentation", "dbt docs", "Catalog", "Source freshness", "Exposures"]
+intro:
+  objectives:
+    - Write descriptions and doc blocks
+    - Generate and serve the documentation site
+    - Configure source freshness and exposures
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m18-l1
+    title: Documenting a project
+    kind: course
+    minutes: 30
+    body: |
+      ```yaml
+      models:
+        - name: fct_orders
+          description: "{{ doc('fct_orders') }}"
+          columns:
+            - name: amount
+              description: Total paid in euros, 0 for cancelled orders.
+      ```
+
+      ```markdown
+      {% docs fct_orders %}
+      One row per order. Amount is the sum of all payments.
+      {% enddocs %}
+      ```
+
+      - `dbt docs generate` → writes `manifest.json` and **`catalog.json`** (column types and stats queried from the warehouse).
+      - `dbt docs serve` → local website with the **lineage graph**.
+      - `persist_docs: {relation: true, columns: true}` writes descriptions as warehouse comments.
+
+      ## Source freshness
+
+      ```yaml
+      sources:
+        - name: raw
+          config:
+            loaded_at_field: _loaded_at
+            freshness:
+              warn_after: { count: 12, period: hour }
+              error_after: { count: 24, period: hour }
+      ```
+
+      `dbt source freshness` compares `max(loaded_at_field)` to now and writes `sources.json`.
+
+      ## Exposures
+
+      ```yaml
+      exposures:
+        - name: revenue_dashboard
+          type: dashboard          # dashboard | notebook | analysis | ml | application
+          maturity: high
+          owner: { name: Finance, email: finance@northwind.io }
+          depends_on: [ref('fct_orders')]
+      ```
+
+      `dbt run -s +exposure:revenue_dashboard` builds everything the dashboard needs.
+
+      > [!EXAM]
+      > `catalog.json` comes from `dbt docs generate` only. Exposures are not run — they document downstream usage.
+quiz:
+  id: m18-quiz
+  title: Documentation — check
+  pass_score: 70
+  questions:
+    - id: m18-q1
+      type: single
+      prompt: Which artifact contains column data types read from the warehouse?
+      options: ["manifest.json", "run_results.json", "catalog.json", "sources.json"]
+      answer: [2]
+      explanation: catalog.json is produced by dbt docs generate.
+      skills: [documentation, state-artifacts]
+      objectives: [d6.2, d8.1]
+    - id: m18-q2
+      type: single
+      prompt: Which command checks source freshness?
+      options: ["dbt test --freshness", "dbt source freshness", "dbt docs generate", "dbt run -s source:*"]
+      answer: [1]
+      explanation: dbt source freshness evaluates warn_after / error_after.
+      skills: [sources]
+      objectives: [d7.2, d5.4]
+    - id: m18-q3
+      type: multiple
+      prompt: Which are valid exposure types? (select all)
+      options: ["dashboard", "notebook", "ml", "table", "application"]
+      answer: [0, 1, 2, 4]
+      explanation: table is not an exposure type.
+      skills: [documentation]
+      objectives: [d7.1]
+    - id: m18-q4
+      type: true_false
+      prompt: A doc block is referenced in YAML with "{{ doc('name') }}".
+      options: ["True", "False"]
+      answer: [0]
+      explanation: doc() renders the content of a {% docs %} block.
+      skills: [documentation]
+      objectives: [d6.1]
+labs:
+  - id: lab-documentation
+    title: Document and expose the orders mart
+    difficulty: intermediate
+    minutes: 30
+    skills: [documentation]
+    context: New analysts don't know which table to use. Document the mart and its consumers.
+    objective: Add descriptions, a doc block, an exposure and generate the docs.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}]
+        models/fct_orders.sql: "select id as order_id, customer_id, order_date, status from {{ source('raw','orders') }}\n"
+    steps:
+      - id: s1
+        title: Describe the model
+        instructions: |
+          Create `models/docs.md` with a doc block `fct_orders`, and `models/_models.yml` using it as
+          the model description, plus a description on `order_id`.
+        checks:
+          - { type: dbt_node, name: fct_orders, description_matches: ".{10,}", label: "fct_orders has a description" }
+          - { type: file_matches, path: models/docs.md, pattern: "\\{%\\s*docs\\s+fct_orders\\s*%\\}", label: "doc block defined" }
+        hints:
+          - "{% docs fct_orders %} ... {% enddocs %} in a .md file under models/."
+          - "description: \"{{ doc('fct_orders') }}\""
+          - "The YAML description must be quoted because it contains Jinja."
+          - "models: [{name: fct_orders, description: \"{{ doc('fct_orders') }}\", columns: [{name: order_id, description: Primary key}]}]"
+      - id: s2
+        title: Declare an exposure
+        instructions: Declare an exposure `orders_dashboard` of type `dashboard` depending on `fct_orders`.
+        checks:
+          - { type: manifest_exposure, name: orders_dashboard, depends_on: model.northwind.fct_orders, label: "exposure orders_dashboard depends on fct_orders" }
+        hints:
+          - "exposures: is a top-level YAML key."
+          - "An exposure needs name, type, owner and depends_on."
+          - "depends_on: [ref('fct_orders')]"
+          - |
+            exposures:
+              - name: orders_dashboard
+                type: dashboard
+                owner: { name: Ops team, email: ops@northwind.io }
+                depends_on: [ref('fct_orders')]
+      - id: s3
+        title: Generate the docs
+        instructions: Run `dbt run` then `dbt docs generate`.
+        checks:
+          - { type: file_exists, path: target/catalog.json, label: "catalog.json generated" }
+        hints:
+          - "The catalog needs the model to exist in the warehouse."
+          - "dbt run first."
+          - "Then dbt docs generate."
+          - "dbt run && dbt docs generate"

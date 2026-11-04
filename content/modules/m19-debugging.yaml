@@ -1,0 +1,162 @@
+id: m19-debugging
+phase: 4
+order: 19
+title: Debugging & Error Analysis
+summary: Read dbt errors, use compiled SQL and logs, and fix YAML, Jinja, DAG and database errors.
+level: advanced
+minutes: 80
+skills: [debugging]
+objectives: [d3.1, d3.2, d3.3, d3.4]
+pdf_chapters: ["Debugging", "Error analysis"]
+intro:
+  objectives:
+    - Classify an error (YAML, Jinja/compilation, dependency, database)
+    - Use target/compiled, target/run and logs/dbt.log
+    - Apply a systematic debugging method
+  prerequisites: [m15-commands-selection]
+lessons:
+  - id: m19-l1
+    title: A method for dbt errors
+    kind: course
+    minutes: 35
+    body: |
+      ## 1. Classify the error
+
+      | Error | When | Typical cause |
+      |---|---|---|
+      | **Parsing / YAML** | `dbt parse` | indentation, tab, duplicate key, unknown property |
+      | **Compilation** (Jinja) | `dbt compile` | undefined macro/variable, missing `endif`, bad `ref()` name |
+      | **Dependency** | parse / compile | cycle in the DAG, ref to a disabled or missing model |
+      | **Database** | `dbt run` | SQL syntax, unknown column, type mismatch, permissions |
+
+      ## 2. Read where dbt points
+
+      ```text
+      Database Error in model fct_orders (models/marts/fct_orders.sql)
+        Binder Error: Referenced column "amout" not found
+        compiled code at target/run/northwind/models/marts/fct_orders.sql
+      ```
+
+      - The **model name and path** tell you where.
+      - Database errors come **from the warehouse**: run the compiled SQL yourself.
+      - `logs/dbt.log` has the full debug trace; `dbt --debug run` prints it live.
+
+      ## 3. Reproduce small
+
+      `dbt compile -s model`, copy `target/compiled/.../model.sql`, run it directly (`sql -f`),
+      comment CTEs until the failing part appears.
+
+      > [!EXAM]
+      > Know the difference between `target/compiled` (rendered select) and `target/run`
+      > (the DDL/DML actually executed).
+quiz:
+  id: m19-quiz
+  title: Debugging — check
+  pass_score: 70
+  questions:
+    - id: m19-q1
+      type: single
+      prompt: Where do you find the SQL dbt actually executed, wrapped in DDL?
+      options: ["target/compiled", "target/run", "logs/sql", "dbt_packages"]
+      answer: [1]
+      explanation: target/run holds the executed statements; target/compiled the rendered selects.
+      skills: [debugging]
+      objectives: [d3.2]
+    - id: m19-q2
+      type: scenario
+      prompt: "dbt run fails with \"Binder Error: column 'amout' not found\". What type of error is it?"
+      options: ["YAML parsing error", "Jinja compilation error", "Database error", "Dependency cycle"]
+      answer: [2]
+      explanation: The warehouse rejected the SQL — a database error.
+      skills: [debugging]
+      objectives: [d3.4]
+    - id: m19-q3
+      type: scenario
+      prompt: "dbt compile fails with \"'dict object' has no attribute 'nme'\" in a macro. Where do you look?"
+      options: ["The warehouse query history", "The Jinja code of the macro / model", "profiles.yml", "run_results.json"]
+      answer: [1]
+      explanation: It is a Jinja rendering error raised before any SQL is sent.
+      skills: [debugging, jinja-macros]
+      objectives: [d3.3]
+    - id: m19-q4
+      type: single
+      prompt: Which file contains the most detailed trace of the last dbt invocation?
+      options: ["target/manifest.json", "logs/dbt.log", "dbt_project.yml", "target/catalog.json"]
+      answer: [1]
+      explanation: logs/dbt.log records debug-level logs.
+      skills: [debugging]
+      objectives: [d3.1]
+labs:
+  - id: lab-debugging
+    title: Fix the broken pipeline
+    difficulty: advanced
+    minutes: 40
+    skills: [debugging]
+    context: |
+      A colleague left on holiday and `dbt build` is red. Three different bugs are hidden in the
+      project: a YAML error, a Jinja error and a database error.
+    objective: Get dbt build to pass without deleting models or tests.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables:
+              - name: orders
+               - name: payments
+        models/stg_orders.sql: "select id as order_id, customer_id, order_date, status from {{ source('raw', 'orders') }}\n"
+        models/stg_payments.sql: |
+          select id as payment_id, order_id, {{ cents_to_euros('amount_cents') }} as amount
+          from {{ source('raw', 'payments') }}
+        macros/cents_to_euros.sql: |
+          {% macro cents_to_euro(col) %}
+            ({{ col }} / 100.0)
+          {% endmacro %}
+        models/fct_orders.sql: |
+          select o.order_id, o.status, sum(p.amout) as amount
+          from {{ ref('stg_orders') }} o
+          left join {{ ref('stg_payments') }} p using (order_id)
+          group by 1, 2
+        models/_models.yml: |
+          version: 2
+          models:
+            - name: fct_orders
+              columns:
+                - name: order_id
+                  data_tests: [unique, not_null]
+    steps:
+      - id: s1
+        title: Fix the YAML
+        instructions: Run `dbt parse` and fix the parsing error.
+        checks:
+          - { type: command, run: "dbt parse --quiet", label: "project parses" }
+        hints:
+          - "The error is in a sources file."
+          - "Look at the indentation of the tables list."
+          - "Both `- name:` items must be aligned."
+          - "Align `- name: payments` with `- name: orders`."
+      - id: s2
+        title: Fix the Jinja
+        instructions: Run `dbt compile` and fix the compilation error — without renaming the call in the model.
+        checks:
+          - { type: command, run: "dbt compile --quiet", label: "project compiles" }
+          - { type: file_matches, path: models/stg_payments.sql, pattern: "cents_to_euros\\(", label: "model still calls cents_to_euros" }
+        hints:
+          - "The model calls a macro that does not exist under that name."
+          - "Compare the macro name in macros/ with the call."
+          - "Rename the macro definition."
+          - "{% macro cents_to_euros(col) %}"
+      - id: s3
+        title: Fix the database error
+        instructions: Run `dbt build` and fix the last error.
+        checks:
+          - { type: command, run: "dbt build --quiet", label: "dbt build passes" }
+        hints:
+          - "This error comes from DuckDB, not dbt."
+          - "Read the column name in the error message."
+          - "A typo in fct_orders.sql."
+          - "sum(p.amount) as amount"

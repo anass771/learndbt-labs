@@ -1,0 +1,146 @@
+id: m06-dbt-setup
+phase: 2
+order: 6
+title: dbt Setup & Your First Project
+summary: Install dbt, configure profiles, understand the project structure and run your first model.
+level: beginner
+minutes: 80
+skills: [dbt-fundamentals, configuration]
+objectives: [d1.7, d4.3]
+pdf_chapters: ["Installing and configuring dbt", "Creating a first dbt project", "dbt project structure"]
+intro:
+  objectives:
+    - Install dbt Core with an adapter
+    - Configure profiles.yml and validate it with dbt debug
+    - Know the role of each folder of a dbt project
+  prerequisites: [m02-unix, m04-sql]
+lessons:
+  - id: m06-l1
+    title: Installing and configuring dbt
+    kind: course
+    minutes: 30
+    body: |
+      ## dbt Core vs dbt Cloud
+
+      - **dbt Core** — open-source CLI, installed with `pip install dbt-<adapter>` (e.g. `dbt-duckdb`, `dbt-snowflake`).
+      - **dbt Cloud / dbt platform** — managed IDE, scheduler, CI and docs hosting on top of dbt.
+
+      ```bash
+      python -m venv .venv && source .venv/bin/activate
+      pip install dbt-duckdb
+      dbt --version
+      dbt init northwind
+      ```
+
+      ## profiles.yml
+
+      dbt finds connection settings in `profiles.yml` (by default `~/.dbt/`, or the folder given by
+      `DBT_PROFILES_DIR` / `--profiles-dir`). The `profile:` key of `dbt_project.yml` points to it.
+
+      ```yaml
+      northwind:
+        target: dev          # default target
+        outputs:
+          dev:  { type: duckdb, path: northwind_dev.duckdb,  schema: dev }
+          prod: { type: duckdb, path: northwind_prod.duckdb, schema: prod }
+      ```
+
+      `dbt debug` validates the project file, the profile and the connection.
+
+      ## dbt_project.yml
+
+      | Key | Role |
+      |-----|------|
+      | `name` | project name, used in configs (`models: northwind: ...`) |
+      | `profile` | which profile to use |
+      | `model-paths`, `seed-paths`… | where dbt looks for resources |
+      | `models:` | folder-level configs, e.g. `+materialized: table` |
+
+      > [!EXAM]
+      > `dbt debug` does **not** run models. It checks configuration and connectivity.
+  - id: m06-l2
+    title: "Demo: dbt run, step by step"
+    kind: demo
+    minutes: 15
+    body: |
+      ```bash
+      dbt debug          # ✓ profiles.yml, dbt_project.yml, connection
+      dbt run            # compiles + executes every model
+      ls target/         # manifest.json, run_results.json, compiled/, run/
+      ```
+
+      `target/compiled/` contains the SQL after Jinja rendering; `target/run/` contains the SQL
+      wrapped in DDL that was actually executed.
+quiz:
+  id: m06-quiz
+  title: dbt setup — check
+  pass_score: 70
+  questions:
+    - id: m06-q1
+      type: single
+      prompt: What does `dbt debug` do?
+      options: ["Runs models in debug mode", "Validates config files and the warehouse connection", "Opens a debugger", "Compiles every model"]
+      answer: [1]
+      explanation: dbt debug checks dbt_project.yml, profiles.yml and connectivity.
+      skills: [dbt-fundamentals]
+      objectives: [d1.7, d3.1]
+    - id: m06-q2
+      type: single
+      prompt: Which key in dbt_project.yml tells dbt which connection profile to use?
+      options: ["target", "profile", "connection", "name"]
+      answer: [1]
+      explanation: "profile: <name> links the project to an entry of profiles.yml."
+      skills: [configuration]
+      objectives: [d4.3]
+    - id: m06-q3
+      type: multiple
+      prompt: Where can dbt find profiles.yml? (select all)
+      options: ["~/.dbt/profiles.yml by default", "The folder in DBT_PROFILES_DIR", "The folder passed with --profiles-dir", "Inside target/"]
+      answer: [0, 1, 2]
+      explanation: target/ is generated output, never a config location.
+      skills: [configuration]
+    - id: m06-q4
+      type: true_false
+      prompt: The `target:` key of a profile defines the default environment used when no --target flag is passed.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: dbt run --target prod overrides it.
+      skills: [configuration]
+      objectives: [d4.3]
+labs:
+  - id: lab-first-model
+    title: Connect and run your first model
+    difficulty: beginner
+    minutes: 25
+    skills: [dbt-fundamentals]
+    context: |
+      Your lab folder contains a fresh dbt project wired to DuckDB. Validate the setup and ship a
+      first model.
+    objective: Pass dbt debug and materialize a first model.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+    steps:
+      - id: s1
+        title: Validate the connection
+        instructions: Run `dbt debug` in the terminal and make sure every check passes.
+        checks:
+          - { type: command, run: "dbt debug --quiet", label: "dbt debug passes" }
+        hints:
+          - "Type the command in the terminal at the bottom."
+          - "DBT_PROFILES_DIR is already set to the lab folder."
+          - "Read the output: each line ends with OK."
+          - "dbt debug"
+      - id: s2
+        title: Create my_first_model
+        instructions: |
+          Create `models/my_first_model.sql` that selects `id` and `name` from `raw.stores`, then run
+          `dbt run`.
+        checks:
+          - { type: file_exists, path: models/my_first_model.sql, label: "model file created" }
+          - { type: sql, query: "select count(*) from dev.my_first_model", expect: { value: 4 }, label: "view dev.my_first_model contains 4 rows" }
+        hints:
+          - "A model is just a select statement saved in models/."
+          - "select id, name from raw.stores"
+          - "Run dbt run after saving the file (it is auto-saved)."
+          - "echo 'select id, name from raw.stores' > models/my_first_model.sql && dbt run"

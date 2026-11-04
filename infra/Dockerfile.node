@@ -1,0 +1,15 @@
+# Runtime image for the API and the Workspace Service (same monorepo, different start command).
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
+# Docker CLI: the Workspace Service drives one sandbox container per learner.
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY services/workspace/package.json services/workspace/
+RUN npm ci --workspace apps/api --workspace services/workspace --include-workspace-root
+COPY content content
+COPY apps/api apps/api
+COPY services/workspace services/workspace
+ENV NODE_ENV=production

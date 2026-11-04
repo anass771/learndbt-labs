@@ -1,0 +1,145 @@
+id: m08-materializations
+phase: 2
+order: 8
+title: Materializations
+summary: Views, tables, ephemeral and incremental — choose how each model is built in the warehouse.
+level: intermediate
+minutes: 70
+skills: [materializations, configuration]
+objectives: [d1.2]
+pdf_chapters: ["Materializations"]
+intro:
+  objectives:
+    - Explain view, table, ephemeral, incremental and materialized_view
+    - Configure materializations in dbt_project.yml and config()
+    - Choose the right materialization for each layer
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m08-l1
+    title: The five materializations
+    kind: course
+    minutes: 30
+    body: |
+      | Materialization | Built as | Pros | Cons | Typical use |
+      |---|---|---|---|---|
+      | `view` | `create view` | always fresh, no storage | slow if queried a lot | staging |
+      | `table` | `create table as` | fast to query | rebuilt fully each run | marts |
+      | `ephemeral` | inlined as a CTE | no object in the warehouse | can't be queried directly, harder to debug | small helpers |
+      | `incremental` | insert/merge new rows | fast on big data | more complex logic | large event tables |
+      | `materialized_view` | warehouse MV | auto refresh | adapter support varies | near-real-time |
+
+      ## Configuring
+
+      Precedence, from **most specific** to least: `config()` in the model → properties YAML → `dbt_project.yml`.
+
+      ```yaml
+      # dbt_project.yml
+      models:
+        northwind:
+          staging:
+            +materialized: view
+          marts:
+            +materialized: table
+      ```
+
+      ```sql
+      {{ config(materialized='table') }}
+      select ...
+      ```
+
+      > [!EXAM]
+      > An **ephemeral** model cannot be selected directly in a BI tool and does not appear in the
+      > warehouse. Referencing it inlines its SQL as a CTE.
+quiz:
+  id: m08-quiz
+  title: Materializations — check
+  pass_score: 70
+  questions:
+    - id: m08-q1
+      type: single
+      prompt: Which materialization creates no object in the warehouse?
+      options: ["view", "table", "ephemeral", "incremental"]
+      answer: [2]
+      explanation: Ephemeral models are injected as CTEs into dependent models.
+      skills: [materializations]
+      objectives: [d1.2]
+    - id: m08-q2
+      type: scenario
+      prompt: A mart is queried thousands of times per day by dashboards and rebuilt nightly. Best choice?
+      options: ["view", "table", "ephemeral", "seed"]
+      answer: [1]
+      explanation: A table is precomputed and fast to query.
+      skills: [materializations]
+      objectives: [d1.2]
+    - id: m08-q3
+      type: single
+      prompt: "A model has `+materialized: view` in dbt_project.yml and `config(materialized='table')` in its SQL file. What is built?"
+      options: ["A view", "A table", "dbt raises an error", "Both"]
+      answer: [1]
+      explanation: The in-model config() is the most specific and wins.
+      skills: [configuration, materializations]
+      objectives: [d1.2]
+    - id: m08-q4
+      type: true_false
+      prompt: Views are re-computed each time they are queried.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: A view stores only the query, not the data.
+      skills: [materializations]
+labs:
+  - id: lab-materializations
+    title: Configure materializations per layer
+    difficulty: intermediate
+    minutes: 25
+    skills: [materializations, configuration]
+    context: |
+      Staging and marts already exist. Dashboards are slow because everything is a view.
+    objective: Make marts tables, keep staging as views and make a helper ephemeral.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: payments}, {name: customers}]
+        models/staging/stg_orders.sql: "select id as order_id, customer_id, store_id, order_date, status from {{ source('raw', 'orders') }}\n"
+        models/staging/stg_payments.sql: "select id as payment_id, order_id, payment_method, amount_cents / 100.0 as amount from {{ source('raw', 'payments') }}\n"
+        models/intermediate/int_order_payments.sql: "select order_id, sum(amount) as amount from {{ ref('stg_payments') }} group by 1\n"
+        models/marts/fct_orders.sql: |
+          select o.*, coalesce(p.amount, 0) as amount
+          from {{ ref('stg_orders') }} o
+          left join {{ ref('int_order_payments') }} p using (order_id)
+    steps:
+      - id: s1
+        title: Folder-level configuration
+        instructions: |
+          In `dbt_project.yml`, configure `staging` as `view` and `marts` as `table` under `models: northwind:`.
+        checks:
+          - { type: dbt_node, name: fct_orders, materialized: table, label: "fct_orders is a table" }
+          - { type: dbt_node, name: stg_orders, materialized: view, label: "stg_orders is a view" }
+        hints:
+          - "Folder configs are nested under the project name, then the folder name."
+          - "Use the `+materialized` syntax."
+          - "marts: {+materialized: table}"
+          - |
+            models:
+              northwind:
+                +materialized: view
+                marts:
+                  +materialized: table
+      - id: s2
+        title: Make the helper ephemeral
+        instructions: |
+          Configure `int_order_payments` as **ephemeral** with a `config()` block in the model, then `dbt run`.
+        checks:
+          - { type: dbt_node, name: int_order_payments, materialized: ephemeral, label: "int_order_payments is ephemeral" }
+          - { type: sql, query: "select count(*) from information_schema.tables where table_name = 'int_order_payments'", expect: { value: 0 }, label: "no int_order_payments object in the warehouse" }
+          - { type: sql, query: "select table_type from information_schema.tables where table_schema='dev' and table_name = 'fct_orders'", expect: { value: "BASE TABLE" }, label: "fct_orders built as a table" }
+        hints:
+          - "config() goes at the top of the model file, inside {{ }}."
+          - "{{ config(materialized='ephemeral') }}"
+          - "If int_order_payments already exists as a view from an earlier run, drop it: `sql \"drop view dev.int_order_payments\"`."
+          - "Add {{ config(materialized='ephemeral') }} on line 1, then dbt run."

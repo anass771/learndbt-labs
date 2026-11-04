@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, post, put } from '../lib/api';
+import { toast } from '../lib/auth';
+import { useHeartbeat } from '../lib/hooks';
+import { useCrumbs } from '../components/Shell';
+import { Markdown } from '../components/Markdown';
+import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
+
+export default function LessonPage() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const [d, setD] = useState<any>(null);
+  const [mod, setMod] = useState<any>(null);
+  const [error, setError] = useState<any>(null);
+  const [note, setNote] = useState('');
+  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const noteTimer = useRef<number>();
+  useHeartbeat(`lesson:${id}`);
+  useEffect(() => {
+    setD(null);
+    api(`/lessons/${id}`).then((r) => { setD(r); setNote(r.note?.body ?? ''); return api(`/modules/${r.lesson.module_id}`); }).then(setMod).catch(setError);
+    window.scrollTo(0, 0);
+  }, [id]);
+  useCrumbs([{ label: 'My learning plan', to: '/app/plan' }, { label: d?.module.title ?? '…', to: d ? `/app/modules/${d.module.id}` : undefined }, { label: d?.lesson.title ?? '…' }]);
+  if (error) return <ErrorBox error={error} />;
+  if (!d) return <Loading />;
+
+  const idx = d.siblings.findIndex((s: any) => s.id === id);
+  const next = d.siblings[idx + 1];
+  const completeAndGo = async () => {
+    const r = await post(`/lessons/${id}/complete`);
+    (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
+    if (next) nav(`/app/lessons/${next.id}`);
+    else if (mod?.labs?.[0]) nav(`/app/labs/${mod.labs[0].id}`);
+    else if (mod?.quiz) nav(`/app/quiz/${mod.quiz.id}`);
+    else nav(`/app/modules/${d.module.id}`);
+  };
+  const onNote = (v: string) => {
+    setNote(v); setNoteState('saving');
+    clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => put(`/me/notes/lesson/${id}`, { body: v }).then(() => setNoteState('saved')).catch(() => setNoteState('idle')), 700);
+  };
+  const done = d.siblings.filter((s: any) => s.status === 'completed').length;
+
+  return (
+    <div className="lesson-layout">
+      <nav className="lesson-nav stack" aria-label="Module content">
+        <Link to={`/app/modules/${d.module.id}`} className="eyebrow" style={{ textDecoration: 'none' }}><Icon name="back" size={13} /> {d.module.title}</Link>
+        <div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={(done / d.siblings.length) * 100} size="thin" /></div><span className="num subtle" style={{ fontSize: 12 }}>{done}/{d.siblings.length}</span></div>
+        <div className="stack" style={{ gap: 2 }}>
+          <span className="nav-label" style={{ padding: '8px 10px 4px' }}>Lessons</span>
+          {d.siblings.map((s: any) => (
+            <Link key={s.id} to={`/app/lessons/${s.id}`} className={`toc-item ${s.id === id ? 'active' : ''}`}>
+              <StatusIcon status={s.status === 'completed' ? 'completed' : s.id === id ? 'current' : 'available'} small />{s.title}
+            </Link>
+          ))}
+          {mod?.labs?.length > 0 && <span className="nav-label" style={{ padding: '12px 10px 4px' }}>Labs</span>}
+          {mod?.labs?.map((l: any) => <Link key={l.id} to={`/app/labs/${l.id}`} className="toc-item"><StatusIcon status={l.status === 'completed' ? 'completed' : 'available'} small />{l.title}</Link>)}
+          {mod?.quiz && <><span className="nav-label" style={{ padding: '12px 10px 4px' }}>Quiz</span><Link to={`/app/quiz/${mod.quiz.id}`} className="toc-item"><StatusIcon status={mod.quiz.passed ? 'completed' : 'available'} small />{mod.quiz.title}</Link></>}
+        </div>
+      </nav>
+
+      <article style={{ minWidth: 0 }}>
+        <div className="stack" style={{ gap: 8, marginBottom: 28, maxWidth: 'var(--reading-max)' }}>
+          <Eyebrow tone="primary">{d.lesson.kind === 'demo' ? 'Demonstration' : 'Lesson'} · {d.lesson.minutes} min</Eyebrow>
+          <h1 className="title-xl">{d.lesson.title}</h1>
+        </div>
+        <Markdown source={d.lesson.body_md} />
+        <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
+          {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> Previous</Link>}
+          <div className="grow" />
+          <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
+            {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : mod?.labs?.length ? '& open the lab' : mod?.quiz ? '& take the quiz' : ''} <Icon name="arrow" size={16} />
+          </button>
+        </div>
+      </article>
+
+      <aside className="lesson-aside stack-lg">
+        <section className="card tight">
+          <div className="eyebrow" style={{ marginBottom: 10 }}>Objectives</div>
+          <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span>{o}</li>)}</ul>
+        </section>
+        {mod?.labs?.[0] && (
+          <section className="card tight primary-edge">
+            <div className="eyebrow" style={{ marginBottom: 6 }}>Practice</div>
+            <strong style={{ fontSize: 14 }}>{mod.labs[0].title}</strong>
+            <Link to={`/app/labs/${mod.labs[0].id}`} className="btn btn-sm btn-secondary btn-block" style={{ marginTop: 10 }}><Icon name="lab" size={14} /> Open the lab</Link>
+          </section>
+        )}
+        {mod?.cert_objectives?.length > 0 && (
+          <section className="card tight">
+            <div className="eyebrow accent" style={{ marginBottom: 8 }}>Certification</div>
+            <ul className="list-plain">{mod.cert_objectives.slice(0, 4).map((o: any) => <li key={o.id} style={{ fontSize: 12.5 }}><span className="mono subtle">{o.id}</span> {o.text}</li>)}</ul>
+          </section>
+        )}
+        <section className="card tight">
+          <div className="row between" style={{ marginBottom: 8 }}><span className="eyebrow">My notes</span><span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? '✓ Saved' : ''}</span></div>
+          <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
+        </section>
+      </aside>
+    </div>
+  );
+}

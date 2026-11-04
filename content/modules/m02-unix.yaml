@@ -1,0 +1,179 @@
+id: m02-unix
+phase: 1
+order: 2
+title: Unix & the Command Line
+summary: Navigate a file system, manipulate files and feel at home in a terminal.
+level: beginner
+minutes: 75
+skills: [unix]
+objectives: []
+pdf_chapters: ["Unix basics and the command line"]
+intro:
+  objectives:
+    - Navigate directories with pwd, ls and cd
+    - Create, copy, move and delete files and folders
+    - Read files and search their content
+  prerequisites: []
+lessons:
+  - id: m02-l1
+    title: Essential shell commands
+    kind: course
+    minutes: 30
+    body: |
+      ## Why the terminal matters
+
+      dbt is a **command-line tool**. Even in dbt Cloud, every action is a command (`dbt run`,
+      `dbt test`…). Being fluent in the shell makes you faster and helps you debug.
+
+      ## Where am I?
+
+      | Command | Meaning |
+      |---------|---------|
+      | `pwd` | *print working directory* — where you are |
+      | `ls` / `ls -la` | list files (with hidden files and details) |
+      | `cd models` | move into `models` |
+      | `cd ..` | go up one level |
+      | `cd ~` | go to your home directory |
+
+      ## Working with files
+
+      ```bash
+      mkdir -p models/staging          # create nested folders
+      touch models/staging/stg_orders.sql
+      cp a.sql b.sql                   # copy
+      mv b.sql models/                 # move or rename
+      rm models/b.sql                  # delete (no recycle bin!)
+      ```
+
+      ## Reading and searching
+
+      ```bash
+      cat dbt_project.yml              # print a file
+      head -n 5 data/raw/raw_orders.csv
+      wc -l data/raw/*.csv             # count lines
+      grep -r "source(" models/        # find text recursively
+      ```
+
+      > [!TIP]
+      > Use <kbd>Tab</kbd> to autocomplete paths and <kbd>↑</kbd> to recall previous commands.
+
+      > [!WARNING]
+      > `rm -rf` deletes recursively without confirmation. Always double-check the path.
+  - id: m02-l2
+    title: "Demo: pipes and redirection"
+    kind: demo
+    minutes: 15
+    body: |
+      ## Combining commands
+
+      The pipe `|` sends the output of a command to the next one:
+
+      ```bash
+      cat data/raw/raw_orders.csv | grep completed | wc -l
+      ```
+
+      Redirection writes output to a file:
+
+      ```bash
+      ls models > inventory.txt      # overwrite
+      echo "stg_orders" >> inventory.txt   # append
+      ```
+
+      Environment variables configure tools — dbt reads `DBT_PROFILES_DIR` to find `profiles.yml`:
+
+      ```bash
+      echo $DBT_PROFILES_DIR
+      export DBT_TARGET=dev
+      ```
+quiz:
+  id: m02-quiz
+  title: Unix — check
+  pass_score: 70
+  questions:
+    - id: m02-q1
+      type: single
+      prompt: Which command prints the current directory?
+      options: ["ls", "pwd", "cd", "whoami"]
+      answer: [1]
+      explanation: pwd = print working directory.
+      skills: [unix]
+    - id: m02-q2
+      type: code
+      prompt: What does this command do?
+      code: "mkdir -p models/staging/raw"
+      options: ["Fails if models does not exist", "Creates the full path, including missing parent folders", "Creates a file named raw", "Lists the folder"]
+      answer: [1]
+      explanation: "-p creates parents as needed and does not fail if the folder exists."
+      skills: [unix]
+    - id: m02-q3
+      type: single
+      prompt: Which operator appends output to a file instead of overwriting it?
+      options: [">", ">>", "|", "&&"]
+      answer: [1]
+      explanation: ">> appends, > truncates the file first."
+      skills: [unix]
+    - id: m02-q4
+      type: true_false
+      prompt: "`mv old.sql new.sql` can be used to rename a file."
+      options: ["True", "False"]
+      answer: [0]
+      explanation: Renaming is just moving a file to a new name in the same folder.
+      skills: [unix]
+labs:
+  - id: lab-unix-basics
+    title: Organise a messy project folder
+    difficulty: beginner
+    minutes: 25
+    skills: [unix]
+    context: |
+      A colleague dropped SQL files in the root of the project without any structure. Before
+      turning it into a dbt project, you need to tidy the folder **using only the terminal**.
+    objective: Create a clean folder structure and move every file to its right place.
+    setup:
+      template: empty
+      files:
+        stg_customers.sql: "select * from raw.customers\n"
+        stg_orders.sql: "select * from raw.orders\n"
+        fct_orders.sql: "select * from stg_orders\n"
+        notes.txt: "TODO: organise me\n"
+    steps:
+      - id: s1
+        title: Create the folder structure
+        instructions: |
+          Create `models/staging` and `models/marts` in one command.
+        checks:
+          - { type: file_exists, path: models/staging, label: "models/staging exists" }
+          - { type: file_exists, path: models/marts, label: "models/marts exists" }
+        hints:
+          - "There is a `mkdir` option that creates parent folders."
+          - "`mkdir -p` accepts several paths at once."
+          - "Run `mkdir -p a/b a/c` to create both sub-folders of `a`."
+          - "mkdir -p models/staging models/marts"
+      - id: s2
+        title: Move the models
+        instructions: |
+          Move `stg_*.sql` files into `models/staging` and `fct_orders.sql` into `models/marts`.
+          Use a wildcard for the staging files.
+        checks:
+          - { type: file_exists, path: models/staging/stg_customers.sql, label: "stg_customers.sql moved" }
+          - { type: file_exists, path: models/staging/stg_orders.sql, label: "stg_orders.sql moved" }
+          - { type: file_exists, path: models/marts/fct_orders.sql, label: "fct_orders.sql moved" }
+          - { type: file_absent, path: stg_orders.sql, label: "root folder cleaned" }
+        hints:
+          - "The command to move is `mv`."
+          - "`*` matches any characters: `stg_*.sql` matches both staging files."
+          - "`mv stg_*.sql models/staging/` moves every matching file."
+          - "mv stg_*.sql models/staging/ && mv fct_orders.sql models/marts/"
+      - id: s3
+        title: Write an inventory
+        instructions: |
+          Create a file `inventory.txt` that contains the list of files in `models/staging`
+          (use redirection, not the editor).
+        checks:
+          - { type: file_matches, path: inventory.txt, pattern: "stg_customers\\.sql", label: "inventory lists stg_customers.sql" }
+          - { type: file_matches, path: inventory.txt, pattern: "stg_orders\\.sql", label: "inventory lists stg_orders.sql" }
+        hints:
+          - "`ls` prints a folder content; `>` writes output to a file."
+          - "Combine them: `ls <folder> > <file>`."
+          - "The folder is models/staging, the file is inventory.txt."
+          - "ls models/staging > inventory.txt"

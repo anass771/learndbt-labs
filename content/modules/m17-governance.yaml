@@ -1,0 +1,195 @@
+id: m17-governance
+phase: 3
+order: 17
+title: "Governance: Contracts, Versions, Access & Mesh"
+summary: Make models safe to depend on — contracts, constraints, versions, access, groups and dbt Mesh.
+level: advanced
+minutes: 90
+skills: [governance]
+objectives: [d2.1, d2.2, d2.3, d7.3]
+pdf_chapters: ["Model contracts", "Constraints", "Model versions", "Access and groups", "dbt Mesh"]
+intro:
+  objectives:
+    - Enforce a model contract with data types and constraints
+    - Publish a new model version without breaking consumers
+    - Restrict refs with access and groups, and reference other projects
+  prerequisites: [m16-testing]
+lessons:
+  - id: m17-l1
+    title: Contracts and constraints
+    kind: course
+    minutes: 30
+    body: |
+      A **contract** guarantees the shape of a model: column names and data types. If the SQL
+      returns something else, the build **fails before** the model is materialized.
+
+      ```yaml
+      models:
+        - name: dim_customers
+          config:
+            contract: { enforced: true }
+          columns:
+            - name: customer_id
+              data_type: integer
+              constraints:
+                - type: not_null
+                - type: primary_key
+            - name: email
+              data_type: varchar
+      ```
+
+      - Every column must be declared, with a `data_type`.
+      - **Constraints** (`not_null`, `unique`, `primary_key`, `foreign_key`, `check`) are passed to
+        the warehouse DDL; enforcement depends on the platform. Keep data tests for what is not enforced.
+      - Contracts require `table` or `incremental` (or `view` with limited constraints) — not `ephemeral`.
+  - id: m17-l2
+    title: Versions, access, groups and Mesh
+    kind: course
+    minutes: 35
+    body: |
+      ## Model versions
+
+      ```yaml
+      models:
+        - name: dim_customers
+          latest_version: 2
+          versions:
+            - v: 1
+            - v: 2
+              columns:
+                - include: all
+                  exclude: [legacy_segment]
+      ```
+
+      Files: `dim_customers_v1.sql`, `dim_customers_v2.sql`. Consumers use `ref('dim_customers', v=1)`;
+      unpinned `ref('dim_customers')` resolves to the **latest_version**. Set a `deprecation_date` on old versions.
+
+      ## Access and groups
+
+      ```yaml
+      groups:
+        - name: finance
+          owner: { name: Finance team, email: finance@northwind.io }
+      models:
+        - name: int_revenue
+          group: finance
+          access: private     # private | protected (default) | public
+      ```
+
+      | Access | Who can ref it |
+      |---|---|
+      | `private` | only models in the same **group** |
+      | `protected` | any model in the same project (and packages installed in it) |
+      | `public` | any project, including other projects via dbt Mesh |
+
+      ## dbt Mesh
+
+      Split a big project into several projects. Downstream projects declare upstream ones in
+      `dependencies.yml` and use cross-project refs: `ref('core_platform', 'dim_customers')` — only
+      **public** models are referenceable.
+
+      > [!EXAM]
+      > A private model referenced from outside its group raises an error at parse time.
+quiz:
+  id: m17-quiz
+  title: Governance — check
+  pass_score: 70
+  questions:
+    - id: m17-q1
+      type: single
+      prompt: With an enforced contract, what happens if the SQL returns a column not declared in YAML?
+      options: ["The column is dropped", "The build fails", "A warning is logged", "The contract is ignored"]
+      answer: [1]
+      explanation: Enforced contracts require an exact match of names and types.
+      skills: [governance]
+      objectives: [d2.1]
+    - id: m17-q2
+      type: single
+      prompt: What is the default access level of a model?
+      options: ["private", "protected", "public", "internal"]
+      answer: [1]
+      explanation: Models default to protected.
+      skills: [governance]
+      objectives: [d2.3]
+    - id: m17-q3
+      type: scenario
+      prompt: dim_customers has versions 1 and 2 with latest_version 2. A model uses ref('dim_customers'). Which version is resolved?
+      options: ["v1", "v2", "Error: version required", "The highest number file"]
+      answer: [1]
+      explanation: Unpinned refs resolve to latest_version.
+      skills: [governance]
+      objectives: [d2.2]
+    - id: m17-q4
+      type: single
+      prompt: Which access level is required for a model to be referenced from another project with dbt Mesh?
+      options: ["protected", "public", "private", "shared"]
+      answer: [1]
+      explanation: Only public models are referenceable cross-project.
+      skills: [governance]
+      objectives: [d2.3, d7.3]
+labs:
+  - id: lab-governance
+    title: Publish a governed customer dimension
+    difficulty: advanced
+    minutes: 40
+    skills: [governance]
+    context: dim_customers is consumed by three teams. Changes must never silently break them.
+    objective: Enforce a contract, restrict an intermediate model and create a second version.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: customers}]
+        models/int_customers_clean.sql: "select id as customer_id, first_name, last_name, lower(email) as email, country from {{ source('raw','customers') }}\n"
+        models/dim_customers.sql: "{{ config(materialized='table') }}\nselect customer_id, first_name || ' ' || last_name as full_name, email from {{ ref('int_customers_clean') }}\n"
+    steps:
+      - id: s1
+        title: Enforce a contract
+        instructions: |
+          In `models/_models.yml`, enforce a contract on `dim_customers` with
+          `customer_id bigint` (not_null), `full_name varchar`, `email varchar`. Run `dbt run`.
+
+          > [!TIP]
+          > Contracts compare exact data types. Check the real type with
+          > `sql "describe dev.int_customers_clean"` — DuckDB reads integer CSV columns as `BIGINT`.
+        checks:
+          - { type: dbt_node, name: dim_customers, config: { contract: { enforced: true } }, label: "contract enforced" }
+          - { type: command, run: "dbt run -s +dim_customers --quiet", label: "model builds with the contract" }
+        hints:
+          - "contract goes under config: of the model."
+          - "Every column needs a data_type."
+          - "constraints: [{type: not_null}] under customer_id."
+          - |
+            version: 2
+            models:
+              - name: dim_customers
+                config: { contract: { enforced: true } }
+                columns:
+                  - name: customer_id
+                    data_type: bigint
+                    constraints: [{ type: not_null }]
+                  - { name: full_name, data_type: varchar }
+                  - { name: email, data_type: varchar }
+      - id: s2
+        title: Group and private access
+        instructions: |
+          Declare a group `customer_team` (with an owner name) and make `int_customers_clean`
+          **private** in that group. `dim_customers` must also be in the group, otherwise it can no
+          longer ref the private model.
+        checks:
+          - { type: dbt_node, name: int_customers_clean, access: private, group: customer_team, label: "int_customers_clean is private in customer_team" }
+          - { type: command, run: "dbt parse --quiet", label: "project parses" }
+        hints:
+          - "groups: is a top-level key in a YAML file."
+          - "Set group and access in each model's config."
+          - "Both models need group: customer_team."
+          - |
+            groups:
+              - name: customer_team
+                owner: { name: Customer team }
+            # then, on each model: config: { group: customer_team, access: private }

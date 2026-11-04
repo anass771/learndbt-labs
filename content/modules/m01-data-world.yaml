@@ -1,0 +1,134 @@
+id: m01-data-world
+phase: 1
+order: 1
+title: The Data World & the Analytics Engineer
+summary: Understand the modern data stack, ELT, and where dbt and the Analytics Engineer fit.
+level: beginner
+minutes: 60
+skills: [data-foundations, dbt-fundamentals]
+objectives: [d1.3]
+pdf_chapters: ["The world of data", "The Analytics Engineer role", "ELT and the place of dbt"]
+intro:
+  objectives:
+    - Describe the roles of data engineers, analytics engineers and analysts
+    - Explain the difference between ETL and ELT
+    - Position dbt in the modern data stack
+  prerequisites: []
+lessons:
+  - id: m01-l1
+    title: From raw data to trusted insight
+    kind: course
+    minutes: 25
+    body: |
+      ## Why data teams exist
+
+      Every company produces data: orders, payments, clicks, support tickets. On its own, that raw
+      data is **noisy, duplicated and hard to trust**. A data team turns it into reliable tables
+      that the business can use to make decisions.
+
+      | Role | Main focus | Typical tools |
+      |------|-----------|---------------|
+      | Data Engineer | Ingestion, infrastructure, reliability of pipelines | Airflow, Fivetran, Spark, Kafka |
+      | **Analytics Engineer** | Transforming raw data into clean, tested, documented models | **dbt**, SQL, Git |
+      | Data Analyst | Answering business questions, dashboards | BI tools, SQL |
+
+      The **Analytics Engineer** sits in the middle: they apply *software engineering practices*
+      (version control, testing, modularity, CI/CD) to *analytics code*.
+
+      ## ETL vs ELT
+
+      - **ETL** — *Extract, Transform, Load*: data is transformed **before** reaching the warehouse,
+        often in a separate tool. Transformations are hard to version and to reproduce.
+      - **ELT** — *Extract, Load, Transform*: raw data is loaded as-is in the warehouse, then
+        transformed **inside** it with SQL. Cloud warehouses make compute cheap and elastic.
+
+      ```text
+      Sources ──► Extract & Load (Fivetran, Airbyte…) ──► Warehouse (raw) ──► dbt (T) ──► Marts ──► BI
+      ```
+
+      > [!NOTE]
+      > dbt does **only the T** of ELT. It does not extract or load data: it compiles your SQL
+      > `select` statements and runs them in your warehouse.
+
+      ## What dbt brings
+
+      1. **Models as SQL `select` statements** — dbt wraps them in the right DDL (`create view`, `create table`…).
+      2. **Dependencies** with `ref()` and `source()` — dbt builds a DAG and runs models in order.
+      3. **Tests and documentation** living next to the code.
+      4. **Environments** (dev, prod) and **version control** with Git.
+
+      > [!EXAM]
+      > Expect questions that check you know dbt is a *transformation* tool that runs SQL in the
+      > warehouse — it never moves data between systems.
+  - id: m01-l2
+    title: "Demo: a tour of a dbt project"
+    kind: demo
+    minutes: 15
+    body: |
+      ## A guided tour
+
+      Here is the shape of the project you will build during the labs:
+
+      ```text
+      northwind/
+      ├── dbt_project.yml      # project configuration
+      ├── profiles.yml         # connection to the warehouse (DuckDB in the labs)
+      ├── models/
+      │   ├── staging/         # 1:1 with sources, light cleaning
+      │   ├── intermediate/    # business logic building blocks
+      │   └── marts/           # tables exposed to the business
+      ├── tests/               # singular data tests
+      ├── macros/              # reusable Jinja
+      ├── seeds/               # small CSV reference data
+      └── snapshots/           # slowly changing dimensions
+      ```
+
+      A model is a single `select`:
+
+      ```sql
+      -- models/staging/stg_orders.sql
+      select
+          id          as order_id,
+          customer_id,
+          order_date,
+          status
+      from {{ source('raw', 'orders') }}
+      ```
+
+      Running `dbt run` compiles the Jinja, then executes `create view dev.stg_orders as (...)`.
+quiz:
+  id: m01-quiz
+  title: The Data World — check
+  pass_score: 70
+  questions:
+    - id: m01-q1
+      type: single
+      prompt: Which letter of ELT does dbt handle?
+      options: ["E — Extract", "L — Load", "T — Transform", "All three"]
+      answer: [2]
+      explanation: dbt only transforms data that is already loaded in the warehouse.
+      skills: [data-foundations]
+      objectives: [d1.3]
+    - id: m01-q2
+      type: true_false
+      prompt: In an ELT architecture, transformations run inside the data warehouse.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: That is the core idea of ELT — load raw data first, transform it in-warehouse with SQL.
+      skills: [data-foundations]
+    - id: m01-q3
+      type: multiple
+      prompt: Which practices does an Analytics Engineer bring to analytics code? (select all that apply)
+      options: ["Version control", "Automated testing", "Manual copy-paste of SQL between dashboards", "Modular, reusable models"]
+      answer: [0, 1, 3]
+      explanation: Analytics engineering is about applying software-engineering practices; copy-paste is exactly what it avoids.
+      skills: [data-foundations]
+      objectives: [d1.3]
+    - id: m01-q4
+      type: scenario
+      prompt: Your company wants to move data from a SaaS CRM into Snowflake every hour. Which tool category is responsible for that step?
+      options: ["dbt", "An extract & load tool (e.g. Fivetran, Airbyte)", "A BI tool", "Git"]
+      answer: [1]
+      explanation: Moving data between systems is Extract & Load. dbt starts once the data has landed.
+      skills: [data-foundations]
+labs: []

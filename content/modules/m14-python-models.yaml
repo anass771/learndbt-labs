@@ -1,0 +1,111 @@
+id: m14-python-models
+phase: 2
+order: 14
+title: Python Models
+summary: Write dbt models in Python when SQL is not the right tool.
+level: advanced
+minutes: 50
+skills: [python-models, python]
+objectives: [d1.6]
+pdf_chapters: ["Python models"]
+intro:
+  objectives:
+    - Write a model() function using dbt.ref() and dbt.config()
+    - Know the limitations of Python models
+  prerequisites: [m05-yaml-jinja-python, m07-models-sources-dag]
+lessons:
+  - id: m14-l1
+    title: Python models in practice
+    kind: course
+    minutes: 25
+    body: |
+      ```python
+      # models/customer_segments.py
+      def model(dbt, session):
+          dbt.config(materialized="table")
+          orders = dbt.ref("fct_orders").df()        # DuckDB relation -> pandas
+          agg = orders.groupby("customer_id")["amount"].sum().reset_index()
+          agg["segment"] = agg["amount"].apply(lambda a: "vip" if a > 50 else "regular")
+          return agg
+      ```
+
+      | Topic | Python model |
+      |---|---|
+      | Materializations | `table` and `incremental` only |
+      | Dependencies | `dbt.ref()`, `dbt.source()` — no Jinja |
+      | Config | `dbt.config()` or YAML |
+      | Where it runs | in the warehouse (Snowpark, Databricks, BigQuery Dataproc) or locally with DuckDB |
+
+      > [!EXAM]
+      > Python models cannot be `view` or `ephemeral`, and they cannot use Jinja macros.
+quiz:
+  id: m14-quiz
+  title: Python models — check
+  pass_score: 70
+  questions:
+    - id: m14-q1
+      type: multiple
+      prompt: Which materializations are supported for Python models? (select all)
+      options: ["table", "view", "incremental", "ephemeral"]
+      answer: [0, 2]
+      explanation: Python models support table and incremental only.
+      skills: [python-models]
+      objectives: [d1.6]
+    - id: m14-q2
+      type: single
+      prompt: How does a Python model reference another model?
+      options: ["{{ ref('x') }}", "dbt.ref('x')", "session.table('x')", "import x"]
+      answer: [1]
+      explanation: dbt.ref() registers the dependency in the DAG.
+      skills: [python-models]
+    - id: m14-q3
+      type: true_false
+      prompt: You can call Jinja macros inside a Python model.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: Python models are not rendered with Jinja.
+      skills: [python-models]
+labs:
+  - id: lab-python-model
+    title: Segment customers with Python
+    difficulty: advanced
+    minutes: 25
+    skills: [python-models]
+    context: Marketing wants a simple customer segmentation based on spend.
+    objective: Create a Python model downstream of a SQL model.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: payments}, {name: orders}]
+        models/fct_orders.sql: |
+          select o.id as order_id, o.customer_id, coalesce(sum(p.amount_cents), 0) / 100.0 as amount
+          from {{ source('raw', 'orders') }} o
+          left join {{ source('raw', 'payments') }} p on p.order_id = o.id
+          group by 1, 2
+    steps:
+      - id: s1
+        title: Create customer_segments.py
+        instructions: |
+          Create `models/customer_segments.py` that refs `fct_orders`, sums `amount` per
+          `customer_id` and adds a `segment` column (`vip` if total > 50, else `regular`).
+          Run `dbt run`.
+        checks:
+          - { type: dbt_node, name: customer_segments, depends_on: [model.northwind.fct_orders], label: "Python model refs fct_orders" }
+          - { type: sql, query: "select count(distinct segment) from dev.customer_segments", expect: { value: 2 }, label: "two segments produced" }
+        hints:
+          - "def model(dbt, session): ... return a DataFrame"
+          - "dbt.ref('fct_orders').df() gives you a pandas DataFrame with DuckDB."
+          - "groupby('customer_id')['amount'].sum().reset_index()"
+          - |
+            def model(dbt, session):
+                dbt.config(materialized="table")
+                df = dbt.ref("fct_orders").df()
+                agg = df.groupby("customer_id")["amount"].sum().reset_index()
+                agg["segment"] = agg["amount"].apply(lambda a: "vip" if a > 50 else "regular")
+                return agg

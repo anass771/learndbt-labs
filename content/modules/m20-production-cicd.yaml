@@ -1,0 +1,211 @@
+id: m20-production-cicd
+phase: 4
+order: 20
+title: "Production: Artifacts, State, Defer, Retry & CI/CD"
+summary: Deploy dbt like a pro — environments, jobs, artifacts, slim CI with state:modified and --defer.
+level: advanced
+minutes: 110
+skills: [state-artifacts, cicd]
+objectives: [d4.1, d4.2, d4.3, d8.1, d8.2, d8.3]
+pdf_chapters: ["Pipelines", "Failure management", "Artifacts", "State", "Defer", "dbt retry", "Environments", "Jobs", "CI/CD"]
+intro:
+  objectives:
+    - Know what each artifact contains
+    - Use --state, state:modified and --defer for slim CI
+    - Recover from failures with dbt retry
+    - Design dev / CI / prod environments and jobs
+  prerequisites: [m15-commands-selection, m16-testing]
+lessons:
+  - id: m20-l1
+    title: Artifacts and state
+    kind: course
+    minutes: 35
+    body: |
+      | Artifact | Produced by | Contains |
+      |---|---|---|
+      | `manifest.json` | almost every command | full project graph, configs, compiled code |
+      | `run_results.json` | run, test, build, seed, snapshot | status, timing, messages of each node |
+      | `catalog.json` | docs generate | warehouse metadata (columns, types) |
+      | `sources.json` | source freshness | freshness results |
+      | `semantic_manifest.json` | parse | semantic layer definitions |
+
+      ## Comparing state
+
+      Save the production manifest, then in CI:
+
+      ```bash
+      dbt build -s state:modified+ --state ./prod-artifacts --defer
+      ```
+
+      - `state:modified` — nodes whose code/config changed vs the saved manifest (`state:new` for new ones).
+      - `+` — also build children to catch downstream breakage.
+      - `--defer` — for unbuilt parents, `ref()` resolves to the **production** relations from the state manifest instead of the CI schema.
+
+      ## dbt retry
+
+      `dbt retry` reads `run_results.json` and re-runs **only failed and skipped** nodes of the
+      previous invocation, with the same flags.
+
+      > [!EXAM]
+      > `dbt retry` does not re-run successful nodes. `--defer` needs `--state` (or `DBT_STATE`).
+  - id: m20-l2
+    title: Environments, jobs and CI/CD
+    kind: course
+    minutes: 30
+    body: |
+      ```text
+      developer ─► dev schema (dbt_<name>)   feature branch ─► PR ─► CI job (slim CI, temp schema)
+                                                                  │
+                                                         merge ──► main ─► prod deploy job ─► prod schema
+                                                                             (dbt build, docs, freshness)
+      ```
+
+      A typical **GitHub Actions** CI:
+
+      ```yaml
+      name: dbt-ci
+      on: pull_request
+      jobs:
+        ci:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v4
+            - run: pip install dbt-duckdb
+            - run: dbt deps
+            - run: dbt build -s state:modified+ --defer --state prod-artifacts --target ci
+      ```
+
+      Production job commands: `dbt source freshness`, `dbt build`, `dbt docs generate`.
+      dbt Cloud adds deployment environments, scheduled jobs, CI jobs triggered on PRs, and
+      **merge jobs**.
+quiz:
+  id: m20-quiz
+  title: Production & CI/CD — check
+  pass_score: 70
+  questions:
+    - id: m20-q1
+      type: single
+      prompt: What does dbt retry re-run?
+      options: ["Every node of the previous run", "Only failed and skipped nodes of the previous invocation", "Only tests", "The last model in the DAG"]
+      answer: [1]
+      explanation: retry uses run_results.json to resume from failures.
+      skills: [state-artifacts]
+      objectives: [d4.2]
+    - id: m20-q2
+      type: single
+      prompt: In slim CI, what does --defer do?
+      options: ["Delays the run", "Resolves refs to unbuilt parents using production relations from the state manifest", "Skips tests", "Runs models in parallel"]
+      answer: [1]
+      explanation: Defer avoids rebuilding unchanged parents in the CI schema.
+      skills: [state-artifacts, cicd]
+      objectives: [d8.2]
+    - id: m20-q3
+      type: single
+      prompt: Which artifact lists the status and execution time of each node?
+      options: ["manifest.json", "run_results.json", "catalog.json", "graph.gpickle"]
+      answer: [1]
+      explanation: run_results.json records per-node results.
+      skills: [state-artifacts]
+      objectives: [d8.1]
+    - id: m20-q4
+      type: scenario
+      prompt: You change stg_orders in a PR. Which selector builds it and validates downstream impact?
+      options: ["state:modified", "state:modified+", "+state:modified", "tag:modified"]
+      answer: [1]
+      explanation: The trailing + includes children of modified nodes.
+      skills: [state-artifacts, commands-selection]
+      objectives: [d8.2, d8.3]
+    - id: m20-q5
+      type: true_false
+      prompt: state:modified requires a manifest from a previous run passed with --state.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: State comparison needs a reference manifest.
+      skills: [state-artifacts]
+      objectives: [d8.2]
+labs:
+  - id: lab-slim-ci
+    title: Slim CI with state and defer
+    difficulty: advanced
+    minutes: 45
+    skills: [state-artifacts, cicd]
+    context: |
+      Production is built from the current code. You will save the production artifacts, change a
+      model, and build only what changed — exactly what a CI job does.
+    objective: Use --state, state:modified+ and dbt retry.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py", "python3 scripts/load_raw.py northwind_prod.duckdb"]
+      files:
+        profiles.yml: |
+          # On a cloud warehouse, dev and prod live in the same account, so --defer can read
+          # production relations. With DuckDB each target is a file: the dev target attaches
+          # the prod database read-only to get the same behaviour.
+          northwind:
+            target: dev
+            outputs:
+              dev:
+                type: duckdb
+                path: northwind_dev.duckdb
+                schema: dev
+                threads: 4
+                attach:
+                  - path: northwind_prod.duckdb
+                    alias: northwind_prod
+                    read_only: true
+              prod:
+                type: duckdb
+                path: northwind_prod.duckdb
+                schema: prod
+                threads: 4
+        models/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: payments}]
+        models/stg_orders.sql: "select id as order_id, customer_id, order_date, status from {{ source('raw','orders') }}\n"
+        models/stg_payments.sql: "select id as payment_id, order_id, amount_cents / 100.0 as amount from {{ source('raw','payments') }}\n"
+        models/fct_orders.sql: "select o.*, p.amount from {{ ref('stg_orders') }} o left join (select order_id, sum(amount) amount from {{ ref('stg_payments') }} group by 1) p using (order_id)\n"
+    steps:
+      - id: s1
+        title: Build prod and save its artifacts
+        instructions: |
+          ```bash
+          dbt build --target prod
+          mkdir -p prod-artifacts && cp target/manifest.json prod-artifacts/
+          ```
+        checks:
+          - { type: file_exists, path: prod-artifacts/manifest.json, label: "production manifest saved" }
+          - { type: sql, db: northwind_prod.duckdb, query: "select count(*) from prod.fct_orders", expect: { value: 250 }, label: "prod.fct_orders built" }
+      - id: s2
+        title: Change a model and select the diff
+        instructions: |
+          Modify `stg_payments` (for example add `payment_method`). Then list modified nodes and
+          their children:
+
+          ```bash
+          dbt ls -s state:modified+ --state prod-artifacts
+          ```
+
+          and build them in dev with defer: `dbt build -s state:modified+ --state prod-artifacts --defer`.
+        checks:
+          - { type: command, run: "dbt ls -s state:modified --state prod-artifacts --resource-type model --output name --quiet", output_equals_lines: [stg_payments], label: "only stg_payments is modified" }
+          - { type: run_results, includes: [stg_payments, fct_orders], excludes: [stg_orders], label: "last build ran stg_payments and fct_orders only" }
+        hints:
+          - "state:modified compares your code with the saved manifest."
+          - "The trailing + adds children."
+          - "--defer lets fct_orders use prod.stg_orders since it was not rebuilt."
+          - "dbt build -s state:modified+ --state prod-artifacts --defer"
+      - id: s3
+        title: Recover with dbt retry
+        instructions: |
+          Break `fct_orders` on purpose (e.g. select a missing column), run `dbt build`, fix it,
+          then run **`dbt retry`** so only the failed/skipped nodes are rebuilt.
+        checks:
+          - { type: run_results, includes: [fct_orders], excludes: [stg_orders, stg_payments], status_all: [success, pass], label: "the last run re-executed only the failed node, successfully" }
+        hints:
+          - "dbt retry must be the last command you run."
+          - "It reads target/run_results.json from the failing build."
+          - "Fix the model before retrying."
+          - "dbt build ; (fix) ; dbt retry"

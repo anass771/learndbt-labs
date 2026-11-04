@@ -1,0 +1,168 @@
+id: m13-incremental
+phase: 2
+order: 13
+title: Incremental Models & Microbatch
+summary: Process only new data with is_incremental(), unique keys, strategies and microbatch.
+level: advanced
+minutes: 90
+skills: [incremental, materializations]
+objectives: [d1.2, d1.6]
+pdf_chapters: ["Incremental models", "Microbatch"]
+intro:
+  objectives:
+    - Write an incremental model with is_incremental() and {{ this }}
+    - Choose unique_key and incremental_strategy
+    - Know when to --full-refresh and how microbatch works
+  prerequisites: [m08-materializations]
+lessons:
+  - id: m13-l1
+    title: Incremental models
+    kind: course
+    minutes: 35
+    body: |
+      ```sql
+      {{ config(materialized='incremental', unique_key='payment_id') }}
+
+      select * from {{ ref('stg_payments') }}
+
+      {% if is_incremental() %}
+      where created_at > (select max(created_at) from {{ this }})
+      {% endif %}
+      ```
+
+      - First run (or `--full-refresh`): the whole query builds the table.
+      - Next runs: `is_incremental()` is **true** → only new rows are selected, then inserted or merged.
+
+      `is_incremental()` is true only when: the model is incremental, the table already exists,
+      and `--full-refresh` is not passed.
+
+      | Strategy | Behaviour |
+      |---|---|
+      | `append` | insert only, duplicates possible |
+      | `merge` | upsert on `unique_key` |
+      | `delete+insert` | delete matching keys then insert |
+      | `insert_overwrite` | replace whole partitions |
+      | `microbatch` | process time-based batches independently |
+
+      `on_schema_change`: `ignore` (default), `fail`, `append_new_columns`, `sync_all_columns`.
+
+      > [!WARNING]
+      > Late-arriving data is missed with a strict `>` filter. Use a lookback window: `> max(created_at) - interval 3 day` with a `unique_key`.
+  - id: m13-l2
+    title: Microbatch
+    kind: course
+    minutes: 20
+    body: |
+      Since dbt 1.9 the `microbatch` strategy splits processing into **time batches** defined by
+      `event_time`, without writing `is_incremental()` yourself:
+
+      ```sql
+      {{ config(
+          materialized='incremental',
+          incremental_strategy='microbatch',
+          event_time='created_at',
+          begin='2023-01-01',
+          batch_size='day',
+          lookback=2
+      ) }}
+      select * from {{ ref('stg_events') }}
+      ```
+
+      Each batch can be retried independently, and backfills are explicit:
+      `dbt run --event-time-start 2024-01-01 --event-time-end 2024-02-01`.
+
+      > [!EXAM]
+      > With microbatch, upstream models that declare `event_time` are filtered automatically per batch.
+quiz:
+  id: m13-quiz
+  title: Incremental — check
+  pass_score: 70
+  questions:
+    - id: m13-q1
+      type: single
+      prompt: When is is_incremental() false?
+      options: ["On every run after the first", "On the first run or with --full-refresh", "When unique_key is set", "When the strategy is merge"]
+      answer: [1]
+      explanation: It is false if the table does not exist yet or a full refresh is requested.
+      skills: [incremental]
+      objectives: [d1.6]
+    - id: m13-q2
+      type: single
+      prompt: What does {{ this }} refer to in an incremental model?
+      options: ["The upstream model", "The existing target table of the current model", "The source table", "The compiled SQL"]
+      answer: [1]
+      explanation: this is the relation of the current model in the warehouse.
+      skills: [incremental]
+    - id: m13-q3
+      type: scenario
+      prompt: Rows sometimes arrive 2 days late and your filter is created_at > max(created_at). What fix is best?
+      options: ["Switch to a view", "Add a lookback window and a unique_key with merge", "Run --full-refresh every hour", "Remove the filter"]
+      answer: [1]
+      explanation: A lookback catches late rows; unique_key + merge avoids duplicates.
+      skills: [incremental]
+      objectives: [d1.6]
+    - id: m13-q4
+      type: single
+      prompt: You added a column to an incremental model with on_schema_change='fail'. What happens on the next incremental run?
+      options: ["The column is added", "The run fails", "The column is ignored silently", "dbt does a full refresh automatically"]
+      answer: [1]
+      explanation: fail stops the run when the schema differs.
+      skills: [incremental, debugging]
+      objectives: [d1.6, d3.1]
+labs:
+  - id: lab-incremental
+    title: Build an incremental payments table
+    difficulty: advanced
+    minutes: 40
+    skills: [incremental]
+    context: The payments table grows quickly. Rebuilding it fully every hour is too expensive.
+    objective: Convert a model to incremental and prove only new rows are processed.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: payments}]
+    steps:
+      - id: s1
+        title: Write the incremental model
+        instructions: |
+          Create `models/fct_payments.sql`, incremental with `unique_key='payment_id'`, selecting
+          from `source('raw','payments')` (id → `payment_id`) and filtering on `created_at` with
+          `is_incremental()` and `{{ this }}`. Run it once.
+        checks:
+          - { type: dbt_node, name: fct_payments, materialized: incremental, config: { unique_key: payment_id }, label: "incremental with unique_key payment_id" }
+          - { type: file_matches, path: models/fct_payments.sql, pattern: "is_incremental\\(\\)", label: "uses is_incremental()" }
+          - { type: sql, query: "select count(*) from dev.fct_payments", expect: { value: 245 }, label: "initial load: 245 rows" }
+        hints:
+          - "config(materialized='incremental', unique_key='payment_id')"
+          - "The filter goes inside {% if is_incremental() %} ... {% endif %}."
+          - "where created_at > (select max(created_at) from {{ this }})"
+          - |
+            {{ config(materialized='incremental', unique_key='payment_id') }}
+            select id as payment_id, order_id, payment_method, amount_cents, created_at
+            from {{ source('raw', 'payments') }}
+            {% if is_incremental() %}
+            where created_at >= (select max(created_at) from {{ this }})
+            {% endif %}
+      - id: s2
+        title: Process new data
+        instructions: |
+          Insert a new payment in the source, then run the model again:
+
+          ```bash
+          sql "insert into raw.payments values (9999, 1, 'cash', 500, date '2030-01-01')"
+          dbt run -s fct_payments
+          ```
+        checks:
+          - { type: sql, query: "select count(*) from dev.fct_payments", expect: { value: 246 }, label: "246 rows, no duplicates" }
+          - { type: run_results, name: fct_payments, message_matches: "INSERT|MERGE|OK", label: "last run was incremental" }
+        hints:
+          - "The new row must have a created_at greater than the current max."
+          - "If you get duplicates, check the unique_key config."
+          - "dbt run -s fct_payments (without --full-refresh)"
+          - "sql \"insert into raw.payments values (9999, 1, 'cash', 500, date '2030-01-01')\" && dbt run -s fct_payments"

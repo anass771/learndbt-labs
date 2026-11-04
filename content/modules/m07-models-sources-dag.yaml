@@ -1,0 +1,227 @@
+id: m07-models-sources-dag
+phase: 2
+order: 7
+title: Models, Sources & the DAG
+summary: Declare sources, build staging models and connect them with ref() to form the DAG.
+level: intermediate
+minutes: 120
+skills: [models-dag, sources]
+objectives: [d1.1, d1.5, d1.3]
+pdf_chapters: ["Models", "Sources", "ref()", "The DAG and dependencies"]
+intro:
+  objectives:
+    - Declare sources in YAML and select from them with source()
+    - Build staging models following naming conventions
+    - Use ref() so dbt infers the dependency graph
+  prerequisites: [m06-dbt-setup]
+lessons:
+  - id: m07-l1
+    title: Sources and staging models
+    kind: course
+    minutes: 35
+    body: |
+      ## Declaring sources
+
+      Sources describe raw tables loaded by your EL tool. Declaring them gives you lineage,
+      freshness checks and a single place to change a schema name.
+
+      ```yaml
+      # models/staging/_sources.yml
+      version: 2
+      sources:
+        - name: raw            # source name used in source('raw', ...)
+          schema: raw          # actual schema in the warehouse
+          tables:
+            - name: orders
+            - name: customers
+            - name: payments
+      ```
+
+      ```sql
+      select * from {{ source('raw', 'orders') }}
+      -- compiles to: select * from "dev"."raw"."orders"
+      ```
+
+      ## Staging layer conventions
+
+      - One staging model **per source table**: `stg_<source>__<table>` or `stg_<table>`.
+      - Only **light transformations**: renaming, casting, unit conversion, basic cleaning.
+      - Materialized as **views** in most projects.
+
+      ```sql
+      -- models/staging/stg_payments.sql
+      select
+          id                      as payment_id,
+          order_id,
+          payment_method,
+          amount_cents / 100.0    as amount
+      from {{ source('raw', 'payments') }}
+      ```
+
+      > [!EXAM]
+      > Only `source()` should reference raw tables. Hard-coding `raw.orders` breaks lineage and
+      > environment portability.
+  - id: m07-l2
+    title: ref() and the DAG
+    kind: course
+    minutes: 30
+    body: |
+      `{{ ref('stg_orders') }}` does two things:
+
+      1. Resolves to the **right relation for the current environment** (`dev.stg_orders` in dev, `prod.stg_orders` in prod).
+      2. Registers a **dependency** — dbt builds a *Directed Acyclic Graph* and runs parents first.
+
+      ```text
+      source.raw.orders ──► stg_orders ──┐
+                                         ├──► fct_orders ──► (exposure: revenue dashboard)
+      source.raw.payments ► stg_payments ┘
+      ```
+
+      Rules:
+
+      - The graph must be **acyclic**: A → B → A is a compilation error.
+      - Layers flow one way: sources → staging → intermediate → marts.
+      - `ref()` accepts a project/package name for cross-project refs: `ref('finance', 'fct_revenue')`.
+
+      > [!TIP]
+      > `dbt ls -s +fct_orders` lists every ancestor of `fct_orders` — great to verify lineage.
+  - id: m07-l3
+    title: "Demo: from raw to a first mart"
+    kind: demo
+    minutes: 20
+    body: |
+      ```sql
+      -- models/marts/fct_orders.sql
+      with orders as (select * from {{ ref('stg_orders') }}),
+      payments as (
+          select order_id, sum(amount) as amount
+          from {{ ref('stg_payments') }} group by 1
+      )
+      select orders.order_id, orders.customer_id, orders.order_date, orders.status,
+             coalesce(payments.amount, 0) as amount
+      from orders left join payments using (order_id)
+      ```
+
+      `dbt run -s +fct_orders` builds the mart and its parents in DAG order.
+quiz:
+  id: m07-quiz
+  title: Models, sources & DAG — check
+  pass_score: 70
+  questions:
+    - id: m07-q1
+      type: single
+      prompt: Which function should a staging model use to select from a raw table?
+      options: ["ref()", "source()", "var()", "table()"]
+      answer: [1]
+      explanation: Raw tables are referenced with source(); models with ref().
+      skills: [sources]
+      objectives: [d1.1]
+    - id: m07-q2
+      type: multiple
+      prompt: What does ref() provide? (select all)
+      options: ["Environment-aware relation names", "Dependency tracking in the DAG", "Automatic data tests", "Correct build order"]
+      answer: [0, 1, 3]
+      explanation: ref() resolves relations per target and builds the DAG; tests are declared separately.
+      skills: [models-dag]
+      objectives: [d1.5]
+    - id: m07-q3
+      type: scenario
+      prompt: model_a refs model_b, and you add ref('model_a') inside model_b. What happens?
+      options: ["dbt runs them in parallel", "Compilation error: cycle detected", "dbt picks an order alphabetically", "Only model_a runs"]
+      answer: [1]
+      explanation: The DAG must be acyclic; dbt raises a dependency cycle error.
+      skills: [models-dag, debugging]
+      objectives: [d1.5, d3.1]
+    - id: m07-q4
+      type: code
+      prompt: Given this source YAML, what is the correct call?
+      code: |
+        sources:
+          - name: shop
+            schema: raw_shop_v2
+            tables:
+              - name: orders
+      options: ["source('raw_shop_v2', 'orders')", "source('shop', 'orders')", "ref('shop', 'orders')", "source('orders')"]
+      answer: [1]
+      explanation: The first argument is the source name, not the schema.
+      skills: [sources]
+      objectives: [d1.1]
+    - id: m07-q5
+      type: true_false
+      prompt: Staging models typically contain heavy business logic and joins across many sources.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: Staging = light cleaning, 1:1 with sources. Business logic lives in intermediate/marts.
+      skills: [modularity]
+      objectives: [d1.3]
+labs:
+  - id: lab-staging-models
+    title: Build your first staging layer
+    difficulty: intermediate
+    minutes: 45
+    skills: [sources, models-dag]
+    context: |
+      The Northwind raw tables are loaded in the `raw` schema. Build a clean staging layer and a
+      first fact table, wired together with `source()` and `ref()`.
+    objective: Declare sources, create staging models and an orders mart.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+    steps:
+      - id: s1
+        title: Declare the sources
+        instructions: |
+          Create `models/staging/_sources.yml` declaring a source named `raw` (schema `raw`) with the
+          tables `orders`, `customers` and `payments`.
+        checks:
+          - { type: yaml, path: models/staging/_sources.yml, query: "sources.*.name", contains: raw, label: "source raw declared" }
+          - { type: yaml, path: models/staging/_sources.yml, query: "sources.*.tables.*.name", contains_all: [orders, customers, payments], label: "orders, customers, payments declared" }
+        hints:
+          - "The file starts with `version: 2` and a `sources:` list."
+          - "Each source has a `name`, a `schema` and a `tables` list of `- name:` items."
+          - "Indentation matters: tables is under the source item."
+          - |
+            version: 2
+            sources:
+              - name: raw
+                schema: raw
+                tables:
+                  - name: orders
+                  - name: customers
+                  - name: payments
+      - id: s2
+        title: Create the staging models
+        instructions: |
+          Create `stg_orders`, `stg_customers` and `stg_payments` in `models/staging/`.
+          Each must use `source()`. Rename `id` to `order_id`, `customer_id`, `payment_id`, and convert
+          `amount_cents` to `amount` in euros in `stg_payments`.
+        checks:
+          - { type: dbt_node, name: stg_orders, depends_on: [source.raw.orders], label: "stg_orders depends on source raw.orders" }
+          - { type: dbt_node, name: stg_customers, depends_on: [source.raw.customers], label: "stg_customers depends on source raw.customers" }
+          - { type: dbt_node, name: stg_payments, depends_on: [source.raw.payments], label: "stg_payments depends on source raw.payments" }
+        hints:
+          - "Use `{{ source('raw', 'orders') }}` in the from clause."
+          - "Aliases: `id as order_id`, etc. Keep other columns."
+          - "`amount_cents / 100.0 as amount` converts to euros."
+          - |
+            -- models/staging/stg_payments.sql
+            select id as payment_id, order_id, payment_method, amount_cents / 100.0 as amount, created_at
+            from {{ source('raw', 'payments') }}
+      - id: s3
+        title: Build fct_orders with ref()
+        instructions: |
+          Create `models/marts/fct_orders.sql` joining `stg_orders` and aggregated `stg_payments` with
+          `ref()`, exposing `order_id`, `customer_id`, `order_date`, `status`, `amount`. Run
+          `dbt run -s +fct_orders`.
+        checks:
+          - { type: dbt_node, name: fct_orders, depends_on: [model.northwind.stg_orders, model.northwind.stg_payments], label: "fct_orders refs both staging models" }
+          - { type: sql, query: "select count(*) from dev.fct_orders", expect: { value: 250 }, label: "fct_orders has 250 rows (no fan-out)" }
+        hints:
+          - "Aggregate payments per order before joining to avoid duplicates."
+          - "Use a left join so cancelled orders without payment are kept."
+          - "`+fct_orders` selects the model and all its parents."
+          - |
+            with orders as (select * from {{ ref('stg_orders') }}),
+            payments as (select order_id, sum(amount) as amount from {{ ref('stg_payments') }} group by 1)
+            select o.order_id, o.customer_id, o.order_date, o.status, coalesce(p.amount, 0) as amount
+            from orders o left join payments p using (order_id)

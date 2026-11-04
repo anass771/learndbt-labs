@@ -1,0 +1,149 @@
+id: m11-jinja-macros-packages
+phase: 2
+order: 11
+title: Jinja, Macros & Packages
+summary: Write reusable macros, call them from models, and install community packages.
+level: intermediate
+minutes: 90
+skills: [jinja-macros, packages]
+objectives: [d1.4, d3.3]
+pdf_chapters: ["Macros and packages", "Jinja"]
+intro:
+  objectives:
+    - Write macros with arguments and default values
+    - Use built-in Jinja context (this, target, run_query)
+    - Install and use packages with packages.yml and dbt deps
+  prerequisites: [m05-yaml-jinja-python, m07-models-sources-dag]
+lessons:
+  - id: m11-l1
+    title: Writing macros
+    kind: course
+    minutes: 35
+    body: |
+      A **macro** is a Jinja function stored in `macros/*.sql`.
+
+      ```sql
+      -- macros/cents_to_euros.sql
+      {% macro cents_to_euros(column_name, precision=2) %}
+          round({{ column_name }} / 100.0, {{ precision }})
+      {% endmacro %}
+      ```
+
+      ```sql
+      select {{ cents_to_euros('amount_cents') }} as amount from {{ source('raw', 'payments') }}
+      ```
+
+      Useful context:
+
+      | Object | Example |
+      |--------|---------|
+      | `this` | the current model relation |
+      | `target` | active target (`target.name`) |
+      | `run_query()` | run SQL at compile time and use the result |
+      | `log()` | print a message during compilation |
+      | `adapter.dispatch()` | adapter-specific implementations |
+
+      > [!WARNING]
+      > Macros are global: two macros with the same name in your project conflict.
+
+      ## Packages
+
+      ```yaml
+      # packages.yml
+      packages:
+        - package: dbt-labs/dbt_utils
+          version: [">=1.1.0", "<2.0.0"]
+      ```
+
+      `dbt deps` installs them into `dbt_packages/`. Then: `{{ dbt_utils.generate_surrogate_key(['order_id', 'payment_id']) }}`.
+
+      > [!EXAM]
+      > Packages are installed with `dbt deps`; `dbt_packages/` must not be committed. Since dbt 1.7
+      > `package-lock.yml` pins resolved versions.
+quiz:
+  id: m11-quiz
+  title: Macros & packages — check
+  pass_score: 70
+  questions:
+    - id: m11-q1
+      type: single
+      prompt: Which command installs packages declared in packages.yml?
+      options: ["dbt install", "dbt deps", "pip install", "dbt packages"]
+      answer: [1]
+      explanation: dbt deps resolves and downloads packages into dbt_packages/.
+      skills: [packages]
+      objectives: [d1.4]
+    - id: m11-q2
+      type: code
+      prompt: What does the model compile to?
+      code: |
+        {% macro double(col) %}{{ col }} * 2{% endmacro %}
+        select {{ double('quantity') }} as qty2 from items
+      options: ["select double(quantity) as qty2 from items", "select quantity * 2 as qty2 from items", "Compilation error", "select 'quantity' * 2 as qty2 from items"]
+      answer: [1]
+      explanation: The macro renders the column name followed by * 2.
+      skills: [jinja-macros]
+      objectives: [d1.4]
+    - id: m11-q3
+      type: true_false
+      prompt: A macro argument can have a default value.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: "{% macro m(x, precision=2) %} defines a default."
+      skills: [jinja-macros]
+    - id: m11-q4
+      type: scenario
+      prompt: dbt compile fails with "'cents_to_euro' is undefined". Most likely cause?
+      options: ["The warehouse is down", "A typo in the macro name or the macro file is outside macro-paths", "The model must be a table", "dbt deps was not run for the project itself"]
+      answer: [1]
+      explanation: Undefined Jinja names usually mean typos or macros not found in macro-paths.
+      skills: [jinja-macros, debugging]
+      objectives: [d3.3]
+labs:
+  - id: lab-macros
+    title: Write and use your first macro
+    difficulty: intermediate
+    minutes: 30
+    skills: [jinja-macros]
+    context: Currency conversion is copy-pasted across models. Factor it into a macro.
+    objective: Create a macro with a default argument and use it in a staging model.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: payments}, {name: products}]
+    steps:
+      - id: s1
+        title: Create the macro
+        instructions: |
+          Create `macros/cents_to_euros.sql` defining `cents_to_euros(column_name, precision=2)`
+          that returns `round(<column> / 100.0, <precision>)`.
+        checks:
+          - { type: file_matches, path: macros/cents_to_euros.sql, pattern: "macro\\s+cents_to_euros\\s*\\(\\s*column_name\\s*,\\s*precision\\s*=\\s*2", label: "macro signature with default precision" }
+        hints:
+          - "{% macro name(args) %} ... {% endmacro %}"
+          - "Default argument: precision=2"
+          - "Body: round({{ column_name }} / 100.0, {{ precision }})"
+          - |
+            {% macro cents_to_euros(column_name, precision=2) %}
+              round({{ column_name }} / 100.0, {{ precision }})
+            {% endmacro %}
+      - id: s2
+        title: Use it in two models
+        instructions: |
+          Create `stg_payments` (amount from `amount_cents`) and `stg_products` (price from `price_cents`)
+          using the macro, then `dbt run`.
+        checks:
+          - { type: file_matches, path: models/staging/stg_payments.sql, pattern: "cents_to_euros\\(", label: "stg_payments uses the macro" }
+          - { type: file_matches, path: models/staging/stg_products.sql, pattern: "cents_to_euros\\(", label: "stg_products uses the macro" }
+          - { type: sql, query: "select max(price) from dev.stg_products", expect: { value: 14.5 }, label: "prices converted to euros" }
+        hints:
+          - "Call it inside {{ }} and pass the column name as a string."
+          - "{{ cents_to_euros('price_cents') }} as price"
+          - "Run dbt run -s stg_payments stg_products"
+          - "select id as product_id, name, category, {{ cents_to_euros('price_cents') }} as price from {{ source('raw', 'products') }}"

@@ -1,0 +1,98 @@
+import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/600.css';
+import './styles/tokens.css';
+import './styles/app.css';
+import { AuthProvider, Toasts, useAuth } from './lib/auth';
+import { AppShell } from './components/Shell';
+import { Loading } from './components/ui';
+import Landing from './pages/public/Landing';
+import PathsPage from './pages/public/Paths';
+import CertificationInfo from './pages/public/CertificationInfo';
+import { Login, Register } from './pages/public/Auth';
+import Onboarding from './pages/Onboarding';
+import Dashboard from './pages/Dashboard';
+import Plan from './pages/Plan';
+import ModulePage from './pages/Module';
+import LessonPage from './pages/Lesson';
+import QuizPage from './pages/Quiz';
+import QuizResults from './pages/QuizResults';
+import ErrorNotebook from './pages/ErrorNotebook';
+import Certification from './pages/Certification';
+import MockExams from './pages/MockExams';
+import MockExam from './pages/MockExam';
+import MockResult from './pages/MockResult';
+import LabsPage from './pages/Labs';
+import Profile from './pages/Profile';
+import Settings from './pages/Settings';
+import AdminLayout, { AdminDashboard } from './pages/admin/AdminLayout';
+import AdminUsers from './pages/admin/Users';
+import { EntityEdit, EntityList } from './pages/admin/Entities';
+
+// The lab & workspace pages bundle Monaco and xterm: load them on demand.
+const LabPage = lazy(() => import('./pages/Lab'));
+const WorkspacePage = lazy(() => import('./pages/Workspace'));
+
+function RequireAuth({ children, admin, session = true }: { children: ReactNode; admin?: boolean; session?: boolean }) {
+  const { user, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <Loading />;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
+  if (admin && user.role !== 'admin') return <Navigate to="/app" replace />;
+  if (session && !admin && !user.has_session) return <Navigate to="/onboarding" replace />;
+  return <>{children}</>;
+}
+
+function App() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/paths" element={<PathsPage />} />
+        <Route path="/certification" element={<CertificationInfo />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/onboarding" element={<RequireAuth session={false}><Onboarding /></RequireAuth>} />
+        <Route path="/app/labs/:id" element={<RequireAuth><LabPage /></RequireAuth>} />
+        <Route path="/app/workspace" element={<RequireAuth><WorkspacePage /></RequireAuth>} />
+        <Route path="/app/mock-exams/attempt/:id" element={<RequireAuth><MockExam /></RequireAuth>} />
+        <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
+          <Route index element={<Dashboard />} />
+          <Route path="plan" element={<Plan />} />
+          <Route path="modules/:id" element={<ModulePage />} />
+          <Route path="lessons/:id" element={<LessonPage />} />
+          <Route path="labs" element={<LabsPage />} />
+          <Route path="quiz/:id" element={<QuizPage />} />
+          <Route path="quiz-results/:id" element={<QuizResults />} />
+          <Route path="errors" element={<ErrorNotebook />} />
+          <Route path="certification" element={<Certification />} />
+          <Route path="mock-exams" element={<MockExams />} />
+          <Route path="mock-exams/results/:id" element={<MockResult />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path=":entity" element={<EntityList />} />
+          <Route path=":entity/:id" element={<EntityEdit />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+        <Toasts />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>,
+);

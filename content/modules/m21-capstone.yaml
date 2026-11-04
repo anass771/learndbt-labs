@@ -1,0 +1,168 @@
+id: m21-capstone
+phase: 4
+order: 21
+title: Capstone Project — Northwind Analytics
+summary: Build a complete, tested, documented, governed and CI-ready dbt project from scratch in 13 milestones.
+level: advanced
+minutes: 600
+skills: [sources, models-dag, testing, seeds-snapshots, incremental, python-models, documentation, governance, cicd, git]
+objectives: [d1.1, d1.2, d1.5, d1.6, d2.1, d5.1, d6.1, d8.3]
+pdf_chapters: ["Capstone Project"]
+capstone: true
+intro:
+  objectives:
+    - Deliver a production-grade dbt project end to end
+    - Apply every skill of the curriculum in one coherent codebase
+  prerequisites: [m16-testing, m18-documentation, m20-production-cicd]
+lessons:
+  - id: m21-l1
+    title: The brief
+    kind: course
+    minutes: 15
+    body: |
+      ## Northwind Coffee needs an analytics platform
+
+      The leadership team wants three things:
+
+      1. **Revenue reporting** by store, product category and month.
+      2. **Customer insights**: lifetime value, first order, segments.
+      3. **Trust**: tested, documented models, history of order statuses and a CI pipeline.
+
+      You will build the project in `capstone/` through **13 milestones**. Each milestone is
+      validated automatically before the next unlocks — you can always come back to a previous one.
+
+      | # | Milestone | You deliver |
+      |---|---|---|
+      | 1 | Project setup | Git repo, dbt debug OK |
+      | 2 | Sources | all 6 raw tables declared with freshness |
+      | 3 | Staging | one stg model per source |
+      | 4 | Seeds | country reference data |
+      | 5 | Intermediate | order totals and items |
+      | 6 | Tests | generic + singular + unit |
+      | 7 | Snapshots | order status history |
+      | 8 | Incremental | incremental payments fact |
+      | 9 | Python | customer segmentation |
+      | 10 | Documentation | descriptions + exposure + docs |
+      | 11 | Governance | contract on the customer dimension |
+      | 12 | CI/CD | GitHub Actions slim CI workflow |
+      | 13 | Release | tagged v1.0.0, clean build |
+quiz: null
+labs:
+  - id: capstone
+    title: Northwind Analytics — Capstone
+    difficulty: advanced
+    minutes: 600
+    capstone: true
+    skills: [sources, models-dag, testing, seeds-snapshots, incremental, python-models, documentation, governance, cicd, git]
+    context: Build the Northwind analytics project end to end. Each milestone builds on the previous one.
+    objective: Ship v1.0.0 of a production-grade dbt project.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+    steps:
+      - id: m1
+        title: "Milestone 1 — Project setup"
+        instructions: Initialise Git, commit the project and make sure `dbt debug` passes.
+        checks:
+          - { type: git, check: min_commits, value: 1, label: "repository with a first commit" }
+          - { type: command, run: "dbt debug --quiet", label: "dbt debug passes" }
+        hints: ["git init, then commit.", "Configure user.name/user.email if needed.", "git add . && git commit -m 'init'", "git init && git add . && git commit -m 'Initial commit' && dbt debug"]
+      - id: m2
+        title: "Milestone 2 — Sources"
+        instructions: |
+          Declare a source `raw` with the 6 tables (customers, orders, order_items, payments,
+          products, stores) in `models/staging/_sources.yml`.
+        checks:
+          - { type: yaml, path: models/staging/_sources.yml, query: "sources.*.tables.*.name", contains_all: [customers, orders, order_items, payments, products, stores], label: "6 raw tables declared" }
+        hints: ["One source, six tables.", "schema: raw", "tables: [{name: customers}, ...]", "See module 07 lab for the syntax."]
+      - id: m3
+        title: "Milestone 3 — Staging models"
+        instructions: Create one `stg_<table>` model per source table, using `source()`, renaming `id` to `<entity>_id` and converting cents to euros.
+        checks:
+          - { type: dbt_node, name: stg_customers, depends_on: [source.raw.customers], label: "stg_customers" }
+          - { type: dbt_node, name: stg_orders, depends_on: [source.raw.orders], label: "stg_orders" }
+          - { type: dbt_node, name: stg_order_items, depends_on: [source.raw.order_items], label: "stg_order_items" }
+          - { type: dbt_node, name: stg_payments, depends_on: [source.raw.payments], label: "stg_payments" }
+          - { type: dbt_node, name: stg_products, depends_on: [source.raw.products], label: "stg_products" }
+          - { type: dbt_node, name: stg_stores, depends_on: [source.raw.stores], label: "stg_stores" }
+          - { type: command, run: "dbt run -s staging --quiet", label: "staging layer runs" }
+        hints: ["One file per table in models/staging.", "Use a cents_to_euros macro to stay DRY.", "dbt run -s staging selects the folder.", "select id as order_id, customer_id, store_id, order_date, status from {{ source('raw','orders') }}"]
+      - id: m4
+        title: "Milestone 4 — Seeds"
+        instructions: Add `seeds/country_codes.csv` (country_code, country_name) covering all customer countries and load it.
+        checks:
+          - { type: sql, query: "select count(*) >= 5 from dev.country_codes", expect: { value: true }, label: "country_codes seeded" }
+        hints: ["Countries in the data: FR, BE, CH, MA, CA.", "Header: country_code,country_name", "dbt seed", "See the m12 lab solution."]
+      - id: m5
+        title: "Milestone 5 — Intermediate & marts"
+        instructions: |
+          Create `int_order_totals` (one row per order with items amount and paid amount) and the
+          marts `fct_orders` and `dim_customers` (with `lifetime_value` and `first_order_date`).
+        checks:
+          - { type: dbt_node, name: int_order_totals, label: "int_order_totals exists" }
+          - { type: dbt_node, name: fct_orders, depends_on: [model.northwind.int_order_totals], label: "fct_orders builds on int_order_totals" }
+          - { type: command, run: "dbt run -s +fct_orders +dim_customers --quiet", label: "marts run" }
+          - { type: sql, query: "select count(*) from dev.fct_orders", expect: { value: 250 }, label: "fct_orders: one row per order" }
+          - { type: sql, query: "select count(*) from dev.dim_customers", expect: { value: 60 }, label: "dim_customers: one row per customer" }
+        hints: ["Aggregate items and payments separately before joining.", "Join items to products to get prices.", "lifetime_value = sum of paid amounts of completed orders.", "Use left joins from customers to keep customers without orders."]
+      - id: m6
+        title: "Milestone 6 — Tests"
+        instructions: Add unique/not_null on every primary key, a relationships test, a singular test and a unit test. `dbt test` must pass.
+        checks:
+          - { type: manifest_tests, model: fct_orders, tests: [unique, not_null], label: "fct_orders primary key tested" }
+          - { type: manifest_tests, model: dim_customers, tests: [unique, not_null], label: "dim_customers primary key tested" }
+          - { type: manifest_count, resource_type: unit_test, min: 1, label: "at least one unit test" }
+          - { type: command, run: "dbt test --quiet", label: "dbt test passes" }
+        hints: ["Use _models.yml files next to the models.", "Singular tests go in tests/.", "Unit test the cents → euros conversion.", "See the m16 lab solution."]
+      - id: m7
+        title: "Milestone 7 — Snapshots"
+        instructions: Snapshot `raw.orders` (check strategy on status) into schema `snapshots`.
+        checks:
+          - { type: sql, query: "select count(*) >= 250 from dev_snapshots.orders_snapshot", expect: { value: true }, label: "orders_snapshot built" }
+        hints: ["YAML snapshot syntax.", "strategy: check, check_cols: [status]", "dbt snapshot", "See the m12 lab solution."]
+      - id: m8
+        title: "Milestone 8 — Incremental"
+        instructions: Make `fct_payments` incremental on `payment_id`.
+        checks:
+          - { type: dbt_node, name: fct_payments, materialized: incremental, config: { unique_key: payment_id }, label: "fct_payments incremental on payment_id" }
+          - { type: command, run: "dbt run -s fct_payments --quiet", label: "fct_payments runs" }
+        hints: ["config(materialized='incremental', unique_key='payment_id')", "Filter with is_incremental().", "Use {{ this }} for the max timestamp.", "See the m13 lab solution."]
+      - id: m9
+        title: "Milestone 9 — Python model"
+        instructions: Create a Python model `customer_segments` based on `dim_customers`.
+        checks:
+          - { type: dbt_node, name: customer_segments, depends_on: [model.northwind.dim_customers], label: "customer_segments refs dim_customers" }
+          - { type: command, run: "dbt run -s customer_segments --quiet", label: "Python model runs" }
+        hints: ["def model(dbt, session)", "dbt.ref('dim_customers').df()", "Return a DataFrame.", "See the m14 lab solution."]
+      - id: m10
+        title: "Milestone 10 — Documentation"
+        instructions: Describe every mart and its columns, declare an exposure `executive_dashboard` and run `dbt docs generate`.
+        checks:
+          - { type: dbt_node, name: fct_orders, description_matches: ".{10,}", label: "fct_orders documented" }
+          - { type: dbt_node, name: dim_customers, description_matches: ".{10,}", label: "dim_customers documented" }
+          - { type: manifest_exposure, name: executive_dashboard, label: "exposure declared" }
+          - { type: file_exists, path: target/catalog.json, label: "docs generated" }
+        hints: ["description: under each model.", "exposures: top-level key.", "dbt docs generate", "See the m18 lab solution."]
+      - id: m11
+        title: "Milestone 11 — Governance"
+        instructions: Enforce a contract on `dim_customers` and make it `public`.
+        checks:
+          - { type: dbt_node, name: dim_customers, config: { contract: { enforced: true } }, access: public, label: "dim_customers contracted and public" }
+          - { type: command, run: "dbt run -s dim_customers --quiet", label: "builds with contract" }
+        hints: ["contract: {enforced: true}", "Declare every column with data_type.", "access: public", "See the m17 lab solution."]
+      - id: m12
+        title: "Milestone 12 — CI/CD"
+        instructions: Add `.github/workflows/dbt_ci.yml` running slim CI (`state:modified+`, `--defer`, `--state`) on pull requests.
+        checks:
+          - { type: yaml, path: .github/workflows/dbt_ci.yml, query: "on", exists: true, label: "workflow file valid" }
+          - { type: file_matches, path: .github/workflows/dbt_ci.yml, pattern: "state:modified\\+", label: "uses state:modified+" }
+          - { type: file_matches, path: .github/workflows/dbt_ci.yml, pattern: "--defer", label: "uses --defer" }
+        hints: ["Trigger: on: pull_request", "Install dbt-duckdb then run dbt build.", "dbt build -s state:modified+ --defer --state prod-artifacts", "See the m20 lesson example."]
+      - id: m13
+        title: "Milestone 13 — Release"
+        instructions: Commit everything, tag `v1.0.0`, and make sure `dbt build` passes from a clean state.
+        checks:
+          - { type: git, check: clean, label: "working tree clean" }
+          - { type: git, check: tag_exists, value: v1.0.0, label: "tag v1.0.0" }
+          - { type: command, run: "dbt build --quiet", label: "dbt build passes", timeout: 300 }
+        hints: ["git add -A && git commit", "git tag v1.0.0", "dbt build", "git add -A && git commit -m 'Release v1.0.0' && git tag v1.0.0 && dbt build"]

@@ -1,0 +1,41 @@
+# LearnDBT Labs — full stack.
+#   1. docker build -f infra/workspace-image/Dockerfile -t learndbt-workspace:latest .
+#   2. WORKSPACE_SECRET=$(openssl rand -hex 24) docker compose up --build
+#   3. open http://localhost:8080
+services:
+  api:
+    build: { context: ., dockerfile: infra/Dockerfile.node }
+    command: npx tsx apps/api/src/server.ts
+    environment:
+      API_HOST: 0.0.0.0
+      DATABASE_PATH: /data/learndbt.sqlite
+      WORKSPACE_INTERNAL_URL: http://workspace:4100
+      WORKSPACE_SECRET: ${WORKSPACE_SECRET:?set WORKSPACE_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    volumes: [api-data:/data]
+    depends_on: [workspace]
+
+  workspace:
+    build: { context: ., dockerfile: infra/Dockerfile.node }
+    command: npx tsx services/workspace/src/server.ts
+    environment:
+      WORKSPACE_HOST: 0.0.0.0
+      WORKSPACE_DRIVER: docker
+      WORKSPACE_IMAGE: learndbt-workspace:latest
+      # Must be the same absolute path on the host and in this container (bind mounts are resolved by the host daemon).
+      WORKSPACE_DATA_DIR: ${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}
+      WORKSPACE_SECRET: ${WORKSPACE_SECRET:?set WORKSPACE_SECRET}
+    volumes:
+      # SECURITY: access to the Docker socket = root on the host. Run this service on dedicated
+      # nodes, or replace the docker driver by a Kubernetes driver in production (see docs/02).
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}:${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}
+
+  web:
+    build: { context: ., dockerfile: infra/Dockerfile.web }
+    ports: ["8080:80"]
+    depends_on: [api, workspace]
+
+volumes:
+  api-data:

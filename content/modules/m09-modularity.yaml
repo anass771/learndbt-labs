@@ -1,0 +1,157 @@
+id: m09-modularity
+phase: 2
+order: 9
+title: Modularity, DRY & Refactoring
+summary: Split monolithic SQL into layered, reusable models — and refactor legacy queries safely.
+level: intermediate
+minutes: 80
+skills: [modularity, models-dag]
+objectives: [d1.3, d1.5]
+pdf_chapters: ["Modularity and DRY principles", "Refactoring"]
+intro:
+  objectives:
+    - Apply the staging / intermediate / marts layering
+    - Recognise duplicated logic and factor it
+    - Refactor a legacy query into dbt models while proving results are unchanged
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m09-l1
+    title: Layers and DRY
+    kind: course
+    minutes: 30
+    body: |
+      ## Don't Repeat Yourself
+
+      If two dashboards compute "revenue" with different SQL, they will eventually disagree.
+      dbt's answer: **compute each concept once**, in one model, and `ref()` it everywhere.
+
+      | Layer | Prefix | Responsibility | Materialization |
+      |-------|--------|---------------|-----------------|
+      | Staging | `stg_` | 1:1 with sources, rename / cast | view |
+      | Intermediate | `int_` | reusable business logic, joins, aggregations | ephemeral / view |
+      | Marts | `fct_`, `dim_` | business entities exposed to users | table |
+
+      > [!TIP]
+      > A model should have **one reason to change**. If you describe it with "and", split it.
+
+      ## Signs you need to refactor
+
+      - The same `case when` in several models → a macro or an intermediate model.
+      - A 400-line model with ten CTEs → split by concept.
+      - Marts selecting directly from sources → add staging models.
+  - id: m09-l2
+    title: "Demo: refactoring legacy SQL"
+    kind: demo
+    minutes: 25
+    body: |
+      The safe refactoring recipe:
+
+      1. **Migrate** the legacy query as-is into a model (`legacy_customer_orders`). Replace hard-coded tables with `source()`.
+      2. **Split** import CTEs into staging models and use `ref()`.
+      3. **Move** logic into intermediate models.
+      4. **Audit**: compare old vs new output. Same row count, same totals:
+
+      ```sql
+      select
+        (select count(*) from {{ ref('legacy_customer_orders') }}) as legacy_rows,
+        (select count(*) from {{ ref('customer_orders') }})        as new_rows
+      ```
+
+      The `audit_helper` package automates this with `compare_relations`.
+quiz:
+  id: m09-quiz
+  title: Modularity — check
+  pass_score: 70
+  questions:
+    - id: m09-q1
+      type: single
+      prompt: Where should reusable business logic shared by several marts live?
+      options: ["In each mart", "In an intermediate model", "In the source YAML", "In a seed"]
+      answer: [1]
+      explanation: Intermediate models hold logic reused by several marts.
+      skills: [modularity]
+      objectives: [d1.3]
+    - id: m09-q2
+      type: scenario
+      prompt: While refactoring a legacy query, what proves you did not change the result?
+      options: ["The model compiles", "Comparing row counts and aggregates between legacy and new models", "dbt docs generate succeeds", "The DAG looks nicer"]
+      answer: [1]
+      explanation: An audit of old vs new outputs is the only proof of equivalence.
+      skills: [modularity]
+      objectives: [d1.3]
+    - id: m09-q3
+      type: true_false
+      prompt: A mart selecting directly from source() is considered a best practice.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: Marts should build on staging models so cleaning logic is not duplicated.
+      skills: [modularity]
+labs:
+  - id: lab-refactor-legacy
+    title: Refactor a legacy query
+    difficulty: intermediate
+    minutes: 45
+    skills: [modularity, models-dag]
+    context: |
+      `legacy/customer_orders.sql` was copied from an old BI tool. It hard-codes raw tables and
+      mixes cleaning and business logic. Turn it into a modular dbt pipeline.
+    objective: Produce `customer_orders` built on staging models with identical results.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        legacy/customer_orders.sql: |
+          -- legacy query, do not edit
+          select
+            c.id as customer_id,
+            lower(c.email) as email,
+            count(o.id) as orders,
+            min(o.order_date) as first_order_date,
+            sum(case when o.status = 'completed' then 1 else 0 end) as completed_orders
+          from raw.customers c
+          left join raw.orders o on o.customer_id = c.id
+          group by 1, 2
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: customers}]
+    steps:
+      - id: s1
+        title: Staging models
+        instructions: |
+          Create `stg_customers` (id → `customer_id`, `lower(email) as email`) and `stg_orders`
+          (id → `order_id`) using `source()`.
+        checks:
+          - { type: dbt_node, name: stg_customers, depends_on: [source.raw.customers], label: "stg_customers uses source()" }
+          - { type: dbt_node, name: stg_orders, depends_on: [source.raw.orders], label: "stg_orders uses source()" }
+        hints:
+          - "Cleaning (lower email) belongs to staging."
+          - "select id as customer_id, lower(email) as email, ... from {{ source('raw','customers') }}"
+          - "Do the same for orders: id as order_id."
+          - "select id as order_id, customer_id, order_date, status from {{ source('raw', 'orders') }}"
+      - id: s2
+        title: The refactored mart
+        instructions: |
+          Create `models/marts/customer_orders.sql` reproducing the legacy output (same columns)
+          using only `ref()`. Run `dbt run`.
+        checks:
+          - { type: dbt_node, name: customer_orders, depends_on: [model.northwind.stg_customers, model.northwind.stg_orders], label: "customer_orders refs staging models" }
+          - { type: file_absent_pattern, path: models/marts/customer_orders.sql, pattern: "raw\\.", label: "no hard-coded raw tables" }
+      - id: s3
+        title: Audit the refactoring
+        instructions: |
+          Prove equivalence: the result of the legacy query and `dev.customer_orders` must be
+          identical. The check runs an `except` in both directions.
+        checks:
+          - { type: sql_file_equivalent, file: legacy/customer_orders.sql, relation: dev.customer_orders, label: "legacy and refactored outputs are identical" }
+        hints:
+          - "Keep the exact same columns and order: customer_id, email, orders, first_order_date, completed_orders."
+          - "count(o.order_id) counts only matched orders (0 for customers without orders)."
+          - "Run `sql -f legacy/customer_orders.sql` and compare with `sql \"select * from dev.customer_orders\"`."
+          - |
+            with c as (select * from {{ ref('stg_customers') }}), o as (select * from {{ ref('stg_orders') }})
+            select c.customer_id, c.email, count(o.order_id) as orders, min(o.order_date) as first_order_date,
+              sum(case when o.status = 'completed' then 1 else 0 end) as completed_orders
+            from c left join o on o.customer_id = c.customer_id group by 1, 2

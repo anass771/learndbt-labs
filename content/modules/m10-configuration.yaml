@@ -1,0 +1,154 @@
+id: m10-configuration
+phase: 2
+order: 10
+title: Configuration, Variables & Environments
+summary: Configure models, use var() and env_var(), and target dev / prod environments safely.
+level: intermediate
+minutes: 70
+skills: [configuration]
+objectives: [d4.3, d1.7]
+pdf_chapters: ["dbt configuration", "Variables and environments"]
+intro:
+  objectives:
+    - Understand config precedence (project, YAML, config())
+    - Use var() with defaults and --vars on the command line
+    - Use target and env_var() to behave differently per environment
+  prerequisites: [m08-materializations]
+lessons:
+  - id: m10-l1
+    title: Configs, vars and targets
+    kind: course
+    minutes: 35
+    body: |
+      ## Where configs can be set
+
+      ```text
+      dbt_project.yml (+config)  <  properties YAML (config:)  <  {{ config() }} in the model
+                 least specific                                    most specific (wins)
+      ```
+
+      Common configs: `materialized`, `schema`, `alias`, `tags`, `enabled`, `persist_docs`, `meta`.
+
+      ## Variables
+
+      ```yaml
+      # dbt_project.yml
+      vars:
+        start_date: '2023-01-01'
+      ```
+
+      ```sql
+      where order_date >= '{{ var("start_date") }}'
+      ```
+
+      ```bash
+      dbt run --vars '{"start_date": "2024-01-01"}'
+      ```
+
+      `var('x', 'default')` avoids errors if the variable is undefined.
+
+      ## Environments
+
+      `target` exposes the active output: `target.name`, `target.schema`, `target.type`…
+
+      ```sql
+      {% if target.name == 'dev' %}
+      where order_date >= current_date - interval 90 day   -- limit data in dev
+      {% endif %}
+      ```
+
+      Secrets never live in Git: `password: "{{ env_var('DBT_PASSWORD') }}"`.
+
+      > [!EXAM]
+      > `env_var()` without a default raises an error if the variable is missing.
+      > `generate_schema_name` controls how custom schemas are combined with the target schema.
+quiz:
+  id: m10-quiz
+  title: Configuration — check
+  pass_score: 70
+  questions:
+    - id: m10-q1
+      type: single
+      prompt: How do you override a project variable from the command line?
+      options: ["--var start_date=2024", "--vars '{\"start_date\": \"2024-01-01\"}'", "--set start_date", "DBT_VAR_start_date"]
+      answer: [1]
+      explanation: --vars takes a YAML/JSON dictionary.
+      skills: [configuration]
+      objectives: [d1.7]
+    - id: m10-q2
+      type: single
+      prompt: Which Jinja variable tells a model which environment it runs in?
+      options: ["env.name", "target.name", "project.env", "this.target"]
+      answer: [1]
+      explanation: target.name is the name of the active output (dev, prod…).
+      skills: [configuration]
+      objectives: [d4.3]
+    - id: m10-q3
+      type: scenario
+      prompt: A profile contains password "{{ env_var('DBT_PASSWORD') }}" and the variable is not set in CI. Result?
+      options: ["dbt uses an empty password", "dbt raises a compilation error about the missing env var", "dbt prompts for it", "dbt skips the connection"]
+      answer: [1]
+      explanation: env_var() without default fails when the variable is missing.
+      skills: [configuration, debugging]
+      objectives: [d3.3, d4.3]
+    - id: m10-q4
+      type: true_false
+      prompt: A config in a model's config() block overrides the same config set in dbt_project.yml.
+      options: ["True", "False"]
+      answer: [0]
+      explanation: The most specific config wins.
+      skills: [configuration]
+labs:
+  - id: lab-vars-envs
+    title: Variables and environment-aware models
+    difficulty: intermediate
+    minutes: 30
+    skills: [configuration]
+    context: Analysts want to control the reporting start date and production must hold full data.
+    objective: Use var() and target to parameterise a model, then build it in prod.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py", "python3 scripts/load_raw.py northwind_prod.duckdb"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}]
+    steps:
+      - id: s1
+        title: Declare and use a variable
+        instructions: |
+          Add `vars: { start_date: '2023-06-01' }` to `dbt_project.yml` and create
+          `models/recent_orders.sql` selecting orders from `source('raw','orders')` where
+          `order_date >= var('start_date')`.
+        checks:
+          - { type: yaml, path: dbt_project.yml, query: "vars.start_date", exists: true, label: "start_date var declared" }
+          - { type: file_matches, path: models/recent_orders.sql, pattern: "var\\(\\s*['\"]start_date", label: "model uses var('start_date')" }
+          - { type: command, run: "dbt run -s recent_orders --quiet", label: "model runs" }
+        hints:
+          - "vars is a top-level key of dbt_project.yml."
+          - "In SQL, wrap the var in quotes: '{{ var(\"start_date\") }}'."
+          - "where order_date >= '{{ var(\"start_date\") }}'"
+          - "select * from {{ source('raw', 'orders') }} where order_date >= '{{ var(\"start_date\") }}'"
+      - id: s2
+        title: Override the variable
+        instructions: Run the model with `--vars` so that it only keeps orders from 2024-01-01.
+        checks:
+          - { type: sql, query: "select min(order_date) >= date '2024-01-01' from dev.recent_orders", expect: { value: true }, label: "dev.recent_orders starts in 2024" }
+        hints:
+          - "--vars takes a dictionary."
+          - "Quote the dictionary with single quotes in the shell."
+          - "dbt run -s recent_orders --vars '{start_date: 2024-01-01}'"
+          - "dbt run -s recent_orders --vars '{\"start_date\": \"2024-01-01\"}'"
+      - id: s3
+        title: Build in production
+        instructions: Build `recent_orders` against the **prod** target.
+        checks:
+          - { type: sql, db: northwind_prod.duckdb, query: "select count(*) > 0 from prod.recent_orders", expect: { value: true }, label: "prod.recent_orders exists" }
+        hints:
+          - "Targets are selected with a CLI flag."
+          - "--target prod"
+          - "dbt run -s recent_orders --target prod"
+          - "dbt run -s recent_orders --target prod"

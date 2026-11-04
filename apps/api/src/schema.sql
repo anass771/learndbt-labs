@@ -1,0 +1,327 @@
+-- LearnDBT Labs — relational schema (SQLite dialect, portable to PostgreSQL).
+-- Content tables use stable text ids (from content/*.yaml) so that certification
+-- objectives, skills and modules can be re-mapped without breaking user history.
+
+PRAGMA foreign_keys = ON;
+
+-- ───────────────────────────── Catalog: skills & certification ─────────────────────────────
+CREATE TABLE IF NOT EXISTS skills (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  category    TEXT NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS cert_domains (
+  id            TEXT PRIMARY KEY,
+  code          TEXT NOT NULL,
+  name          TEXT NOT NULL,
+  weight        INTEGER NOT NULL DEFAULT 0,      -- % of the exam
+  guide_version TEXT NOT NULL,
+  ord           INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS cert_objectives (
+  id        TEXT PRIMARY KEY,
+  domain_id TEXT NOT NULL REFERENCES cert_domains(id) ON DELETE CASCADE,
+  text      TEXT NOT NULL,
+  ord       INTEGER NOT NULL DEFAULT 0
+);
+
+-- ───────────────────────────── Catalog: curriculum ─────────────────────────────
+CREATE TABLE IF NOT EXISTS modules (
+  id         TEXT PRIMARY KEY,
+  phase      INTEGER NOT NULL,
+  ord        INTEGER NOT NULL,
+  title      TEXT NOT NULL,
+  summary    TEXT NOT NULL,
+  level      TEXT NOT NULL,
+  minutes    INTEGER NOT NULL,
+  is_capstone INTEGER NOT NULL DEFAULT 0,
+  data       TEXT NOT NULL DEFAULT '{}',          -- JSON: intro{objectives,prerequisites}, pdf_chapters
+  status     TEXT NOT NULL DEFAULT 'published',   -- published | draft
+  version    INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS module_skills (
+  module_id TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+  skill_id  TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (module_id, skill_id)
+);
+
+CREATE TABLE IF NOT EXISTS module_objectives (
+  module_id    TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+  objective_id TEXT NOT NULL REFERENCES cert_objectives(id) ON DELETE CASCADE,
+  PRIMARY KEY (module_id, objective_id)
+);
+
+CREATE TABLE IF NOT EXISTS lessons (
+  id         TEXT PRIMARY KEY,
+  module_id  TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+  ord        INTEGER NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'course',      -- course | demo
+  title      TEXT NOT NULL,
+  minutes    INTEGER NOT NULL DEFAULT 10,
+  body_md    TEXT NOT NULL,
+  version    INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS labs (
+  id          TEXT PRIMARY KEY,
+  module_id   TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+  ord         INTEGER NOT NULL DEFAULT 1,
+  title       TEXT NOT NULL,
+  difficulty  TEXT NOT NULL,                      -- beginner | intermediate | advanced
+  minutes     INTEGER NOT NULL,
+  is_capstone INTEGER NOT NULL DEFAULT 0,
+  data        TEXT NOT NULL,                      -- JSON: context, objective, setup, steps[{id,title,instructions,checks[],hints[]}]
+  version     INTEGER NOT NULL DEFAULT 1,
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS lab_skills (
+  lab_id   TEXT NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+  skill_id TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (lab_id, skill_id)
+);
+
+CREATE TABLE IF NOT EXISTS quizzes (
+  id         TEXT PRIMARY KEY,
+  module_id  TEXT REFERENCES modules(id) ON DELETE CASCADE,   -- null for the certification bank
+  title      TEXT NOT NULL,
+  pass_score INTEGER NOT NULL DEFAULT 70,
+  kind       TEXT NOT NULL DEFAULT 'module',     -- module | bank
+  version    INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS questions (
+  id          TEXT PRIMARY KEY,
+  quiz_id     TEXT NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  ord         INTEGER NOT NULL DEFAULT 0,
+  type        TEXT NOT NULL,                      -- single | multiple | true_false | scenario | code
+  prompt      TEXT NOT NULL,
+  code        TEXT,
+  options     TEXT NOT NULL,                      -- JSON array of strings
+  answer      TEXT NOT NULL,                      -- JSON array of option indexes
+  explanation TEXT NOT NULL DEFAULT '',
+  version     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS question_skills (
+  question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  skill_id    TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (question_id, skill_id)
+);
+
+CREATE TABLE IF NOT EXISTS question_objectives (
+  question_id  TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  objective_id TEXT NOT NULL REFERENCES cert_objectives(id) ON DELETE CASCADE,
+  PRIMARY KEY (question_id, objective_id)
+);
+
+CREATE TABLE IF NOT EXISTS mock_exams (
+  id                 TEXT PRIMARY KEY,
+  title              TEXT NOT NULL,
+  description        TEXT NOT NULL DEFAULT '',
+  num_questions      INTEGER NOT NULL,
+  time_limit_minutes INTEGER NOT NULL,
+  pass_score         INTEGER NOT NULL DEFAULT 65,
+  seed               INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS training_plans (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  tagline       TEXT NOT NULL,
+  description   TEXT NOT NULL,
+  pace          TEXT NOT NULL,
+  weekly_hours  INTEGER NOT NULL,
+  certification INTEGER NOT NULL DEFAULT 0,
+  is_custom     INTEGER NOT NULL DEFAULT 0,
+  ord           INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS plan_modules (
+  plan_id   TEXT NOT NULL REFERENCES training_plans(id) ON DELETE CASCADE,
+  module_id TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+  ord       INTEGER NOT NULL,
+  PRIMARY KEY (plan_id, module_id)
+);
+
+CREATE TABLE IF NOT EXISTS achievements (
+  id          TEXT PRIMARY KEY,
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL,
+  rule        TEXT NOT NULL                       -- JSON rule evaluated by services/achievements.ts
+);
+
+-- Content versioning: every admin update stores the previous snapshot.
+CREATE TABLE IF NOT EXISTS content_versions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity     TEXT NOT NULL,
+  entity_id  TEXT NOT NULL,
+  version    INTEGER NOT NULL,
+  snapshot   TEXT NOT NULL,
+  author_id  INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_content_versions ON content_versions(entity, entity_id, version);
+
+-- ───────────────────────────── Users & sessions ─────────────────────────────
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  email         TEXT NOT NULL UNIQUE,
+  name          TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'learner',  -- learner | admin
+  settings      TEXT NOT NULL DEFAULT '{}',       -- JSON: theme, editor font size…
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
+);
+
+-- A learning session = one user enrolled in one training plan.
+CREATE TABLE IF NOT EXISTS learning_sessions (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_id        TEXT NOT NULL REFERENCES training_plans(id),
+  status         TEXT NOT NULL DEFAULT 'active',  -- active | archived
+  module_ids     TEXT NOT NULL,                   -- JSON array: resolved module list for this session
+  starting_point TEXT NOT NULL DEFAULT '{}',      -- JSON: level, known_skills, goal
+  weekly_hours   INTEGER,
+  target_date    TEXT,
+  started_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_learning_sessions_user ON learning_sessions(user_id, status);
+
+-- Generic progress (lessons, modules, labs). One row per user and item.
+CREATE TABLE IF NOT EXISTS user_progress (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_type    TEXT NOT NULL,                     -- lesson | lab
+  item_id      TEXT NOT NULL,
+  status       TEXT NOT NULL,                     -- in_progress | completed
+  started_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_at TEXT,
+  PRIMARY KEY (user_id, item_type, item_id)
+);
+
+-- ───────────────────────────── Labs & workspaces ─────────────────────────────
+CREATE TABLE IF NOT EXISTS workspaces (
+  id             TEXT PRIMARY KEY,                -- opaque id used by the workspace service
+  user_id        INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  driver         TEXT NOT NULL,                   -- docker | local
+  created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  last_active_at TEXT
+);
+-- Workspace files & versions live in the workspace service (filesystem volume +
+-- shadow Git history), not in this database. See docs/03-modele-de-donnees.md.
+
+CREATE TABLE IF NOT EXISTS lab_sessions (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lab_id         TEXT NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+  status         TEXT NOT NULL DEFAULT 'in_progress', -- in_progress | completed
+  lab_version    INTEGER NOT NULL DEFAULT 1,
+  step_state     TEXT NOT NULL DEFAULT '{}',     -- JSON {stepId: {status, checks[], validated_at}}
+  hints_revealed TEXT NOT NULL DEFAULT '{}',     -- JSON {stepId: level}
+  attempts       INTEGER NOT NULL DEFAULT 0,
+  started_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_at   TEXT,
+  UNIQUE (user_id, lab_id)
+);
+
+-- ───────────────────────────── Quizzes, mocks & errors ─────────────────────────────
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  quiz_id      TEXT NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  module_id    TEXT,
+  total        INTEGER NOT NULL,
+  correct      INTEGER NOT NULL,
+  score_pct    INTEGER NOT NULL,
+  passed       INTEGER NOT NULL,
+  duration_s   INTEGER NOT NULL DEFAULT 0,
+  submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user ON quiz_attempts(user_id, quiz_id);
+
+-- Quiz results: one row per answered question (shared by quizzes and mock exams).
+CREATE TABLE IF NOT EXISTS answers (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source      TEXT NOT NULL,                      -- quiz | mock
+  attempt_id  INTEGER NOT NULL,
+  question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  given       TEXT NOT NULL,                      -- JSON array
+  is_correct  INTEGER NOT NULL,
+  answered_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_answers_user ON answers(user_id, question_id);
+
+CREATE TABLE IF NOT EXISTS mock_attempts (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mock_exam_id  TEXT NOT NULL REFERENCES mock_exams(id) ON DELETE CASCADE,
+  mode          TEXT NOT NULL,                    -- practice | exam
+  question_ids  TEXT NOT NULL,                    -- JSON array
+  responses     TEXT NOT NULL DEFAULT '{}',       -- JSON {questionId: [idx]} (in-progress)
+  flagged       TEXT NOT NULL DEFAULT '[]',
+  started_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  deadline_at   TEXT NOT NULL,
+  submitted_at  TEXT,
+  score_pct     INTEGER,
+  correct       INTEGER,
+  passed        INTEGER,
+  domain_scores TEXT                              -- JSON {domainId: {correct,total,pct}}
+);
+
+CREATE TABLE IF NOT EXISTS error_notebook (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id      TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  last_source      TEXT NOT NULL,                 -- quiz | mock
+  last_given       TEXT NOT NULL,                 -- JSON
+  occurrences      INTEGER NOT NULL DEFAULT 1,
+  first_seen_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  resolved_at      TEXT,
+  note             TEXT,
+  UNIQUE (user_id, question_id)
+);
+
+-- ───────────────────────────── Notes, achievements, activity ─────────────────────────────
+CREATE TABLE IF NOT EXISTS notes (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ref_type   TEXT NOT NULL,                       -- lesson | lab | module
+  ref_id     TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, ref_type, ref_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_achievements (
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  achievement_id TEXT NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
+  earned_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, achievement_id)
+);
+
+-- Learning activity: heartbeats (time spent) and key events, used for regularity & last activity.
+CREATE TABLE IF NOT EXISTS activity (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,                       -- heartbeat | lesson_completed | lab_completed | quiz | mock | lab_validated
+  ref        TEXT,
+  label      TEXT,
+  seconds    INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_activity_user ON activity(user_id, created_at);

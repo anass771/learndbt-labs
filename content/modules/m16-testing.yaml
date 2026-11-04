@@ -1,0 +1,233 @@
+id: m16-testing
+phase: 3
+order: 16
+title: Data Tests & Unit Tests
+summary: Generic, singular and custom tests, severity, store_failures and unit tests for model logic.
+level: intermediate
+minutes: 110
+skills: [testing]
+objectives: [d5.1, d5.2, d5.3, d5.4]
+pdf_chapters: ["Data tests", "Unit tests"]
+intro:
+  objectives:
+    - Add generic tests (unique, not_null, accepted_values, relationships)
+    - Write singular and custom generic tests
+    - Configure severity, warn_if / error_if and store_failures
+    - Write unit tests with given / expect
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m16-l1
+    title: Data tests
+    kind: course
+    minutes: 40
+    body: |
+      A **data test** is a `select` that returns failing rows. Zero rows = pass.
+
+      ## Generic tests
+
+      ```yaml
+      models:
+        - name: stg_orders
+          columns:
+            - name: order_id
+              data_tests: [unique, not_null]
+            - name: status
+              data_tests:
+                - accepted_values:
+                    arguments:
+                      values: [completed, returned, pending, cancelled]
+            - name: customer_id
+              data_tests:
+                - relationships:
+                    arguments:
+                      to: ref('stg_customers')
+                      field: customer_id
+      ```
+
+      > [!NOTE]
+      > `data_tests:` is the current key (`tests:` still works). Recent dbt versions nest test
+      > parameters under `arguments:`.
+
+      ## Singular tests
+
+      ```sql
+      -- tests/assert_no_negative_amounts.sql
+      select * from {{ ref('fct_orders') }} where amount < 0
+      ```
+
+      ## Custom generic tests
+
+      ```sql
+      -- tests/generic/is_positive.sql
+      {% test is_positive(model, column_name) %}
+      select * from {{ model }} where {{ column_name }} < 0
+      {% endtest %}
+      ```
+
+      ## Severity and thresholds
+
+      ```yaml
+      data_tests:
+        - unique:
+            config:
+              severity: warn            # or error (default)
+              error_if: ">100"
+              warn_if: ">10"
+              store_failures: true      # keep failing rows in a table
+      ```
+
+      > [!EXAM]
+      > `severity: warn` never fails the run. With `error_if`/`warn_if`, the failure count is compared to the thresholds.
+  - id: m16-l2
+    title: Unit tests
+    kind: course
+    minutes: 30
+    body: |
+      Data tests check **data**; **unit tests** (dbt ≥ 1.8) check **logic** with static inputs:
+
+      ```yaml
+      unit_tests:
+        - name: test_amount_conversion
+          model: stg_payments
+          given:
+            - input: source('raw', 'payments')
+              rows:
+                - { id: 1, order_id: 10, payment_method: cash, amount_cents: 1250 }
+          expect:
+            rows:
+              - { payment_id: 1, amount: 12.5 }
+      ```
+
+      - Inputs are mocked: no dependency on real data.
+      - Run with `dbt test --select test_type:unit` (and by `dbt build`).
+      - Ideal for complex `case when`, regex, date logic and incremental logic (`overrides: macros: is_incremental: true`).
+
+      > [!TIP]
+      > Run unit tests in development and CI, not necessarily in production jobs.
+quiz:
+  id: m16-quiz
+  title: Testing — check
+  pass_score: 70
+  questions:
+    - id: m16-q1
+      type: single
+      prompt: A data test passes when its query returns…
+      options: ["exactly one row", "zero rows", "true", "the number of rows of the model"]
+      answer: [1]
+      explanation: Tests select failing records; no rows means success.
+      skills: [testing]
+      objectives: [d5.1]
+    - id: m16-q2
+      type: multiple
+      prompt: Which are built-in generic tests? (select all)
+      options: ["unique", "not_null", "accepted_values", "relationships", "is_positive"]
+      answer: [0, 1, 2, 3]
+      explanation: is_positive would be a custom generic test.
+      skills: [testing]
+      objectives: [d5.1]
+    - id: m16-q3
+      type: scenario
+      prompt: A unique test returns 5 duplicates and is configured with severity error, warn_if ">0", error_if ">10". Outcome?
+      options: ["PASS", "WARN", "ERROR", "SKIP"]
+      answer: [1]
+      explanation: 5 is above the warn threshold but not above the error threshold.
+      skills: [testing]
+      objectives: [d5.3]
+    - id: m16-q4
+      type: single
+      prompt: What is the main difference between a unit test and a data test?
+      options: ["Unit tests run faster in production", "Unit tests validate model logic on mocked inputs; data tests validate actual data", "Data tests require Python", "There is none"]
+      answer: [1]
+      explanation: Unit tests use given/expect fixtures.
+      skills: [testing]
+      objectives: [d5.2]
+    - id: m16-q5
+      type: single
+      prompt: Which config keeps failing rows of a test in a table?
+      options: ["persist_docs", "store_failures", "keep_failures", "audit"]
+      answer: [1]
+      explanation: store_failures writes failing rows to the audit schema.
+      skills: [testing]
+      objectives: [d5.3]
+labs:
+  - id: lab-testing
+    title: Make the orders pipeline trustworthy
+    difficulty: intermediate
+    minutes: 45
+    skills: [testing]
+    context: A dashboard showed duplicated orders last week. Add tests so it never happens again.
+    objective: Add generic, singular and unit tests, and make dbt build pass.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: payments}, {name: customers}]
+        models/staging/stg_orders.sql: "select id as order_id, customer_id, order_date, status from {{ source('raw','orders') }}\n"
+        models/staging/stg_customers.sql: "select id as customer_id, first_name, lower(email) as email from {{ source('raw','customers') }}\n"
+        models/staging/stg_payments.sql: "select id as payment_id, order_id, payment_method, amount_cents / 100.0 as amount from {{ source('raw','payments') }}\n"
+    steps:
+      - id: s1
+        title: Generic tests
+        instructions: |
+          In `models/staging/_models.yml`, add `unique` + `not_null` on `stg_orders.order_id`,
+          `accepted_values` on `status` and a `relationships` test from `stg_orders.customer_id` to
+          `stg_customers.customer_id`.
+        checks:
+          - { type: manifest_tests, model: stg_orders, tests: [unique, not_null, accepted_values, relationships], label: "4 generic tests on stg_orders" }
+          - { type: command, run: "dbt build -s stg_orders stg_customers --quiet", label: "models build and tests pass" }
+        hints:
+          - "Tests are declared under columns in a models YAML file."
+          - "accepted_values needs the full list: completed, returned, pending, cancelled."
+          - "relationships needs `to: ref('stg_customers')` and `field: customer_id`."
+          - |
+            version: 2
+            models:
+              - name: stg_orders
+                columns:
+                  - name: order_id
+                    data_tests: [unique, not_null]
+                  - name: status
+                    data_tests:
+                      - accepted_values:
+                          arguments: { values: [completed, returned, pending, cancelled] }
+                  - name: customer_id
+                    data_tests:
+                      - relationships:
+                          arguments: { to: ref('stg_customers'), field: customer_id }
+      - id: s2
+        title: A singular test
+        instructions: Create `tests/assert_positive_payments.sql` returning payments with `amount <= 0`.
+        checks:
+          - { type: file_matches, path: tests/assert_positive_payments.sql, pattern: "ref\\(\\s*['\"]stg_payments", label: "singular test refs stg_payments" }
+          - { type: command, run: "dbt build -s stg_payments --quiet", label: "singular test passes" }
+        hints:
+          - "A singular test is a select returning failing rows."
+          - "select * from {{ ref('stg_payments') }} where ..."
+          - "where amount <= 0"
+          - "select * from {{ ref('stg_payments') }} where amount <= 0"
+      - id: s3
+        title: A unit test
+        instructions: |
+          Add a unit test `test_amount_in_euros` on `stg_payments` proving that `amount_cents: 1250`
+          becomes `amount: 12.5`. Run `dbt build`.
+        checks:
+          - { type: manifest_unit_test, model: stg_payments, label: "unit test defined on stg_payments" }
+          - { type: command, run: "dbt build --quiet", label: "dbt build passes" }
+        hints:
+          - "unit_tests is a top-level key in a YAML file."
+          - "given: input source('raw', 'payments') with rows."
+          - "expect: rows with payment_id and amount only."
+          - |
+            unit_tests:
+              - name: test_amount_in_euros
+                model: stg_payments
+                given:
+                  - input: source('raw', 'payments')
+                    rows: [{ id: 1, order_id: 1, payment_method: cash, amount_cents: 1250 }]
+                expect:
+                  rows: [{ payment_id: 1, amount: 12.5 }]

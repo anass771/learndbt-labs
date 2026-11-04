@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Run SQL against the lab DuckDB database.
+
+  sql "select * from raw.orders limit 5"
+  sql -f analysis/my_query.sql
+  sql --db northwind_prod.duckdb "select count(*) from prod.fct_orders"
+  sql --json "..."        # machine-readable output (used by the lab validator)
+"""
+import argparse
+import json
+import re
+import sys
+
+try:
+    import duckdb
+except ImportError:  # pragma: no cover
+    print("duckdb is not installed in this environment", file=sys.stderr)
+    sys.exit(2)
+
+parser = argparse.ArgumentParser(prog="sql", description="Query the lab DuckDB database")
+parser.add_argument("query", nargs="?", help="SQL to run")
+parser.add_argument("-f", "--file", help="read SQL from a file")
+parser.add_argument("--db", default="northwind_dev.duckdb", help="database file, or 'dev' / 'prod' (default: northwind_dev.duckdb)")
+parser.add_argument("--json", action="store_true", help="print JSON {columns, rows}")
+parser.add_argument("--limit", type=int, default=200, help="max rows printed")
+parser.add_argument("--read-only", action="store_true", help="open the database read-only")
+args = parser.parse_args()
+
+if args.file:
+    with open(args.file, encoding="utf-8") as fh:
+        sql = fh.read()
+elif args.query:
+    sql = args.query
+else:
+    sql = sys.stdin.read()
+
+# Strip a trailing semicolon and Jinja-free comments are fine; refuse Jinja templates.
+if "{{" in sql or "{%" in sql:
+    print("This file contains Jinja: compile it with `dbt compile` or `dbt show` instead.", file=sys.stderr)
+    sys.exit(2)
+sql = re.sub(r";\s*$", "", sql.strip())
+
+db = {"dev": "northwind_dev.duckdb", "prod": "northwind_prod.duckdb"}.get(args.db, args.db)
+try:
+    con = duckdb.connect(db, read_only=args.read_only)
+    cur = con.execute(sql)
+    if cur.description is None:
+        print(json.dumps({"columns": [], "rows": []}) if args.json else "OK")
+        sys.exit(0)
+    columns = [d[0] for d in cur.description]
+    rows = cur.fetchmany(10000 if args.json else args.limit)
+    if args.json:
+        print(json.dumps({"columns": columns, "rows": rows}, default=str))
+    else:
+        widths = [max(len(str(c)), *(len(str(r[i])) for r in rows)) if rows else len(str(c)) for i, c in enumerate(columns)]
+        widths = [min(w, 40) for w in widths]
+        line = "┼".join("─" * (w + 2) for w in widths)
+        print(" │ ".join(str(c).ljust(w)[:w] for c, w in zip(columns, widths)))
+        print(line)
+        for r in rows:
+            print(" │ ".join(("NULL" if v is None else str(v)).ljust(w)[:w] for v, w in zip(r, widths)))
+        print(f"({len(rows)} row{'s' if len(rows) != 1 else ''})")
+except Exception as exc:  # noqa: BLE001
+    print(f"SQL error: {exc}", file=sys.stderr)
+    sys.exit(1)

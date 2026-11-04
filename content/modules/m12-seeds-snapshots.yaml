@@ -1,0 +1,188 @@
+id: m12-seeds-snapshots
+phase: 2
+order: 12
+title: Seeds, Analyses & Snapshots
+summary: Load reference CSVs, keep ad-hoc SQL versioned, and track history with snapshots (SCD type 2).
+level: intermediate
+minutes: 80
+skills: [seeds-snapshots]
+objectives: [d1.6]
+pdf_chapters: ["Seeds", "Analyses", "Snapshots"]
+intro:
+  objectives:
+    - Use seeds for small static reference data
+    - Use analyses for versioned ad-hoc SQL
+    - Configure timestamp and check snapshot strategies
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m12-l1
+    title: Seeds and analyses
+    kind: course
+    minutes: 20
+    body: |
+      **Seeds** are CSV files in `seeds/` loaded with `dbt seed`, then referenced with `ref()`.
+      Use them for small, rarely changing data: country codes, mapping tables, test fixtures.
+
+      ```csv
+      country_code,country_name,region
+      FR,France,Europe
+      ```
+
+      ```yaml
+      seeds:
+        northwind:
+          country_codes:
+            +column_types: { country_code: varchar }
+      ```
+
+      > [!WARNING]
+      > Seeds are **not** for loading production data — use an EL tool.
+
+      **Analyses** (`analyses/*.sql`) are compiled by `dbt compile` but never executed: perfect for
+      versioned ad-hoc queries that use `ref()`.
+  - id: m12-l2
+    title: Snapshots (SCD type 2)
+    kind: course
+    minutes: 30
+    body: |
+      Source tables are often **mutable**: an order goes from `pending` to `completed`, overwriting
+      history. A snapshot records every version of a row with validity columns.
+
+      ```yaml
+      # snapshots/orders_snapshot.yml  (dbt >= 1.9 YAML syntax)
+      snapshots:
+        - name: orders_snapshot
+          relation: source('raw', 'orders')
+          config:
+            schema: snapshots
+            unique_key: id
+            strategy: check
+            check_cols: [status]
+      ```
+
+      | Strategy | Detects changes with | Requirement |
+      |---|---|---|
+      | `timestamp` | an `updated_at` column | reliable update timestamp |
+      | `check` | comparing `check_cols` values | none, but costlier |
+
+      dbt adds `dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, `dbt_valid_to` (`null` = current row).
+
+      ```bash
+      dbt snapshot
+      ```
+
+      > [!EXAM]
+      > Current records have `dbt_valid_to` = null (unless `dbt_valid_to_current` is configured).
+      > Hard deletes are captured only with `hard_deletes: invalidate` / `new_record`.
+quiz:
+  id: m12-quiz
+  title: Seeds & snapshots — check
+  pass_score: 70
+  questions:
+    - id: m12-q1
+      type: single
+      prompt: Which command loads CSV files from the seeds folder?
+      options: ["dbt load", "dbt seed", "dbt run --seeds", "dbt deps"]
+      answer: [1]
+      explanation: dbt seed loads seeds (dbt build also does).
+      skills: [seeds-snapshots]
+      objectives: [d1.6]
+    - id: m12-q2
+      type: scenario
+      prompt: A source table has no reliable updated_at column but you must track status changes. Which snapshot strategy?
+      options: ["timestamp", "check with check_cols", "incremental", "ephemeral"]
+      answer: [1]
+      explanation: The check strategy compares column values when no timestamp is available.
+      skills: [seeds-snapshots]
+      objectives: [d1.6]
+    - id: m12-q3
+      type: single
+      prompt: In a snapshot table, how do you identify the current version of a record?
+      options: ["dbt_valid_from is null", "dbt_valid_to is null", "dbt_scd_id = 1", "dbt_updated_at = now()"]
+      answer: [1]
+      explanation: The current version has an open-ended validity (dbt_valid_to null).
+      skills: [seeds-snapshots]
+      objectives: [d1.6]
+    - id: m12-q4
+      type: true_false
+      prompt: Files in the analyses folder are executed against the warehouse by dbt run.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: Analyses are only compiled.
+      skills: [seeds-snapshots]
+labs:
+  - id: lab-seeds-snapshots
+    title: Reference data and order history
+    difficulty: intermediate
+    minutes: 40
+    skills: [seeds-snapshots]
+    context: Country names are missing in the raw data, and finance needs the history of order statuses.
+    objective: Add a seed and a check snapshot, then observe a change being captured.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: customers}]
+    steps:
+      - id: s1
+        title: Add a seed
+        instructions: |
+          Create `seeds/country_codes.csv` with columns `country_code,country_name` for FR, BE, CH,
+          MA and CA, then run `dbt seed`.
+        checks:
+          - { type: sql, query: "select count(*) from dev.country_codes", expect: { value: 5 }, label: "seed loaded with 5 countries" }
+        hints:
+          - "First line of the CSV is the header."
+          - "FR,France"
+          - "Run dbt seed after creating the file."
+          - |
+            country_code,country_name
+            FR,France
+            BE,Belgium
+            CH,Switzerland
+            MA,Morocco
+            CA,Canada
+      - id: s2
+        title: Snapshot the orders
+        instructions: |
+          Create `snapshots/orders_snapshot.yml` snapshotting `source('raw', 'orders')` with the
+          `check` strategy on `status`, `unique_key: id`, schema `snapshots`. Run `dbt snapshot`.
+
+          > [!NOTE]
+          > dbt's default `generate_schema_name` prefixes custom schemas with the target schema:
+          > in dev the snapshot lands in `dev_snapshots`.
+        checks:
+          - { type: sql, query: "select count(*) from dev_snapshots.orders_snapshot", expect: { value: 250 }, label: "snapshot contains 250 rows" }
+        hints:
+          - "Use the YAML snapshot syntax with relation, config.unique_key, strategy and check_cols."
+          - "check_cols: [status]"
+          - "dbt snapshot"
+          - |
+            snapshots:
+              - name: orders_snapshot
+                relation: source('raw', 'orders')
+                config: { schema: snapshots, unique_key: id, strategy: check, check_cols: [status] }
+      - id: s3
+        title: Capture a change
+        instructions: |
+          Simulate a status update in the source, then snapshot again:
+
+          ```bash
+          sql "update raw.orders set status = 'completed' where id = 2"
+          dbt snapshot
+          ```
+
+          (pick any order whose status is not already `completed` if id 2 is.)
+        checks:
+          - { type: sql, query: "select count(*) > 250 from dev_snapshots.orders_snapshot", expect: { value: true }, label: "a new version was recorded" }
+          - { type: sql, query: "select count(*) from dev_snapshots.orders_snapshot where dbt_valid_to is null", expect: { value: 250 }, label: "250 current rows" }
+        hints:
+          - "The snapshot only records changes between two runs."
+          - "Check which orders are not completed: sql \"select id, status from raw.orders where status <> 'completed' limit 5\""
+          - "Update that row, then run dbt snapshot again."
+          - "sql \"update raw.orders set status = 'completed' where id = (select min(id) from raw.orders where status <> 'completed')\" && dbt snapshot"

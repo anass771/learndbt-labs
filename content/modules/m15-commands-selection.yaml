@@ -1,0 +1,135 @@
+id: m15-commands-selection
+phase: 2
+order: 15
+title: dbt Commands & Node Selection
+summary: Master run, build, test, compile, ls and the selection syntax (+, @, tags, paths, state).
+level: intermediate
+minutes: 60
+skills: [commands-selection]
+objectives: [d1.7]
+pdf_chapters: ["dbt commands", "Node selection"]
+intro:
+  objectives:
+    - Know what each dbt command does
+    - Use graph and method selectors
+    - Combine selectors with unions, intersections and exclusions
+  prerequisites: [m07-models-sources-dag]
+lessons:
+  - id: m15-l1
+    title: Commands and selectors
+    kind: course
+    minutes: 35
+    body: |
+      | Command | Does |
+      |---|---|
+      | `dbt parse` | parse project, write manifest |
+      | `dbt compile` | render Jinja to SQL in `target/compiled` |
+      | `dbt run` | build models |
+      | `dbt test` | run data and unit tests |
+      | `dbt seed` / `dbt snapshot` | load seeds / take snapshots |
+      | `dbt build` | seeds + models + snapshots + tests **in DAG order**; a failing test skips downstream nodes |
+      | `dbt ls` | list selected resources |
+      | `dbt show` | preview query results |
+      | `dbt retry` | rerun from the point of failure |
+
+      ## Selection syntax
+
+      | Syntax | Selects |
+      |---|---|
+      | `-s stg_orders` | one node |
+      | `-s +fct_orders` | node and all **parents** |
+      | `-s fct_orders+` | node and all **children** |
+      | `-s 2+fct_orders` | node and parents up to 2 levels |
+      | `-s @stg_orders` | node, its children and the parents of its children |
+      | `-s tag:nightly` | nodes with a tag |
+      | `-s path:models/staging` | nodes in a folder |
+      | `-s config.materialized:table` | by config |
+      | `-s state:modified+` | modified nodes and children (needs `--state`) |
+
+      Union: space (`-s a b`). Intersection: comma (`-s tag:finance,config.materialized:table`).
+      Exclusion: `--exclude`.
+
+      > [!EXAM]
+      > Know the difference between `+model` and `model+`, and that a comma means **intersection**.
+quiz:
+  id: m15-quiz
+  title: Commands & selection — check
+  pass_score: 70
+  questions:
+    - id: m15-q1
+      type: single
+      prompt: Which selector picks fct_orders and all its upstream dependencies?
+      options: ["fct_orders+", "+fct_orders", "@fct_orders", "fct_orders*"]
+      answer: [1]
+      explanation: A leading + selects parents.
+      skills: [commands-selection]
+      objectives: [d1.7]
+    - id: m15-q2
+      type: single
+      prompt: "What does `dbt ls -s tag:finance,config.materialized:table` select?"
+      options: ["Nodes tagged finance OR tables", "Nodes tagged finance AND materialized as table", "A syntax error", "Only tests"]
+      answer: [1]
+      explanation: A comma means intersection.
+      skills: [commands-selection]
+      objectives: [d1.7]
+    - id: m15-q3
+      type: scenario
+      prompt: In dbt build, a not_null test on stg_orders fails. What happens to fct_orders downstream?
+      options: ["It runs anyway", "It is skipped", "It is dropped", "dbt retries the test"]
+      answer: [1]
+      explanation: dbt build skips children of failing tests (with default error severity).
+      skills: [commands-selection, testing]
+      objectives: [d1.7, d4.1]
+    - id: m15-q4
+      type: single
+      prompt: Which command renders the SQL without executing it?
+      options: ["dbt run --dry", "dbt compile", "dbt parse", "dbt debug"]
+      answer: [1]
+      explanation: dbt compile writes rendered SQL to target/compiled.
+      skills: [commands-selection]
+labs:
+  - id: lab-node-selection
+    title: Select exactly what you need
+    difficulty: intermediate
+    minutes: 25
+    skills: [commands-selection]
+    context: The project has grown. Running everything each time is slow — use selectors.
+    objective: Tag models and use graph selectors.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        models/staging/_sources.yml: |
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables: [{name: orders}, {name: payments}, {name: customers}]
+        models/staging/stg_orders.sql: "select id as order_id, customer_id, order_date, status from {{ source('raw','orders') }}\n"
+        models/staging/stg_payments.sql: "select id as payment_id, order_id, amount_cents / 100.0 as amount from {{ source('raw','payments') }}\n"
+        models/staging/stg_customers.sql: "select id as customer_id, first_name, country from {{ source('raw','customers') }}\n"
+        models/marts/fct_orders.sql: "select o.*, p.amount from {{ ref('stg_orders') }} o left join (select order_id, sum(amount) amount from {{ ref('stg_payments') }} group by 1) p using (order_id)\n"
+        models/marts/dim_customers.sql: "select * from {{ ref('stg_customers') }}\n"
+    steps:
+      - id: s1
+        title: Tag the finance models
+        instructions: |
+          Give `fct_orders` and `stg_payments` the tag `finance` (with `config(tags=['finance'])` or YAML).
+        checks:
+          - { type: command, run: "dbt ls -s tag:finance --resource-type model --output name --quiet", output_equals_lines: [fct_orders, stg_payments], label: "exactly fct_orders and stg_payments are tagged finance" }
+        hints:
+          - "Tags are a config."
+          - "{{ config(tags=['finance']) }} at the top of each model."
+          - "Verify with dbt ls -s tag:finance"
+          - "Add {{ config(tags=['finance']) }} to fct_orders.sql and stg_payments.sql"
+      - id: s2
+        title: Build a mart and its parents
+        instructions: |
+          Run only `fct_orders` **and all its parents** with a single `dbt run` command.
+        checks:
+          - { type: run_results, includes: [stg_orders, stg_payments, fct_orders], excludes: [dim_customers, stg_customers], label: "last run built fct_orders and parents only" }
+        hints:
+          - "Graph operators select parents or children."
+          - "A leading + means parents."
+          - "dbt run -s +<model>"
+          - "dbt run -s +fct_orders"

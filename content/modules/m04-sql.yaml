@@ -1,0 +1,237 @@
+id: m04-sql
+phase: 1
+order: 4
+title: SQL — from Fundamentals to Advanced
+summary: Joins, aggregations, CTEs and window functions — the language of every dbt model.
+level: beginner
+minutes: 150
+skills: [sql]
+objectives: [d1.3]
+pdf_chapters: ["SQL fundamentals", "Advanced SQL"]
+intro:
+  objectives:
+    - Write select, where, group by and joins confidently
+    - Structure queries with CTEs
+    - Use window functions for rankings and running totals
+  prerequisites: []
+lessons:
+  - id: m04-l1
+    title: Selecting, filtering, joining
+    kind: course
+    minutes: 40
+    body: |
+      ## The order SQL is written vs executed
+
+      ```text
+      written : SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY
+      executed: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY
+      ```
+
+      That explains why you cannot use a `select` alias inside `where`.
+
+      ## Joins
+
+      | Join | Keeps |
+      |------|-------|
+      | `inner join` | rows matching on both sides |
+      | `left join` | every row of the left table, matches or `null` |
+      | `full outer join` | every row of both sides |
+      | `cross join` | every combination (rarely what you want) |
+
+      ```sql
+      select
+          o.id as order_id,
+          c.first_name,
+          sum(p.amount_cents) / 100.0 as amount
+      from raw.orders o
+      left join raw.customers c on c.id = o.customer_id
+      left join raw.payments p  on p.order_id = o.id
+      group by 1, 2
+      ```
+
+      > [!WARNING]
+      > Joining two *one-to-many* relationships on the same parent multiplies rows (*fan-out*).
+      > Aggregate first, then join.
+
+      ## Aggregations
+
+      `count(*)`, `count(distinct x)`, `sum`, `avg`, `min`, `max`. Use `having` to filter on aggregates.
+  - id: m04-l2
+    title: CTEs and window functions
+    kind: course
+    minutes: 40
+    body: |
+      ## CTEs — the dbt style
+
+      dbt models are usually written as a chain of **CTEs** (*common table expressions*):
+      import CTEs first, then logical CTEs, then a final `select`.
+
+      ```sql
+      with orders as (
+          select * from {{ ref('stg_orders') }}
+      ),
+
+      payments as (
+          select order_id, sum(amount) as amount
+          from {{ ref('stg_payments') }}
+          group by 1
+      ),
+
+      final as (
+          select orders.*, payments.amount
+          from orders
+          left join payments using (order_id)
+      )
+
+      select * from final
+      ```
+
+      ## Window functions
+
+      A window function computes a value *across related rows* without collapsing them.
+
+      ```sql
+      select
+          customer_id,
+          order_date,
+          row_number() over (partition by customer_id order by order_date) as order_seq,
+          sum(amount) over (partition by customer_id order by order_date) as running_total
+      from orders
+      ```
+
+      > [!TIP]
+      > `row_number() ... = 1` is the classic pattern to **deduplicate** or get the first event per entity.
+  - id: m04-l3
+    title: "Demo: exploring the Northwind data with SQL"
+    kind: demo
+    minutes: 15
+    body: |
+      In the lab terminal, open DuckDB on the lab database:
+
+      ```bash
+      python3 -c "import duckdb; print(duckdb.connect('northwind_dev.duckdb').sql('select status, count(*) from raw.orders group by 1'))"
+      ```
+
+      Or use the helper installed in the workspace:
+
+      ```bash
+      sql "select status, count(*) as n from raw.orders group by 1 order by n desc"
+      ```
+quiz:
+  id: m04-quiz
+  title: SQL — check
+  pass_score: 70
+  questions:
+    - id: m04-q1
+      type: single
+      prompt: Which join keeps every order even when no payment exists?
+      options: ["inner join payments", "orders left join payments", "payments left join orders", "cross join"]
+      answer: [1]
+      explanation: A left join keeps every row of the left table (orders).
+      skills: [sql]
+    - id: m04-q2
+      type: code
+      prompt: What does this query return for each customer?
+      code: |
+        select customer_id, order_date
+        from (
+          select *, row_number() over (partition by customer_id order by order_date) as rn
+          from orders
+        ) where rn = 1
+      options: ["Their last order", "Their first order", "All orders", "A random order"]
+      answer: [1]
+      explanation: Ordering ascending by date and keeping rn = 1 gives the earliest order.
+      skills: [sql]
+    - id: m04-q3
+      type: single
+      prompt: Which clause filters on the result of an aggregate?
+      options: ["where", "having", "qualify only", "on"]
+      answer: [1]
+      explanation: having filters after group by; where filters rows before aggregation.
+      skills: [sql]
+    - id: m04-q4
+      type: scenario
+      prompt: An orders mart shows revenue doubled after joining order_items and payments to orders in one query. Most likely cause?
+      options: ["A bug in the warehouse", "Fan-out from joining two one-to-many tables", "Missing order by", "The view is not refreshed"]
+      answer: [1]
+      explanation: Each payment is repeated per item. Aggregate payments per order before joining.
+      skills: [sql, modularity]
+      objectives: [d1.3]
+    - id: m04-q5
+      type: true_false
+      prompt: A window function reduces the number of rows returned, like group by.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: Window functions keep every row and add a computed column.
+      skills: [sql]
+labs:
+  - id: lab-sql-analysis
+    title: Answer business questions with SQL
+    difficulty: beginner
+    minutes: 40
+    skills: [sql]
+    context: |
+      The Northwind Coffee COO wants quick answers before the dbt project exists. You will write
+      SQL files in `analysis/` and run them against DuckDB with the `sql` helper (`sql -f file.sql`).
+    objective: Write three queries of increasing complexity.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+      files:
+        analysis/README.md: "Write one query per file. Run it with: sql -f analysis/<file>.sql\n"
+    steps:
+      - id: s1
+        title: Completed orders per store
+        instructions: |
+          Create `analysis/orders_per_store.sql` returning `store_name` and `completed_orders`
+          (number of orders with status `completed`), joining `raw.orders` and `raw.stores`.
+        checks:
+          - { type: file_exists, path: analysis/orders_per_store.sql, label: "file created" }
+          - { type: sql, file: analysis/orders_per_store.sql, expect: { row_count: 4, columns: [store_name, completed_orders] }, label: "returns 4 stores with the expected columns" }
+        hints:
+          - "You need a join between orders and stores on store_id = stores.id."
+          - "Filter `where status = 'completed'` and group by the store name."
+          - "Alias the columns exactly: `s.name as store_name`, `count(*) as completed_orders`."
+          - |
+            select s.name as store_name, count(*) as completed_orders
+            from raw.orders o join raw.stores s on s.id = o.store_id
+            where o.status = 'completed' group by 1
+      - id: s2
+        title: Revenue per customer with a CTE
+        instructions: |
+          Create `analysis/customer_revenue.sql` with a CTE that aggregates `raw.payments` per order,
+          then returns `customer_id` and `revenue` (in euros, `amount_cents / 100`) for every customer
+          **who has at least one payment**, ordered by revenue descending.
+        checks:
+          - { type: file_matches, path: analysis/customer_revenue.sql, pattern: "\\bwith\\b", label: "uses a CTE" }
+          - { type: sql, file: analysis/customer_revenue.sql, expect: { min_rows: 40, columns: [customer_id, revenue] }, label: "returns revenue per customer" }
+        hints:
+          - "Start with `with order_payments as (select order_id, sum(amount_cents) ... group by 1)`."
+          - "Join order_payments to raw.orders to get the customer_id."
+          - "Divide by 100.0 to get euros; group by customer_id; order by revenue desc."
+          - |
+            with order_payments as (
+              select order_id, sum(amount_cents) as amount_cents from raw.payments group by 1
+            )
+            select o.customer_id, sum(op.amount_cents) / 100.0 as revenue
+            from raw.orders o join order_payments op on op.order_id = o.id
+            group by 1 order by revenue desc
+      - id: s3
+        title: First order per customer (window function)
+        instructions: |
+          Create `analysis/first_orders.sql` returning one row per customer with `customer_id` and
+          `first_order_date`, using `row_number()`.
+        checks:
+          - { type: file_matches, path: analysis/first_orders.sql, pattern: "row_number\\s*\\(", label: "uses row_number()" }
+          - { type: sql, file: analysis/first_orders.sql, expect: { unique: customer_id, columns: [customer_id, first_order_date] }, label: "exactly one row per customer" }
+        hints:
+          - "Partition by customer_id and order by order_date."
+          - "Wrap the window query in a CTE and keep rows where the row number equals 1."
+          - "Rename order_date to first_order_date in the final select."
+          - |
+            with ranked as (
+              select customer_id, order_date,
+                row_number() over (partition by customer_id order by order_date) as rn
+              from raw.orders
+            )
+            select customer_id, order_date as first_order_date from ranked where rn = 1

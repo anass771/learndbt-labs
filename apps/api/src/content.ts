@@ -1,0 +1,151 @@
+/**
+ * Loads the curriculum from content/*.yaml and imports it into the database.
+ * The YAML files are the initial source of truth; after import, admins edit the
+ * content in the database (with versioning) through the admin interface.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import { Db, json } from './db.js';
+
+export interface QuestionDef {
+  id: string; type: string; prompt: string; code?: string; options: string[]; answer: number[];
+  explanation?: string; skills?: string[]; objectives?: string[];
+}
+export interface ModuleDef {
+  id: string; phase: number; order: number; title: string; summary: string; level: string; minutes: number;
+  skills: string[]; objectives: string[]; pdf_chapters?: string[]; capstone?: boolean;
+  intro: { objectives: string[]; prerequisites: string[] };
+  lessons: { id: string; title: string; kind: string; minutes: number; body: string }[];
+  quiz: null | { id: string; title: string; pass_score: number; questions: QuestionDef[] };
+  labs: any[];
+}
+
+const read = (dir: string, f: string) => YAML.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+
+export function loadContent(dir: string) {
+  const modules: ModuleDef[] = fs.readdirSync(path.join(dir, 'modules'))
+    .filter((f) => f.endsWith('.yaml'))
+    .map((f) => read(path.join(dir, 'modules'), f))
+    .sort((a, b) => a.order - b.order);
+  return {
+    skills: read(dir, 'skills.yaml') as { id: string; name: string; category: string; description?: string }[],
+    certification: read(dir, 'certification.yaml'),
+    plans: read(dir, 'plans.yaml') as any[],
+    achievements: read(dir, 'achievements.yaml') as any[],
+    mock: read(dir, 'mock-exams.yaml') as { exams: any[]; bank: QuestionDef[] },
+    modules,
+  };
+}
+
+export type Content = ReturnType<typeof loadContent>;
+
+/** Basic referential validation so that broken content never reaches the database. */
+export function validateContent(c: Content): string[] {
+  const errors: string[] = [];
+  const skills = new Set(c.skills.map((s) => s.id));
+  const objectives = new Set<string>(c.certification.domains.flatMap((d: any) => d.objectives.map((o: any) => o.id)));
+  const moduleIds = new Set(c.modules.map((m) => m.id));
+  const seen = new Set<string>();
+  const uniq = (id: string, what: string) => { if (seen.has(id)) errors.push(`duplicate ${what} id ${id}`); seen.add(id); };
+  const checkQ = (q: QuestionDef, where: string) => {
+    uniq(q.id, 'question');
+    if (!q.options?.length) errors.push(`${where}/${q.id}: no options`);
+    for (const a of q.answer ?? []) if (a < 0 || a >= q.options.length) errors.push(`${where}/${q.id}: answer ${a} out of range`);
+    if (!q.answer?.length) errors.push(`${where}/${q.id}: no answer`);
+    for (const s of q.skills ?? []) if (!skills.has(s)) errors.push(`${where}/${q.id}: unknown skill ${s}`);
+    for (const o of q.objectives ?? []) if (!objectives.has(o)) errors.push(`${where}/${q.id}: unknown objective ${o}`);
+  };
+  for (const m of c.modules) {
+    uniq(m.id, 'module');
+    for (const s of m.skills) if (!skills.has(s)) errors.push(`${m.id}: unknown skill ${s}`);
+    for (const o of m.objectives) if (!objectives.has(o)) errors.push(`${m.id}: unknown objective ${o}`);
+    for (const p of m.intro?.prerequisites ?? []) if (!moduleIds.has(p)) errors.push(`${m.id}: unknown prerequisite ${p}`);
+    for (const l of m.lessons) uniq(l.id, 'lesson');
+    if (m.quiz) { uniq(m.quiz.id, 'quiz'); m.quiz.questions.forEach((q) => checkQ(q, m.id)); }
+    for (const lab of m.labs ?? []) {
+      uniq(lab.id, 'lab');
+      for (const s of lab.skills ?? []) if (!skills.has(s)) errors.push(`${lab.id}: unknown skill ${s}`);
+      for (const st of lab.steps) if (!st.checks?.length) errors.push(`${lab.id}/${st.id}: no checks`);
+    }
+  }
+  c.mock.bank.forEach((q) => checkQ(q, 'bank'));
+  for (const p of c.plans) {
+    if (Array.isArray(p.modules)) for (const id of p.modules) if (!moduleIds.has(id)) errors.push(`plan ${p.id}: unknown module ${id}`);
+  }
+  return errors;
+}
+
+/**
+ * Deterministically shuffles answer options (seeded by the question id) so the correct
+ * answer is not always at the position the author wrote it. True/False keeps its order.
+ */
+export function shuffleOptions(q: QuestionDef): QuestionDef {
+  if (q.type === 'true_false' || q.options.length < 3) return q;
+  let seed = [...q.id].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0;
+  const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return { ...q, options: order.map((i) => q.options[i]), answer: q.answer.map((a) => order.indexOf(a)).sort((a, b) => a - b) };
+}
+
+function insertQuestions(db: Db, quizId: string, defs: QuestionDef[]) {
+  const qs = defs.map(shuffleOptions);
+  qs.forEach((q, i) => {
+    db.run(`INSERT INTO questions (id, quiz_id, ord, type, prompt, code, options, answer, explanation) VALUES (?,?,?,?,?,?,?,?,?)`,
+      q.id, quizId, i, q.type, q.prompt, q.code ?? null, json.str(q.options), json.str(q.answer), q.explanation ?? '');
+    for (const s of new Set(q.skills ?? [])) db.run('INSERT INTO question_skills VALUES (?,?)', q.id, s);
+    for (const o of new Set(q.objectives ?? [])) db.run('INSERT INTO question_objectives VALUES (?,?)', q.id, o);
+  });
+}
+
+/** Replaces all catalog tables with the YAML content. User data is untouched. */
+export function importContent(db: Db, c: Content) {
+  const errors = validateContent(c);
+  if (errors.length) throw new Error('Invalid content:\n - ' + errors.join('\n - '));
+  // Foreign keys are disabled during the import so that user history (attempts, lab sessions…)
+  // that references content is never cascade-deleted when the catalog is refreshed.
+  db.raw.exec('PRAGMA foreign_keys = OFF');
+  try { db.tx(() => {
+    for (const t of ['plan_modules', 'training_plans', 'question_objectives', 'question_skills', 'questions', 'quizzes',
+      'lab_skills', 'labs', 'lessons', 'module_objectives', 'module_skills', 'modules', 'cert_objectives', 'cert_domains',
+      'skills', 'mock_exams', 'achievements']) {
+      db.run(`DELETE FROM ${t}`);
+    }
+    for (const s of c.skills) db.run('INSERT INTO skills VALUES (?,?,?,?)', s.id, s.name, s.category, s.description ?? null);
+    c.certification.domains.forEach((d: any, i: number) => {
+      db.run('INSERT INTO cert_domains VALUES (?,?,?,?,?,?)', d.id, d.code, d.name, d.weight, c.certification.guide_version, i);
+      d.objectives.forEach((o: any, j: number) => db.run('INSERT INTO cert_objectives VALUES (?,?,?,?)', o.id, d.id, o.text, j));
+    });
+    for (const m of c.modules) {
+      db.run(`INSERT INTO modules (id, phase, ord, title, summary, level, minutes, is_capstone, data) VALUES (?,?,?,?,?,?,?,?,?)`,
+        m.id, m.phase, m.order, m.title, m.summary, m.level, m.minutes, m.capstone ? 1 : 0,
+        json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [] }));
+      for (const s of new Set(m.skills)) db.run('INSERT INTO module_skills VALUES (?,?)', m.id, s);
+      for (const o of new Set(m.objectives)) db.run('INSERT INTO module_objectives VALUES (?,?)', m.id, o);
+      m.lessons.forEach((l, i) => db.run(`INSERT INTO lessons (id, module_id, ord, kind, title, minutes, body_md) VALUES (?,?,?,?,?,?,?)`,
+        l.id, m.id, i + 1, l.kind, l.title, l.minutes, l.body));
+      if (m.quiz) {
+        db.run('INSERT INTO quizzes (id, module_id, title, pass_score, kind) VALUES (?,?,?,?,?)', m.quiz.id, m.id, m.quiz.title, m.quiz.pass_score, 'module');
+        insertQuestions(db, m.quiz.id, m.quiz.questions);
+      }
+      (m.labs ?? []).forEach((lab, i) => {
+        const { id, title, difficulty, minutes, skills, capstone, ...data } = lab;
+        db.run(`INSERT INTO labs (id, module_id, ord, title, difficulty, minutes, is_capstone, data) VALUES (?,?,?,?,?,?,?,?)`,
+          id, m.id, i + 1, title, difficulty, minutes, capstone ? 1 : 0, json.str(data));
+        for (const s of new Set<string>(skills ?? [])) db.run('INSERT INTO lab_skills VALUES (?,?)', id, s);
+      });
+    }
+    db.run('INSERT INTO quizzes (id, module_id, title, pass_score, kind) VALUES (?,?,?,?,?)', 'cert-bank', null, 'Certification bank', 65, 'bank');
+    insertQuestions(db, 'cert-bank', c.mock.bank);
+    for (const e of c.mock.exams) db.run('INSERT INTO mock_exams VALUES (?,?,?,?,?,?,?)', e.id, e.title, e.description, e.num_questions, e.time_limit_minutes, e.pass_score, e.seed);
+    const allModules = c.modules.map((m) => m.id);
+    c.plans.forEach((p, i) => {
+      db.run('INSERT INTO training_plans VALUES (?,?,?,?,?,?,?,?,?)', p.id, p.name, p.tagline, p.description, p.pace, p.weekly_hours,
+        p.certification ? 1 : 0, p.modules === 'custom' ? 1 : 0, i);
+      const ids: string[] = p.modules === 'all' ? allModules : Array.isArray(p.modules) ? p.modules : [];
+      ids.forEach((mid, j) => db.run('INSERT INTO plan_modules VALUES (?,?,?)', p.id, mid, j));
+    });
+    for (const a of c.achievements) db.run('INSERT INTO achievements VALUES (?,?,?,?)', a.id, a.title, a.description, json.str(a.rule));
+  }); } finally { db.raw.exec('PRAGMA foreign_keys = ON'); }
+}

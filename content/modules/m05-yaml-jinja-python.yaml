@@ -1,0 +1,188 @@
+id: m05-yaml-jinja-python
+phase: 1
+order: 5
+title: YAML, Jinja & Python essentials
+summary: The three languages around SQL in a dbt project — configuration, templating and Python models.
+level: beginner
+minutes: 90
+skills: [yaml, jinja-macros, python]
+objectives: [d1.4, d3.3]
+pdf_chapters: ["YAML", "Jinja", "Python basics"]
+intro:
+  objectives:
+    - Read and write valid YAML (maps, lists, nesting)
+    - Use Jinja expressions, statements and loops
+    - Know the Python basics needed for dbt Python models
+  prerequisites: []
+lessons:
+  - id: m05-l1
+    title: YAML in 15 minutes
+    kind: course
+    minutes: 20
+    body: |
+      YAML describes **data**: maps (key: value), lists (`- item`) and nesting through **indentation (spaces only)**.
+
+      ```yaml
+      version: 2
+      models:
+        - name: stg_orders          # a list item that is a map
+          description: One row per order
+          columns:
+            - name: order_id
+              data_tests: [unique, not_null]   # inline list
+      ```
+
+      | Pitfall | Example |
+      |---------|---------|
+      | Tabs instead of spaces | YAML forbids tabs |
+      | Wrong indentation | `columns` must be under the model, not the list |
+      | Unquoted special values | `yes`, `no`, `on` may be parsed as booleans; `08` as a string — quote when in doubt |
+      | Jinja in YAML | must be quoted: `"{{ var('x') }}"` |
+
+      > [!EXAM]
+      > Many "debugging" exam questions are YAML indentation errors in `schema.yml` files.
+  - id: m05-l2
+    title: Jinja templating
+    kind: course
+    minutes: 30
+    body: |
+      dbt compiles every model with **Jinja** before sending SQL to the warehouse.
+
+      | Syntax | Purpose |
+      |--------|---------|
+      | `{{ ... }}` | expression — prints a value |
+      | `{% ... %}` | statement — logic (`if`, `for`, `set`, `macro`) |
+      | `{# ... #}` | comment, removed at compile time |
+
+      ```sql
+      {% set methods = ['credit_card', 'gift_card', 'apple_pay', 'cash'] %}
+
+      select
+          order_id,
+          {% for m in methods %}
+          sum(case when payment_method = '{{ m }}' then amount end) as {{ m }}_amount
+          {%- if not loop.last %},{% endif %}
+          {% endfor %}
+      from {{ ref('stg_payments') }}
+      group by 1
+      ```
+
+      Whitespace control: `{%-` and `-%}` trim spaces before/after a tag.
+
+      > [!TIP]
+      > Run `dbt compile -s my_model` and open `target/compiled/...` to see the generated SQL.
+  - id: m05-l3
+    title: Python essentials for dbt
+    kind: course
+    minutes: 20
+    body: |
+      dbt itself is written in Python, and **Python models** let you write a model as a function:
+
+      ```python
+      def model(dbt, session):
+          dbt.config(materialized="table")
+          orders = dbt.ref("stg_orders")      # a DataFrame-like object
+          return orders.filter(...)            # must return a DataFrame
+      ```
+
+      Concepts to know: variables, lists, dicts, functions (`def`), imports, and basic DataFrame
+      operations (filter, group by, join). We will practise in module 14.
+quiz:
+  id: m05-quiz
+  title: YAML, Jinja & Python — check
+  pass_score: 70
+  questions:
+    - id: m05-q1
+      type: single
+      prompt: Which Jinja delimiter is used for control flow like for loops?
+      options: ["{{ }}", "{% %}", "{# #}", "[[ ]]"]
+      answer: [1]
+      explanation: Statements use {% %}; expressions use {{ }}.
+      skills: [jinja-macros]
+      objectives: [d1.4]
+    - id: m05-q2
+      type: code
+      prompt: Why does dbt fail to parse this YAML?
+      code: |
+        models:
+          - name: stg_orders
+        	description: "Orders"
+      options: ["description must be quoted differently", "A tab character is used for indentation", "models must be a map", "Nothing is wrong"]
+      answer: [1]
+      explanation: YAML forbids tabs; indentation must use spaces.
+      skills: [yaml, debugging]
+      objectives: [d3.3]
+    - id: m05-q3
+      type: true_false
+      prompt: Jinja comments {# ... #} appear in the compiled SQL.
+      options: ["True", "False"]
+      answer: [1]
+      explanation: They are stripped at compile time, unlike SQL comments (--).
+      skills: [jinja-macros]
+    - id: m05-q4
+      type: single
+      prompt: What must a dbt Python model function return?
+      options: ["A SQL string", "A DataFrame", "None", "A dict of columns"]
+      answer: [1]
+      explanation: The model() function returns a DataFrame that dbt materializes.
+      skills: [python, python-models]
+      objectives: [d1.6]
+labs:
+  - id: lab-jinja-pivot
+    title: Generate SQL with a Jinja loop
+    difficulty: intermediate
+    minutes: 30
+    skills: [jinja-macros, yaml]
+    context: |
+      Finance wants one column per payment method. Writing four `case when` by hand is
+      error-prone; a Jinja loop generates them.
+    objective: Write a model using `{% for %}` and check the compiled SQL.
+    setup:
+      template: dbt_base
+      init: ["python3 scripts/load_raw.py"]
+    steps:
+      - id: s1
+        title: Create the pivot model
+        instructions: |
+          Create `models/payment_pivot.sql` that selects from `{{ source('raw', 'payments') }}` and
+          returns `order_id` plus one `<method>_amount` column per payment method, generated with a
+          `{% for %}` loop over `['credit_card', 'gift_card', 'apple_pay', 'cash']`.
+
+          First declare the source in `models/sources.yml`:
+
+          ```yaml
+          version: 2
+          sources:
+            - name: raw
+              schema: raw
+              tables:
+                - name: payments
+          ```
+        checks:
+          - { type: yaml, path: models/sources.yml, query: "sources.*.tables.*.name", contains: payments, label: "source raw.payments declared" }
+          - { type: file_matches, path: models/payment_pivot.sql, pattern: "\\{%-?\\s*for\\s", label: "uses a Jinja for loop" }
+          - { type: command, run: "dbt compile -s payment_pivot --quiet", label: "model compiles" }
+        hints:
+          - "Use `{% set methods = [...] %}` then `{% for m in methods %}`."
+          - "Inside the loop: `sum(case when payment_method = '{{ m }}' then amount_cents end) as {{ m }}_amount`."
+          - "Use `{% if not loop.last %},{% endif %}` to avoid a trailing comma."
+          - |
+            {% set methods = ['credit_card', 'gift_card', 'apple_pay', 'cash'] %}
+            select order_id,
+            {% for m in methods %}
+              sum(case when payment_method = '{{ m }}' then amount_cents end) as {{ m }}_amount{% if not loop.last %},{% endif %}
+            {% endfor %}
+            from {{ source('raw', 'payments') }}
+            group by 1
+      - id: s2
+        title: Run it
+        instructions: |
+          Run `dbt run -s payment_pivot` and verify the model returns one row per order.
+        checks:
+          - { type: sql, query: "select count(*) = count(distinct order_id) as ok from dev.payment_pivot", expect: { value: true }, label: "one row per order" }
+          - { type: sql, query: "select count(*) from information_schema.columns where table_name = 'payment_pivot' and column_name like '%_amount'", expect: { value: 4 }, label: "4 amount columns" }
+        hints:
+          - "The model must be run, not only compiled."
+          - "dbt run -s payment_pivot"
+          - "Check the compiled SQL in target/compiled/northwind/models/payment_pivot.sql if it fails."
+          - "dbt run -s payment_pivot"

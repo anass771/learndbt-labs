@@ -1,0 +1,53 @@
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import { Db } from './db.js';
+import { SESSION_COOKIE, userFromToken } from './auth.js';
+import { authRoutes } from './routes/auth.js';
+import { learningRoutes } from './routes/learning.js';
+import { assessmentRoutes } from './routes/assessment.js';
+import { labRoutes } from './routes/labs.js';
+import { adminRoutes } from './routes/admin.js';
+import { workspace } from './services/workspaceClient.js';
+
+export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
+  app.register(cookie);
+  // Accept empty JSON bodies (e.g. POST /lessons/:id/complete) instead of failing with 400.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
+  });
+
+  app.addHook('preHandler', async (req) => {
+    req.user = userFromToken(db, req.cookies?.[SESSION_COOKIE]);
+  });
+
+  // Basic CSRF protection for cookie-authenticated mutations: require a JSON content type
+  // (cross-site HTML forms cannot send it without a CORS preflight, which we never allow).
+  app.addHook('onRequest', async (req, reply) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.url.startsWith('/api/')) {
+      const ct = req.headers['content-type'] ?? '';
+      if (!ct.startsWith('application/json')) return reply.code(415).send({ error: 'Content-Type must be application/json' });
+    }
+  });
+
+  app.get('/api/health', async () => {
+    let ws: unknown = 'unreachable';
+    try { ws = await workspace.health(); } catch { /* reported as unreachable */ }
+    return { ok: true, workspace: ws };
+  });
+
+  app.register(async (scope) => {
+    authRoutes(scope, db);
+    learningRoutes(scope, db);
+    assessmentRoutes(scope, db);
+    labRoutes(scope, db);
+    adminRoutes(scope, db);
+  });
+
+  app.setErrorHandler((err: any, _req, reply) => {
+    const status = (err as any).statusCode ?? 500;
+    if (status >= 500) app.log.error(err);
+    reply.code(status).send({ error: status >= 500 ? 'Internal server error' : err.message });
+  });
+  return app;
+}

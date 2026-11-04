@@ -1,0 +1,218 @@
+# Mock exams draw questions by certification domain from the whole question bank
+# (module quizzes + the certification bank below), weighted like the real exam.
+exams:
+  - id: mock-1
+    title: Mock Exam 1 — Foundations of the exam
+    description: A balanced first mock exam covering every domain.
+    num_questions: 30
+    time_limit_minutes: 55
+    pass_score: 65
+    seed: 1
+  - id: mock-2
+    title: Mock Exam 2 — Full rehearsal
+    description: Longer rehearsal with more scenario questions.
+    num_questions: 45
+    time_limit_minutes: 80
+    pass_score: 65
+    seed: 2
+  - id: mock-quick
+    title: Quick drill — 15 questions
+    description: A short drill for daily practice.
+    num_questions: 15
+    time_limit_minutes: 25
+    pass_score: 65
+    seed: 3
+bank:
+  - id: cb-01
+    type: scenario
+    prompt: An analyst complains that a model in the dev schema shows stale data although you just ran `dbt run -s +fct_orders --target prod`. Why?
+    options: ["dbt failed silently", "You built the prod target; dev relations were not rebuilt", "Views are cached", "The source is stale"]
+    answer: [1]
+    explanation: --target prod writes to production relations only.
+    skills: [configuration]
+    objectives: [d4.3]
+  - id: cb-02
+    type: single
+    prompt: Which property makes a source freshness check raise an error after 24 hours?
+    options: ["warn_after: {count: 24, period: hour}", "error_after: {count: 24, period: hour}", "freshness_limit: 24h", "max_age: 1 day"]
+    answer: [1]
+    explanation: error_after defines the error threshold.
+    skills: [sources]
+    objectives: [d7.2, d5.4]
+  - id: cb-03
+    type: multiple
+    prompt: Which commands write a run_results.json file? (select all)
+    options: ["dbt run", "dbt test", "dbt build", "dbt deps"]
+    answer: [0, 1, 2]
+    explanation: dbt deps does not execute nodes.
+    skills: [state-artifacts]
+    objectives: [d8.1]
+  - id: cb-04
+    type: code
+    prompt: Which nodes does this command select?
+    code: "dbt ls -s @stg_orders"
+    options: ["stg_orders only", "stg_orders and its children", "stg_orders, its children and all parents of its children", "All parents of stg_orders"]
+    answer: [2]
+    explanation: The @ operator includes children and the ancestors of those children.
+    skills: [commands-selection]
+    objectives: [d1.7]
+  - id: cb-05
+    type: scenario
+    prompt: A mart must expose exactly the same columns and types every day for an ML team. What should you add?
+    options: ["A singular test", "An enforced model contract", "A snapshot", "persist_docs"]
+    answer: [1]
+    explanation: Contracts guarantee shape at build time.
+    skills: [governance]
+    objectives: [d2.1]
+  - id: cb-06
+    type: single
+    prompt: What is the purpose of `deprecation_date` on a model version?
+    options: ["It drops the model automatically", "It signals to consumers when the version will be removed and triggers warnings", "It schedules a full refresh", "It sets data retention"]
+    answer: [1]
+    explanation: dbt warns when refs point to deprecated versions.
+    skills: [governance]
+    objectives: [d2.2]
+  - id: cb-07
+    type: scenario
+    prompt: A model in group `finance` with access private is referenced by a model in group `marketing`. When does the error appear?
+    options: ["At runtime in the warehouse", "At parse time", "Never, it is only a warning", "During dbt docs generate"]
+    answer: [1]
+    explanation: Access is validated when dbt builds the graph.
+    skills: [governance]
+    objectives: [d2.3]
+  - id: cb-08
+    type: single
+    prompt: Where do you inspect the rendered select of a model with Jinja resolved?
+    options: ["target/compiled/<project>/models/...", "logs/dbt.log only", "dbt_packages/", "target/partial_parse.msgpack"]
+    answer: [0]
+    explanation: Compiled selects are written in target/compiled.
+    skills: [debugging]
+    objectives: [d3.2]
+  - id: cb-09
+    type: scenario
+    prompt: "`dbt parse` fails with \"mapping values are not allowed here\" in models/schema.yml. Most likely cause?"
+    options: ["A missing ref()", "A YAML syntax/indentation error", "A database permission issue", "A missing package"]
+    answer: [1]
+    explanation: This is a YAML parser error message.
+    skills: [yaml, debugging]
+    objectives: [d3.3]
+  - id: cb-10
+    type: single
+    prompt: Which test configuration lets a pipeline continue while still surfacing the problem?
+    options: ["enabled: false", "severity: warn", "store_failures: false", "limit: 0"]
+    answer: [1]
+    explanation: Warnings are reported but do not fail the run or skip children.
+    skills: [testing]
+    objectives: [d5.3]
+  - id: cb-11
+    type: multiple
+    prompt: Which statements about unit tests are true? (select all)
+    options: ["They use mocked inputs defined with given", "They require the input tables to contain data", "They can override macros like is_incremental", "They are selected with test_type:unit"]
+    answer: [0, 2, 3]
+    explanation: Unit tests are independent of real data.
+    skills: [testing]
+    objectives: [d5.2]
+  - id: cb-12
+    type: single
+    prompt: Which incremental strategy replaces entire partitions?
+    options: ["append", "merge", "insert_overwrite", "delete+insert"]
+    answer: [2]
+    explanation: insert_overwrite replaces partitions (BigQuery, Spark…).
+    skills: [incremental]
+    objectives: [d1.6]
+  - id: cb-13
+    type: scenario
+    prompt: A teammate's PR modifies a macro used by 40 models. What does state:modified detect?
+    options: ["Nothing, macros are not tracked", "Models whose rendered code changes because of the macro", "Only the macro file", "Every model of the project"]
+    answer: [1]
+    explanation: state:modified includes nodes impacted by macro changes (state:modified.macros).
+    skills: [state-artifacts]
+    objectives: [d8.2]
+  - id: cb-14
+    type: single
+    prompt: Which file declares upstream projects for cross-project refs in dbt Mesh?
+    options: ["packages.yml", "dependencies.yml", "profiles.yml", "selectors.yml"]
+    answer: [1]
+    explanation: dependencies.yml lists projects (and can list packages).
+    skills: [governance]
+    objectives: [d7.3]
+  - id: cb-15
+    type: single
+    prompt: Which exposure property links it to the models it uses?
+    options: ["refs", "depends_on", "upstream", "sources"]
+    answer: [1]
+    explanation: depends_on lists ref() and source() entries.
+    skills: [documentation]
+    objectives: [d7.1]
+  - id: cb-16
+    type: true_false
+    prompt: dbt docs generate queries the warehouse to build catalog.json.
+    options: ["True", "False"]
+    answer: [0]
+    explanation: The catalog contains information-schema metadata.
+    skills: [documentation]
+    objectives: [d6.2]
+  - id: cb-17
+    type: scenario
+    prompt: You want to build a model and everything downstream of it, but exclude models tagged `deprecated`. Which command?
+    options: ["dbt run -s model+ --exclude tag:deprecated", "dbt run -s +model,tag:deprecated", "dbt run -s model+ tag:deprecated", "dbt run --exclude model+"]
+    answer: [0]
+    explanation: --exclude removes nodes from the selection.
+    skills: [commands-selection]
+    objectives: [d1.7]
+  - id: cb-18
+    type: single
+    prompt: A seed column with zip codes like `08001` loses its leading zero. Fix?
+    options: ["Use a snapshot", "Set +column_types for that column to varchar", "Quote the CSV header", "Use dbt run instead of dbt seed"]
+    answer: [1]
+    explanation: column_types overrides type inference.
+    skills: [seeds-snapshots]
+    objectives: [d1.6]
+  - id: cb-19
+    type: scenario
+    prompt: Production failed on model 120 of 300 at 3am. You fixed the bug. Fastest safe recovery?
+    options: ["dbt build", "dbt retry", "dbt run --full-refresh", "dbt run -s state:modified"]
+    answer: [1]
+    explanation: retry restarts from failures and skipped nodes only.
+    skills: [state-artifacts, cicd]
+    objectives: [d4.2, d4.1]
+  - id: cb-20
+    type: single
+    prompt: What does the `generate_schema_name` macro control?
+    options: ["The database name", "How a custom schema config combines with the target schema", "Source schemas", "Snapshot strategies"]
+    answer: [1]
+    explanation: By default custom schema → <target_schema>_<custom_schema>.
+    skills: [configuration, jinja-macros]
+    objectives: [d4.3, d1.4]
+  - id: cb-21
+    type: multiple
+    prompt: Which are valid model access levels? (select all)
+    options: ["private", "protected", "public", "restricted"]
+    answer: [0, 1, 2]
+    explanation: restricted does not exist.
+    skills: [governance]
+    objectives: [d2.3]
+  - id: cb-22
+    type: single
+    prompt: Which artifact would a monitoring tool read to compute model run durations?
+    options: ["manifest.json", "run_results.json", "catalog.json", "sources.json"]
+    answer: [1]
+    explanation: run_results includes execution_time per node.
+    skills: [state-artifacts]
+    objectives: [d8.1]
+  - id: cb-23
+    type: scenario
+    prompt: "A relationships test fails: fct_orders.customer_id → dim_customers.customer_id. What does it mean?"
+    options: ["Duplicate customers", "Some orders reference customers missing from dim_customers", "customer_id is null everywhere", "The test is misconfigured"]
+    answer: [1]
+    explanation: relationships checks referential integrity.
+    skills: [testing]
+    objectives: [d5.1]
+  - id: cb-24
+    type: single
+    prompt: In a microbatch model, which config defines the column used to split batches?
+    options: ["unique_key", "event_time", "partition_by", "batch_column"]
+    answer: [1]
+    explanation: event_time identifies the time column; batch_size the granularity.
+    skills: [incremental]
+    objectives: [d1.6]

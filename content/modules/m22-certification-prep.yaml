@@ -1,0 +1,101 @@
+id: m22-certification-prep
+phase: 4
+order: 22
+title: Certification Preparation
+summary: Exam strategy, cheat sheets and certification-style practice before the mock exams.
+level: advanced
+minutes: 120
+skills: [commands-selection, testing, state-artifacts, governance, debugging]
+objectives: [d1.7, d2.1, d3.1, d4.2, d5.3, d8.2]
+pdf_chapters: ["Exam preparation strategy", "Certification-style questions", "Cheat sheets"]
+intro:
+  objectives:
+    - Know the exam format and domain weights
+    - Use a time-management strategy
+    - Review the high-yield facts with the cheat sheets
+  prerequisites: []
+lessons:
+  - id: m22-l1
+    title: Exam strategy
+    kind: course
+    minutes: 20
+    body: |
+      ## Format
+
+      The dbt Analytics Engineer exam is a proctored, timed exam of **~65 questions in 2 hours**
+      (multiple choice, multiple select, matching, scenario-based and "fill in the blank" code
+      questions). Check the official study guide for the current version.
+
+      ## Strategy
+
+      1. **First pass (≈ 60 min)**: answer everything you know immediately, flag the rest.
+      2. **Second pass**: work flagged scenario questions; eliminate wrong options first.
+      3. **Last 10 min**: never leave a question blank.
+
+      > [!TIP]
+      > Multiple-select questions tell you how many answers to choose — read the prompt carefully.
+
+      ## Use the platform
+
+      - Take mock exams in **Exam mode** (timed, no feedback) at least twice.
+      - Review your **Error Notebook** until each mistake is "resolved".
+      - Aim for a readiness score ≥ 80% before booking the exam.
+  - id: m22-l2
+    title: Cheat sheet — commands, selectors, artifacts
+    kind: course
+    minutes: 25
+    body: |
+      | Topic | Remember |
+      |---|---|
+      | `dbt build` | seeds → models → snapshots → tests in DAG order, skips children of failures |
+      | `+model` / `model+` | parents / children; `@model` = children + their parents |
+      | `a,b` | intersection; `a b` = union |
+      | `state:modified+` | requires `--state`; add `--defer` in CI |
+      | `dbt retry` | failed + skipped nodes only |
+      | `is_incremental()` | false on first run and `--full-refresh` |
+      | Ephemeral | no warehouse object, inlined as CTE, cannot have a contract |
+      | Test severity | `warn` never fails; `error_if` / `warn_if` thresholds |
+      | Access | private (group) < protected (project, default) < public (any project) |
+      | Versions | unpinned `ref()` → `latest_version` |
+      | Artifacts | manifest (graph) · run_results (statuses) · catalog (docs generate) · sources (freshness) |
+      | Snapshots | current row: `dbt_valid_to is null`; strategies timestamp / check |
+      | Config precedence | `config()` > YAML properties > `dbt_project.yml` |
+      | Python models | table / incremental only, `dbt.ref()`, no Jinja |
+quiz:
+  id: m22-quiz
+  title: Certification warm-up
+  pass_score: 75
+  questions:
+    - id: m22-q1
+      type: single
+      prompt: You run `dbt build -s +fct_orders` and a test on stg_orders fails with severity error. What is the status of fct_orders?
+      options: ["success", "error", "skipped", "warn"]
+      answer: [2]
+      explanation: Children of a failing test are skipped in dbt build.
+      skills: [commands-selection, testing]
+      objectives: [d1.7, d4.1]
+    - id: m22-q2
+      type: single
+      prompt: Which combination enables slim CI?
+      options: ["--select state:modified+ --state <dir> --defer", "--full-refresh --defer", "--select tag:ci", "--vars ci=true"]
+      answer: [0]
+      explanation: State selection + defer is the slim CI pattern.
+      skills: [state-artifacts, cicd]
+      objectives: [d8.2, d8.3]
+    - id: m22-q3
+      type: single
+      prompt: Which model cannot have an enforced contract?
+      options: ["table", "incremental", "ephemeral", "view"]
+      answer: [2]
+      explanation: Ephemeral models do not exist in the warehouse.
+      skills: [governance, materializations]
+      objectives: [d2.1]
+    - id: m22-q4
+      type: scenario
+      prompt: "After a build where 3 models failed and 5 were skipped, you fix the issue and run dbt retry. How many nodes run (ignoring tests)?"
+      options: ["All nodes", "3", "8", "5"]
+      answer: [2]
+      explanation: retry reruns failed (3) and skipped (5) nodes.
+      skills: [state-artifacts]
+      objectives: [d4.2]
+labs: []

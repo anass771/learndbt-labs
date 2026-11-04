@@ -1,0 +1,175 @@
+id: m03-git
+phase: 1
+order: 3
+title: Git & GitHub
+summary: Version your analytics code, work with branches and collaborate through pull requests.
+level: beginner
+minutes: 90
+skills: [git]
+objectives: [d4.3, d8.3]
+pdf_chapters: ["Git and GitHub"]
+intro:
+  objectives:
+    - Initialise a repository and commit changes
+    - Work on a branch and merge it
+    - Understand the pull-request workflow used with dbt
+  prerequisites: [m02-unix]
+lessons:
+  - id: m03-l1
+    title: Commits, branches and the PR workflow
+    kind: course
+    minutes: 35
+    body: |
+      ## The three areas
+
+      ```text
+      working directory ──git add──► staging area ──git commit──► repository (history)
+      ```
+
+      | Command | What it does |
+      |---------|--------------|
+      | `git init` | create a repository |
+      | `git status` | show modified / staged files |
+      | `git add file.sql` | stage a change |
+      | `git commit -m "msg"` | record staged changes |
+      | `git log --oneline` | show history |
+      | `git switch -c feature/x` | create & switch to a branch |
+      | `git merge feature/x` | merge a branch into the current one |
+
+      ## Branching for dbt projects
+
+      Teams never commit directly to `main`. The usual flow:
+
+      1. Create a branch `feature/stg-payments`.
+      2. Develop and run `dbt build` against your **dev** schema.
+      3. Push and open a **pull request**.
+      4. **CI** runs `dbt build` on modified models (*slim CI*, see module 20).
+      5. A reviewer approves, the branch is merged, the production job picks up the change.
+
+      > [!TIP]
+      > Write commit messages in the imperative: *"Add stg_payments model"*.
+
+      ## .gitignore
+
+      Never commit generated folders: `target/`, `dbt_packages/`, `logs/`, and local databases.
+
+      > [!EXAM]
+      > Know that `target/` holds compiled SQL and artifacts and is **not** versioned.
+  - id: m03-l2
+    title: "Demo: resolving a merge conflict"
+    kind: demo
+    minutes: 15
+    body: |
+      When two branches modify the same lines, Git marks the conflict:
+
+      ```text
+      <<<<<<< HEAD
+          amount_cents / 100 as amount
+      =======
+          amount_cents / 100.0 as amount_eur
+      >>>>>>> feature/currency
+      ```
+
+      Edit the file to keep the right version, remove the markers, then:
+
+      ```bash
+      git add models/staging/stg_payments.sql
+      git commit
+      ```
+
+      > [!NOTE]
+      > Your platform workspace is also auto-saved and versioned in the background — that history is
+      > separate from your own Git repository, so you can practise Git freely.
+quiz:
+  id: m03-quiz
+  title: Git — check
+  pass_score: 70
+  questions:
+    - id: m03-q1
+      type: single
+      prompt: Which command moves a change from the working directory to the staging area?
+      options: ["git commit", "git add", "git push", "git stage --all"]
+      answer: [1]
+      explanation: git add stages changes; git commit records them.
+      skills: [git]
+    - id: m03-q2
+      type: multiple
+      prompt: Which folders should be listed in a dbt project's .gitignore? (select all)
+      options: ["target/", "models/", "dbt_packages/", "logs/"]
+      answer: [0, 2, 3]
+      explanation: target, dbt_packages and logs are generated; models is your source code.
+      skills: [git]
+      objectives: [d8.1]
+    - id: m03-q3
+      type: scenario
+      prompt: You need to develop a new mart without impacting teammates. What is the first step?
+      options: ["Commit directly on main", "Create a feature branch", "Delete the remote", "Run dbt run --target prod"]
+      answer: [1]
+      explanation: Feature branches isolate work until it is reviewed in a pull request.
+      skills: [git]
+      objectives: [d4.3]
+    - id: m03-q4
+      type: true_false
+      prompt: "`git status` modifies the repository history."
+      options: ["True", "False"]
+      answer: [1]
+      explanation: git status is read-only.
+      skills: [git]
+labs:
+  - id: lab-git-basics
+    title: Your first commits and a feature branch
+    difficulty: beginner
+    minutes: 30
+    skills: [git]
+    context: |
+      The Northwind project is not versioned yet. Put it under Git, then deliver a small change on
+      a feature branch, exactly like you would in a team.
+    objective: Initialise the repository, commit, branch and merge.
+    setup:
+      template: dbt_base
+      init: []
+    steps:
+      - id: s1
+        title: Initialise and commit
+        instructions: |
+          Initialise a Git repository in the lab folder, then create a first commit containing all
+          files. Configure your identity first if Git asks you to:
+
+          ```bash
+          git config user.name "Your Name"
+          git config user.email "you@example.com"
+          ```
+        checks:
+          - { type: file_exists, path: .git, label: "repository initialised" }
+          - { type: git, check: min_commits, value: 1, label: "at least one commit" }
+        hints:
+          - "Start with `git init`."
+          - "Then stage everything with `git add .` and commit."
+          - "`git commit -m \"Initial commit\"` records the staged files."
+          - "git init && git add . && git commit -m \"Initial commit\""
+      - id: s2
+        title: Work on a feature branch
+        instructions: |
+          Create a branch `feature/readme`, add a line `Owner: <your name>` at the end of `README.md`
+          and commit it on that branch.
+        checks:
+          - { type: git, check: branch_exists, value: feature/readme, label: "branch feature/readme exists" }
+          - { type: git, check: min_commits, value: 2, ref: feature/readme, label: "a commit on the branch" }
+        hints:
+          - "`git switch -c <name>` creates and switches to a branch."
+          - "Edit README.md in the editor, then `git add README.md`."
+          - "Commit with `git commit -m \"Add owner\"` while on the feature branch."
+          - "git switch -c feature/readme && echo 'Owner: me' >> README.md && git commit -am 'Add owner'"
+      - id: s3
+        title: Merge into main
+        instructions: |
+          Switch back to the default branch and merge `feature/readme`. Your working tree must be clean at the end.
+        checks:
+          - { type: file_matches, path: README.md, pattern: "Owner:", label: "README contains the owner line" }
+          - { type: git, check: merged, value: feature/readme, label: "feature branch merged" }
+          - { type: git, check: clean, label: "working tree clean" }
+        hints:
+          - "Use `git branch` to see the default branch name (main or master)."
+          - "`git switch main` then `git merge feature/readme`."
+          - "`git status` must show *nothing to commit, working tree clean*."
+          - "git switch main && git merge feature/readme"

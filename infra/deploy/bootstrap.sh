@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# LearnDBT Labs — installation complète sur une VM Ubuntu 22.04 / 24.04 (amd64 ou arm64).
-# Testé pour Oracle Cloud « Always Free » (Ampere A1, ARM) ; fonctionne sur tout VPS Ubuntu.
+# LearnDBT Labs — installation complète sur une VM Linux (amd64 ou arm64).
+# Prévu pour Ubuntu 22.04/24.04 et Debian 12/13 (Oracle Cloud Always Free ARM, Google Cloud, tout VPS).
 #
 #   sudo bash infra/deploy/bootstrap.sh labs.mondomaine.com moi@mondomaine.com
 #
@@ -35,14 +35,20 @@ if ! swapon --show | grep -q .; then
 fi
 
 say "Pare-feu de la VM (ports 80 et 443)"
-# Les images Ubuntu d'Oracle Cloud bloquent tout sauf SSH via iptables : on ouvre 80/443 avant la règle REJECT.
-for port in 80 443; do
-  iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
-    || iptables -I INPUT 5 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
-done
-command -v netfilter-persistent >/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
+# Certaines images (Ubuntu d'Oracle Cloud) bloquent tout sauf SSH via iptables : on ouvre 80/443 AVANT la
+# première règle REJECT. Ailleurs (GCP, Debian, la plupart des VPS) la chaîne est vide et rien n'est bloqué.
+if command -v iptables >/dev/null; then
+  reject_line=$(iptables -L INPUT --line-numbers -n 2>/dev/null | awk '$2=="REJECT"{print $1; exit}')
+  if [ -n "$reject_line" ]; then
+    for port in 443 80; do
+      iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
+        || iptables -I INPUT "$reject_line" -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    done
+    command -v netfilter-persistent >/dev/null && netfilter-persistent save >/dev/null 2>&1 || true
+  fi
+fi
 if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fi
-echo "⚠ Oracle Cloud : ouvrez aussi 80 et 443 dans la « Security List » du VCN (voir docs/10-poc-vps-gratuit.md)."
+echo "ℹ Ouvrez aussi 80/443 chez l'hébergeur : GCP = cases « Autoriser HTTP/HTTPS » de la VM ; Oracle = « Security List » du VCN."
 
 say "Code de la plateforme"
 if [ ! -d "$APP_DIR/.git" ]; then git clone -b "$BRANCH" "$REPO_URL" "$APP_DIR"; else git -C "$APP_DIR" pull --ff-only; fi

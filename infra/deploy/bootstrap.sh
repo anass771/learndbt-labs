@@ -28,9 +28,23 @@ say "Docker"
 if ! command -v docker >/dev/null; then curl -fsSL https://get.docker.com | sh; fi
 systemctl enable --now docker >/dev/null
 
-say "Mémoire d'échange (4 Go) — absorbe les pics des builds dbt"
+free_gb() { df -BG --output=avail "${1:-/}" | tail -1 | tr -dc '0-9'; }
+total_gb=$(df -BG --output=size / | tail -1 | tr -dc '0-9')
+
+say "Espace disque (${total_gb} Go au total, $(free_gb) Go libres)"
+# Image VS Code + dbt ≈ 3 Go, plus les couches de construction et les services : il faut de la marge.
+if [ "$(free_gb)" -lt 12 ] && ! docker image inspect learndbt-workspace:latest >/dev/null 2>&1; then
+  docker builder prune -af >/dev/null 2>&1 || true
+  [ "$(free_gb)" -ge 12 ] || die "Disque trop petit : $(free_gb) Go libres, 12 Go minimum (30 à 50 Go recommandés).
+  Agrandissez le disque de la VM (GCP : Compute Engine → Disques → Modifier la taille → 50 Go),
+  redémarrez la VM (sudo reboot), puis relancez cette même commande."
+fi
+
+say "Mémoire d'échange — absorbe les pics des builds dbt"
 if ! swapon --show | grep -q .; then
-  fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  # 4 Go si le disque le permet, 2 Go sinon (le swap occupe de la place sur le disque).
+  if [ "$total_gb" -ge 30 ]; then swap=4G; else swap=2G; fi
+  fallocate -l "$swap" /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
   grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 

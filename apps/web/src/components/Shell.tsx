@@ -64,7 +64,7 @@ export function AppShell() {
           <div className="nav-label">Account</div>
           {link('/app/profile', 'user', 'Profile')}
           {link('/app/settings', 'settings', 'Settings')}
-          {user?.role === 'admin' && link('/admin', 'admin', 'Administration')}
+          {(user?.role === 'admin' || user?.role === 'trainer') && link('/admin', 'admin', user.role === 'admin' ? 'Administration' : 'Trainer space')}
           <div className="sidebar-progress">
             <div className="row between" style={{ marginBottom: 8 }}>
               <span className="eyebrow">{summary?.plan || 'Your path'}</span>

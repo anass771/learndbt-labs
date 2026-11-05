@@ -19,6 +19,7 @@ Certification Center et examens blancs alignés sur l'examen **dbt Analytics Eng
 | 7 | [Design system](docs/07-design-system.md) |
 | 8 | [Plan de développement](docs/08-plan-de-developpement.md) |
 | 9 | [Audit d'accessibilité WCAG 2.1 AA](docs/09-audit-accessibilite.md) |
+| 10 | [POC « VS Code par utilisateur » sur VPS gratuit](docs/10-poc-vps-gratuit.md) — mise en œuvre du dossier d'architecture, déploiement Oracle Always Free |
 
 ## Structure du dépôt
 
@@ -99,6 +100,15 @@ npm run matrix
 ```
 
 régénère la matrice de couverture `docs/06-matrice-modules.md`.
+
+## Déploiement sur un VPS (gratuit)
+
+Une commande installe tout sur une VM Ubuntu (Oracle Cloud Always Free ARM, GCP, tout VPS) : Docker, image VS Code + dbt,
+HTTPS automatique, réseau isolé des environnements, secrets. Voir le [guide pas à pas](docs/10-poc-vps-gratuit.md#105-déploiement-sur-oracle-cloud-always-free--30-minutes).
+
+```bash
+sudo bash infra/deploy/bootstrap.sh labs.votresite.com vous@votresite.com
+```
 
 ## Production
 

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, post } from './api';
 
-export interface User { id: number; email: string; name: string; role: 'learner' | 'admin'; settings: Record<string, any>; has_session: boolean }
+export interface User { id: number; email: string; name: string; role: 'learner' | 'trainer' | 'admin'; settings: Record<string, any>; has_session: boolean }
 
 interface AuthCtx {
   user: User | null; ready: boolean;

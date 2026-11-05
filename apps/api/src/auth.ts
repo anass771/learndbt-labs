@@ -34,7 +34,8 @@ export function destroySession(db: Db, token: string | undefined) {
   if (token) db.run('DELETE FROM auth_sessions WHERE token_hash = ?', sha256(token));
 }
 
-export interface AuthUser { id: number; email: string; name: string; role: 'learner' | 'admin'; settings: string }
+export type Role = 'learner' | 'trainer' | 'admin';
+export interface AuthUser { id: number; email: string; name: string; role: Role; settings: string }
 
 export function userFromToken(db: Db, token: string | undefined): AuthUser | undefined {
   if (!token) return undefined;
@@ -60,6 +61,12 @@ export const requireUser = async (req: FastifyRequest, reply: FastifyReply) => {
 export const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
   if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
   if (req.user.role !== 'admin') return reply.code(403).send({ error: 'Admin only' });
+};
+
+/** Trainers and admins: can follow learners and open their environment (requirement E8). */
+export const requireStaff = async (req: FastifyRequest, reply: FastifyReply) => {
+  if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
+  if (req.user.role !== 'admin' && req.user.role !== 'trainer') return reply.code(403).send({ error: 'Trainers and admins only' });
 };
 
 /** HMAC-signed, short-lived token the browser presents to the workspace service. */

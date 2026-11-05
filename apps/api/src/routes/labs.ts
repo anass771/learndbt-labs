@@ -5,7 +5,7 @@ import { requireUser, signWorkspaceToken } from '../auth.js';
 import { config } from '../config.js';
 import { logActivity } from '../services/analytics.js';
 import { evaluateAchievements } from '../services/achievements.js';
-import { workspace, workspaceIdFor, WorkspaceUnavailable } from '../services/workspaceClient.js';
+import { profileFor, workspace, workspaceIdFor, WorkspaceUnavailable } from '../services/workspaceClient.js';
 
 interface Step { id: string; title: string; instructions: string; checks: any[]; hints?: string[] }
 interface LabRec {
@@ -68,7 +68,7 @@ export function labRoutes(app: FastifyInstance, db: Db) {
     const uid = req.user!.id;
     const ws = workspaceIdFor(db, uid);
     try {
-      await workspace.ensure(ws);
+      await workspace.ensure(ws, profileFor(db, uid));
       const res = await workspace.setupLab(ws, lab.id, lab.data.setup);
       db.run(`INSERT INTO lab_sessions (user_id, lab_id, lab_version) VALUES (?,?,?) ON CONFLICT (user_id, lab_id) DO NOTHING`, uid, lab.id, lab.version);
       db.run("UPDATE workspaces SET last_active_at = datetime('now') WHERE id = ?", ws);
@@ -142,7 +142,42 @@ export function labRoutes(app: FastifyInstance, db: Db) {
     const ws = workspaceIdFor(db, req.user!.id);
     db.run("UPDATE workspaces SET last_active_at = datetime('now') WHERE id = ?", ws);
     let status: any = null;
-    try { status = await workspace.ensure(ws); } catch (e) { status = { status: 'unavailable', error: (e as Error).message }; }
+    try { status = await workspace.ensure(ws, profileFor(db, req.user!.id)); } catch (e) { status = { status: 'unavailable', error: (e as Error).message }; }
     return { token: signWorkspaceToken({ uid: req.user!.id, ws }), url: config.workspacePublicUrl, workspace_id: ws, status };
+  });
+
+  // ── VS Code (code-server) ────────────────────────────────────
+  /** Returns a one-time entry URL into the learner's VS Code, optionally opened on a lab folder. */
+  app.post('/api/workspace/ide', { preHandler: requireUser }, async (req, reply) => {
+    const uid = req.user!.id;
+    const labId = (req.body as any)?.lab_id as string | undefined;
+    if (labId && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(labId)) return reply.code(400).send({ error: 'Invalid lab id' });
+    const ws = workspaceIdFor(db, uid);
+    try {
+      const r = await workspace.ensure(ws, profileFor(db, uid));
+      if (!r.ide) return reply.code(501).send({ error: 'VS Code is not available with the current workspace driver' });
+      db.run("UPDATE workspaces SET last_active_at = datetime('now') WHERE id = ?", ws);
+      const token = signWorkspaceToken({ uid, ws }, 12 * 3600);
+      const folder = labId ? `labs/${labId}` : '';
+      return { url: `${config.idePublicUrl}/${ws}/__open?token=${encodeURIComponent(token)}&folder=${encodeURIComponent(folder)}`, workspace_id: ws, start_seconds: r.seconds };
+    } catch (e) {
+      return reply.code(e instanceof WorkspaceUnavailable ? 503 : 500).send({ error: (e as Error).message });
+    }
+  });
+
+  app.get('/api/workspace/state', { preHandler: requireUser }, async (req, reply) => {
+    try { return await workspace.state(workspaceIdFor(db, req.user!.id)); } catch (e) { return reply.code(503).send({ error: (e as Error).message }); }
+  });
+
+  /** Restart from the latest image (files and settings kept). */
+  app.post('/api/workspace/restart', { preHandler: requireUser }, async (req, reply) => {
+    try { await workspace.restart(workspaceIdFor(db, req.user!.id), profileFor(db, req.user!.id)); return { ok: true }; }
+    catch (e) { return reply.code(503).send({ error: (e as Error).message }); }
+  });
+
+  /** "Réinitialiser" (D13): VS Code settings back to the course defaults, files kept (previous settings archived). */
+  app.post('/api/workspace/reset-settings', { preHandler: requireUser }, async (req, reply) => {
+    try { await workspace.resetSettings(workspaceIdFor(db, req.user!.id), profileFor(db, req.user!.id)); logActivity(db, req.user!.id, 'workspace_reset', null, 'Reset VS Code settings'); return { ok: true }; }
+    catch (e) { return reply.code(503).send({ error: (e as Error).message }); }
   });
 }

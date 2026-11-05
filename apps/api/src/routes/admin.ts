@@ -6,7 +6,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { json } from '../db.js';
-import { requireAdmin } from '../auth.js';
+import { requireAdmin, requireStaff, signWorkspaceToken } from '../auth.js';
+import { config } from '../config.js';
+import { logActivity } from '../services/analytics.js';
+import { profileFor, workspace, workspaceIdFor, WorkspaceUnavailable } from '../services/workspaceClient.js';
 
 type FieldType = 'text' | 'textarea' | 'markdown' | 'number' | 'boolean' | 'json' | 'select';
 interface Field { name: string; type: FieldType; label?: string; options?: string[]; ref?: string; required?: boolean }
@@ -179,12 +182,13 @@ export function adminRoutes(app: FastifyInstance, db: Db) {
     };
   });
 
-  app.get('/api/admin/users', { preHandler: requireAdmin }, async () => ({
+  app.get('/api/admin/users', { preHandler: requireStaff }, async () => ({
     users: db.all(
       `SELECT u.id, u.email, u.name, u.role, u.created_at, u.last_seen_at, tp.name plan,
         (SELECT count(*) FROM lab_sessions s WHERE s.user_id = u.id AND s.status='completed') labs_completed,
         (SELECT round(avg(score_pct)) FROM quiz_attempts a WHERE a.user_id = u.id) avg_score,
-        (SELECT count(*) FROM user_progress p WHERE p.user_id = u.id AND p.item_type='lesson' AND p.status='completed') lessons_completed
+        (SELECT count(*) FROM user_progress p WHERE p.user_id = u.id AND p.item_type='lesson' AND p.status='completed') lessons_completed,
+        (SELECT w.id FROM workspaces w WHERE w.user_id = u.id) workspace_id
        FROM users u LEFT JOIN learning_sessions ls ON ls.user_id = u.id AND ls.status='active' LEFT JOIN training_plans tp ON tp.id = ls.plan_id
        ORDER BY u.id`),
   }));
@@ -192,9 +196,52 @@ export function adminRoutes(app: FastifyInstance, db: Db) {
   app.patch('/api/admin/users/:id', { preHandler: requireAdmin }, async (req, reply) => {
     const id = Number((req.params as any).id);
     const { role } = (req.body ?? {}) as { role?: string };
-    if (role && !['learner', 'admin'].includes(role)) return reply.code(400).send({ error: 'Invalid role' });
-    if (id === req.user!.id && role === 'learner') return reply.code(400).send({ error: 'You cannot remove your own admin role' });
+    if (role && !['learner', 'trainer', 'admin'].includes(role)) return reply.code(400).send({ error: 'Invalid role' });
+    if (id === req.user!.id && role && role !== 'admin') return reply.code(400).send({ error: 'You cannot remove your own admin role' });
     if (role) db.run('UPDATE users SET role = ? WHERE id = ?', role, id);
+    return { ok: true };
+  });
+
+  // ── Learner environments (requirement E8 + supervision D13) ─────────────
+  /** A trainer opens a learner's VS Code. The access is recorded in the learner's own activity feed. */
+  app.post('/api/admin/users/:id/workspace', { preHandler: requireStaff }, async (req, reply) => {
+    const id = Number((req.params as any).id);
+    const learner = db.get('SELECT id, name FROM users WHERE id = ?', id);
+    if (!learner) return reply.code(404).send({ error: 'User not found' });
+    const ws = workspaceIdFor(db, id);
+    try {
+      const r = await workspace.ensure(ws, profileFor(db, id));
+      if (!r.ide) return reply.code(501).send({ error: 'VS Code is not available with the current workspace driver' });
+    } catch (e) {
+      return reply.code(e instanceof WorkspaceUnavailable ? 503 : 500).send({ error: (e as Error).message });
+    }
+    logActivity(db, id, 'trainer_access', req.user!.email, `${req.user!.name} (${req.user!.role}) opened your workspace`);
+    const token = signWorkspaceToken({ uid: req.user!.id, ws }, 2 * 3600);
+    return { url: `${config.idePublicUrl}/${ws}/__open?token=${encodeURIComponent(token)}&folder=`, learner: learner.name };
+  });
+
+  app.get('/api/admin/workspaces', { preHandler: requireStaff }, async (_req, reply) => {
+    let data;
+    try { data = await workspace.list(); } catch (e) { return reply.code(503).send({ error: (e as Error).message }); }
+    const owners = new Map(db.all('SELECT w.id, u.id uid, u.name, u.email FROM workspaces w JOIN users u ON u.id = w.user_id').map((r) => [r.id, r]));
+    const rank = (w: any) => (w.state === 'running' ? 0 : 2) + (w.user ? 0 : 1);
+    const workspaces = data.workspaces.map((w) => ({ ...w, user: owners.get(w.ws) ?? null }))
+      .sort((a, b) => rank(a) - rank(b) || String(b.last_active_at ?? '').localeCompare(String(a.last_active_at ?? '')));
+    return { ...data, workspaces };
+  });
+
+  app.post('/api/admin/workspaces/:ws/:action', { preHandler: requireStaff }, async (req, reply) => {
+    const { ws, action } = req.params as { ws: string; action: string };
+    const owner = db.get('SELECT user_id FROM workspaces WHERE id = ?', ws);
+    if (!owner) return reply.code(404).send({ error: 'Workspace not found' });
+    const profile = profileFor(db, owner.user_id);
+    try {
+      if (action === 'stop') await workspace.stop(ws);
+      else if (action === 'restart') await workspace.restart(ws, profile);
+      else if (action === 'reset-settings') await workspace.resetSettings(ws, profile);
+      else return reply.code(400).send({ error: 'Unknown action' });
+    } catch (e) { return reply.code(503).send({ error: (e as Error).message }); }
+    if (action !== 'stop') logActivity(db, owner.user_id, 'trainer_access', req.user!.email, `${req.user!.name} ran "${action}" on your workspace`);
     return { ok: true };
   });
 

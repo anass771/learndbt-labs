@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { fmtDate } from '../../lib/api';
@@ -9,17 +9,20 @@ const NAV: [string, string, string][] = [
   ['', 'dashboard', 'Overview'], ['plans', 'path', 'Training plans'], ['modules', 'book', 'Modules'], ['lessons', 'file', 'Lessons'],
   ['labs', 'lab', 'Labs'], ['quizzes', 'exam', 'Quizzes'], ['questions', 'notebook', 'Questions'], ['mock_exams', 'clock', 'Mock exams'],
   ['domains', 'cert', 'Exam domains'], ['objectives', 'target', 'Certification objectives'], ['skills', 'spark', 'Skills'], ['users', 'user', 'Users'],
+  ['workspaces', 'code', 'Workspaces'],
 ];
+const TRAINER_NAV = new Set(['users', 'workspaces']);
 
 export default function AdminLayout() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const nav = useNavigate();
+  const items = NAV.filter(([to]) => user?.role === 'admin' || TRAINER_NAV.has(to));
   return (
     <div className="shell">
       <aside className="sidebar" aria-label="Administration">
         <Link to="/admin" className="brand"><BrandMark /><span>LearnDBT Labs<small>Administration</small></span></Link>
         <div className="nav-label">Content & users</div>
-        {NAV.map(([to, icon, label]) => (
+        {items.map(([to, icon, label]) => (
           <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} />{label}</NavLink>
         ))}
         <div className="sidebar-progress"><Link to="/app" className="nav-link"><Icon name="back" /> Back to learning</Link></div>
@@ -33,6 +36,12 @@ export default function AdminLayout() {
 }
 
 export function AdminDashboard() {
+  const { user } = useAuth();
+  if (user?.role === 'trainer') return <Navigate to="/admin/workspaces" replace />;
+  return <AdminStats />;
+}
+
+function AdminStats() {
   const { data: d } = useApi<any>('/admin/stats');
   if (!d) return <Loading />;
   return (

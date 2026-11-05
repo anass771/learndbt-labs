@@ -6,6 +6,7 @@ import { useHeartbeat } from '../lib/hooks';
 import { Markdown } from '../components/Markdown';
 import { BrandMark, Eyebrow, Icon, levelLabel, Loading, StatusIcon } from '../components/ui';
 import { WorkspaceView, type WorkspaceHandle } from '../workspace/WorkspaceView';
+import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
 import { ThemeToggle } from '../components/Shell';
 
 const HINT_LEVELS = ['Light hint', 'Technical hint', 'Detailed explanation', 'Full solution'];
@@ -19,6 +20,7 @@ export default function LabPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const ws = useRef<WorkspaceHandle | null>(null);
+  const [mode, setMode] = useEditorMode();
   useHeartbeat(`lab:${id}`);
 
   useEffect(() => {
@@ -71,6 +73,7 @@ export default function LabPage() {
         <div style={{ flex: 1 }} />
         <div className="prog"><span>{lab.lab.is_capstone ? 'Milestones' : 'Progress'}</span><span className="bar"><span style={{ width: `${(passed / total) * 100}%` }} /></span><strong style={{ color: 'var(--ws-text)' }} className="num">{passed}/{total}</strong></div>
         {lab.session?.status === 'completed' && <span className="badge success">Completed</span>}
+        <EditorSwitch mode={mode} setMode={setMode} />
         <button className="ws-btn ghost" onClick={reset} title="Reset the lab folder"><Icon name="refresh" size={13} /> Reset</button>
         <ThemeToggle />
       </header>
@@ -128,10 +131,22 @@ export default function LabPage() {
           </div>
         </aside>
         <div style={{ minHeight: 0 }}>
-          {!starting && !error && <WorkspaceView root={lab.lab.path} handleRef={ws} environment={`dbt Lab Workspace · ${lab.lab.path}`} />}
+          {!starting && !error && mode === 'vscode' && <VsCodeFrame labId={lab.lab.id} onUnavailable={() => setMode('light')} />}
+          {!starting && !error && mode === 'light' && <WorkspaceView root={lab.lab.path} handleRef={ws} environment={`dbt Lab Workspace · ${lab.lab.path}`} />}
           {starting && <div className="ws" style={{ display: 'grid', placeItems: 'center', color: 'var(--ws-muted)' }}><div className="row"><span className="spinner" /> Starting your dedicated workspace…</div></div>}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function EditorSwitch({ mode, setMode }: { mode: 'vscode' | 'light'; setMode: (m: 'vscode' | 'light') => void }) {
+  return (
+    <div role="radiogroup" aria-label="Editor" style={{ display: 'flex', border: '1px solid var(--ws-border)', borderRadius: 6, overflow: 'hidden' }}>
+      {([['vscode', 'VS Code'], ['light', 'Light editor']] as const).map(([m, label]) => (
+        <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+          style={{ background: mode === m ? 'var(--ws-active)' : 'transparent', color: mode === m ? 'var(--ws-text)' : 'var(--ws-muted)', border: 0, padding: '5px 10px', font: 'inherit', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{label}</button>
+      ))}
     </div>
   );
 }

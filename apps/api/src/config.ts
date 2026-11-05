@@ -15,6 +15,8 @@ export const config = {
   workspaceInternalUrl: process.env.WORKSPACE_INTERNAL_URL ?? 'http://127.0.0.1:4100',
   /** Base URL the browser uses to reach the workspace service (proxied by Vite in dev). */
   workspacePublicUrl: process.env.WORKSPACE_PUBLIC_URL ?? '/ws-api',
+  /** Base URL the browser uses for VS Code (reverse proxy of the Workspace Service, port 4101). */
+  idePublicUrl: process.env.IDE_PUBLIC_URL ?? '/ide',
   /** Shared secret used to sign workspace access tokens and authenticate internal calls. */
   workspaceSecret: process.env.WORKSPACE_SECRET ?? 'dev-only-change-me',
   seedDemo: process.env.SEED_DEMO !== 'false',

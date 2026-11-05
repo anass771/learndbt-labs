@@ -71,6 +71,13 @@ et **liens symboliques sortant du workspace**), taille max 1 Mo, fichiers binair
 Le **driver local** (processus sur l'hôte) existe uniquement pour le développement et les tests ; il affiche un
 avertissement et n'offre aucune isolation des commandes.
 
+### VS Code par utilisateur (code-server)
+
+Chaque conteneur exécute **code-server** (VS Code complet) sur un réseau Docker interne sans Internet ; le
+Workspace Service l'expose via un proxy authentifié `/ide/<workspace>/` (port 4101) et gère le cycle de vie
+(création, arrêt sur inactivité, réveil, recréation sur nouvelle image). Détails, décisions D1–D14 et mesures du
+POC : [10-poc-vps-gratuit.md](10-poc-vps-gratuit.md).
+
 ## 2.3 Workspace : persistance, autosave et versioning
 
 ```text

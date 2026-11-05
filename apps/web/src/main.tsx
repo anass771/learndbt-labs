@@ -30,6 +30,7 @@ import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import AdminLayout, { AdminDashboard } from './pages/admin/AdminLayout';
 import AdminUsers from './pages/admin/Users';
+import AdminWorkspaces from './pages/admin/Workspaces';
 import { EntityEdit, EntityList } from './pages/admin/Entities';
 
 // The lab & workspace pages bundle Monaco and xterm: load them on demand.
@@ -41,7 +42,7 @@ function RequireAuth({ children, admin, session = true }: { children: ReactNode;
   const loc = useLocation();
   if (!ready) return <Loading />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
-  if (admin && user.role !== 'admin') return <Navigate to="/app" replace />;
+  if (admin && user.role !== 'admin' && user.role !== 'trainer') return <Navigate to="/app" replace />;
   if (session && !admin && !user.has_session) return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
 }
@@ -77,6 +78,7 @@ function App() {
         <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route path="workspaces" element={<AdminWorkspaces />} />
           <Route path=":entity" element={<EntityList />} />
           <Route path=":entity/:id" element={<EntityEdit />} />
         </Route>

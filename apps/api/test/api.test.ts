@@ -6,6 +6,8 @@ import { ensureSeeded } from '../src/seed.js';
 import { loadContent, shuffleOptions, validateContent } from '../src/content.js';
 import { config } from '../src/config.js';
 
+// Unit tests never reach a real Workspace Service (port 9 = discard, nothing listens).
+config.workspaceInternalUrl = 'http://127.0.0.1:9';
 const db = new Db(':memory:');
 ensureSeeded(db, { demo: true });
 const app = buildApp(db);
@@ -167,3 +169,24 @@ describe('admin', () => {
     assert.equal((await as('POST', '/api/admin/objectives', { id: '../bad', domain_id: 'd1', text: 'x' })).statusCode, 400);
   });
 });
+
+describe('trainer role (E8)', () => {
+  it('can follow learners but not edit content', async () => {
+    const admin = await login('admin@learndbt.dev', 'admin1234');
+    await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'coach@x.io', name: 'Coach', password: 'longenough' } });
+    const coachId = db.get("SELECT id FROM users WHERE email = 'coach@x.io'")!.id;
+    assert.equal((await admin('PATCH', `/api/admin/users/${coachId}`, { role: 'trainer' })).statusCode, 200);
+    assert.equal((await admin('PATCH', `/api/admin/users/${coachId}`, { role: 'superuser' })).statusCode, 400);
+    const coach = await login('coach@x.io', 'longenough');
+    assert.equal((await coach('GET', '/api/admin/users')).statusCode, 200);
+    assert.equal((await coach('GET', '/api/admin/modules')).statusCode, 403);
+    assert.equal((await coach('PATCH', `/api/admin/users/${coachId}`, { role: 'admin' })).statusCode, 403);
+    const learnerId = db.get("SELECT id FROM users WHERE email = 'demo@learndbt.dev'")!.id;
+    // Authorised, but the Workspace Service is not running in unit tests → 503, never 403.
+    assert.equal((await coach('POST', `/api/admin/users/${learnerId}/workspace`)).statusCode, 503);
+    const learner = await login('demo@learndbt.dev', 'demo1234');
+    assert.equal((await learner('GET', '/api/admin/workspaces')).statusCode, 403);
+    assert.equal((await learner('POST', `/api/admin/users/${coachId}/workspace`)).statusCode, 403);
+  });
+});
+

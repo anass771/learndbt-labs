@@ -15,8 +15,11 @@ import { config } from './config.js';
 import { getDriver, type Driver } from './drivers/index.js';
 import { getVersion, listVersions, readBlob, recentChanges, recordDeletion, recordVersion, scanAndRecord, sha256 } from './history.js';
 import { ownForSandbox, resetLab, setupLab } from './labs.js';
-import { assertLabId, assertWorkspaceId, homeDir, IGNORED_DIRS, isIgnoredFile, resolveInside, toRel } from './paths.js';
+import { assertLabId, assertWorkspaceId, homeDir, IGNORED_DIRS, isIgnoredFile, metaDir, resolveInside, toRel } from './paths.js';
 import { validate } from './validator.js';
+import { lastActive, touch } from './activity.js';
+import { metrics } from './metrics.js';
+import type { WorkspaceProfile } from './drivers/types.js';
 
 declare module 'fastify' { interface FastifyRequest { wsId?: string } }
 
@@ -35,8 +38,6 @@ export function verifyToken(token: string | undefined): { uid: number; ws: strin
   } catch { return undefined; }
 }
 
-const lastActive = new Map<string, number>();
-const touch = (ws: string) => lastActive.set(ws, Date.now());
 
 interface TreeNode { name: string; path: string; type: 'file' | 'dir'; size?: number; children?: TreeNode[] }
 
@@ -76,30 +77,81 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     const s = String(req.headers['x-internal-secret'] ?? '');
     const a = Buffer.from(s); const b = Buffer.from(config.secret);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return reply.code(401).send({ error: 'Unauthorized' });
+    // Supervision calls (state, list, stop) must not count as learner activity: only the
+    // handlers that reflect real usage (ensure, lab setup / validation) call touch().
     const ws = (req.params as any)?.ws;
-    if (ws) { assertWorkspaceId(ws); touch(ws); }
+    if (ws) assertWorkspaceId(ws);
   };
 
   app.get('/health', async () => ({ ok: true, driver: driver.name }));
 
   // ── Internal API (called by the backend) ─────────────────────
+  // Lifecycle API (create / start / stop / restart / reset) — the platform's only entry point (D3).
+  const profileOf = (req: FastifyRequest) => ((req.body as any)?.profile ?? undefined) as WorkspaceProfile | undefined;
   app.post('/internal/workspaces/:ws/ensure', { preHandler: internalAuth }, async (req) => {
     const { ws } = req.params as { ws: string };
-    const r = await driver.ensure(ws);
-    return { status: r.status, driver: driver.name };
+    const t0 = Date.now();
+    touch(ws);
+    const r = await driver.ensure(ws, profileOf(req));
+    return { status: r.status, driver: driver.name, ide: (await driver.info(ws)).ide, seconds: (Date.now() - t0) / 1000 };
+  });
+  app.post('/internal/workspaces/:ws/stop', { preHandler: internalAuth }, async (req) => {
+    const { ws } = req.params as { ws: string };
+    scanAndRecord(ws, 'labs');
+    await driver.stop(ws);
+    lastActive.delete(ws);
+    return { ok: true };
+  });
+  app.post('/internal/workspaces/:ws/restart', { preHandler: internalAuth }, async (req) => {
+    const { ws } = req.params as { ws: string };
+    await driver.restart(ws, profileOf(req));
+    return { ok: true };
+  });
+  /** "Réinitialiser" button (D13): VS Code settings back to the course defaults; files are kept. */
+  app.post('/internal/workspaces/:ws/reset-settings', { preHandler: internalAuth }, async (req) => {
+    const { ws } = req.params as { ws: string };
+    const userDir = path.join(homeDir(ws), '.home/.local/share/code-server/User');
+    if (fs.existsSync(userDir)) {
+      const archive = path.join(metaDir(ws), 'archive', `vscode-settings-${Date.now()}`);
+      fs.mkdirSync(path.dirname(archive), { recursive: true });
+      fs.renameSync(userDir, archive);
+    }
+    await driver.restart(ws, profileOf(req));
+    return { ok: true };
+  });
+  app.get('/internal/workspaces/:ws/state', { preHandler: internalAuth }, async (req) => {
+    const { ws } = req.params as { ws: string };
+    return { ...(await driver.state(ws, true)), last_active_at: lastActive.has(ws) ? new Date(lastActive.get(ws)!).toISOString() : null };
+  });
+  app.get('/internal/workspaces', { preHandler: internalAuth }, async () => {
+    const ids = fs.existsSync(config.dataDir) ? fs.readdirSync(config.dataDir).filter((d) => /^ws_[a-z0-9]{6,32}$/.test(d)) : [];
+    const states = await Promise.all(ids.map(async (ws) => ({ ...(await driver.state(ws, true)), last_active_at: lastActive.has(ws) ? new Date(lastActive.get(ws)!).toISOString() : null })));
+    return { driver: driver.name, idle_minutes: config.idleMinutes, start: metrics.startStats(), workspaces: states };
+  });
+
+  /** Prometheus metrics (D13). Enabled only when METRICS_TOKEN is set; Bearer authentication. */
+  app.get('/metrics', async (req, reply) => {
+    const auth = String(req.headers.authorization ?? '');
+    if (!config.metricsToken || auth !== `Bearer ${config.metricsToken}`) return reply.code(404).send('Not found');
+    const running = await driver.running();
+    const perWorkspace = await Promise.all(running.map(async (ws) => { const s = await driver.state(ws, true); return { ws, cpu: s.cpu_percent ?? null, mem: s.memory_bytes ?? null }; }));
+    reply.type('text/plain; version=0.0.4').send(metrics.render({ running: running.length, known: lastActive.size, perWorkspace }));
   });
   app.post('/internal/workspaces/:ws/labs/:lab/setup', { preHandler: internalAuth }, async (req) => {
     const { ws, lab } = req.params as { ws: string; lab: string };
+    touch(ws);
     await driver.ensure(ws);
     return setupLab(driver, ws, assertLabId(lab), (req.body as any)?.setup ?? {});
   });
   app.post('/internal/workspaces/:ws/labs/:lab/reset', { preHandler: internalAuth }, async (req) => {
     const { ws, lab } = req.params as { ws: string; lab: string };
+    touch(ws);
     await driver.ensure(ws);
     return resetLab(driver, ws, assertLabId(lab), (req.body as any)?.setup ?? {});
   });
   app.post('/internal/workspaces/:ws/labs/:lab/validate', { preHandler: internalAuth }, async (req) => {
     const { ws, lab } = req.params as { ws: string; lab: string };
+    touch(ws);
     await driver.ensure(ws);
     scanAndRecord(ws, `labs/${assertLabId(lab)}`);
     return { results: await validate(driver, ws, lab, (req.body as any)?.checks ?? []) };
@@ -236,13 +288,26 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     reply.code(status).send({ error: err.message ?? 'Error' });
   });
 
-  // Stop idle sandboxes; their files stay on the persistent volume.
-  const idle = setInterval(async () => {
+  // Workspaces already running when the service (re)starts are tracked too, so they still get stopped.
+  driver.running().then((ids) => ids.forEach((ws) => { if (!lastActive.has(ws)) touch(ws); })).catch(() => {});
+
+  // Stop idle sandboxes (D6); their files stay on the persistent volume. Files edited in VS Code
+  // are captured into the version history before stopping and periodically while active.
+  const idleTick = async () => {
     const limit = config.idleMinutes * 60_000;
+    // Any running environment is tracked, even if started outside a learner action (admin restart…).
+    try { for (const ws of await driver.running()) if (!lastActive.has(ws)) touch(ws); } catch { /* docker unavailable */ }
     for (const [ws, t] of lastActive) {
-      if (Date.now() - t > limit) { lastActive.delete(ws); try { await driver.stop(ws); } catch { /* ignore */ } }
+      if (Date.now() - t > limit) {
+        lastActive.delete(ws);
+        try { scanAndRecord(ws, 'labs'); } catch { /* ignore */ }
+        try { await driver.stop(ws); metrics.inc('ldl_workspace_idle_stops_total'); } catch { /* ignore */ }
+      } else if (Date.now() - t < 5 * 60_000) {
+        try { scanAndRecord(ws, 'labs'); } catch { /* ignore */ }
+      }
     }
-  }, 60_000);
+  };
+  const idle = setInterval(idleTick, Math.min(60_000, Math.max(5_000, config.idleMinutes * 60_000 / 4)));
   idle.unref();
   app.addHook('onClose', async () => clearInterval(idle));
   return app;

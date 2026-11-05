@@ -37,6 +37,8 @@ export interface Driver {
   exec(ws: string, command: string, opts?: ExecOptions): Promise<ExecResult>;
   spawnShell(ws: string, opts: { cwd?: string; cols: number; rows: number }): Promise<IPty>;
   stop(ws: string): Promise<void>;
+  /** Remove the runtime (container / process). Files are deleted by the caller. */
+  destroy(ws: string): Promise<void>;
   /** Re-create the runtime from the current image, keeping the user's files and settings. */
   restart(ws: string, profile?: WorkspaceProfile): Promise<void>;
   /** Where VS Code answers for this workspace (null if the driver cannot serve an IDE). */

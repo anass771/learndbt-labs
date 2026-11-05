@@ -325,3 +325,46 @@ CREATE TABLE IF NOT EXISTS activity (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_activity_user ON activity(user_id, created_at);
+
+-- ───────────────────────────── Admin portal: cohorts, audit, emails ─────────────────────────────
+-- (New columns on `users` — status, company, … — are added by Db.migrate() so existing databases upgrade in place.)
+CREATE TABLE IF NOT EXISTS cohorts (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  start_date  TEXT,
+  end_date    TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Who did what: approvals, rejections, suspensions, role/plan changes, environment access, data export/deletion.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id       INTEGER,
+  actor_email    TEXT,
+  action         TEXT NOT NULL,
+  target_user_id INTEGER,
+  target_email   TEXT,
+  details        TEXT NOT NULL DEFAULT '{}',
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_log(target_user_id);
+
+-- Outgoing emails, sent asynchronously with retries (see services/mailer.ts).
+CREATE TABLE IF NOT EXISTS email_outbox (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_addr    TEXT NOT NULL,
+  template   TEXT NOT NULL,
+  locale     TEXT NOT NULL DEFAULT 'en',
+  subject    TEXT NOT NULL,
+  html       TEXT NOT NULL,
+  text       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'pending',   -- pending | sent | failed
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  next_attempt_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  sent_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_outbox_status ON email_outbox(status, next_attempt_at);

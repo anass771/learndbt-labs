@@ -13,6 +13,8 @@ import Landing from './pages/public/Landing';
 import PathsPage from './pages/public/Paths';
 import CertificationInfo from './pages/public/CertificationInfo';
 import { Login, Register } from './pages/public/Auth';
+import AccountStatus from './pages/public/AccountStatus';
+import Privacy from './pages/public/Privacy';
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
 import Plan from './pages/Plan';
@@ -28,8 +30,12 @@ import MockResult from './pages/MockResult';
 import LabsPage from './pages/Labs';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
-import AdminLayout, { AdminDashboard } from './pages/admin/AdminLayout';
-import AdminUsers from './pages/admin/Users';
+import AdminLayout, { AdminDashboard, LegacyUsersRedirect } from './pages/admin/AdminLayout';
+import AdminRequests from './pages/admin/Requests';
+import { AdminLearnerDetail, AdminLearners } from './pages/admin/Learners';
+import AdminCohorts from './pages/admin/Cohorts';
+import AdminAudit from './pages/admin/Audit';
+import AdminEmails from './pages/admin/Emails';
 import AdminWorkspaces from './pages/admin/Workspaces';
 import { EntityEdit, EntityList } from './pages/admin/Entities';
 
@@ -42,6 +48,8 @@ function RequireAuth({ children, admin, session = true }: { children: ReactNode;
   const loc = useLocation();
   if (!ready) return <Loading />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
+  // Accounts awaiting approval (or rejected / suspended) only see their status page.
+  if (user.status !== 'active') return <Navigate to="/account-status" replace />;
   if (admin && user.role !== 'admin' && user.role !== 'trainer') return <Navigate to="/app" replace />;
   if (session && !admin && !user.has_session) return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
@@ -56,6 +64,8 @@ function App() {
         <Route path="/certification" element={<CertificationInfo />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/account-status" element={<AccountStatus />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/onboarding" element={<RequireAuth session={false}><Onboarding /></RequireAuth>} />
         <Route path="/app/labs/:id" element={<RequireAuth><LabPage /></RequireAuth>} />
         <Route path="/app/workspace" element={<RequireAuth><WorkspacePage /></RequireAuth>} />
@@ -77,7 +87,13 @@ function App() {
         </Route>
         <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
           <Route index element={<AdminDashboard />} />
-          <Route path="users" element={<AdminUsers />} />
+          <Route path="users" element={<LegacyUsersRedirect />} />
+          <Route path="requests" element={<AdminRequests />} />
+          <Route path="learners" element={<AdminLearners />} />
+          <Route path="learners/:id" element={<AdminLearnerDetail />} />
+          <Route path="cohorts" element={<AdminCohorts />} />
+          <Route path="audit" element={<AdminAudit />} />
+          <Route path="emails" element={<AdminEmails />} />
           <Route path="workspaces" element={<AdminWorkspaces />} />
           <Route path=":entity" element={<EntityList />} />
           <Route path=":entity/:id" element={<EntityEdit />} />

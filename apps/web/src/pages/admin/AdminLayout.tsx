@@ -1,69 +1,126 @@
-import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
+import { api, fmtDate } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
-import { fmtDate } from '../../lib/api';
 import { ThemeToggle } from '../../components/Shell';
-import { BrandMark, Eyebrow, Icon, Loading, Metric, PageHead } from '../../components/ui';
+import { BrandMark, Eyebrow, Icon, Loading, Metric, PageHead, Progress } from '../../components/ui';
 
-const NAV: [string, string, string][] = [
-  ['', 'dashboard', 'Overview'], ['plans', 'path', 'Training plans'], ['modules', 'book', 'Modules'], ['lessons', 'file', 'Lessons'],
-  ['labs', 'lab', 'Labs'], ['quizzes', 'exam', 'Quizzes'], ['questions', 'notebook', 'Questions'], ['mock_exams', 'clock', 'Mock exams'],
-  ['domains', 'cert', 'Exam domains'], ['objectives', 'target', 'Certification objectives'], ['skills', 'spark', 'Skills'], ['users', 'user', 'Users'],
-  ['workspaces', 'code', 'Workspaces'],
+type NavItem = [to: string, icon: string, label: string, roles: ('admin' | 'trainer')[]];
+const PEOPLE: NavItem[] = [
+  ['', 'dashboard', 'Dashboard', ['admin', 'trainer']],
+  ['requests', 'flag', 'Access requests', ['admin']],
+  ['learners', 'user', 'Learners', ['admin', 'trainer']],
+  ['cohorts', 'path', 'Cohorts', ['admin', 'trainer']],
+  ['workspaces', 'code', 'Environments', ['admin', 'trainer']],
+  ['audit', 'history', 'Audit log', ['admin']],
+  ['emails', 'notebook', 'Emails', ['admin']],
 ];
-const TRAINER_NAV = new Set(['users', 'workspaces']);
+const CONTENT: NavItem[] = [
+  ['plans', 'path', 'Training plans', ['admin']], ['modules', 'book', 'Modules', ['admin']], ['lessons', 'file', 'Lessons', ['admin']],
+  ['labs', 'lab', 'Labs', ['admin']], ['quizzes', 'exam', 'Quizzes', ['admin']], ['questions', 'notebook', 'Questions', ['admin']],
+  ['mock_exams', 'clock', 'Mock exams', ['admin']], ['domains', 'cert', 'Exam domains', ['admin']], ['objectives', 'target', 'Certification objectives', ['admin']],
+  ['skills', 'spark', 'Skills', ['admin']],
+];
 
+/** Administrator portal: a separate space, with its own navigation, centred on people. */
 export default function AdminLayout() {
   const { logout, user } = useAuth();
   const nav = useNavigate();
-  const items = NAV.filter(([to]) => user?.role === 'admin' || TRAINER_NAV.has(to));
+  const loc = useLocation();
+  const role = user?.role === 'admin' ? 'admin' : 'trainer';
+  const [pending, setPending] = useState(0);
+  useEffect(() => { if (role === 'admin') api('/admin/overview').then((o) => setPending(o.pending)).catch(() => {}); }, [loc.pathname, role]);
+  const item = ([to, icon, label]: NavItem, extra?: ReactNode) => (
+    <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} />{label}{extra}</NavLink>
+  );
   return (
     <div className="shell">
+      <a href="#main" className="skip-link">Skip to content</a>
       <aside className="sidebar" aria-label="Administration">
-        <Link to="/admin" className="brand"><BrandMark /><span>LearnDBT Labs<small>Administration</small></span></Link>
-        <div className="nav-label">Content & users</div>
-        {items.map(([to, icon, label]) => (
-          <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} />{label}</NavLink>
-        ))}
-        <div className="sidebar-progress"><Link to="/app" className="nav-link"><Icon name="back" /> Back to learning</Link></div>
+        <Link to="/admin" className="brand"><BrandMark /><span>LearnDBT Labs<small>{role === 'admin' ? 'Admin portal' : 'Trainer portal'}</small></span></Link>
+        <div className="nav-label">People</div>
+        {PEOPLE.filter((n) => n[3].includes(role)).map((n) => item(n, n[0] === 'requests' && pending > 0 ? <span className="count">{pending}</span> : null))}
+        {role === 'admin' && <><div className="nav-label">Content</div>{CONTENT.map((n) => item(n))}</>}
+        <div className="sidebar-progress"><Link to="/app" className="nav-link"><Icon name="back" /> Learner view</Link></div>
       </aside>
       <div className="main">
-        <header className="topbar"><span className="crumbs grow"><span className="here">Administration</span></span><ThemeToggle /><button className="icon-btn" aria-label="Sign out" onClick={async () => { await logout(); nav('/'); }}><Icon name="logout" /></button></header>
-        <Outlet />
+        <header className="topbar">
+          <span className="crumbs grow"><span className="here">{role === 'admin' ? 'Admin portal' : 'Trainer portal'}</span></span>
+          <ThemeToggle />
+          <span className="avatar" title={user?.email}>{user?.name?.[0]?.toUpperCase()}</span>
+          <button className="icon-btn" aria-label="Sign out" onClick={async () => { await logout(); nav('/'); }}><Icon name="logout" /></button>
+        </header>
+        <main id="main" tabIndex={-1}><Outlet /></main>
       </div>
     </div>
   );
 }
+
+const ago = (iso?: string | null) => {
+  if (!iso) return 'never';
+  const d = (Date.now() - Date.parse(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z')) / 86400_000;
+  return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${Math.floor(d)} days ago`;
+};
 
 export function AdminDashboard() {
   const { user } = useAuth();
-  if (user?.role === 'trainer') return <Navigate to="/admin/workspaces" replace />;
-  return <AdminStats />;
-}
-
-function AdminStats() {
-  const { data: d } = useApi<any>('/admin/stats');
+  const { data: d, error } = useApi<any>('/admin/overview');
+  if (error) return <div className="page"><div className="alert error">{error.message}</div></div>;
   if (!d) return <Loading />;
+  const isAdmin = user?.role === 'admin';
   return (
     <div className="page">
-      <PageHead eyebrow="Administration" title="Platform overview." lede="Manage plans, curriculum, labs, assessments and certification objectives without touching the code. Every content change is versioned." />
+      <PageHead eyebrow={isAdmin ? 'Admin portal' : 'Trainer portal'} title="Platform overview." lede="Access requests, learner progress, and the health of the learning environments." />
+      {isAdmin && !d.emails.smtp_configured && <div className="alert warning" style={{ marginBottom: 20 }}>Emails are not configured yet: approvals work, but learners are not notified. <Link to="/admin/emails">Configure SMTP →</Link></div>}
+      {isAdmin && d.emails.failed > 0 && <div className="alert error" style={{ marginBottom: 20 }}>{d.emails.failed} email(s) could not be delivered. <Link to="/admin/emails">See emails →</Link></div>}
       <div className="grid g-4" style={{ marginBottom: 24 }}>
-        <div className="card"><Metric value={d.users} label="Users" /></div>
-        <div className="card"><Metric value={d.active_7d} label="Active in the last 7 days" /></div>
-        <div className="card"><Metric value={d.labs_completed} label="Labs completed" /></div>
-        <div className="card"><Metric value={d.avg_quiz ?? '—'} unit={d.avg_quiz != null ? '%' : undefined} label={`Average quiz score · ${d.quiz_attempts} attempts`} /></div>
+        <Link to={isAdmin ? '/admin/requests' : '/admin/learners'} className="card" style={{ textDecoration: 'none', color: 'inherit', borderColor: d.pending ? 'var(--brand-accent)' : undefined }}>
+          <Metric value={d.pending} label="Pending access requests" /></Link>
+        <div className="card"><Metric value={d.active_learners} label={`Active learners · ${d.active_7d} active this week`} /></div>
+        <div className="card"><Metric value={d.avg_progress ?? '—'} unit={d.avg_progress != null ? '%' : undefined} label="Average progress" /></div>
+        <div className="card"><Metric value={d.avg_readiness ?? '—'} unit={d.avg_readiness != null ? '%' : undefined} label="Average certification readiness" /></div>
       </div>
-      <div className="grid g-3">
-        <section className="card"><div className="card-head"><Eyebrow>Active sessions by plan</Eyebrow></div>
-          <ul className="list-plain">{d.plans.map((p: any) => <li key={p.name} className="row between"><span>{p.name}</span><strong className="num">{p.n}</strong></li>)}</ul></section>
-        <section className="card"><div className="card-head"><Eyebrow>Hardest questions</Eyebrow></div>
-          {d.hardest_questions.length ? <ul className="list-plain">{d.hardest_questions.map((q: any) => <li key={q.id}><Link to={`/admin/questions/${q.id}`}>{q.prompt.slice(0, 90)}</Link><div className="subtle" style={{ fontSize: 12 }}>{q.pct}% correct · {q.answers} answers</div></li>)}</ul> : <p className="muted" style={{ margin: 0 }}>No answers yet.</p>}</section>
-        <section className="card"><div className="card-head"><Eyebrow>Recent content changes</Eyebrow></div>
-          {d.recent_versions.length ? <ul className="list-plain">{d.recent_versions.map((v: any, i: number) => <li key={i}><Link to={`/admin/${v.entity}/${v.entity_id}`}>{v.entity} · {v.entity_id}</Link><div className="subtle" style={{ fontSize: 12 }}>v{v.version} · {v.author ?? '—'} · {fmtDate(v.created_at, true)}</div></li>)}</ul> : <p className="muted" style={{ margin: 0 }}>No change yet.</p>}</section>
-      </div>
-      <div className="grid g-4" style={{ marginTop: 24 }}>
-        {Object.entries(d.content).map(([k, v]) => <div className="card tight" key={k}><Metric value={v as number} label={k} size="md" /></div>)}
+      <div className="grid g-main">
+        <div className="stack-lg">
+          <section className="card">
+            <div className="card-head"><Eyebrow tone="accent">Learners needing attention</Eyebrow><span className="hint">Inactive for 7+ days or average score below 50%</span></div>
+            {d.at_risk.length ? (
+              <table className="table"><thead><tr><th>Learner</th><th>Progress</th><th>Avg. score</th><th>Last activity</th></tr></thead>
+                <tbody>{d.at_risk.map((l: any) => (
+                  <tr key={l.id} className="clickable" onClick={() => (window.location.href = `/admin/learners/${l.id}`)}>
+                    <td><strong>{l.name}</strong><div className="muted" style={{ fontSize: 12 }}>{l.cohort ?? l.email}</div></td>
+                    <td style={{ width: 160 }}><div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={l.pct} size="thin" /></div><span className="num" style={{ fontSize: 12 }}>{l.pct}%</span></div></td>
+                    <td className="num">{l.avg_score != null ? `${l.avg_score}%` : '—'}</td><td className="muted">{ago(l.last_activity_at)}</td>
+                  </tr>))}</tbody></table>
+            ) : <p className="muted" style={{ margin: 0 }}>Nobody is falling behind. 🎉</p>}
+          </section>
+          <section className="card">
+            <div className="card-head"><Eyebrow>Most advanced learners</Eyebrow><Link to="/admin/learners" className="btn btn-ghost btn-sm">All learners</Link></div>
+            {d.top.length ? d.top.map((l: any) => (
+              <Link key={l.id} to={`/admin/learners/${l.id}`} className="row" style={{ padding: '8px 0', color: 'inherit', textDecoration: 'none' }}>
+                <span className="avatar">{l.name[0]}</span><div className="grow"><strong style={{ fontSize: 14 }}>{l.name}</strong><Progress value={l.pct} size="thin" /></div><span className="num" style={{ fontWeight: 700 }}>{l.pct}%</span>
+              </Link>)) : <p className="muted" style={{ margin: 0 }}>No active learner yet.</p>}
+          </section>
+        </div>
+        <aside className="stack-lg">
+          {isAdmin && (
+            <section className="card">
+              <div className="card-head"><Eyebrow>Latest requests</Eyebrow><Link to="/admin/requests" className="btn btn-ghost btn-sm">Review</Link></div>
+              {d.recent_requests.length ? <ul className="list-plain">{d.recent_requests.map((r: any) => <li key={r.id}><strong>{r.name}</strong> <span className="muted">· {r.company ?? r.email}</span><div className="subtle" style={{ fontSize: 12 }}>{fmtDate(r.created_at, true)}</div></li>)}</ul>
+                : <p className="muted" style={{ margin: 0 }}>No pending request.</p>}
+            </section>
+          )}
+          <section className="card">
+            <div className="card-head"><Eyebrow>Learning environments</Eyebrow><Link to="/admin/workspaces" className="btn btn-ghost btn-sm">Details</Link></div>
+            {d.vm ? <dl className="kv"><dt>Running now</dt><dd>{d.vm.running} / {d.vm.total}</dd><dt>RAM used</dt><dd>{Math.round(d.vm.memory_bytes / 1048576)} MB</dd><dt>Median start</dt><dd>{d.vm.start_p50 != null ? `${d.vm.start_p50.toFixed(1)} s` : '—'}</dd></dl>
+              : <p className="muted" style={{ margin: 0 }}>Workspace service unreachable.</p>}
+          </section>
+          <section className="card"><div className="card-head"><Eyebrow>This week</Eyebrow></div><dl className="kv"><dt>New sign-ups</dt><dd>{d.signups_7d}</dd><dt>Suspended accounts</dt><dd>{d.suspended}</dd></dl></section>
+        </aside>
       </div>
     </div>
   );
 }
+
+export function LegacyUsersRedirect() { return <Navigate to="/admin/learners" replace />; }

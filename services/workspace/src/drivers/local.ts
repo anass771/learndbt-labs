@@ -96,6 +96,8 @@ export class LocalDriver implements Driver {
     if (ide) { ide.proc.kill('SIGTERM'); this.ides.delete(ws); metrics.inc('ldl_workspace_stops_total'); }
   }
 
+  async destroy(ws: string) { await this.stop(ws); }
+
   async restart(ws: string, profile?: WorkspaceProfile) { await this.stop(ws); await this.ensure(ws, profile); }
 
   async ideTarget(ws: string) {

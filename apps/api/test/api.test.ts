@@ -35,9 +35,9 @@ describe('content', () => {
 
 describe('auth', () => {
   it('registers, rejects duplicates and weak input', async () => {
-    let r = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'new@x.io', name: 'New', password: 'longenough' } });
+    let r = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'new@x.io', name: 'New', password: 'longenough', consent: true } });
     assert.equal(r.statusCode, 200);
-    r = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'NEW@x.io', name: 'New', password: 'longenough' } });
+    r = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'NEW@x.io', name: 'New', password: 'longenough', consent: true } });
     assert.equal(r.statusCode, 409);
     r = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'bad', name: 'N', password: 'x' } });
     assert.equal(r.statusCode, 400);
@@ -173,8 +173,9 @@ describe('admin', () => {
 describe('trainer role (E8)', () => {
   it('can follow learners but not edit content', async () => {
     const admin = await login('admin@learndbt.dev', 'admin1234');
-    await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'coach@x.io', name: 'Coach', password: 'longenough' } });
+    await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'coach@x.io', name: 'Coach', password: 'longenough', consent: true } });
     const coachId = db.get("SELECT id FROM users WHERE email = 'coach@x.io'")!.id;
+    assert.equal((await admin('POST', '/api/admin/requests/approve', { user_ids: [coachId] })).statusCode, 200);
     assert.equal((await admin('PATCH', `/api/admin/users/${coachId}`, { role: 'trainer' })).statusCode, 200);
     assert.equal((await admin('PATCH', `/api/admin/users/${coachId}`, { role: 'superuser' })).statusCode, 400);
     const coach = await login('coach@x.io', 'longenough');

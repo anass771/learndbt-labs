@@ -189,6 +189,11 @@ export class DockerDriver implements Driver {
     this.ips.delete(ws);
   }
 
+  async destroy(ws: string) {
+    await docker(['rm', '-f', name(ws)]);
+    this.ips.delete(ws);
+  }
+
   async restart(ws: string, profile?: WorkspaceProfile) {
     await docker(['rm', '-f', name(ws)]);
     this.ips.delete(ws);

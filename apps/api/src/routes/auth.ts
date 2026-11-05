@@ -1,26 +1,46 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { json } from '../db.js';
-import { createSession, destroySession, hashPassword, requireUser, SESSION_COOKIE, setSessionCookie, verifyPassword } from '../auth.js';
+import { createSession, destroySession, hashPassword, requireAuth, requireUser, SESSION_COOKIE, setSessionCookie, verifyPassword } from '../auth.js';
+import { config } from '../config.js';
 import { activeSession } from '../services/analytics.js';
+import { audit } from '../services/audit.js';
+import { enqueueEmail, toLocale } from '../services/mailer.js';
+import { deleteUserData, exportUserData } from '../services/privacy.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function authRoutes(app: FastifyInstance, db: Db) {
   const publicUser = (u: any) => ({
     id: u.id, email: u.email, name: u.name, role: u.role, settings: json.parse(u.settings, {}),
+    status: u.status, status_reason: u.status === 'rejected' || u.status === 'suspended' ? u.status_reason ?? null : null,
+    locale: u.locale ?? 'en', company: u.company ?? null, job_title: u.job_title ?? null, created_at: u.created_at,
     has_session: !!activeSession(db, u.id),
   });
+  const clip = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
   app.post('/api/auth/register', async (req, reply) => {
-    const { email, name, password } = (req.body ?? {}) as Record<string, string>;
+    const body = (req.body ?? {}) as Record<string, any>;
+    const { email, name, password } = body as Record<string, string>;
     if (!email || !EMAIL.test(email)) return reply.code(400).send({ error: 'A valid email is required' });
     if (!name || name.trim().length < 2) return reply.code(400).send({ error: 'Name must have at least 2 characters' });
     if (!password || password.length < 8) return reply.code(400).send({ error: 'Password must have at least 8 characters' });
+    if (body.consent !== true) return reply.code(400).send({ error: 'Please accept the privacy notice to create an account' });
     const normalized = email.trim().toLowerCase();
     if (db.get('SELECT id FROM users WHERE email = ?', normalized)) return reply.code(409).send({ error: 'An account already exists with this email' });
-    const r = db.run('INSERT INTO users (email, name, password_hash) VALUES (?,?,?)', normalized, name.trim(), hashPassword(password));
+    const locale = toLocale(body.locale);
+    // Every new account waits for an administrator's approval before using the platform.
+    const r = db.run(
+      `INSERT INTO users (email, name, password_hash, status, company, job_title, motivation, locale, consent_at) VALUES (?,?,?,'pending',?,?,?,?, datetime('now'))`,
+      normalized, name.trim().slice(0, 120), hashPassword(password), clip(body.company, 120), clip(body.job_title, 120), clip(body.motivation, 2000), locale);
     const user = db.get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid))!;
+    audit(db, { id: user.id, email: user.email }, 'account.requested', { id: user.id, email: user.email });
+    enqueueEmail(db, user.email, 'request_received', locale, { name: user.name });
+    if (config.adminNotifyEmail) {
+      enqueueEmail(db, config.adminNotifyEmail, 'admin_new_request', 'fr', {
+        name: user.name, email: user.email, company: user.company, job_title: user.job_title, motivation: user.motivation, locale,
+      });
+    }
     setSessionCookie(reply, createSession(db, user.id));
     return { user: publicUser(user) };
   });
@@ -40,7 +60,7 @@ export function authRoutes(app: FastifyInstance, db: Db) {
     return { ok: true };
   });
 
-  app.get('/api/auth/me', { preHandler: requireUser }, async (req) => {
+  app.get('/api/auth/me', { preHandler: requireAuth }, async (req) => {
     const u = db.get('SELECT * FROM users WHERE id = ?', req.user!.id);
     return { user: publicUser(u) };
   });
@@ -62,5 +82,33 @@ export function authRoutes(app: FastifyInstance, db: Db) {
       db.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(body.new_password), u.id);
     }
     return { user: publicUser(db.get('SELECT * FROM users WHERE id = ?', u.id)) };
+  });
+
+  /** Language of the emails, editable whatever the account status. */
+  app.put('/api/me/locale', { preHandler: requireAuth }, async (req) => {
+    const locale = toLocale((req.body as any)?.locale);
+    db.run('UPDATE users SET locale = ? WHERE id = ?', locale, req.user!.id);
+    return { locale };
+  });
+
+  // ── GDPR: data portability and right to erasure ─────────────
+  app.get('/api/me/export', { preHandler: requireAuth }, async (req, reply) => {
+    const data = exportUserData(db, req.user!.id);
+    audit(db, { id: req.user!.id, email: req.user!.email }, 'data.exported', { id: req.user!.id });
+    reply.header('content-disposition', 'attachment; filename="learndbt-labs-my-data.json"');
+    return data;
+  });
+
+  app.post('/api/me/delete', { preHandler: requireAuth }, async (req, reply) => {
+    const { password } = (req.body ?? {}) as { password?: string };
+    const u = db.get('SELECT * FROM users WHERE id = ?', req.user!.id)!;
+    if (!password || !verifyPassword(password, u.password_hash)) return reply.code(400).send({ error: 'Password is incorrect' });
+    if (u.role === 'admin' && Number(db.get("SELECT count(*) n FROM users WHERE role = 'admin' AND status = 'active'")!.n) <= 1) {
+      return reply.code(400).send({ error: 'You are the last administrator: promote another admin first' });
+    }
+    audit(db, { id: u.id, email: u.email }, 'account.deleted_by_user', { id: u.id, email: u.email });
+    const r = await deleteUserData(db, u.id);
+    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    return { ok: true, ...r };
   });
 }

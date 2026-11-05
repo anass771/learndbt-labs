@@ -1,12 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, post } from './api';
 
-export interface User { id: number; email: string; name: string; role: 'learner' | 'trainer' | 'admin'; settings: Record<string, any>; has_session: boolean }
+export type AccountStatus = 'pending' | 'active' | 'rejected' | 'suspended';
+export interface User {
+  id: number; email: string; name: string; role: 'learner' | 'trainer' | 'admin'; settings: Record<string, any>; has_session: boolean;
+  status: AccountStatus; status_reason: string | null; locale: 'en' | 'fr'; company: string | null; job_title: string | null; created_at: string;
+}
+export interface RegisterInput { name: string; email: string; password: string; company?: string; job_title?: string; motivation?: string; locale?: string; consent: boolean }
 
 interface AuthCtx {
   user: User | null; ready: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<User>;
+  register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -21,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { refresh().finally(() => setReady(true)); }, [refresh]);
   const login = async (email: string, password: string) => { const r = await post<{ user: User }>('/auth/login', { email, password }); setUser(r.user); return r.user; };
-  const register = async (name: string, email: string, password: string) => { const r = await post<{ user: User }>('/auth/register', { name, email, password }); setUser(r.user); return r.user; };
+  const register = async (input: RegisterInput) => { const r = await post<{ user: User }>('/auth/register', input); setUser(r.user); return r.user; };
   const logout = async () => { await post('/auth/logout'); setUser(null); };
   return <Ctx.Provider value={{ user, ready, login, register, logout, refresh }}>{children}</Ctx.Provider>;
 }

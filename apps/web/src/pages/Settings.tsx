@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { patch } from '../lib/api';
+import { patch, put } from '../lib/api';
+import { SelfService } from './public/Privacy';
 import { toast, useAuth } from '../lib/auth';
 import { useTheme } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
@@ -39,6 +40,12 @@ export default function Settings() {
           <div><button className="btn btn-secondary" onClick={() => nav('/onboarding')}>Change my plan</button></div>
         </section>
         <section className="card stack">
+          <Eyebrow>Language of our emails</Eyebrow>
+          <div className="row" role="radiogroup" aria-label="Email language">
+            {(['fr', 'en'] as const).map((l) => <button key={l} role="radio" aria-checked={user?.locale === l} className={`chip ${user?.locale === l ? 'on' : ''}`} onClick={async () => { await put('/me/locale', { locale: l }); await refresh(); toast('Language saved'); }}>{l === 'fr' ? 'Français' : 'English'}</button>)}
+          </div>
+        </section>
+        <section className="card stack">
           <Eyebrow>Password</Eyebrow>
           <div className="grid g-2">
             <div className="field"><label htmlFor="cur">Current password</label><input id="cur" type="password" className="input" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></div>
@@ -46,6 +53,7 @@ export default function Settings() {
           </div>
           <div><button className="btn btn-secondary" disabled={!pw.current || pw.next.length < 8} onClick={savePw}>Change password</button></div>
         </section>
+        <div id="my-data"><SelfService /></div>
       </div>
     </div>
   );

@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, '../../..');
 
+/** Environment variable, treating empty strings (docker compose defaults) as unset. */
+const env = (k: string) => (process.env[k] && process.env[k]!.trim() !== '' ? process.env[k]!.trim() : undefined);
+
 export const config = {
   port: Number(process.env.API_PORT ?? 4000),
   host: process.env.API_HOST ?? '127.0.0.1',
@@ -20,4 +23,18 @@ export const config = {
   /** Shared secret used to sign workspace access tokens and authenticate internal calls. */
   workspaceSecret: process.env.WORKSPACE_SECRET ?? 'dev-only-change-me',
   seedDemo: process.env.SEED_DEMO !== 'false',
+  /** Public URL of the platform, used in email links. */
+  publicUrl: (env('PUBLIC_URL') ?? (env('DOMAIN') ? `https://${env('DOMAIN')}` : 'http://127.0.0.1:5173')).replace(/\/$/, ''),
+  smtp: {
+    host: env('SMTP_HOST') ?? '',
+    port: Number(env('SMTP_PORT') ?? 465),
+    /** Implicit TLS (port 465). Set SMTP_SECURE=false for STARTTLS on 587. */
+    secure: env('SMTP_SECURE') ? env('SMTP_SECURE') === 'true' : Number(env('SMTP_PORT') ?? 465) === 465,
+    user: env('SMTP_USER') ?? '',
+    password: env('SMTP_PASSWORD') ?? '',
+  },
+  mailFrom: env('MAIL_FROM') ?? (env('SMTP_USER') ? `LearnDBT Labs <${env('SMTP_USER')}>` : 'LearnDBT Labs <noreply@localhost>'),
+  mailReplyTo: env('MAIL_REPLY_TO') ?? '',
+  /** Receives "new access request" notifications. */
+  adminNotifyEmail: env('ADMIN_NOTIFY_EMAIL') ?? '',
 };

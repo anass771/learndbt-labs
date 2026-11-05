@@ -20,6 +20,7 @@ Certification Center et examens blancs alignés sur l'examen **dbt Analytics Eng
 | 8 | [Plan de développement](docs/08-plan-de-developpement.md) |
 | 9 | [Audit d'accessibilité WCAG 2.1 AA](docs/09-audit-accessibilite.md) |
 | 10 | [POC « VS Code par utilisateur » sur VPS gratuit](docs/10-poc-vps-gratuit.md) — mise en œuvre du dossier d'architecture, déploiement Oracle Always Free |
+| 11 | [Validation des comptes, emails et portail administrateur](docs/11-comptes-et-portail-admin.md) |
 
 ## Structure du dépôt
 
@@ -54,6 +55,7 @@ npm run dev
 
 Ouvrir http://127.0.0.1:5173. Comptes de démo : `demo@learndbt.dev` / `demo1234` (apprenant) et
 `admin@learndbt.dev` / `admin1234` (administrateur) — désactivables avec `SEED_DEMO=false`.
+Les nouveaux comptes attendent la validation d'un administrateur (portail `/admin`).
 
 **Sans Docker**, le service bascule sur le driver `local` (commandes exécutées sur l'hôte, **sans isolation —
 développement uniquement**). Il faut alors dbt dans le `PATH` :

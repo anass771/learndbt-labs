@@ -15,6 +15,25 @@ export class Db {
     this.raw = new DatabaseSync(file);
     this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     this.raw.exec(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
+    this.migrate();
+  }
+
+  /** Additive, idempotent migrations for databases created by earlier versions. */
+  private migrate() {
+    const cols = new Set((this.raw.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name));
+    const add = (name: string, ddl: string) => { if (!cols.has(name)) this.raw.exec(`ALTER TABLE users ADD COLUMN ${name} ${ddl}`); };
+    // Existing accounts stay active; new registrations are created as 'pending' explicitly.
+    add('status', "TEXT NOT NULL DEFAULT 'active'");          // pending | active | rejected | suspended
+    add('status_reason', 'TEXT');
+    add('status_changed_at', 'TEXT');
+    add('status_changed_by', 'INTEGER');
+    add('company', 'TEXT');
+    add('job_title', 'TEXT');
+    add('motivation', 'TEXT');
+    add('locale', "TEXT NOT NULL DEFAULT 'en'");              // en | fr — language of emails
+    add('consent_at', 'TEXT');
+    add('cohort_id', 'INTEGER REFERENCES cohorts(id) ON DELETE SET NULL');
+    this.raw.exec('CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)');
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

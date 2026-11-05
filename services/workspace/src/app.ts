@@ -119,6 +119,14 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     await driver.restart(ws, profileOf(req));
     return { ok: true };
   });
+  /** GDPR erasure: container, files, version history and archives are deleted. */
+  app.post('/internal/workspaces/:ws/destroy', { preHandler: internalAuth }, async (req) => {
+    const { ws } = req.params as { ws: string };
+    await driver.destroy(ws);
+    lastActive.delete(ws);
+    fs.rmSync(path.join(config.dataDir, assertWorkspaceId(ws)), { recursive: true, force: true });
+    return { ok: true };
+  });
   app.get('/internal/workspaces/:ws/state', { preHandler: internalAuth }, async (req) => {
     const { ws } = req.params as { ws: string };
     return { ...(await driver.state(ws, true)), last_active_at: lastActive.has(ws) ? new Date(lastActive.get(ws)!).toISOString() : null };

@@ -53,6 +53,8 @@ export const workspace = {
   stop: (ws: string) => call<{ ok: boolean }>('POST', `/internal/workspaces/${ws}/stop`),
   restart: (ws: string, profile?: unknown) => call<{ ok: boolean }>('POST', `/internal/workspaces/${ws}/restart`, { profile }),
   resetSettings: (ws: string, profile?: unknown) => call<{ ok: boolean }>('POST', `/internal/workspaces/${ws}/reset-settings`, { profile }),
+  /** Deletes the environment for good: container, files and history (GDPR erasure). */
+  destroy: (ws: string) => call<{ ok: boolean }>('POST', `/internal/workspaces/${ws}/destroy`),
   state: (ws: string) => call<WorkspaceStateDto>('GET', `/internal/workspaces/${ws}/state`),
   list: () => call<{ driver: string; idle_minutes: number; start: any; workspaces: WorkspaceStateDto[] }>('GET', '/internal/workspaces', undefined, 60_000),
   setupLab: (ws: string, labId: string, setup: unknown) =>

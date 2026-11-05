@@ -35,12 +35,13 @@ export function destroySession(db: Db, token: string | undefined) {
 }
 
 export type Role = 'learner' | 'trainer' | 'admin';
-export interface AuthUser { id: number; email: string; name: string; role: Role; settings: string }
+export type AccountStatus = 'pending' | 'active' | 'rejected' | 'suspended';
+export interface AuthUser { id: number; email: string; name: string; role: Role; status: AccountStatus; settings: string }
 
 export function userFromToken(db: Db, token: string | undefined): AuthUser | undefined {
   if (!token) return undefined;
   return db.get<AuthUser>(
-    `SELECT u.id, u.email, u.name, u.role, u.settings FROM auth_sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.email, u.name, u.role, u.status, u.settings FROM auth_sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(token), new Date().toISOString());
 }
 
@@ -54,18 +55,30 @@ declare module 'fastify' {
   interface FastifyRequest { user?: AuthUser }
 }
 
+/** Signed in, whatever the account status (status page, logout, own data export / deletion). */
+export const requireAuth = async (req: FastifyRequest, reply: FastifyReply) => {
+  if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
+};
+
+const inactive = (reply: FastifyReply, status: AccountStatus) =>
+  reply.code(403).send({ error: status === 'pending' ? 'Your account is awaiting approval' : status === 'rejected' ? 'Your access request was not approved' : 'Your account is suspended', code: 'ACCOUNT_' + status.toUpperCase() });
+
+/** Signed in AND approved: required by every learning feature (and by VS Code environments). */
 export const requireUser = async (req: FastifyRequest, reply: FastifyReply) => {
   if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
+  if (req.user.status !== 'active') return inactive(reply, req.user.status);
 };
 
 export const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
   if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
+  if (req.user.status !== 'active') return inactive(reply, req.user.status);
   if (req.user.role !== 'admin') return reply.code(403).send({ error: 'Admin only' });
 };
 
 /** Trainers and admins: can follow learners and open their environment (requirement E8). */
 export const requireStaff = async (req: FastifyRequest, reply: FastifyReply) => {
   if (!req.user) return reply.code(401).send({ error: 'Authentication required' });
+  if (req.user.status !== 'active') return inactive(reply, req.user.status);
   if (req.user.role !== 'admin' && req.user.role !== 'trainer') return reply.code(403).send({ error: 'Trainers and admins only' });
 };
 

@@ -6,6 +6,7 @@ import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
 import { Markdown } from '../components/Markdown';
 import { Discussion } from '../components/Discussion';
+import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
 
 export default function LessonPage() {
@@ -31,6 +32,7 @@ export default function LessonPage() {
   const next = d.siblings[idx + 1];
   const completeAndGo = async () => {
     const r = await post(`/lessons/${id}/complete`);
+    celebrate(r.celebrations);
     (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
     if (next) nav(`/app/lessons/${next.id}`);
     else if (mod?.labs?.[0]) nav(`/app/labs/${mod.labs[0].id}`);

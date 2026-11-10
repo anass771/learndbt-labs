@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { post } from '../lib/api';
 import { toast } from '../lib/auth';
+import { celebrate } from '../components/Celebration';
 import { useApi, useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
 import { Question } from '../components/Question';
@@ -24,6 +25,7 @@ export default function QuizPage() {
     setBusy(true);
     try {
       const r = await post(`/quizzes/${id}/attempts`, { responses: answers, duration_s: Math.round((Date.now() - started.current) / 1000) });
+      celebrate(r.celebrations);
       (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
       nav(`/app/quiz-results/${r.attempt_id}`);
     } catch (e: any) { toast(e.message); setBusy(false); }

@@ -397,3 +397,12 @@ CREATE TABLE IF NOT EXISTS discussion_reports (
   resolved_at TEXT,
   PRIMARY KEY (post_id, user_id)
 );
+
+-- ───────────────────────────── Celebrations (each milestone is celebrated once) ─────────────────────────────
+-- key: lesson:<id> | lab:<id> | quiz:<id> | module:<id> | phase:<plan>:<n> | plan:<session id> | mock:<attempt id>
+CREATE TABLE IF NOT EXISTS celebrations (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key        TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, key)
+);

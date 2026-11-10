@@ -5,6 +5,7 @@ import { requireUser } from '../auth.js';
 import { activeSession, certification, logActivity, moduleStates, recommendations, skillsMastery } from '../services/analytics.js';
 import { areas, composeMockExam, gradeAndRecord, loadQuestions, sameAnswer, toPublic } from '../services/quiz.js';
 import { evaluateAchievements } from '../services/achievements.js';
+import { celebrate } from '../services/celebrations.js';
 
 const GRACE_MS = 60_000;
 
@@ -51,7 +52,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     });
     const a = db.get('SELECT * FROM quiz_attempts WHERE id = ?', attemptId)!;
     logActivity(db, uid, 'quiz', id, `${quiz.title}: ${a.score_pct}%`);
-    return { attempt_id: attemptId, score_pct: a.score_pct, passed: !!a.passed, achievements: evaluateAchievements(db, uid) };
+    return { attempt_id: attemptId, score_pct: a.score_pct, passed: !!a.passed, achievements: evaluateAchievements(db, uid), celebrations: celebrate(db, uid, { type: 'quiz', attemptId }) };
   });
 
   app.get('/api/quiz-attempts/:id', { preHandler: requireUser }, async (req, reply) => {
@@ -241,6 +242,6 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     });
     const done = db.get('SELECT score_pct FROM mock_attempts WHERE id = ?', a.id)!;
     logActivity(db, uid, 'mock', a.mock_exam_id, `${a.title} (${a.mode}): ${done.score_pct}%`);
-    return { ok: true, attempt_id: a.id, late, achievements: evaluateAchievements(db, uid) };
+    return { ok: true, attempt_id: a.id, late, achievements: evaluateAchievements(db, uid), celebrations: celebrate(db, uid, { type: 'mock', attemptId: a.id }) };
   });
 }

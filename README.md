@@ -22,6 +22,7 @@ Certification Center et examens blancs alignés sur l'examen **dbt Analytics Eng
 | 10 | [POC « VS Code par utilisateur » sur VPS gratuit](docs/10-poc-vps-gratuit.md) — mise en œuvre du dossier d'architecture, déploiement Oracle Always Free |
 | 11 | [Validation des comptes, emails et portail administrateur](docs/11-comptes-et-portail-admin.md) |
 | 12 | [Discussions sous les leçons et les étapes de lab](docs/12-discussions.md) |
+| 13 | [Félicitations : feu d'artifice en fin de leçon, lab, module, phase et parcours](docs/13-felicitations.md) |
 
 ## Structure du dépôt
 

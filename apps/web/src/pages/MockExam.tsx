@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { toast } from '../lib/auth';
+import { celebrate } from '../components/Celebration';
 import { useHeartbeat } from '../lib/hooks';
 import { Question } from '../components/Question';
 import { BrandMark, ErrorBox, Icon, Loading } from '../components/ui';
@@ -35,6 +36,7 @@ export default function MockExam() {
     submitted.current = true;
     try {
       const r = await post(`/mock-attempts/${id}/submit`, { responses });
+      celebrate(r.celebrations);
       (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
       nav(`/app/mock-exams/results/${id}`);
     } catch (e: any) { submitted.current = false; toast(e.message); }

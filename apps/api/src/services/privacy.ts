@@ -24,6 +24,7 @@ export function exportUserData(db: Db, uid: number) {
     error_notebook: q('SELECT question_id, occurrences, first_seen_at, last_seen_at, resolved_at, note FROM error_notebook WHERE user_id = ?'),
     notes: q('SELECT ref_type, ref_id, body, updated_at FROM notes WHERE user_id = ?'),
     achievements: q('SELECT achievement_id, earned_at FROM user_achievements WHERE user_id = ?'),
+    celebrations: q('SELECT key, created_at FROM celebrations WHERE user_id = ?'),
     discussion_posts: q('SELECT id, target, parent_id, body, created_at, edited_at, hidden_at, deleted_at FROM discussion_posts WHERE user_id = ? ORDER BY id'),
     discussion_reports: q('SELECT post_id, reason, created_at FROM discussion_reports WHERE user_id = ?'),
     activity: q("SELECT kind, ref, label, seconds, created_at FROM activity WHERE user_id = ? ORDER BY id"),

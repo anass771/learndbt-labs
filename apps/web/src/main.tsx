@@ -41,6 +41,7 @@ import AdminDiscussions from './pages/admin/Discussions';
 import { EntityEdit, EntityList } from './pages/admin/Entities';
 
 // The lab & workspace pages bundle Monaco and xterm: load them on demand.
+import { Celebrations } from './components/Celebration';
 const LabPage = lazy(() => import('./pages/Lab'));
 const WorkspacePage = lazy(() => import('./pages/Workspace'));
 
@@ -112,6 +113,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <App />
         <Toasts />
+        <Celebrations />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

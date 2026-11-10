@@ -1,0 +1,25 @@
+# 13. Félicitations : feu d'artifice sur la page
+
+Quand un apprenant termine quelque chose, la page affiche un **feu d'artifice tout autour de l'écran** et, au centre,
+une **phrase de félicitations** dans sa langue (FR/EN, celle choisie dans *Settings*). Chaque étape n'est fêtée
+**qu'une seule fois** (table `celebrations`).
+
+| Événement | Niveau | Exemple de message | Fermeture |
+|---|---|---|---|
+| Leçon terminée | 1 · court (≈ 2 s, 7 fusées) | « Leçon terminée ! — « Essential shell commands » — 1/2 leçons dans ce module » | automatique après 3 s |
+| Lab terminé | 2 | « Lab terminé, bravo Sara ! — Du premier coup, sans aucun indice. Impressionnant ! » + durée, étapes, indices | automatique après 8 s |
+| Quiz réussi | 2 | « Quiz réussi avec 90 % ! — Un sans-faute ! / Réussi dès le premier essai. » | automatique après 8 s |
+| Module terminé | 2 | « Module terminé, bravo Sara ! — 4 leçons · 2 labs · Quiz 85 % » | automatique après 8 s |
+| Capstone terminé | 3 · grand (≈ 7 s, 30 fusées) | « Projet capstone terminé, bravo Sara ! » | bouton *Continuer* |
+| Examen blanc réussi | 3 | « Examen blanc réussi : 78 % ! » | bouton *Continuer* |
+| Phase du parcours terminée | 3 | « Phase 2 terminée ! — Build with dbt — 6 modules maîtrisés. En route pour la suite ! » | bouton *Continuer* |
+| Parcours terminé | 3 | « Félicitations Sara, parcours terminé ! » | bouton *Continuer* |
+
+Si une action débloque plusieurs étapes à la fois (la dernière leçon d'un module qui termine aussi la phase), la plus
+importante est affichée en grand et les autres sont listées dessous (« ✓ Module terminé : Sources & Staging »).
+
+Le message reste lisible et ne bloque jamais le travail : *Échap*, un clic en dehors ou *Continuer* le ferment, et le focus
+revient où il était. Si l'utilisateur a demandé à réduire les animations dans son système, seule la carte s'affiche.
+
+Code : `apps/api/src/services/celebrations.ts` (détection), `apps/web/src/components/Celebration.tsx` (animation et textes).
+Tests : `apps/api/test/celebrations.test.ts`.

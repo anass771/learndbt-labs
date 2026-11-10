@@ -6,6 +6,7 @@ import {
   activeSession, certification, learningStats, logActivity, moduleStates, nextStep, PHASES, recommendations, skillsMastery, trajectory,
 } from '../services/analytics.js';
 import { evaluateAchievements } from '../services/achievements.js';
+import { celebrate } from '../services/celebrations.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
   // ── Public catalog ─────────────────────────────────────────────
@@ -170,7 +171,7 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     db.run(`INSERT INTO user_progress (user_id, item_type, item_id, status, completed_at) VALUES (?, 'lesson', ?, 'completed', datetime('now'))
             ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET status = 'completed', completed_at = coalesce(completed_at, datetime('now'))`, uid, id);
     logActivity(db, uid, 'lesson_completed', id, l.title);
-    return { ok: true, achievements: evaluateAchievements(db, uid) };
+    return { ok: true, achievements: evaluateAchievements(db, uid), celebrations: celebrate(db, uid, { type: 'lesson', id }) };
   });
 
   // ── Notes, heartbeat, achievements ───────────────────────────

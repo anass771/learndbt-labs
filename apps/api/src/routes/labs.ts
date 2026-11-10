@@ -5,6 +5,7 @@ import { requireUser, signWorkspaceToken } from '../auth.js';
 import { config } from '../config.js';
 import { logActivity } from '../services/analytics.js';
 import { evaluateAchievements } from '../services/achievements.js';
+import { celebrate } from '../services/celebrations.js';
 import { profileFor, workspace, workspaceIdFor, WorkspaceUnavailable } from '../services/workspaceClient.js';
 
 interface Step { id: string; title: string; instructions: string; checks: any[]; hints?: string[] }
@@ -120,7 +121,8 @@ export function labRoutes(app: FastifyInstance, db: Db) {
     logActivity(db, uid, allPassed && s.status !== 'completed' ? 'lab_completed' : 'lab_validated', lab.id,
       allPassed ? `Completed lab: ${lab.title}` : `${step.title}: ${passed ? 'passed' : 'not yet'}`);
     const achievements = allPassed ? evaluateAchievements(db, uid) : [];
-    return { ...publicLab(lab, labSession(uid, lab.id)), step_id: step.id, step_passed: passed, completed: allPassed, achievements };
+    const celebrations = allPassed ? celebrate(db, uid, { type: 'lab', id: lab.id }) : [];
+    return { ...publicLab(lab, labSession(uid, lab.id)), step_id: step.id, step_passed: passed, completed: allPassed, achievements, celebrations };
   });
 
   app.post('/api/labs/:id/hints/:step', { preHandler: requireUser }, async (req, reply) => {

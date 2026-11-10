@@ -5,6 +5,7 @@ import { toast } from '../lib/auth';
 import { useHeartbeat } from '../lib/hooks';
 import { Markdown } from '../components/Markdown';
 import { Discussion } from '../components/Discussion';
+import { celebrate } from '../components/Celebration';
 import { BrandMark, Eyebrow, Icon, levelLabel, Loading, StatusIcon } from '../components/ui';
 import { WorkspaceView, type WorkspaceHandle } from '../workspace/WorkspaceView';
 import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
@@ -51,7 +52,7 @@ export default function LabPage() {
       await ws.current?.flush();
       const r = await post(`/labs/${id}/validate`, { step_id: stepId });
       setLab((x: any) => ({ ...x, ...r }));
-      if (r.completed) toast('Lab completed — great work!');
+      if (r.completed) { if (r.celebrations?.length) celebrate(r.celebrations); else toast('Lab completed — great work!'); }
       else if (r.step_passed) {
         toast('Step validated ✓');
         const next = r.steps.find((s: any) => s.status === 'current');

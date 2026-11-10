@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { toast } from '../lib/auth';
 import { useHeartbeat } from '../lib/hooks';
 import { Markdown } from '../components/Markdown';
+import { Discussion } from '../components/Discussion';
 import { BrandMark, Eyebrow, Icon, levelLabel, Loading, StatusIcon } from '../components/ui';
 import { WorkspaceView, type WorkspaceHandle } from '../workspace/WorkspaceView';
 import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
@@ -19,6 +20,10 @@ export default function LabPage() {
   const [validating, setValidating] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [params] = useSearchParams();
+  const linkedStep = params.get('step');
+  const [talk, setTalk] = useState<string | null>(linkedStep);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const ws = useRef<WorkspaceHandle | null>(null);
   const [mode, setMode] = useEditorMode();
   useHeartbeat(`lab:${id}`);
@@ -29,7 +34,13 @@ export default function LabPage() {
     api(`/labs/${id}`).then((r) => {
       if (!alive) return;
       setLab(r); setNote(r.note ?? '');
-      return post(`/labs/${id}/start`).then((s) => { if (!alive) return; setLab((x: any) => ({ ...x, ...s })); setOpen(s.steps.find((st: any) => st.status === 'current' || st.status === 'failed')?.id ?? s.steps[0]?.id); });
+      api(`/discussions/counts?prefix=${encodeURIComponent(`lab:${id}:`)}`).then((c) => alive && setCounts(c.counts)).catch(() => {});
+      return post(`/labs/${id}/start`).then((s) => {
+        if (!alive) return;
+        setLab((x: any) => ({ ...x, ...s }));
+        const linked = linkedStep && s.steps.some((st: any) => st.id === linkedStep) ? linkedStep : null;
+        setOpen(linked ?? s.steps.find((st: any) => st.status === 'current' || st.status === 'failed')?.id ?? s.steps[0]?.id);
+      });
     }).catch((e) => alive && setError(e.message)).finally(() => alive && setStarting(false));
     return () => { alive = false; };
   }, [id]);
@@ -115,6 +126,13 @@ export default function LabPage() {
                       {s.hints.map((h: string, k: number) => (
                         <div key={k} className="hint-box"><div className="lvl">{HINT_LEVELS[k] ?? `Hint ${k + 1}`}</div>{k === s.hints_total - 1 || h.includes('\n') ? <pre>{h}</pre> : <Markdown source={h} className="prose" />}</div>
                       ))}
+                      {s.status !== 'locked' && (() => {
+                        const target = `lab:${lab.lab.id}:${s.id}`;
+                        const n = counts[target] ?? 0;
+                        return talk === s.id
+                          ? <div className="lab-step-discussion"><Discussion target={target} compact onCount={(c) => setCounts((x) => ({ ...x, [target]: c }))} /><button className="link-btn" style={{ marginTop: 8 }} onClick={() => setTalk(null)}>Hide the discussion</button></div>
+                          : <button className="link-btn lab-step-talk" onClick={() => setTalk(s.id)} aria-label={`Discussion of this step, ${n} question${n === 1 ? '' : 's'}`}><Icon name="chat" size={13} /> Discussion{n > 0 ? ` · ${n} question${n === 1 ? '' : 's'}` : ' — ask a question'}</button>;
+                      })()}
                     </div>
                   )}
                 </div>

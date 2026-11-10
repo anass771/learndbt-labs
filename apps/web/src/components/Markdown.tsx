@@ -56,3 +56,52 @@ export function Markdown({ source, className = 'prose' }: { source: string; clas
 export function CodeBlock({ code, lang = 'sql' }: { code: string; lang?: string }) {
   return <div className="prose" style={{ maxWidth: 'none' }}><pre data-lang={lang}><code dangerouslySetInnerHTML={{ __html: highlight(code, lang) }} /></pre></div>;
 }
+
+/**
+ * Markdown written by users (discussions): code blocks with highlighting, inline code, lists, quotes,
+ * links (http/https/mailto only, opened in a new tab) and `:::spoiler … :::` blocks rendered collapsed.
+ * Raw HTML is always escaped; images are shown as links; headings are flattened to bold text.
+ */
+const safeUrl = (href: string | null | undefined) => (href && /^(https?:\/\/|mailto:)/i.test(href.trim()) ? href.trim() : null);
+const userMd = new Marked({ gfm: true, breaks: true });
+userMd.use({
+  extensions: [{
+    name: 'spoiler',
+    level: 'block',
+    start(src: string) { const i = src.search(/^:::spoiler/m); return i < 0 ? undefined : i; },
+    tokenizer(src: string) {
+      const m = /^:::spoiler[^\n]*\n([\s\S]*?)\n?:::[ \t]*(?:\n|$)/.exec(src);
+      if (!m) return undefined;
+      const token = { type: 'spoiler', raw: m[0], tokens: [] as any[] };
+      this.lexer.blockTokens(m[1], token.tokens);
+      return token;
+    },
+    renderer(token: any) {
+      return `<details class="spoiler"><summary>Spoiler — click to reveal</summary><div class="spoiler-body">${this.parser.parse(token.tokens)}</div></details>`;
+    },
+  }],
+  renderer: {
+    html(token: Tokens.HTML | Tokens.Tag) { return esc(token.text); },
+    code(token: Tokens.Code) {
+      const lang = (token.lang ?? '').trim().toLowerCase().replace(/[^\w-]/g, '');
+      return `<pre tabindex="0"${lang && lang !== 'text' ? ` data-lang="${esc(lang)}"` : ''}><code>${lang === 'text' ? esc(token.text) : highlight(token.text, lang)}</code></pre>`;
+    },
+    heading(token: Tokens.Heading) { return `<p><strong>${this.parser.parseInline(token.tokens)}</strong></p>`; },
+    link(token: Tokens.Link) {
+      const href = safeUrl(token.href);
+      const text = this.parser.parseInline(token.tokens);
+      return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${text}</a>` : text;
+    },
+    image(token: Tokens.Image) {
+      const href = safeUrl(token.href);
+      return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${esc(token.text || href)}</a>` : esc(token.text);
+    },
+  },
+});
+
+export const renderUserMarkdown = (source: string) => userMd.parse(source ?? '') as string;
+
+export function UserMarkdown({ source, className = 'prose user-content' }: { source: string; className?: string }) {
+  const html = useMemo(() => renderUserMarkdown(source), [source]);
+  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}

@@ -5,6 +5,7 @@
 import type { Db } from '../db.js';
 import { json } from '../db.js';
 import { workspace } from './workspaceClient.js';
+import { removePost } from '../routes/discussions.js';
 
 export function exportUserData(db: Db, uid: number) {
   const u = db.get('SELECT id, email, name, role, status, status_reason, company, job_title, motivation, locale, consent_at, created_at, last_seen_at, cohort_id, settings FROM users WHERE id = ?', uid);
@@ -23,6 +24,8 @@ export function exportUserData(db: Db, uid: number) {
     error_notebook: q('SELECT question_id, occurrences, first_seen_at, last_seen_at, resolved_at, note FROM error_notebook WHERE user_id = ?'),
     notes: q('SELECT ref_type, ref_id, body, updated_at FROM notes WHERE user_id = ?'),
     achievements: q('SELECT achievement_id, earned_at FROM user_achievements WHERE user_id = ?'),
+    discussion_posts: q('SELECT id, target, parent_id, body, created_at, edited_at, hidden_at, deleted_at FROM discussion_posts WHERE user_id = ? ORDER BY id'),
+    discussion_reports: q('SELECT post_id, reason, created_at FROM discussion_reports WHERE user_id = ?'),
     activity: q("SELECT kind, ref, label, seconds, created_at FROM activity WHERE user_id = ? ORDER BY id"),
     note: 'Files of your VS Code environment can be downloaded from the environment itself (right-click a folder → Download).',
   };
@@ -35,6 +38,8 @@ export async function deleteUserData(db: Db, uid: number) {
   if (ws) {
     try { await workspace.destroy(ws); workspaceDeleted = true; } catch { workspaceDeleted = false; }
   }
+  // Discussion messages are erased; a question that others answered stays as "deleted" so their answers remain readable.
+  for (const p of db.all('SELECT id FROM discussion_posts WHERE user_id = ? ORDER BY parent_id IS NULL, id', uid)) removePost(db, p.id);
   // Cascading foreign keys remove sessions, progress, attempts, notes, workspace row…
   db.run('DELETE FROM users WHERE id = ?', uid);
   // The audit trail keeps the fact that the action happened, not the person's email.

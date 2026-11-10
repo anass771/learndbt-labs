@@ -8,6 +8,7 @@ import { assessmentRoutes } from './routes/assessment.js';
 import { labRoutes } from './routes/labs.js';
 import { adminRoutes } from './routes/admin.js';
 import { portalRoutes } from './routes/portal.js';
+import { discussionRoutes } from './routes/discussions.js';
 import { workspace } from './services/workspaceClient.js';
 
 export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
@@ -43,6 +44,7 @@ export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
     assessmentRoutes(scope, db);
     labRoutes(scope, db);
     portalRoutes(scope, db);
+    discussionRoutes(scope, db);
     adminRoutes(scope, db);
   });
 

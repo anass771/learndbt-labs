@@ -69,6 +69,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       top: [...learners].sort((a, b) => b.pct - a.pct).slice(0, 5),
       recent_requests: db.all("SELECT id, name, email, company, created_at FROM users WHERE status = 'pending' ORDER BY id DESC LIMIT 5"),
       emails: { smtp_configured: smtpConfigured(), pending: count("SELECT count(*) n FROM email_outbox WHERE status = 'pending'"), failed: count("SELECT count(*) n FROM email_outbox WHERE status = 'failed'") },
+      discussions: { reported: count('SELECT count(DISTINCT r.post_id) n FROM discussion_reports r JOIN discussion_posts p ON p.id = r.post_id WHERE r.resolved_at IS NULL AND p.deleted_at IS NULL') },
       vm,
     };
   });

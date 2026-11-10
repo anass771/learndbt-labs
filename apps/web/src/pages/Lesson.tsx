@@ -5,6 +5,7 @@ import { toast } from '../lib/auth';
 import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
 import { Markdown } from '../components/Markdown';
+import { Discussion } from '../components/Discussion';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
 
 export default function LessonPage() {
@@ -73,6 +74,9 @@ export default function LessonPage() {
           <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
             {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : mod?.labs?.length ? '& open the lab' : mod?.quiz ? '& take the quiz' : ''} <Icon name="arrow" size={16} />
           </button>
+        </div>
+        <div style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
+          <Discussion target={`lesson:${id}`} />
         </div>
       </article>
 

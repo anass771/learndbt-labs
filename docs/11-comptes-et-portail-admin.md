@@ -63,6 +63,7 @@ directement après la connexion.
 | Learners | ✅ | ✅ (lecture) | Liste filtrable (statut, promotion, rôle, recherche) : progression, préparation, score moyen, labs, dernière activité, alerte « at risk » |
 | Fiche apprenant | ✅ | ✅ (lecture) | Modules, labs, quiz et examens blancs, domaines d'examen, compétences, points faibles (carnet d'erreurs), temps passé sur 30 j, activité, historique ; actions : ouvrir son VS Code, changer plan / promotion / rôle, suspendre / réactiver, exporter, supprimer |
 | Cohorts | ✅ | ✅ (lecture) | Promotions avec dates, membres, actifs de la semaine, progression et préparation moyennes |
+| Discussions | ✅ | ✅ (sans suppression définitive) | Messages signalés, masqués ou récents des discussions sous les leçons et étapes de lab ; masquer / restaurer / garder ([détails](12-discussions.md)) |
 | Environments | ✅ | ✅ | Supervision des VS Code (état, RAM, CPU, arrêt, redémarrage) |
 | Audit log | ✅ | — | Demandes, validations, refus, suspensions, changements de rôle / plan / promotion, exports et suppressions, emails de test |
 | Emails | ✅ | — | Configuration SMTP, email de test, historique et relance |

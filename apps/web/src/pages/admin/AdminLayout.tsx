@@ -12,6 +12,7 @@ const PEOPLE: NavItem[] = [
   ['requests', 'flag', 'Access requests', ['admin']],
   ['learners', 'user', 'Learners', ['admin', 'trainer']],
   ['cohorts', 'path', 'Cohorts', ['admin', 'trainer']],
+  ['discussions', 'chat', 'Discussions', ['admin', 'trainer']],
   ['workspaces', 'code', 'Environments', ['admin', 'trainer']],
   ['audit', 'history', 'Audit log', ['admin']],
   ['emails', 'notebook', 'Emails', ['admin']],
@@ -30,7 +31,8 @@ export default function AdminLayout() {
   const loc = useLocation();
   const role = user?.role === 'admin' ? 'admin' : 'trainer';
   const [pending, setPending] = useState(0);
-  useEffect(() => { if (role === 'admin') api('/admin/overview').then((o) => setPending(o.pending)).catch(() => {}); }, [loc.pathname, role]);
+  const [reported, setReported] = useState(0);
+  useEffect(() => { api('/admin/overview').then((o) => { setPending(o.pending); setReported(o.discussions?.reported ?? 0); }).catch(() => {}); }, [loc.pathname]);
   const item = ([to, icon, label]: NavItem, extra?: ReactNode) => (
     <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} />{label}{extra}</NavLink>
   );
@@ -40,7 +42,7 @@ export default function AdminLayout() {
       <aside className="sidebar" aria-label="Administration">
         <Link to="/admin" className="brand"><BrandMark /><span>LearnDBT Labs<small>{role === 'admin' ? 'Admin portal' : 'Trainer portal'}</small></span></Link>
         <div className="nav-label">People</div>
-        {PEOPLE.filter((n) => n[3].includes(role)).map((n) => item(n, n[0] === 'requests' && pending > 0 ? <span className="count">{pending}</span> : null))}
+        {PEOPLE.filter((n) => n[3].includes(role)).map((n) => item(n, n[0] === 'requests' && pending > 0 ? <span className="count">{pending}</span> : n[0] === 'discussions' && reported > 0 ? <span className="count" title="Reported messages">{reported}</span> : null))}
         {role === 'admin' && <><div className="nav-label">Content</div>{CONTENT.map((n) => item(n))}</>}
         <div className="sidebar-progress"><Link to="/app" className="nav-link"><Icon name="back" /> Learner view</Link></div>
       </aside>
@@ -74,6 +76,7 @@ export function AdminDashboard() {
       <PageHead eyebrow={isAdmin ? 'Admin portal' : 'Trainer portal'} title="Platform overview." lede="Access requests, learner progress, and the health of the learning environments." />
       {isAdmin && !d.emails.smtp_configured && <div className="alert warning" style={{ marginBottom: 20 }}>Emails are not configured yet: approvals work, but learners are not notified. <Link to="/admin/emails">Configure SMTP →</Link></div>}
       {isAdmin && d.emails.failed > 0 && <div className="alert error" style={{ marginBottom: 20 }}>{d.emails.failed} email(s) could not be delivered. <Link to="/admin/emails">See emails →</Link></div>}
+      {d.discussions?.reported > 0 && <div className="alert warning" style={{ marginBottom: 20 }}>{d.discussions.reported} discussion message(s) reported by learners. <Link to="/admin/discussions">Review →</Link></div>}
       <div className="grid g-4" style={{ marginBottom: 24 }}>
         <Link to={isAdmin ? '/admin/requests' : '/admin/learners'} className="card" style={{ textDecoration: 'none', color: 'inherit', borderColor: d.pending ? 'var(--brand-accent)' : undefined }}>
           <Metric value={d.pending} label="Pending access requests" /></Link>

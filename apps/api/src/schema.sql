@@ -368,3 +368,32 @@ CREATE TABLE IF NOT EXISTS email_outbox (
   sent_at    TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON email_outbox(status, next_attempt_at);
+
+-- ───────────────────────────── Discussions (public Q&A under each lesson and lab step) ─────────────────────────────
+-- target: "lesson:<lesson_id>" or "lab:<lab_id>:<step_id>". One level of replies (parent_id = thread).
+CREATE TABLE IF NOT EXISTS discussion_posts (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  target        TEXT NOT NULL,
+  parent_id     INTEGER REFERENCES discussion_posts(id) ON DELETE CASCADE,
+  user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,   -- null once the author's account is deleted
+  body          TEXT NOT NULL,                                     -- Markdown (code blocks, :::spoiler blocks)
+  pinned        INTEGER NOT NULL DEFAULT 0,                        -- reply highlighted by a trainer
+  resolved      INTEGER NOT NULL DEFAULT 0,                        -- thread answered
+  hidden_at     TEXT,
+  hidden_by     INTEGER,
+  hidden_reason TEXT,
+  deleted_at    TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  edited_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_discussion_target ON discussion_posts(target, parent_id);
+CREATE INDEX IF NOT EXISTS idx_discussion_user ON discussion_posts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS discussion_reports (
+  post_id     INTEGER NOT NULL REFERENCES discussion_posts(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason      TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  resolved_at TEXT,
+  PRIMARY KEY (post_id, user_id)
+);

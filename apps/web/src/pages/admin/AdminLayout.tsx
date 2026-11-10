@@ -21,7 +21,7 @@ const CONTENT: NavItem[] = [
   ['plans', 'path', 'Training plans', ['admin']], ['modules', 'book', 'Modules', ['admin']], ['lessons', 'file', 'Lessons', ['admin']],
   ['labs', 'lab', 'Labs', ['admin']], ['quizzes', 'exam', 'Quizzes', ['admin']], ['questions', 'notebook', 'Questions', ['admin']],
   ['mock_exams', 'clock', 'Mock exams', ['admin']], ['domains', 'cert', 'Exam domains', ['admin']], ['objectives', 'target', 'Certification objectives', ['admin']],
-  ['skills', 'spark', 'Skills', ['admin']],
+  ['skills', 'spark', 'Skills', ['admin']], ['celebrations', 'flag', 'Congratulations preview', ['admin']],
 ];
 
 /** Administrator portal: a separate space, with its own navigation, centred on people. */

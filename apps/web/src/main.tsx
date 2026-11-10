@@ -38,6 +38,7 @@ import AdminAudit from './pages/admin/Audit';
 import AdminEmails from './pages/admin/Emails';
 import AdminWorkspaces from './pages/admin/Workspaces';
 import AdminDiscussions from './pages/admin/Discussions';
+import CelebrationsPreview from './pages/admin/CelebrationsPreview';
 import { EntityEdit, EntityList } from './pages/admin/Entities';
 
 // The lab & workspace pages bundle Monaco and xterm: load them on demand.
@@ -98,6 +99,7 @@ function App() {
           <Route path="emails" element={<AdminEmails />} />
           <Route path="workspaces" element={<AdminWorkspaces />} />
           <Route path="discussions" element={<AdminDiscussions />} />
+          <Route path="celebrations" element={<CelebrationsPreview />} />
           <Route path=":entity" element={<EntityList />} />
           <Route path=":entity/:id" element={<EntityEdit />} />
         </Route>

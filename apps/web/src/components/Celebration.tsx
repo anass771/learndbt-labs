@@ -69,11 +69,15 @@ const secondary = (c: CelebrationData, lc: Locale) => {
  * One is picked at random for each celebration, never the same twice in a row; the emoji
  * stays visible until the GIF has loaded, and remains if GIPHY cannot be reached.
  */
-const GIFS = [
-  { id: 'Od0QRnzwRBYmDU3eEO', alt: 'Great success' },
-  { id: 'xaWgNxCJQNQjsX1lGJ', alt: 'Harold smiling' },
-  { id: 'Ypb0ILMUEPtdY43gH2', alt: 'Celebration' },
-  { id: 'ytY5OSpkgIiZPFssgx', alt: 'Celebration' },
+// `id`: a GIPHY identifier (end of the giphy.com/gifs/... URL), loaded from GIPHY.
+// `file`: a GIF stored with the platform in apps/web/public/celebrations/.
+type Gif = { id?: string; file?: string };
+const GIFS: Gif[] = [
+  { id: 'Od0QRnzwRBYmDU3eEO' },          // Borat
+  { id: 'xaWgNxCJQNQjsX1lGJ' },          // Harold
+  { id: 'Ypb0ILMUEPtdY43gH2' },          // "Great!! Keep it up"
+  { id: 'ytY5OSpkgIiZPFssgx' },          // jersey
+  { file: 'surprised-cat.gif' },         // surprised cat
 ];
 const HAROLD = 1; // "hide the pain": for the learner who needed many attempts
 let lastGif = -1;
@@ -83,7 +87,7 @@ function pickGif(c: CelebrationData) {
   lastGif = i;
   return GIFS[i];
 }
-const gifUrl = (id: string) => `https://media.giphy.com/media/${id}/giphy.gif`;
+const gifUrl = (g: Gif) => (g.file ? `/celebrations/${g.file}` : `https://media.giphy.com/media/${g.id}/giphy.gif`);
 
 function Sticker({ c, emoji }: { c: CelebrationData; emoji: string }) {
   const [gif] = useState(() => pickGif(c));
@@ -92,10 +96,10 @@ function Sticker({ c, emoji }: { c: CelebrationData; emoji: string }) {
     <div className="celebration-sticker">
       {state !== 'ready' && <div className="celebration-emoji" aria-hidden="true">{emoji}</div>}
       {state !== 'failed' && (
-        <img src={gifUrl(gif.id)} alt="" className={state === 'ready' ? 'ready' : ''} referrerPolicy="no-referrer" decoding="async"
+        <img src={gifUrl(gif)} alt="" className={state === 'ready' ? 'ready' : ''} referrerPolicy="no-referrer" decoding="async"
           onLoad={() => setState('ready')} onError={() => setState('failed')} />
       )}
-      {state === 'ready' && <span className="celebration-credit">via GIPHY</span>}
+      {state === 'ready' && gif.id && <span className="celebration-credit">via GIPHY</span>}
     </div>
   );
 }

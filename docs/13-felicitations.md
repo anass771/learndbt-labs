@@ -15,7 +15,11 @@ une **phrase de félicitations** dans sa langue (FR/EN, celle choisie dans *Sett
 | Phase du parcours terminée | 3 | « Phase 2 terminée ! — Build with dbt — 6 modules maîtrisés. En route pour la suite ! » | bouton *Continuer* |
 | Parcours terminé | 3 | « Félicitations Sara, parcours terminé ! » | bouton *Continuer* |
 
-**Design** : carte en verre sombre au bordure dégradée animée, médaillon avec icône par type (leçon, lab, quiz, module, phase, examen, trophée), titre en dégradé, tuiles de statistiques, anneau de score qui se remplit pour les quiz et examens, rayons lumineux derrière la carte pour les grandes étapes, barre de temps restant avant la fermeture automatique (suspendue au survol). Le feu d'artifice mélange plusieurs types d'explosions (pivoine, anneau, saule doré, crépitement) et se termine par un bouquet final pour les grandes étapes.
+**GIF au centre** : la carte affiche un sticker animé transparent tiré au hasard parmi 4 GIF GIPHY (jamais deux fois
+le même de suite ; « Hide the pain Harold » est réservé au lab réussi après beaucoup de tentatives). L'emoji reste affiché
+tant que le GIF charge, et le remplace si GIPHY est injoignable. La liste est dans `GIFS` (`Celebration.tsx`) : il suffit
+d'y ajouter ou d'enlever un identifiant GIPHY (la fin de l'URL `giphy.com/gifs/...-<identifiant>`).
+Le GIF est chargé directement depuis `media.giphy.com` par le navigateur de l'apprenant (sans transmettre la page d'origine).
 
 Si une action débloque plusieurs étapes à la fois (la dernière leçon d'un module qui termine aussi la phase), la plus
 importante est affichée en grand et les autres sont listées dessous (« ✓ Module terminé : Sources & Staging »).

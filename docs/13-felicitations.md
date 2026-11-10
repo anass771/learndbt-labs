@@ -6,14 +6,16 @@ une **phrase de félicitations** dans sa langue (FR/EN, celle choisie dans *Sett
 
 | Événement | Niveau | Exemple de message | Fermeture |
 |---|---|---|---|
-| Leçon terminée | 1 · court (≈ 2 s, 7 fusées) | « Leçon terminée ! — « Essential shell commands » — 1/2 leçons dans ce module » | automatique après 3 s |
+| Leçon terminée | 1 · court (≈ 2 s, 7 fusées) | « Leçon terminée · Une de plus ! — « Essential shell commands » — 1/2 leçons du module » | automatique après 3 s |
 | Lab terminé | 2 | « Lab terminé, bravo Sara ! — Du premier coup, sans aucun indice. Impressionnant ! » + durée, étapes, indices | automatique après 8 s |
-| Quiz réussi | 2 | « Quiz réussi avec 90 % ! — Un sans-faute ! / Réussi dès le premier essai. » | automatique après 8 s |
+| Quiz réussi | 2 | « Quiz réussi · Réussi ! » avec un anneau de score animé (90 %, seuil 70 %) — « Dès le premier essai. » | automatique après 8 s |
 | Module terminé | 2 | « Module terminé, bravo Sara ! — 4 leçons · 2 labs · Quiz 85 % » | automatique après 8 s |
 | Capstone terminé | 3 · grand (≈ 7 s, 30 fusées) | « Projet capstone terminé, bravo Sara ! » | bouton *Continuer* |
 | Examen blanc réussi | 3 | « Examen blanc réussi : 78 % ! » | bouton *Continuer* |
 | Phase du parcours terminée | 3 | « Phase 2 terminée ! — Build with dbt — 6 modules maîtrisés. En route pour la suite ! » | bouton *Continuer* |
 | Parcours terminé | 3 | « Félicitations Sara, parcours terminé ! » | bouton *Continuer* |
+
+**Design** : carte en verre sombre au bordure dégradée animée, médaillon avec icône par type (leçon, lab, quiz, module, phase, examen, trophée), titre en dégradé, tuiles de statistiques, anneau de score qui se remplit pour les quiz et examens, rayons lumineux derrière la carte pour les grandes étapes, barre de temps restant avant la fermeture automatique (suspendue au survol). Le feu d'artifice mélange plusieurs types d'explosions (pivoine, anneau, saule doré, crépitement) et se termine par un bouquet final pour les grandes étapes.
 
 Si une action débloque plusieurs étapes à la fois (la dernière leçon d'un module qui termine aussi la phase), la plus
 importante est affichée en grand et les autres sont listées dessous (« ✓ Module terminé : Sources & Staging »).

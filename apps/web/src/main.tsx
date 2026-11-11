@@ -30,6 +30,9 @@ import MockResult from './pages/MockResult';
 import LabsPage from './pages/Labs';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
+import BadgesPage from './pages/Badges';
+import FeedbackPage from './components/Feedback';
+import AdminFeedback from './pages/admin/Feedback';
 import AdminLayout, { AdminDashboard, LegacyUsersRedirect } from './pages/admin/AdminLayout';
 import AdminRequests from './pages/admin/Requests';
 import { AdminLearnerDetail, AdminLearners } from './pages/admin/Learners';
@@ -87,6 +90,8 @@ function App() {
           <Route path="mock-exams/results/:id" element={<MockResult />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="badges" element={<BadgesPage />} />
+          <Route path="feedback" element={<FeedbackPage />} />
         </Route>
         <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
           <Route index element={<AdminDashboard />} />
@@ -100,6 +105,7 @@ function App() {
           <Route path="workspaces" element={<AdminWorkspaces />} />
           <Route path="discussions" element={<AdminDiscussions />} />
           <Route path="celebrations" element={<CelebrationsPreview />} />
+          <Route path="feedback" element={<AdminFeedback />} />
           <Route path=":entity" element={<EntityList />} />
           <Route path=":entity/:id" element={<EntityEdit />} />
         </Route>

@@ -63,6 +63,7 @@ export function AppShell() {
           {link('/app/errors', 'notebook', 'Error Notebook', summary?.errors ? <span className="count">{summary.errors}</span> : null)}
           <div className="nav-label">Account</div>
           {link('/app/profile', 'user', 'Profile')}
+          {link('/app/badges', 'spark', 'Badges')}
           {link('/app/settings', 'settings', 'Settings')}
           {(user?.role === 'admin' || user?.role === 'trainer') && link('/admin', 'admin', user.role === 'admin' ? 'Administration' : 'Trainer space')}
           <div className="sidebar-progress">

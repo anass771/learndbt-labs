@@ -4,6 +4,7 @@ import { fmtDate, fmtMinutes, timeAgo } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCrumbs } from '../components/Shell';
 import { ErrorBox, Eyebrow, Icon, Loading, Metric, SkillBars } from '../components/ui';
+import { BadgeMedal, tr, useLocale } from '../components/Badge';
 
 function ScoreChart({ points }: { points: { day: string; score: number }[] }) {
   if (points.length < 2) return <p className="muted" style={{ margin: 0, fontSize: 14 }}>Your score evolution appears after quizzes on two different days.</p>;
@@ -25,6 +26,7 @@ export default function Profile() {
   const { user } = useAuth();
   const { data: d, error } = useApi<any>('/me/profile');
   const notes = useApi<any>('/me/notes');
+  const lc = useLocale();
   if (error) return <ErrorBox error={error} />;
   if (!d) return <Loading />;
   return (
@@ -37,7 +39,7 @@ export default function Profile() {
         <div className="card"><Metric value={fmtMinutes(d.stats.learning_minutes)} label="Learning time" size="md" /></div>
         <div className="card"><Metric value={d.stats.quizzes_taken} label="Quizzes taken" size="md" /></div>
         <div className="card"><Metric value={d.stats.average_score ?? '—'} unit={d.stats.average_score !== null ? '%' : undefined} label="Average score" size="md" /></div>
-        <div className="card"><Metric value={d.achievements.filter((a: any) => a.earned_at).length} unit={`/ ${d.achievements.length}`} label="Achievements" size="md" /></div>
+        <div className="card"><Metric value={d.achievements.filter((a: any) => a.earned_at).length} unit={`/ ${d.achievements.length}`} label="Badges" size="md" /></div>
       </div>
       <div className="grid g-main">
         <div className="stack-lg">
@@ -50,8 +52,9 @@ export default function Profile() {
           </section>
         </div>
         <aside className="stack-lg">
-          <section className="card"><div className="card-head"><Eyebrow>Achievements</Eyebrow></div>
-            <ul className="list-plain">{d.achievements.map((a: any) => <li key={a.id} className="row" style={{ color: a.earned_at ? undefined : 'var(--text-muted)' }}><span className={`status-icon sm ${a.earned_at ? 'completed' : 'locked'}`}><Icon name={a.earned_at ? 'check' : 'lock'} size={10} /></span><div className="grow"><strong style={{ fontSize: 14 }}>{a.title}</strong><div className="muted" style={{ fontSize: 12 }}>{a.description}</div></div>{a.earned_at && <span className="subtle" style={{ fontSize: 12 }}>{fmtDate(a.earned_at)}</span>}</li>)}</ul>
+          <section className="card"><div className="card-head"><Eyebrow>Badges</Eyebrow></div>
+            <ul className="list-plain">{d.achievements.filter((a: any) => a.earned_at).map((a: any) => <li key={a.id} className="row"><BadgeMedal badge={a} size={36} /><div className="grow"><strong style={{ fontSize: 14 }}>{tr(a.title, lc)}</strong><div className="muted" style={{ fontSize: 12 }}>{tr(a.description, lc)}</div></div><span className="subtle" style={{ fontSize: 12 }}>{fmtDate(a.earned_at)}</span></li>)}</ul>
+            <Link to="/app/badges" className="btn btn-secondary btn-sm btn-block" style={{ marginTop: 12 }}>{lc === 'fr' ? 'Tous mes badges' : 'All my badges'}</Link>
           </section>
           <section className="card"><div className="card-head"><Eyebrow>Recent activity</Eyebrow></div>
             {d.activity.length ? <ul className="list-plain">{d.activity.map((a: any, i: number) => <li key={i}><div>{a.label ?? a.kind}</div><div className="subtle" style={{ fontSize: 12 }}>{timeAgo(a.created_at)}</div></li>)}</ul> : <p className="muted" style={{ margin: 0 }}>No activity yet.</p>}

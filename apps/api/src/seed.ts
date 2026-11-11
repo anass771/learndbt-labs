@@ -7,10 +7,12 @@ import { config } from './config.js';
 import { Db } from './db.js';
 import { importContent, loadContent } from './content.js';
 import { hashPassword } from './auth.js';
+import { syncBadges } from './services/achievements.js';
 
 export function ensureSeeded(db: Db, { forceContent = false, demo = config.seedDemo } = {}) {
   const empty = Number(db.get('SELECT count(*) n FROM modules')!.n) === 0;
   if (empty || forceContent) importContent(db, loadContent(config.contentDir));
+  syncBadges(db); // badge catalogue is defined in code (services/achievements.ts)
   if (demo) {
     const users = [
       { email: 'admin@learndbt.dev', name: 'Admin', password: 'admin1234', role: 'admin' },

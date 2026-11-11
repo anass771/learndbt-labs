@@ -3,6 +3,7 @@ import { useApi } from '../lib/hooks';
 import { fmtDate, fmtMinutes } from '../lib/api';
 import { useCrumbs } from '../components/Shell';
 import { ErrorBox, Eyebrow, Icon, Loading, Metric, pad2, Progress, StatusBadge, StatusIcon } from '../components/ui';
+import { FeedbackForm } from '../components/Feedback';
 
 export default function Plan() {
   useCrumbs([{ label: 'My learning plan' }]);
@@ -59,6 +60,7 @@ export default function Plan() {
         ))}
         <div className="traj-target" style={{ marginLeft: 252 }}><Icon name="target" /><div><div className="eyebrow">Target</div><strong>Certification Ready</strong></div><Link to="/app/certification" className="btn btn-sm btn-secondary" style={{ marginLeft: 'auto' }}>Certification Center</Link></div>
       </div>
+      <div style={{ marginTop: 32 }}><FeedbackForm /></div>
     </div>
   );
 }

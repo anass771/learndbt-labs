@@ -13,6 +13,7 @@ const PEOPLE: NavItem[] = [
   ['learners', 'user', 'Learners', ['admin', 'trainer']],
   ['cohorts', 'path', 'Cohorts', ['admin', 'trainer']],
   ['discussions', 'chat', 'Discussions', ['admin', 'trainer']],
+  ['feedback', 'spark', 'Feedback', ['admin', 'trainer']],
   ['workspaces', 'code', 'Environments', ['admin', 'trainer']],
   ['audit', 'history', 'Audit log', ['admin']],
   ['emails', 'notebook', 'Emails', ['admin']],
@@ -84,6 +85,7 @@ export function AdminDashboard() {
         <div className="card"><Metric value={d.avg_progress ?? '—'} unit={d.avg_progress != null ? '%' : undefined} label="Average progress" /></div>
         <div className="card"><Metric value={d.avg_readiness ?? '—'} unit={d.avg_readiness != null ? '%' : undefined} label="Average certification readiness" /></div>
       </div>
+      {d.feedback?.count > 0 && <Link to="/admin/feedback" className="card row" style={{ marginBottom: 24, textDecoration: 'none', color: 'inherit', gap: 16 }}><strong style={{ fontSize: 22 }}>★ {d.feedback.average}/5</strong><span className="muted">Training rating · {d.feedback.count} feedback{d.feedback.count > 1 ? 's' : ''} from learners</span><span className="grow" /><span className="hint">Read the comments →</span></Link>}
       <div className="grid g-main">
         <div className="stack-lg">
           <section className="card">

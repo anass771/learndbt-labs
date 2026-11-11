@@ -406,3 +406,15 @@ CREATE TABLE IF NOT EXISTS celebrations (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, key)
 );
+
+-- ───────────────────────────── Feedback on the whole training (rating + comment) ─────────────────────────────
+CREATE TABLE IF NOT EXISTS training_feedback (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id INTEGER NOT NULL REFERENCES learning_sessions(id) ON DELETE CASCADE,
+  plan_id    TEXT NOT NULL,
+  rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment    TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, session_id)
+);

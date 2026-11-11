@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
-import { toast } from '../lib/auth';
 import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
 import { Markdown } from '../components/Markdown';
@@ -32,8 +31,7 @@ export default function LessonPage() {
   const next = d.siblings[idx + 1];
   const completeAndGo = async () => {
     const r = await post(`/lessons/${id}/complete`);
-    celebrate(r.celebrations);
-    (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
+    celebrate(r.celebrations, r.achievements);
     if (next) nav(`/app/lessons/${next.id}`);
     else if (mod?.labs?.[0]) nav(`/app/labs/${mod.labs[0].id}`);
     else if (mod?.quiz) nav(`/app/quiz/${mod.quiz.id}`);

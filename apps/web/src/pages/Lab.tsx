@@ -52,13 +52,12 @@ export default function LabPage() {
       await ws.current?.flush();
       const r = await post(`/labs/${id}/validate`, { step_id: stepId });
       setLab((x: any) => ({ ...x, ...r }));
-      if (r.completed) { if (r.celebrations?.length) celebrate(r.celebrations); else toast('Lab completed — great work!'); }
+      if (r.completed) { if (r.celebrations?.length) celebrate(r.celebrations, r.achievements); else { toast('Lab completed — great work!'); celebrate([], r.achievements); } }
       else if (r.step_passed) {
         toast('Step validated ✓');
         const next = r.steps.find((s: any) => s.status === 'current');
         if (next) setOpen(next.id);
       }
-      (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
     } catch (e: any) { toast(e.message); } finally { setValidating(null); }
   };
   const hint = async (stepId: string) => {

@@ -5,7 +5,8 @@ import { requireUser } from '../auth.js';
 import {
   activeSession, certification, learningStats, logActivity, moduleStates, nextStep, PHASES, recommendations, skillsMastery, trajectory,
 } from '../services/analytics.js';
-import { evaluateAchievements } from '../services/achievements.js';
+import { badgesFor, evaluateAchievements } from '../services/achievements.js';
+import { feedbackState } from './feedback.js';
 import { celebrate } from '../services/celebrations.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
@@ -93,9 +94,10 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       skills,
       recommendations: recommendations(db, uid, states, skills),
       trajectory: trajectory(states).map((p) => ({ phase: p.phase, code: p.code, title: p.title, pct: p.pct, status: p.status })),
-      achievements: db.all(
-        `SELECT a.id, a.title, a.description, ua.earned_at FROM achievements a
-         LEFT JOIN user_achievements ua ON ua.achievement_id = a.id AND ua.user_id = ? ORDER BY ua.earned_at IS NULL, ua.earned_at`, uid),
+      // Pace badges (streaks, marathon…) can be earned without finishing anything: checked on each visit.
+      new_badges: evaluateAchievements(db, uid),
+      achievements: badgesFor(db, uid),
+      feedback: feedbackState(db, uid),
     };
   });
 
@@ -213,9 +215,7 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       skills: session ? skillsMastery(db, uid, session.module_ids) : [],
       sessions, score_history: history,
       activity: db.all("SELECT kind, label, ref, created_at FROM activity WHERE user_id = ? AND kind <> 'heartbeat' ORDER BY id DESC LIMIT 20", uid),
-      achievements: db.all(
-        `SELECT a.id, a.title, a.description, ua.earned_at FROM achievements a
-         LEFT JOIN user_achievements ua ON ua.achievement_id = a.id AND ua.user_id = ?`, uid),
+      achievements: badgesFor(db, uid),
     };
   });
 }

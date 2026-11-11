@@ -23,6 +23,7 @@ Certification Center et examens blancs alignés sur l'examen **dbt Analytics Eng
 | 11 | [Validation des comptes, emails et portail administrateur](docs/11-comptes-et-portail-admin.md) |
 | 12 | [Discussions sous les leçons et les étapes de lab](docs/12-discussions.md) |
 | 13 | [Félicitations : feu d'artifice en fin de leçon, lab, module, phase et parcours](docs/13-felicitations.md) |
+| 14 | [Badges et retour d'expérience](docs/14-badges-et-avis.md) |
 
 ## Structure du dépôt
 

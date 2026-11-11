@@ -36,8 +36,7 @@ export default function MockExam() {
     submitted.current = true;
     try {
       const r = await post(`/mock-attempts/${id}/submit`, { responses });
-      celebrate(r.celebrations);
-      (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
+      celebrate(r.celebrations, r.achievements);
       nav(`/app/mock-exams/results/${id}`);
     } catch (e: any) { submitted.current = false; toast(e.message); }
   }, [id, nav, responses]);

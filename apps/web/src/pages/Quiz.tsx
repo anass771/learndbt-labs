@@ -25,8 +25,7 @@ export default function QuizPage() {
     setBusy(true);
     try {
       const r = await post(`/quizzes/${id}/attempts`, { responses: answers, duration_s: Math.round((Date.now() - started.current) / 1000) });
-      celebrate(r.celebrations);
-      (r.achievements ?? []).forEach((a: string) => toast(`Achievement unlocked: ${a}`));
+      celebrate(r.celebrations, r.achievements);
       nav(`/app/quiz-results/${r.attempt_id}`);
     } catch (e: any) { toast(e.message); setBusy(false); }
   };

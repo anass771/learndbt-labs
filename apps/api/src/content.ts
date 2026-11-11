@@ -32,7 +32,6 @@ export function loadContent(dir: string) {
     skills: read(dir, 'skills.yaml') as { id: string; name: string; category: string; description?: string }[],
     certification: read(dir, 'certification.yaml'),
     plans: read(dir, 'plans.yaml') as any[],
-    achievements: read(dir, 'achievements.yaml') as any[],
     mock: read(dir, 'mock-exams.yaml') as { exams: any[]; bank: QuestionDef[] },
     modules,
   };
@@ -109,7 +108,7 @@ export function importContent(db: Db, c: Content) {
   try { db.tx(() => {
     for (const t of ['plan_modules', 'training_plans', 'question_objectives', 'question_skills', 'questions', 'quizzes',
       'lab_skills', 'labs', 'lessons', 'module_objectives', 'module_skills', 'modules', 'cert_objectives', 'cert_domains',
-      'skills', 'mock_exams', 'achievements']) {
+      'skills', 'mock_exams']) {
       db.run(`DELETE FROM ${t}`);
     }
     for (const s of c.skills) db.run('INSERT INTO skills VALUES (?,?,?,?)', s.id, s.name, s.category, s.description ?? null);
@@ -146,6 +145,5 @@ export function importContent(db: Db, c: Content) {
       const ids: string[] = p.modules === 'all' ? allModules : Array.isArray(p.modules) ? p.modules : [];
       ids.forEach((mid, j) => db.run('INSERT INTO plan_modules VALUES (?,?,?)', p.id, mid, j));
     });
-    for (const a of c.achievements) db.run('INSERT INTO achievements VALUES (?,?,?,?)', a.id, a.title, a.description, json.str(a.rule));
   }); } finally { db.raw.exec('PRAGMA foreign_keys = ON'); }
 }

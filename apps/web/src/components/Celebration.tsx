@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { BadgeMedal, toastBadges, tr, type BadgeData } from './Badge';
 
 /** What the API returns when a learner finishes something (see apps/api/src/services/celebrations.ts). */
 export interface CelebrationData {
@@ -10,9 +12,12 @@ export interface CelebrationData {
 }
 
 // Lightweight bus, like the toasts: any page can call celebrate(r.celebrations) then navigate.
-type Listener = (c: CelebrationData[]) => void;
+type Listener = (c: CelebrationData[], badges: BadgeData[]) => void;
 const listeners = new Set<Listener>();
-export const celebrate = (list?: CelebrationData[] | null) => { if (list?.length) listeners.forEach((l) => l(list)); };
+/** Shows the congratulations (and the badges earned with them); badges alone are announced with a toast. */
+export const celebrate = (list?: CelebrationData[] | null, badges?: BadgeData[] | null) => {
+  if (list?.length || badges?.length) listeners.forEach((l) => l(list ?? [], badges ?? []));
+};
 
 type Locale = 'en' | 'fr';
 interface Message { emoji: string; headline: string; sub: string; extra?: string; chips: string[] }
@@ -186,6 +191,10 @@ const soundEnabled = () => { try { return localStorage.getItem(SOUND_KEY) !== 'o
 export function Celebrations() {
   const { user } = useAuth();
   const [current, setCurrent] = useState<CelebrationData[] | null>(null);
+  const [badges, setBadges] = useState<BadgeData[]>([]);
+  const nav = useNavigate();
+  const lcRef = useRef<'en' | 'fr'>('en');
+  lcRef.current = user?.locale === 'fr' ? 'fr' : 'en';
   const canvas = useRef<HTMLCanvasElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -193,7 +202,13 @@ export function Celebrations() {
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const close = useCallback(() => { setCurrent(null); previousFocus.current?.focus?.(); }, []);
 
-  useEffect(() => { const l: Listener = (c) => { previousFocus.current = document.activeElement as HTMLElement; setCurrent(c); }; listeners.add(l); return () => { listeners.delete(l); }; }, []);
+  useEffect(() => {
+    const l: Listener = (c, b) => {
+      if (!c.length) { toastBadges(b, lcRef.current); return; }
+      previousFocus.current = document.activeElement as HTMLElement; setBadges(b); setCurrent(c);
+    };
+    listeners.add(l); return () => { listeners.delete(l); };
+  }, []);
 
   const top = current?.[0];
   useEffect(() => {
@@ -226,7 +241,15 @@ export function Celebrations() {
         {m.extra && <p className="celebration-extra">{m.extra}</p>}
         {m.chips.length > 0 && <div className="celebration-chips">{m.chips.map((c) => <span key={c}>{c}</span>)}</div>}
         {current.length > 1 && <ul className="celebration-also">{current.slice(1).map((c, i) => <li key={i}>✓ {secondary(c, lc)}</li>)}</ul>}
-        <button ref={button} className="btn btn-primary" onClick={close}>{lc === 'fr' ? 'Continuer' : 'Continue'}</button>
+        {badges.length > 0 && (
+          <ul className="celebration-badges" aria-label={lc === 'fr' ? 'Badges obtenus' : 'Badges earned'}>
+            {badges.map((b) => <li key={b.id}><BadgeMedal badge={b} size={30} />{lc === 'fr' ? `Badge « ${tr(b.title, lc)} »` : `Badge “${tr(b.title, lc)}”`}</li>)}
+          </ul>
+        )}
+        <div className="row" style={{ justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {current.some((c) => c.kind === 'plan') && <button className="btn btn-secondary" onClick={() => { close(); nav('/app/feedback'); }}>{lc === 'fr' ? 'Donner mon avis' : 'Give my feedback'}</button>}
+          <button ref={button} className="btn btn-primary" onClick={close}>{lc === 'fr' ? 'Continuer' : 'Continue'}</button>
+        </div>
         {current.some((c) => SOUND_KINDS.has(c.kind)) && (
           <button type="button" className="celebration-sound" onClick={() => {
             const next = !soundOn; setSoundOn(next);

@@ -8,6 +8,7 @@ import { json } from '../db.js';
 import { requireAdmin, requireStaff } from '../auth.js';
 import { activeSession, certification, learningStats, moduleStates, skillsMastery } from '../services/analytics.js';
 import { audit } from '../services/audit.js';
+import { badgesFor } from '../services/achievements.js';
 import { enqueueEmail, processOutbox, sendNow, smtpConfigured, toLocale } from '../services/mailer.js';
 import { deleteUserData, exportUserData } from '../services/privacy.js';
 import { startLearningSession } from '../services/sessions.js';
@@ -69,6 +70,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       top: [...learners].sort((a, b) => b.pct - a.pct).slice(0, 5),
       recent_requests: db.all("SELECT id, name, email, company, created_at FROM users WHERE status = 'pending' ORDER BY id DESC LIMIT 5"),
       emails: { smtp_configured: smtpConfigured(), pending: count("SELECT count(*) n FROM email_outbox WHERE status = 'pending'"), failed: count("SELECT count(*) n FROM email_outbox WHERE status = 'failed'") },
+      feedback: { count: count('SELECT count(*) n FROM training_feedback'), average: db.get('SELECT round(avg(rating), 1) a FROM training_feedback')?.a ?? null },
       discussions: { reported: count('SELECT count(DISTINCT r.post_id) n FROM discussion_reports r JOIN discussion_posts p ON p.id = r.post_id WHERE r.resolved_at IS NULL AND p.deleted_at IS NULL') },
       vm,
     };
@@ -169,6 +171,8 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       activity: db.all("SELECT kind, label, created_at FROM activity WHERE user_id = ? AND kind <> 'heartbeat' ORDER BY id DESC LIMIT 40", id),
       audit: db.all('SELECT actor_email, action, details, created_at FROM audit_log WHERE target_user_id = ? ORDER BY id DESC LIMIT 40', id).map((a) => ({ ...a, details: json.parse(a.details, {}) })),
       workspace_id: db.get('SELECT id FROM workspaces WHERE user_id = ?', id)?.id ?? null,
+      badges: badgesFor(db, id).filter((x) => x.earned_at),
+      feedback: db.get('SELECT rating, comment, updated_at FROM training_feedback WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1', id) ?? null,
     };
   });
 

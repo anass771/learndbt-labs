@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { BadgeMedal, toastBadges, tr, useLocale } from '../components/Badge';
+import { FeedbackForm } from '../components/Feedback';
 import { useApi } from '../lib/hooks';
 import { fmtDate, fmtMinutes, timeAgo } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -9,6 +12,8 @@ export default function Dashboard() {
   useCrumbs([{ label: 'Dashboard' }]);
   const { user } = useAuth();
   const { data: d, error, reload } = useApi<any>('/me/dashboard');
+  const lc = useLocale();
+  useEffect(() => { if (d?.new_badges?.length) toastBadges(d.new_badges, lc); }, [d, lc]);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!d) return <Loading />;
   const p = d.progress;
@@ -39,6 +44,7 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {d.feedback?.eligible && !d.feedback.feedback && <div style={{ marginBottom: 24 }}><FeedbackForm compact /></div>}
 
       <div className="grid g-main">
         <div className="stack-lg">
@@ -148,10 +154,12 @@ export default function Dashboard() {
           )}
 
           <section className="card">
-            <div className="card-head"><Eyebrow>Achievements</Eyebrow></div>
-            <div className="row wrap" style={{ gap: 8 }}>{d.achievements.map((a: any) => (
-              <span key={a.id} className={`badge ${a.earned_at ? 'success' : 'outline'}`} title={a.description}>{a.earned_at ? <Icon name="check" size={12} /> : <Icon name="lock" size={11} />}{a.title}</span>
-            ))}</div>
+            <div className="card-head"><Eyebrow>Badges</Eyebrow><Link to="/app/badges" className="hint">{d.achievements.filter((a: any) => a.earned_at).length}/{d.achievements.length} · {lc === 'fr' ? 'Tout voir' : 'See all'} →</Link></div>
+            {d.achievements.some((a: any) => a.earned_at) ? (
+              <div className="badge-strip">{d.achievements.filter((a: any) => a.earned_at).sort((a: any, b: any) => (b.earned_at > a.earned_at ? 1 : -1)).slice(0, 8).map((a: any) => (
+                <Link key={a.id} to="/app/badges" title={tr(a.title, lc)} aria-label={tr(a.title, lc)}><BadgeMedal badge={a} size={44} /></Link>
+              ))}</div>
+            ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>{lc === 'fr' ? 'Terminez votre première leçon pour obtenir votre premier badge.' : 'Finish your first lesson to earn your first badge.'}</p>}
           </section>
           <StatusLegend />
         </div>

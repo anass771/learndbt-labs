@@ -17,7 +17,12 @@ Les messages acceptent le **Markdown**, avec une barre d'outils :
 - **Code block** : bloc de code coloré, avec choix du langage (SQL, Jinja/SQL, YAML, Terminal, Python, Texte/logs) ;
 - **`x`** : code en ligne ;
 - **Spoiler** : bloc `:::spoiler … :::` replié tant que le lecteur ne clique pas dessus (à utiliser pour les solutions) ;
+- **Image** : bouton *Image*, **copier-coller** d'une capture (`Ctrl` + `V`) ou glisser-déposer dans la zone de saisie.
+  PNG, JPEG, GIF ou WebP, 5 Mo maximum (format vérifié sur le contenu du fichier, jamais de SVG). Les grandes images
+  sont réduites dans le navigateur (1 920 px) ; les GIF restent animés. Elles sont stockées dans la base
+  (`discussion_images`) et servies uniquement aux comptes connectés.
 - **Preview** pour relire avant d'envoyer, `Ctrl` + `Entrée` pour publier.
+- Le bouton s'appelle **Ajouter un commentaire** ; l'interface de la discussion suit la langue de l'apprenant (FR/EN).
 
 Sécurité : le HTML est toujours échappé, seuls les liens `http(s)` et `mailto` sont actifs (ouverts dans un nouvel onglet,
 `rel="nofollow noopener"`), les images sont affichées comme des liens. 8 000 caractères maximum par message,

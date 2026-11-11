@@ -418,3 +418,14 @@ CREATE TABLE IF NOT EXISTS training_feedback (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, session_id)
 );
+
+-- Images attached to discussion messages (pasted, dropped or picked). PNG, JPEG, GIF or WebP only.
+CREATE TABLE IF NOT EXISTS discussion_images (
+  id         TEXT PRIMARY KEY,                     -- random, used in the URL
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mime       TEXT NOT NULL,
+  bytes      INTEGER NOT NULL,
+  data       BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_discussion_images_user ON discussion_images(user_id, created_at);

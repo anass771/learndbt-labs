@@ -3,6 +3,7 @@
  * Visible to all approved users; posts are published immediately and moderated afterwards
  * by trainers and admins (hide / restore / pin an answer / delete), with learner reports.
  */
+import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db.js';
 import { json } from '../db.js';
@@ -11,6 +12,17 @@ import { audit } from '../services/audit.js';
 
 export const MAX_BODY = 8000;
 const MAX_POSTS_PER_HOUR = 30;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGES_PER_HOUR = 40;
+
+/** Recognises the image format from its first bytes (the declared type is never trusted; no SVG). */
+export function sniffImage(buf: Buffer): string | null {
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 6 && (buf.subarray(0, 6).toString('ascii') === 'GIF87a' || buf.subarray(0, 6).toString('ascii') === 'GIF89a')) return 'image/gif';
+  if (buf.length > 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  return null;
+}
 
 interface Post {
   id: number; target: string; parent_id: number | null; user_id: number | null; body: string; pinned: number; resolved: number;
@@ -64,6 +76,31 @@ export function discussionRoutes(app: FastifyInstance, db: Db) {
       reports: staff ? Number(db.get('SELECT count(*) n FROM discussion_reports WHERE post_id = ? AND resolved_at IS NULL', p.id)?.n ?? 0) : undefined,
     };
   }
+
+  /** Image upload: JSON { data: base64 } (the API only accepts JSON, see the CSRF guard). Returns its URL. */
+  app.post('/api/discussions/images', { preHandler: requireUser, bodyLimit: Math.ceil(MAX_IMAGE_BYTES * 1.4) + 1024 }, async (req, reply) => {
+    const raw = String((req.body as any)?.data ?? '').replace(/^data:[^,]*,/, '');
+    const buf = Buffer.from(raw, 'base64');
+    if (!buf.length) return reply.code(400).send({ error: 'The image is empty' });
+    if (buf.length > MAX_IMAGE_BYTES) return reply.code(413).send({ error: 'The image is too large (5 MB max)' });
+    const mime = sniffImage(buf);
+    if (!mime) return reply.code(415).send({ error: 'Only PNG, JPEG, GIF and WebP images are accepted' });
+    const recent = Number(db.get("SELECT count(*) n FROM discussion_images WHERE user_id = ? AND created_at >= datetime('now','-1 hour')", req.user!.id)?.n ?? 0);
+    if (recent >= MAX_IMAGES_PER_HOUR) return reply.code(429).send({ error: 'Too many images. Please wait a little.' });
+    const id = crypto.randomBytes(16).toString('hex');
+    db.run('INSERT INTO discussion_images (id, user_id, mime, bytes, data) VALUES (?,?,?,?,?)', id, req.user!.id, mime, buf.length, buf);
+    return { id, url: `/api/discussions/images/${id}`, mime, bytes: buf.length };
+  });
+
+  app.get('/api/discussions/images/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = String((req.params as any).id);
+    if (!/^[a-f0-9]{32}$/.test(id)) return reply.code(404).send({ error: 'Image not found' });
+    const img = db.get<{ mime: string; data: Uint8Array }>('SELECT mime, data FROM discussion_images WHERE id = ?', id);
+    if (!img) return reply.code(404).send({ error: 'Image not found' });
+    return reply.header('content-type', img.mime).header('x-content-type-options', 'nosniff')
+      .header('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+      .header('cache-control', 'private, max-age=31536000, immutable').send(Buffer.from(img.data));
+  });
 
   app.get('/api/discussions', { preHandler: requireUser }, async (req, reply) => {
     const target = String((req.query as any)?.target ?? '');

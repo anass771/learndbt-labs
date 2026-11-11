@@ -120,3 +120,31 @@ describe('discussions', async () => {
     assert.equal(db.get('SELECT count(*) n FROM discussion_posts WHERE user_id IS NULL AND body <> \'\'').n, 0);
   });
 });
+
+describe('discussion images', async () => {
+  const user = await learner('images@x.io');
+  // 1×1 transparent PNG
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+  it('stores a pasted image and serves it to signed-in users only', async () => {
+    const r = await user('POST', '/api/discussions/images', { data: `data:image/png;base64,${PNG}` });
+    assert.equal(r.status, 200);
+    assert.match(r.body.url, /^\/api\/discussions\/images\/[a-f0-9]{32}$/);
+    assert.equal(r.body.mime, 'image/png');
+    const cookie = (await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'images@x.io', password: 'longenough' } })).headers['set-cookie'];
+    const img = await app.inject({ method: 'GET', url: r.body.url, headers: { cookie: String(cookie).split(';')[0] } });
+    assert.equal(img.statusCode, 200);
+    assert.equal(img.headers['content-type'], 'image/png');
+    assert.equal(img.headers['x-content-type-options'], 'nosniff');
+    assert.equal(img.rawPayload.length, Buffer.from(PNG, 'base64').length);
+    assert.equal((await app.inject({ method: 'GET', url: r.body.url })).statusCode, 401);
+  });
+
+  it('rejects anything that is not a PNG, JPEG, GIF or WebP image', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>').toString('base64');
+    assert.equal((await user('POST', '/api/discussions/images', { data: `data:image/png;base64,${svg}` })).status, 415);
+    assert.equal((await user('POST', '/api/discussions/images', { data: '' })).status, 400);
+    const pending = await learner('pending-img@x.io', 'pending');
+    assert.equal((await pending('POST', '/api/discussions/images', { data: PNG })).status, 403);
+  });
+});

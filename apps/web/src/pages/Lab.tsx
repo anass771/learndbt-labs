@@ -6,6 +6,7 @@ import { useHeartbeat } from '../lib/hooks';
 import { Markdown } from '../components/Markdown';
 import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
+import { useLocale } from '../components/Badge';
 import { BrandMark, Eyebrow, Icon, levelLabel, Loading, StatusIcon } from '../components/ui';
 import { WorkspaceView, type WorkspaceHandle } from '../workspace/WorkspaceView';
 import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
@@ -27,6 +28,7 @@ export default function LabPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const ws = useRef<WorkspaceHandle | null>(null);
   const [mode, setMode] = useEditorMode();
+  const fr = useLocale() === 'fr';
   useHeartbeat(`lab:${id}`);
 
   useEffect(() => {
@@ -130,8 +132,8 @@ export default function LabPage() {
                         const target = `lab:${lab.lab.id}:${s.id}`;
                         const n = counts[target] ?? 0;
                         return talk === s.id
-                          ? <div className="lab-step-discussion"><Discussion target={target} compact onCount={(c) => setCounts((x) => ({ ...x, [target]: c }))} /><button className="link-btn" style={{ marginTop: 8 }} onClick={() => setTalk(null)}>Hide the discussion</button></div>
-                          : <button className="link-btn lab-step-talk" onClick={() => setTalk(s.id)} aria-label={`Discussion of this step, ${n} question${n === 1 ? '' : 's'}`}><Icon name="chat" size={13} /> Discussion{n > 0 ? ` · ${n} question${n === 1 ? '' : 's'}` : ' — ask a question'}</button>;
+                          ? <div className="lab-step-discussion"><Discussion target={target} compact onCount={(c) => setCounts((x) => ({ ...x, [target]: c }))} /><button className="link-btn" style={{ marginTop: 8 }} onClick={() => setTalk(null)}>{fr ? 'Masquer la discussion' : 'Hide the discussion'}</button></div>
+                          : <button className="link-btn lab-step-talk" onClick={() => setTalk(s.id)} aria-label={fr ? `Discussion de cette étape, ${n} commentaire${n > 1 ? 's' : ''}` : `Discussion of this step, ${n} comment${n === 1 ? '' : 's'}`}><Icon name="chat" size={13} /> Discussion{n > 0 ? (fr ? ` · ${n} commentaire${n > 1 ? 's' : ''}` : ` · ${n} comment${n === 1 ? '' : 's'}`) : (fr ? ' — ajouter un commentaire' : ' — add a comment')}</button>;
                       })()}
                     </div>
                   )}

@@ -93,6 +93,11 @@ userMd.use({
       return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${text}</a>` : text;
     },
     image(token: Tokens.Image) {
+      // Images uploaded to the discussions are shown inline (click opens the full size); others stay links.
+      if (/^\/api\/discussions\/images\/[a-f0-9]{32}$/.test(token.href ?? '')) {
+        const alt = esc(token.text || 'image');
+        return `<a href="${token.href}" target="_blank" rel="noopener" class="user-img-link"><img src="${token.href}" alt="${alt}" loading="lazy" decoding="async" class="user-img"></a>`;
+      }
       const href = safeUrl(token.href);
       return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${esc(token.text || href)}</a>` : esc(token.text);
     },

@@ -177,12 +177,20 @@ function runFireworks(canvas: HTMLCanvasElement, level: 1 | 2 | 3, signal: { sto
 }
 
 /** Mounted once at the root of the app: fireworks around the page and the congratulations in the centre. */
+/** Spoken "Congratulations" played when a phase (or the whole plan) is finished. The learner can mute it. */
+const SOUND_URL = '/celebrations/congratulations.mp3';
+const SOUND_KINDS = new Set<CelebrationData['kind']>(['phase', 'plan']);
+const SOUND_KEY = 'ldl-celebration-sound';
+const soundEnabled = () => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } };
+
 export function Celebrations() {
   const { user } = useAuth();
   const [current, setCurrent] = useState<CelebrationData[] | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [soundOn, setSoundOn] = useState(soundEnabled);
   const close = useCallback(() => { setCurrent(null); previousFocus.current?.focus?.(); }, []);
 
   useEffect(() => { const l: Listener = (c) => { previousFocus.current = document.activeElement as HTMLElement; setCurrent(c); }; listeners.add(l); return () => { listeners.delete(l); }; }, []);
@@ -197,7 +205,11 @@ export function Celebrations() {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     addEventListener('keydown', onKey);
     const t = AUTO_CLOSE[top.level] ? setTimeout(close, AUTO_CLOSE[top.level]) : undefined;
-    return () => { signal.stop = true; removeEventListener('keydown', onKey); clearTimeout(t); };
+    if (current!.some((c) => SOUND_KINDS.has(c.kind)) && soundEnabled()) {
+      const a = new Audio(SOUND_URL); a.volume = 0.85; audio.current = a;
+      a.play().catch(() => { /* the browser may refuse sound before any interaction: the visual stays */ });
+    }
+    return () => { signal.stop = true; removeEventListener('keydown', onKey); clearTimeout(t); audio.current?.pause(); audio.current = null; };
   }, [current, top, close]);
 
   if (!current || !top) return null;
@@ -215,6 +227,14 @@ export function Celebrations() {
         {m.chips.length > 0 && <div className="celebration-chips">{m.chips.map((c) => <span key={c}>{c}</span>)}</div>}
         {current.length > 1 && <ul className="celebration-also">{current.slice(1).map((c, i) => <li key={i}>✓ {secondary(c, lc)}</li>)}</ul>}
         <button ref={button} className="btn btn-primary" onClick={close}>{lc === 'fr' ? 'Continuer' : 'Continue'}</button>
+        {current.some((c) => SOUND_KINDS.has(c.kind)) && (
+          <button type="button" className="celebration-sound" onClick={() => {
+            const next = !soundOn; setSoundOn(next);
+            try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off'); } catch { /* storage unavailable */ }
+            if (!next) audio.current?.pause();
+            else { const a = audio.current ?? new Audio(SOUND_URL); audio.current = a; a.currentTime = 0; a.play().catch(() => {}); }
+          }}>{soundOn ? (lc === 'fr' ? '🔇 Couper le son' : '🔇 Mute') : (lc === 'fr' ? '🔊 Activer le son' : '🔊 Sound on')}</button>
+        )}
       </div>
       <div className="sr-only" aria-live="polite">{m.headline} {m.sub}</div>
     </div>

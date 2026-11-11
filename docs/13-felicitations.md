@@ -29,3 +29,7 @@ revient où il était. Si l'utilisateur a demandé à réduire les animations da
 
 Code : `apps/api/src/services/celebrations.ts` (détection), `apps/web/src/components/Celebration.tsx` (animation et textes).
 Tests : `apps/api/test/celebrations.test.ts`.
+
+**Son** : à la fin d'une **phase** ou du **parcours**, la voix « Congratulations » (`apps/web/public/celebrations/congratulations.mp3`, 10 s)
+est jouée avec le feu d'artifice. Un lien *Couper le son* sous le bouton la désactive pour les fois suivantes (choix mémorisé
+dans le navigateur) ; fermer la carte arrête le son. Pour l'ajouter à d'autres étapes, compléter `SOUND_KINDS` dans `Celebration.tsx`.

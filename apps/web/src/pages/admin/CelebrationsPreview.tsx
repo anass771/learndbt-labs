@@ -8,9 +8,9 @@ const SAMPLES: { label: string; hint: string; data: CelebrationData[] }[] = [
   { label: 'Lab après beaucoup d’essais', hint: 'Affiche toujours Harold', data: [{ kind: 'lab', level: 2, title: 'Declare your sources', stats: { steps: 3, hints: 3, attempts: 9, first_try: false, minutes: 42 } }] },
   { label: 'Quiz réussi', hint: '90 %, seuil 70 %', data: [{ kind: 'quiz', level: 2, title: 'Sources & Staging — check', stats: { score: 90, pass_score: 70, first_try: true, perfect: false } }] },
   { label: 'Module terminé', hint: 'Avec la leçon qui l’a terminé', data: [{ kind: 'module', level: 2, title: 'Sources & Staging', stats: { lessons: 4, labs: 2, quiz: 85 } }, { kind: 'lesson', level: 1, title: 'Freshness checks', stats: { done: 4, total: 4 } }] },
-  { label: 'Phase terminée', hint: 'Grand format, reste jusqu’au clic', data: [{ kind: 'phase', level: 3, title: 'Build with dbt', stats: { phase: 2, modules: 6 } }] },
+  { label: 'Phase terminée', hint: 'Grand format + son « Congratulations »', data: [{ kind: 'phase', level: 3, title: 'Build with dbt', stats: { phase: 2, modules: 6 } }] },
   { label: 'Capstone terminé', hint: 'Grand format', data: [{ kind: 'capstone', level: 3, title: 'Jaffle Shop analytics platform', stats: { steps: 13, minutes: 240, hints: 4, attempts: 20 } }] },
-  { label: 'Parcours terminé', hint: 'Grand format', data: [{ kind: 'plan', level: 3, title: 'Certification', stats: { modules: 16 } }] },
+  { label: 'Parcours terminé', hint: 'Grand format + son', data: [{ kind: 'plan', level: 3, title: 'Certification', stats: { modules: 16 } }] },
 ];
 
 export default function CelebrationsPreview() {

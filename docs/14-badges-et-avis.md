@@ -2,7 +2,7 @@
 
 ## 14.1 Badges
 
-27 badges en 5 familles, chacun bronze, argent ou or. Le catalogue est défini dans le code
+27 badges en 5 familles, chacun bronze, argent ou or. Chaque famille a sa silhouette (bouclier pour le parcours, médaille ronde pour le rythme, hexagone pour la pratique, rosette pour la maîtrise, losange pour la communauté), son émail de couleur, et chaque badge son emblème ; le niveau se lit au bord métallique, et les badges or ont des rubans. Le catalogue est défini dans le code
 (`apps/api/src/services/achievements.ts`, textes FR/EN) et synchronisé en base au démarrage : les badges déjà
 obtenus sont conservés d'une version à l'autre.
 

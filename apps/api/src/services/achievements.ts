@@ -122,7 +122,7 @@ export function badgeMetrics(db: Db, uid: number): Record<Metric, number> {
 }
 
 /** Awards newly earned badges and returns them (most prestigious first). */
-export function evaluateAchievements(db: Db, userId: number): { id: string; tier: Tier; icon: string; title: Txt }[] {
+export function evaluateAchievements(db: Db, userId: number): { id: string; tier: Tier; icon: string; category: Category; title: Txt }[] {
   const owned = new Set(db.all('SELECT achievement_id FROM user_achievements WHERE user_id = ?', userId).map((r) => r.achievement_id));
   const todo = BADGES.filter((x) => !owned.has(x.id));
   if (!todo.length) return [];
@@ -130,7 +130,7 @@ export function evaluateAchievements(db: Db, userId: number): { id: string; tier
   const rank = { gold: 0, silver: 1, bronze: 2 };
   const earned = todo.filter((x) => m[x.metric] >= x.min);
   for (const x of earned) db.run('INSERT OR IGNORE INTO user_achievements (user_id, achievement_id) VALUES (?,?)', userId, x.id);
-  return earned.sort((a, c) => rank[a.tier] - rank[c.tier]).map((x) => ({ id: x.id, tier: x.tier, icon: x.icon, title: x.title }));
+  return earned.sort((a, c) => rank[a.tier] - rank[c.tier]).map((x) => ({ id: x.id, tier: x.tier, icon: x.icon, category: x.category, title: x.title }));
 }
 
 /** Full catalogue for one learner: earned date, or progress towards the badge. */

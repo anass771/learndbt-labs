@@ -89,7 +89,7 @@ npm run typecheck
 ```
 
 - `npm test` : API (53 tests : contenu du livre, notation des 7 formats de questions, auth, CSRF, sessions, progression, Error Notebook, examens blancs fixes, pièges, glossaire, cartes mémoire, exercices SQL — chaque solution exécutée avec DuckDB-WASM, isolation des utilisateurs, admin versionné, badges, discussions…) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
-- `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt 1.11 + DuckDB 1.5 (**24/24**).
+- `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt 1.11 + DuckDB 1.5 (**21/21** ; le SQL du chapitre 4 se pratique dans le navigateur).
 - `test:reference` : chaque instantané du projet de référence (jaffle ch06–ch25, ShopFlow m00–m14) se construit (**35/35**).
 
 ## Contenu

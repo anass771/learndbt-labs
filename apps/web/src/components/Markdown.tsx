@@ -25,17 +25,40 @@ export function highlight(code: string, lang: string) {
   return html;
 }
 
-/** Callouts: `> [!TYPE]` or `> [!TYPE|Custom title]` (the book's pedagogical boxes). */
-const CALLOUTS: Record<string, { cls: string; title: string; icon: string }> = {
-  NOTE: { cls: 'note', title: 'Note', icon: 'ℹ︎' }, TIP: { cls: 'tip', title: 'Tip', icon: '💡' },
-  WARNING: { cls: 'warning', title: 'Common mistake', icon: '⚠︎' }, EXAM: { cls: 'exam', title: 'Certification focus', icon: '🎓' },
-  WHY: { cls: 'why', title: 'Why this matters', icon: '💡' }, IDEA: { cls: 'idea', title: 'The idea in 3 sentences', icon: '🔑' },
-  LAB: { cls: 'lab', title: 'Hands-on lab', icon: '🧪' }, TRAP: { cls: 'trap', title: 'Exam trap', icon: '⚠︎' },
-  DEEP: { cls: 'deep', title: 'Going deeper (optional)', icon: '🔍' }, ANALOGY: { cls: 'analogy', title: 'Analogy', icon: '👥' },
-  OBJECTIVES: { cls: 'objectives', title: 'Exam objectives covered in this chapter', icon: '🎓' },
-  DBT: { cls: 'dbt', title: 'Where you will meet this in dbt', icon: '🔗' }, SUMMARY: { cls: 'summary', title: 'Chapter summary', icon: '📋' },
-  EXAMPLE: { cls: 'example', title: 'Example', icon: '❓' },
+/** Callouts: `> [!TYPE]` or `> [!TYPE|Custom title]` (the book's pedagogical boxes), shown as iOS-style cards
+ * with a line icon in a coloured tile. */
+const ICON: Record<string, string> = {
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
+  bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M15 8l2 2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/>',
+  alert: '<path d="M12 3 2 20h20zM12 10v4M12 17v.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17v.5"/>',
+  cap: '<path d="m2 9 10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>',
 };
+const CALLOUTS: Record<string, { cls: string; title: string; icon: string; color: string }> = {
+  NOTE: { cls: 'note', title: 'Note', icon: 'info', color: '#0a84ff' },
+  TIP: { cls: 'tip', title: 'Tip', icon: 'info', color: '#32ade6' },
+  WARNING: { cls: 'warning', title: 'Common mistake', icon: 'alert', color: '#ff9f0a' },
+  EXAM: { cls: 'exam', title: 'Certification focus', icon: 'cap', color: '#ff694a' },
+  WHY: { cls: 'why', title: 'Why this matters', icon: 'bulb', color: '#0a84ff' },
+  IDEA: { cls: 'idea', title: 'The idea in 3 sentences', icon: 'key', color: '#ff9f0a' },
+  LAB: { cls: 'lab', title: 'Hands-on lab', icon: 'flask', color: '#30a14e' },
+  TRAP: { cls: 'trap', title: 'Exam trap', icon: 'alert', color: '#ff453a' },
+  DEEP: { cls: 'deep', title: 'Going deeper (optional)', icon: 'search', color: '#8e8e93' },
+  ANALOGY: { cls: 'analogy', title: 'Analogy', icon: 'users', color: '#bf5af2' },
+  OBJECTIVES: { cls: 'objectives', title: 'Exam objectives covered in this chapter', icon: 'target', color: '#5e5ce6' },
+  DBT: { cls: 'dbt', title: 'Where you will meet this in dbt', icon: 'link', color: '#ff694a' },
+  SUMMARY: { cls: 'summary', title: 'Chapter summary', icon: 'list', color: '#ff694a' },
+  EXAMPLE: { cls: 'example', title: 'Example', icon: 'help', color: '#8e8e93' },
+};
+const calloutIcon = (c: { icon: string; color: string }) =>
+  `<span class="callout-icon" style="background:${c.color}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[c.icon]}</svg></span>`;
 const CALLOUT_RE = /^\s*\[!([A-Z]+)(?:\|([^\]\n]*))?\]\s*/;
 
 const md = new Marked({ gfm: true, breaks: false });
@@ -58,7 +81,7 @@ md.use({
       if (!m || !c) return `<blockquote>${this.parser.parse(token.tokens)}</blockquote>`;
       const title = m[2] ? md.parseInline(m[2]) as string : esc(c.title);
       const body = md.parse(token.text.replace(CALLOUT_RE, '')) as string;
-      return `<div class="callout ${c.cls}"><div class="callout-title"><span aria-hidden="true">${c.icon}</span><span>${title}</span></div>${body}</div>`;
+      return `<div class="callout ${c.cls}"><div class="callout-title">${calloutIcon(c)}<span>${title}</span></div>${body}</div>`;
     },
   },
 });

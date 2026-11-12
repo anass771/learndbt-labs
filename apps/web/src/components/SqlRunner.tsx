@@ -10,6 +10,10 @@ export interface SqlExercise {
   solved: boolean; attempts: number; code: string | null; solution?: string; explain?: string | null;
 }
 
+/** Blanks to complete (____) stand out in the editor. */
+const BLANK = '____';
+const withBlanks = (html: string) => html.replace(/_{4}/g, '<mark class="sql-blank">____</mark>');
+
 /** Inserts text into the SQL editor that listens (the exercise of the SQL practice page), at its caret. */
 export const insertIntoEditor = (text: string) => window.dispatchEvent(new CustomEvent('ldl-sql-insert', { detail: text }));
 
@@ -41,7 +45,7 @@ export function SqlEditor({ value, onChange, onRun, label, placeholder, insertTa
   // The highlighted copy sets the height (long lines wrap); the transparent textarea covers it exactly.
   return (
     <div className={`sql-editor ${value ? '' : 'empty'}`}>
-      <pre aria-hidden="true"><code dangerouslySetInnerHTML={{ __html: `${highlight(value, 'sql')}\n` }} /></pre>
+      <pre aria-hidden="true"><code dangerouslySetInnerHTML={{ __html: `${withBlanks(highlight(value, 'sql'))}\n` }} /></pre>
       <textarea ref={ta} value={value} spellCheck={false} autoCapitalize="off" autoComplete="off" aria-label={label} placeholder={placeholder}
         onChange={(e) => { onChange(e.target.value); caret.current = e.target.selectionStart; }}
         onSelect={remember} onClick={remember} onKeyUp={remember}
@@ -59,7 +63,7 @@ export function SqlEditor({ value, onChange, onRun, label, placeholder, insertTa
 }
 
 const SHOWN = 200;
-export function ResultTable({ r }: { r: RunResult }) {
+export function ResultTable({ r, label }: { r: RunResult; label?: string }) {
   if (r.error) return <div className="sql-error" role="alert"><Icon name="warn" size={16} /><pre>{r.error}</pre></div>;
   if (!r.columns.length || r.statement === 'command') {
     return <div className="sql-meta"><Icon name="check" size={14} /> {r.statements > 1 ? `${r.statements} statements` : 'Statement'} executed · {r.ms} ms{r.rows[0]?.[0] && r.columns[0] === 'Count' ? ` · ${r.rows[0][0]} row(s) affected` : ''}</div>;
@@ -72,7 +76,7 @@ export function ResultTable({ r }: { r: RunResult }) {
           <tbody>{r.rows.slice(0, SHOWN).map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j} className={v === null ? 'null' : /^-?\d+(\.\d+)?$/.test(v) ? 'num' : ''}>{v === null ? 'NULL' : v}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <div className="sql-meta">{r.rows.length > SHOWN || r.truncated ? `Showing ${SHOWN} of ${r.truncated ? 'more than 1000' : r.rows.length} rows` : `${r.rows.length} row${r.rows.length === 1 ? '' : 's'}`} · {r.ms} ms</div>
+      <div className="sql-meta">{label && <><Icon name="check" size={13} /> {label} · </>}{r.rows.length > SHOWN || r.truncated ? `Showing ${SHOWN} of ${r.truncated ? 'more than 1000' : r.rows.length} rows` : `${r.rows.length} row${r.rows.length === 1 ? '' : 's'}`} · {r.ms} ms{label ? ' · run in your browser' : ''}</div>
     </div>
   );
 }
@@ -83,9 +87,13 @@ function useEngineStatus() {
   return status;
 }
 
-/** A runnable SQL cell (lesson examples): run, edit, reset. */
+/**
+ * A lesson example (one block): the book's query and its result, run live on the practice database.
+ * "Edit" lets the learner change the query and run it again; "Original" brings the book's query back.
+ */
 export function SqlCell({ initial }: { initial: string }) {
   const [code, setCode] = useState(initial);
+  const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState(false);
   const status = useEngineStatus();
@@ -95,21 +103,28 @@ export function SqlCell({ initial }: { initial: string }) {
   return (
     <div className="sql-cell">
       <div className="sql-top">
-        <Icon name="database" size={16} /><span className="grow">Practice database · DuckDB in your browser</span>
-        {code !== initial && <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setCode(initial); setResult(null); }}><Icon name="refresh" size={14} /> Original</button>}
-        <button type="button" className="btn btn-primary btn-sm" onClick={run} disabled={busy || status !== 'ready'}><Icon name="play" size={14} /> {busy ? 'Running…' : 'Run'}<kbd className="kbd-on-brand">Ctrl ↵</kbd></button>
+        <span className="grow">SQL · practice database</span>
+        {code !== initial && <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setCode(initial); setEditing(false); }}><Icon name="refresh" size={14} /> Original</button>}
+        {!editing && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setEditing(true)}><Icon name="pencil" size={14} /> Edit</button>}
+        <button type="button" className="btn btn-primary btn-sm" onClick={run} disabled={busy || status !== 'ready'}><Icon name="play" size={14} /> {busy ? 'Running…' : 'Run'}</button>
       </div>
-      <SqlEditor value={code} onChange={setCode} onRun={run} label="SQL query (editable)" />
-      {status === 'loading' && !result && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Loading the practice database…</div>}
+      {editing
+        ? <SqlEditor value={code} onChange={setCode} onRun={run} label="SQL query (editable)" autoFocus />
+        : <pre className="sql-read" onDoubleClick={() => setEditing(true)}><code dangerouslySetInnerHTML={{ __html: highlight(code, 'sql') }} /></pre>}
+      {status === 'loading' && !result && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Running on the practice database…</div>}
       {status === 'error' && <div className="sql-error" role="alert"><Icon name="warn" size={16} /> The practice database could not be loaded. Reload the page.</div>}
-      {result && <ResultTable r={result} />}
+      {result && <ResultTable r={result} label="Result" />}
     </div>
   );
 }
 
 /** An exercise: write SQL, run it, check it (the API compares the result with the expected one). */
 export function SqlExerciseCard({ ex, index, total, onSolved, primary }: { ex: SqlExercise; index?: number; total?: number; onSolved?: (id: string) => void; primary?: boolean }) {
-  const [code, setCode] = useState(ex.code ?? ex.starter ?? '');
+  // In the lessons the query is given with blanks (____) to fill in; on the SQL practice page the learner writes it all
+  // (a starter without blanks, such as the legacy query to refactor, is given on both).
+  const template = primary && ex.starter?.includes(BLANK) ? '' : ex.starter ?? '';
+  const initial = ex.code ?? template;
+  const [code, setCode] = useState(initial);
   const [result, setResult] = useState<RunResult | null>(null);
   const [verdict, setVerdict] = useState<{ ok: boolean; message: string } | null>(null);
   const [solution, setSolution] = useState<{ solution: string; explain: string | null } | null>(ex.solution ? { solution: ex.solution, explain: ex.explain ?? null } : null);
@@ -120,10 +135,16 @@ export function SqlExerciseCard({ ex, index, total, onSolved, primary }: { ex: S
   const [lastRun, setLastRun] = useState<{ code: string; ok: boolean } | null>(null);
   const status = useEngineStatus();
   useEffect(() => onReset(() => setLastRun(null)), []);
-  useEffect(() => { setLastRun(null); setCode(ex.code ?? ex.starter ?? ''); setResult(null); setVerdict(null); setHint(false); setSolved(ex.solved); setAttempts(ex.attempts); setSolution(ex.solution ? { solution: ex.solution, explain: ex.explain ?? null } : null); }, [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLastRun(null); setCode(initial); setResult(null); setVerdict(null); setHint(false); setSolved(ex.solved); setAttempts(ex.attempts); setSolution(ex.solution ? { solution: ex.solution, explain: ex.explain ?? null } : null); }, [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const run = async () => { setBusy('run'); setVerdict(null); const r = await runSql(code); setResult(r); setLastRun({ code, ok: !r.error }); setBusy(''); };
+  const blanks = code.includes(BLANK);
+  const blankMessage = { ok: false, message: 'Complete every blank (____) first: replace it with the right SQL.' };
+  const run = async () => {
+    if (blanks) { setVerdict(blankMessage); return; }
+    setBusy('run'); setVerdict(null); const r = await runSql(code); setResult(r); setLastRun({ code, ok: !r.error }); setBusy('');
+  };
   const check = async () => {
+    if (blanks) { setVerdict(blankMessage); return; }
     setBusy('check');
     const t0 = performance.now();
     // Statements that change the database (create, insert…) are not run twice: if the code just ran without error,
@@ -152,7 +173,7 @@ export function SqlExerciseCard({ ex, index, total, onSolved, primary }: { ex: S
           <Markdown source={ex.prompt} className="prose sql-ex-prompt" />
           {(ex.require || ex.forbid || ex.check) && (
             <p className="hint" style={{ margin: '4px 0 0' }}>
-              {ex.require && <>Use: <InlineMarkdown source={ex.require} />. </>}{ex.forbid && <>Rule: <InlineMarkdown source={ex.forbid} />. </>}
+              {ex.require && <>Required: <InlineMarkdown source={ex.require} />. </>}{ex.forbid && <>Rule: <InlineMarkdown source={ex.forbid} />. </>}
               {ex.check && <>Run all your statements: the checker then reads the tables you created.</>}
             </p>
           )}
@@ -165,7 +186,10 @@ export function SqlExerciseCard({ ex, index, total, onSolved, primary }: { ex: S
         <button type="button" className="btn btn-primary btn-sm" onClick={check} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="check" size={14} /> {busy === 'check' ? 'Checking…' : 'Check'}</button>
       </div>
       {hint && ex.hint && <div className="sql-hint"><Icon name="bulb" size={14} /><InlineMarkdown source={ex.hint} /></div>}
-      <div className="sql-editor-label"><Icon name="code" size={14} /> Your SQL <span className="hint">· type here, then Run (Ctrl + Enter)</span></div>
+      <div className="sql-editor-label">
+        <Icon name="code" size={14} /> Your SQL <span className="hint">· {template.includes(BLANK) ? 'complete the blanks ____, then Run (Ctrl + Enter)' : 'type here, then Run (Ctrl + Enter)'}</span>
+        {code !== template && <button type="button" className="link-btn" style={{ marginLeft: 'auto', fontSize: 12.5 }} onClick={() => { setCode(template); setVerdict(null); setResult(null); }}>Start again</button>}
+      </div>
       <SqlEditor value={code} onChange={setCode} onRun={run} label={`Your SQL for: ${ex.title}`} insertTarget={primary} autoFocus={primary}
         placeholder={primary ? 'Write your query here…  Click a table or a column on the left to insert its name.' : 'Write your query here…'} />
       {status === 'loading' && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Loading the practice database…</div>}

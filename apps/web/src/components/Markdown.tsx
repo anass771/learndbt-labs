@@ -106,27 +106,25 @@ export function Markdown({ source, className = 'prose', runnable = false }: { so
   useEffect(() => {
     if (!runnable || !ref.current) return;
     const roots: Root[] = [];
-    for (const pre of Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]'))) {
+    // Each example becomes one block (query + live result) when it comes into view; the book's text result that
+    // follows it ("Result" + a text block) is the same table, so it is removed.
+    const mount = (pre: HTMLPreElement) => {
       const code = pre.querySelector('code')?.textContent ?? '';
-      if (!runnableSql(code)) continue;
-      const bar = document.createElement('div');
-      bar.className = 'sql-try';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-secondary btn-sm';
-      btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg> Run this query';
-      bar.appendChild(btn);
-      pre.after(bar);
-      btn.addEventListener('click', () => {
-        const host = document.createElement('div');
-        pre.replaceWith(host);
-        bar.remove();
-        const root = createRoot(host);
-        roots.push(root);
-        root.render(<Suspense fallback={<div className="sql-meta">Loading the SQL runner…</div>}><SqlCell initial={code.replace(/;\s*$/, '')} /></Suspense>);
-      }, { once: true });
-    }
-    return () => { const rs = roots.splice(0); setTimeout(() => rs.forEach((r) => r.unmount()), 0); };
+      const label = pre.nextElementSibling;
+      const out = label?.nextElementSibling;
+      if (label?.tagName === 'P' && /^\s*Result\s*$/.test(label.textContent ?? '') && out?.tagName === 'PRE' && !out.getAttribute('data-lang')) { label.remove(); out.remove(); }
+      const host = document.createElement('div');
+      pre.replaceWith(host);
+      const root = createRoot(host);
+      roots.push(root);
+      root.render(<Suspense fallback={<div className="sql-meta">Loading the SQL runner…</div>}><SqlCell initial={code.replace(/;\s*$/, '')} /></Suspense>);
+    };
+    const pres = Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]')).filter((pre) => runnableSql(pre.querySelector('code')?.textContent ?? ''));
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); mount(e.target as HTMLPreElement); }
+    }, { rootMargin: '300px 0px' });
+    pres.forEach((p) => io.observe(p));
+    return () => { io.disconnect(); const rs = roots.splice(0); setTimeout(() => rs.forEach((r) => r.unmount()), 0); };
   }, [html, runnable]);
   return <div ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }

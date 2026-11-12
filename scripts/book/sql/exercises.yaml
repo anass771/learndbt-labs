@@ -4,6 +4,8 @@
 # which runs every solution with the same engine as the browser and writes content/practice/sql.yaml.
 #
 #   prompt     the question (Markdown)          solution  a correct answer (shown once solved)
+#   starter    the query with blanks (____) the learner completes in the lessons (the SQL practice page starts empty);
+#              a starter without blanks (the legacy query to refactor) is given everywhere
 #   ordered    the row order is checked          names     the column names are checked
 #   check      for DDL/DML: a query run after the learner's statements; its result is compared
 #   require    a pattern the learner's SQL must contain (the book asks for a technique)
@@ -23,6 +25,10 @@ exercises:
   # ── Lab 4.1 ────────────────────────────────────────────────────────────────
   - id: france
     group: 1
+    starter: |
+      select count(*)
+      from jaffle_shop.customers
+      where ____ = '____'
     title: Customers in France
     prompt: How many customers live in France?
     hint: "`where country = 'France'`, and `count(*)` to count the rows."
@@ -30,6 +36,11 @@ exercises:
       select count(*) from jaffle_shop.customers where country = 'France'
   - id: cheap-food
     group: 1
+    starter: |
+      select id, name, price_cents
+      from jaffle_shop.products
+      where category = 'food' and ____ < ____
+      order by ____
     title: Cheap food products
     prompt: List the products of category `food` that cost less than 3 dollars (prices are in **cents**). Show `id`, `name`, `price_cents`, cheapest first.
     ordered: true
@@ -42,6 +53,10 @@ exercises:
       order by price_cents
   - id: q4-between
     group: 1
+    starter: |
+      select count(*)
+      from jaffle_shop.orders
+      where order_date ____ '2025-10-01' ____ '2025-12-31'
     title: Last quarter of 2025, with between
     prompt: How many orders were made in the last quarter of 2025 (October 1 to December 31)? Use `between`.
     require: { pattern: "\\bbetween\\b", message: "use between" }
@@ -50,6 +65,11 @@ exercises:
       select count(*) from jaffle_shop.orders where order_date between '2025-10-01' and '2025-12-31'
   - id: q4-range
     group: 1
+    starter: |
+      select count(*)
+      from jaffle_shop.orders
+      where order_date ____ '2025-10-01'
+        and order_date ____ '2026-01-01'
     title: Last quarter of 2025, with >= and <
     prompt: The same count, this time with `>=` and `<`.
     require: { pattern: ">=[\\s\\S]*<", message: "use >= and <" }
@@ -58,6 +78,10 @@ exercises:
       select count(*) from jaffle_shop.orders where order_date >= '2025-10-01' and order_date < '2026-01-01'
   - id: second-a
     group: 1
+    starter: |
+      select name
+      from jaffle_shop.products
+      where name like '____'
     title: Second letter is a
     prompt: Which product names have the letter `a` as their *second* character? Show the column `name`.
     names: true
@@ -68,6 +92,10 @@ exercises:
   # ── Lab 4.2 ────────────────────────────────────────────────────────────────
   - id: no-email-null
     group: 2
+    starter: |
+      select count(*)
+      from jaffle_shop.customers
+      where email ____
     title: Customers without email (is null)
     prompt: Count the customers without an email, with `is null`.
     require: { pattern: "is\\s+null", message: "use is null" }
@@ -76,6 +104,9 @@ exercises:
       select count(*) from jaffle_shop.customers where email is null
   - id: no-email-count
     group: 2
+    starter: |
+      select ____ - ____
+      from jaffle_shop.customers
     title: Customers without email (count difference)
     prompt: Count them again, this time with `count(*) - count(email)`.
     require: { pattern: "count\\(\\s*\\*\\s*\\)\\s*-\\s*count\\(\\s*email\\s*\\)", message: "use count(*) - count(email)" }
@@ -84,6 +115,14 @@ exercises:
       select count(*) - count(email) from jaffle_shop.customers
   - id: big-payments
     group: 2
+    starter: |
+      select id,
+          amount / 100 as amount_dollars,
+          case when ____ then 'big' else 'normal' end as size_label
+      from stripe.payments
+      where status = 'success'
+      order by ____
+      limit ____
     title: The 5 biggest successful payments
     prompt: Show the 5 biggest *successful* payments with `id`, `amount_dollars` and a column `size_label` that says `'big'` when the amount is 50 dollars or more, else `'normal'`. Biggest first.
     ordered: true
@@ -98,6 +137,10 @@ exercises:
       limit 5
   - id: big-count
     group: 2
+    starter: |
+      select count(*)
+      from stripe.payments
+      where ____ and ____
     title: How many big payments?
     prompt: How many successful payments are “big” (50 dollars or more)?
     hint: "Two conditions: `status = 'success' and amount >= 5000`."
@@ -105,6 +148,9 @@ exercises:
       select count(*) from stripe.payments where status = 'success' and amount >= 5000
   - id: domains
     group: 2
+    starter: |
+      select count(____ split_part(____, '@', 2))
+      from jaffle_shop.customers
     title: Email domains
     prompt: How many different email *domains* exist after cleaning the emails with `lower`?
     hint: "`split_part(lower(email), '@', 2)` returns the domain; `count(distinct ...)`."
@@ -114,6 +160,12 @@ exercises:
   # ── Lab 4.3 ────────────────────────────────────────────────────────────────
   - id: countries
     group: 3
+    starter: |
+      select country, count(*) as n_customers
+      from jaffle_shop.customers
+      group by ____
+      ____ count(*) > 15
+      order by n_customers desc
     title: Customers per country
     prompt: Count customers per country, biggest first. Keep only countries with more than 15 customers. Columns `country`, `n_customers`.
     ordered: true
@@ -127,6 +179,14 @@ exercises:
       order by n_customers desc
   - id: top-months
     group: 3
+    starter: |
+      select strftime(created, '____') as month,
+          sum(amount) / 100 as revenue
+      from stripe.payments
+      where status = 'success'
+      group by ____
+      order by ____
+      limit 3
     title: Top 3 revenue months
     prompt: Which three months had the highest *successful* payment revenue (use `created`)? Columns `month` (text `YYYY-MM`) and `revenue` in dollars, best first.
     ordered: true
@@ -141,6 +201,13 @@ exercises:
       limit 3
   - id: status-dates
     group: 3
+    starter: |
+      select status,
+          count(*) as n_orders,
+          ____(order_date) as first_order_date,
+          ____(order_date) as last_order_date
+      from jaffle_shop.orders
+      group by ____
     title: Orders per status
     prompt: For each order status, show `status`, `n_orders`, `first_order_date` and `last_order_date`. What do you notice about `placed` orders?
     names: true
@@ -154,6 +221,15 @@ exercises:
   # ── Lab 4.4 ────────────────────────────────────────────────────────────────
   - id: left-join-count
     group: 4
+    starter: |
+      select c.id, c.first_name,
+          count(____) as n_rows,
+          count(____) as n_orders
+      from jaffle_shop.customers c
+      ____ jaffle_shop.orders o on o.user_id = c.id
+      where c.id in (5, 96, 97)
+      group by c.id, c.first_name
+      order by c.id
     title: count(*) versus count(o.id)
     prompt: For customers 5, 96 and 97, show `id`, `first_name`, `n_rows` (= `count(*)`) and `n_orders` (= `count(o.id)`) after a left join from customers to orders. Explain the difference.
     names: true
@@ -168,6 +244,13 @@ exercises:
       order by c.id
   - id: category-sales
     group: 4
+    starter: |
+      select p.category,
+          sum(____) as units,
+          sum(____) / 100 as sales
+      from jaffle_shop.order_items oi
+      join jaffle_shop.products p on ____
+      group by p.category
     title: Sales per category
     prompt: Compute the sales per product category from `order_items` and `products`. Columns `category`, `units` (total quantity) and `sales` in dollars (`quantity * price_cents`).
     names: true
@@ -179,6 +262,12 @@ exercises:
       group by p.category
   - id: item-totals
     group: 4
+    starter: |
+      select sum(oi.quantity * p.price_cents) / 100 as all_items,
+          sum(case when ____ then oi.quantity * p.price_cents end) / 100 as placed_items
+      from jaffle_shop.order_items oi
+      join jaffle_shop.products p on p.id = oi.product_id
+      join jaffle_shop.orders o on ____
     title: Item totals
     prompt: Compute the total of all item lines (all orders) in dollars as `all_items`, and the total for `placed` orders only as `placed_items`. Compare with the total successfully paid (5004.4).
     names: true
@@ -194,15 +283,29 @@ exercises:
   # ── Lab 4.5 ────────────────────────────────────────────────────────────────
   - id: never-ordered-exists
     group: 5
+    starter: |
+      select id
+      from jaffle_shop.customers c
+      where ____ (
+          select 1 from jaffle_shop.orders o where ____
+      )
     title: Customers who never ordered (not exists)
     prompt: List the `id` of the customers who never ordered, with `not exists`.
     require: { pattern: "not\\s+exists", message: "use not exists" }
     hint: "`where not exists (select 1 from jaffle_shop.orders o where o.user_id = c.id)`."
     solution: |
-      select id from jaffle_shop.customers c
-      where not exists (select 1 from jaffle_shop.orders o where o.user_id = c.id)
+      select id
+      from jaffle_shop.customers c
+      where not exists (
+          select 1 from jaffle_shop.orders o where o.user_id = c.id
+      )
   - id: never-ordered-anti
     group: 5
+    starter: |
+      select c.id
+      from jaffle_shop.customers c
+      left join jaffle_shop.orders o on ____
+      where ____
     title: The same customers with an anti-join
     prompt: Get the same customers with a `left join` from customers to orders and `where orders.id is null`.
     require: { pattern: "left\\s+join[\\s\\S]*is\\s+null", message: "use left join … is null" }
@@ -213,6 +316,11 @@ exercises:
       where o.id is null
   - id: above-average
     group: 5
+    starter: |
+      select count(*)
+      from stripe.payments
+      where status = 'success'
+        and amount > (____)
     title: Above the average
     prompt: Count the successful payments above the average successful payment, using a scalar subquery.
     require: { pattern: "\\(\\s*select", message: "use a subquery" }
@@ -223,6 +331,17 @@ exercises:
         and amount > (select avg(amount) from stripe.payments where status = 'success')
   - id: distribution-cte
     group: 5
+    starter: |
+      with orders_per_customer as (
+          select user_id, count(*) as number_of_orders
+          from jaffle_shop.orders
+          where ____
+          group by ____
+      )
+      select number_of_orders, count(*) as n_customers
+      from ____
+      group by number_of_orders
+      order by number_of_orders
     title: Completed orders distribution (CTE)
     prompt: Type the CTE version of the “completed orders distribution” yourself (do not copy-paste). Columns `number_of_orders` and `n_customers`, by `number_of_orders`.
     ordered: true
@@ -242,6 +361,13 @@ exercises:
       order by number_of_orders
   - id: countries-cte
     group: 5
+    starter: |
+      with per_country as (
+          ____
+      )
+      select * from per_country
+      where n_customers >= 15
+      order by n_customers desc
     title: Countries with at least 15 customers (CTE)
     prompt: Rewrite the “countries with at least 15 customers” derived table as a CTE. Columns `country`, `n_customers`, biggest first.
     ordered: true
@@ -261,6 +387,12 @@ exercises:
   # ── Lab 4.6 ────────────────────────────────────────────────────────────────
   - id: customer-19
     group: 6
+    starter: |
+      select id, order_date,
+          order_date - ____(order_date) over (order by ____) as days_since_previous
+      from jaffle_shop.orders
+      where user_id = 19
+      order by order_date, id
     title: Customer 19 with lag and lead
     prompt: For customer 19, show every order with `id`, `order_date` and `days_since_previous` (the number of days since the previous order), in date order. Use `lag`.
     ordered: true
@@ -275,6 +407,10 @@ exercises:
       order by order_date, id
   - id: price-rank
     group: 6
+    starter: |
+      select name, category,
+          dense_rank() over (partition by ____ order by ____) as price_rank
+      from jaffle_shop.products
     title: Rank inside each category
     prompt: Rank the products by price *inside each category*, most expensive first, with `dense_rank()`. Columns `name`, `category`, `price_rank`.
     names: true
@@ -286,6 +422,17 @@ exercises:
       from jaffle_shop.products
   - id: running-total
     group: 6
+    starter: |
+      with monthly as (
+          select date_trunc('month', created) as month, sum(amount) / 100 as revenue
+          from stripe.payments
+          where status = 'success'
+          group by 1
+      )
+      select month, revenue,
+          sum(revenue) over (____) as running_total
+      from monthly
+      order by month
     title: Monthly revenue with a running total
     prompt: Build the monthly successful revenue with a running total. Columns `month` (the first day of the month, with `date_trunc`), `revenue` and `running_total` in dollars, by month.
     ordered: true
@@ -303,6 +450,15 @@ exercises:
       order by month
   - id: latest-cte
     group: 6
+    starter: |
+      with ranked as (
+          select *,
+              row_number() over (partition by ____ order by ____) as rn
+          from jaffle_shop.orders
+      )
+      select id, user_id, order_date, status, _loaded_at
+      from ranked
+      where ____
     title: Latest order per customer (CTE)
     prompt: Keep only the latest order of every customer (all the columns of `orders`), with a CTE, `row_number()` and `where rn = 1`. Use `id desc` as a tie-breaker.
     require: { pattern: "rn\\s*=\\s*1", message: "filter with rn = 1" }
@@ -315,6 +471,10 @@ exercises:
       select id, user_id, order_date, status, _loaded_at from ranked where rn = 1
   - id: latest-qualify
     group: 6
+    starter: |
+      select *
+      from jaffle_shop.orders
+      ____ row_number() over (partition by user_id order by order_date desc, id desc) = 1
     title: Latest order per customer (qualify)
     prompt: The same result with `qualify`, without a CTE.
     require: { pattern: "\\bqualify\\b", message: "use qualify" }
@@ -327,6 +487,14 @@ exercises:
   # ── Lab 4.7 (DDL and DML) ─────────────────────────────────────────────────
   - id: daily-revenue
     group: 7
+    starter: |
+      create schema if not exists sandbox;
+
+      create ____ table sandbox.daily_revenue as
+      select created as payment_date, ____ as revenue_cents
+      from stripe.payments
+      where status = 'success'
+      group by ____;
     title: A table built with CTAS
     prompt: |
       Create the schema `sandbox` and the table `sandbox.daily_revenue` with `create table … as select`: one row per payment day
@@ -345,6 +513,20 @@ exercises:
       group by created;
   - id: order-status
     group: 7
+    starter: |
+      create schema if not exists sandbox;
+      create or replace table sandbox.order_status (order_id integer primary key, status varchar not null);
+      insert into sandbox.order_status select id, status from jaffle_shop.orders where id <= 3;
+      create or replace table sandbox.status_updates as
+      select * from (values (2, 'returned'), (4, 'completed')) as t(order_id, status);
+
+      merge into sandbox.order_status as target
+      using sandbox.status_updates as updates on ____
+      when matched then update set ____
+      when not matched then insert (order_id, status) values (updates.order_id, updates.status);
+
+      update sandbox.order_status set ____ where order_id = 3;
+      delete from sandbox.order_status where ____;
     title: Insert, merge, update, delete
     prompt: |
       Create `sandbox.order_status (order_id integer primary key, status varchar not null)` and insert orders 1 to 3
@@ -372,6 +554,14 @@ exercises:
   # ── Lab 4.8 ────────────────────────────────────────────────────────────────
   - id: view-vs-table
     group: 8
+    starter: |
+      create schema if not exists sandbox;
+      create or replace table sandbox.orders_copy as select * from jaffle_shop.orders;
+      create or replace ____ sandbox.order_count_view as select count(*) as n_orders from sandbox.orders_copy;
+      create or replace ____ sandbox.order_count_table as select count(*) as n_orders from sandbox.orders_copy;
+
+      insert into sandbox.orders_copy (id, user_id, order_date, status, _loaded_at)
+      values (301, 7, '2026-01-02', 'placed', '2026-01-02 09:00:00');
     title: A view versus a table
     prompt: |
       Copy the orders into `sandbox.orders_copy`. Create the view `sandbox.order_count_view` and the table
@@ -391,6 +581,12 @@ exercises:
       values (301, 7, '2026-01-02', 'placed', '2026-01-02 09:00:00');
   - id: temp-table
     group: 8
+    starter: |
+      create or replace ____ table recent_orders as
+      select * from jaffle_shop.orders
+      where order_date >= '2025-12-01';
+
+      select count(*) from ____
     title: A temporary table
     prompt: "Create a temporary table `recent_orders` with the orders since `'2025-12-01'`, and count its rows."
     hint: "`create temp table recent_orders as select * from jaffle_shop.orders where order_date >= '2025-12-01';` then `select count(*) from recent_orders`."
@@ -400,6 +596,8 @@ exercises:
       select count(*) from recent_orders
   - id: drop-sandbox
     group: 8
+    starter: |
+      drop schema if exists sandbox ____;
     title: Clean up
     prompt: Drop the `sandbox` schema and everything inside it, then check with `information_schema.tables` that no table is left in it.
     check: |
@@ -470,6 +668,37 @@ exercises:
   # ── Lab 4.10 ───────────────────────────────────────────────────────────────
   - id: customer-orders
     group: 10
+    starter: |
+      with
+      customers as (select id as customer_id, first_name, last_name from jaffle_shop.customers),
+      orders as (select id as order_id, user_id as customer_id, order_date from jaffle_shop.orders),
+      payments as (select orderid as order_id, status, amount from stripe.payments),
+      order_payments as (
+          select order_id, sum(amount) as amount_cents
+          from payments where status = 'success' group by order_id
+      ),
+      customer_orders as (
+          select customer_id,
+              ____ as first_order_date,
+              ____ as most_recent_order_date,
+              count(order_id) as number_of_orders
+          from orders group by customer_id
+      ),
+      customer_payments as (
+          select orders.customer_id, sum(order_payments.amount_cents) as lifetime_value_cents
+          from orders inner join order_payments on orders.order_id = order_payments.order_id
+          group by orders.customer_id
+      ),
+      final as (
+          select customers.customer_id, customers.first_name, customers.last_name,
+              customer_orders.first_order_date, customer_orders.most_recent_order_date,
+              ____(customer_orders.number_of_orders, 0) as number_of_orders,
+              ____(customer_payments.lifetime_value_cents, 0) / 100 as lifetime_value
+          from customers
+          ____ customer_orders on customers.customer_id = customer_orders.customer_id
+          ____ customer_payments on customers.customer_id = customer_payments.customer_id
+      )
+      select * from final
     title: The customer orders report
     prompt: |
       Write the customer orders report with the dbt CTE pattern: one row per customer (all 100, even without orders) with

@@ -219,12 +219,6 @@ describe('learning journey', () => {
     assert.equal((await as('POST', '/api/flashcards/review', { card_id: 'x', knew: true })).statusCode, 400);
     const terms = (await as('GET', '/api/flashcards?decks=terms')).json();
     assert.ok(terms.cards[0].front && terms.cards[0].back);
-    // Playground: challenges without their answers until solved; dbt runs in the workspace (not reachable here).
-    const pg = (await as('GET', '/api/playground')).json();
-    assert.equal(pg.challenges.length, 19);
-    assert.ok(pg.challenges.every((c: any) => c.answer === undefined));
-    assert.equal((await as('POST', '/api/playground/ch16/ls', { selection: '+fct_orders' })).statusCode, 503);
-    assert.equal((await as('GET', '/api/playground/ch99/graph')).statusCode, 404);
   });
 
   it('isolates users from each other', async () => {

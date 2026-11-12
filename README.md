@@ -91,8 +91,6 @@ npm run typecheck
 - `npm test` : API (51 tests : contenu du livre, notation des 7 formats de questions, auth, CSRF, sessions, progression, Error Notebook, examens blancs fixes, pièges, glossaire, cartes mémoire, isolation des utilisateurs, admin versionné, badges, discussions…) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
 - `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt 1.11 + DuckDB 1.5 (**24/24**).
 - `test:reference` : chaque instantané du projet de référence (jaffle ch06–ch25, ShopFlow m00–m14) se construit (**35/35**).
-- `test:playground` : chaque défi du terrain de jeu de sélection donne un résultat avec un vrai `dbt ls`, et toute commande
-  qui n'est pas une sélection est refusée (**21/21**).
 
 ## Contenu
 
@@ -105,8 +103,6 @@ python3 scripts/book/check.py        # contrôle de cohérence de toutes les que
 python3 scripts/book/extras.py       # pièges, glossaire FR, fiches mémo → content/practice/*.yaml (après convert.py)
 ```
 
-`content/practice/` contient aussi `playground.yaml` : les 19 défis du **terrain de jeu de sélection** (chapitre 16),
-exécutés avec un vrai `dbt ls` sur le projet de référence dans l'espace de travail de l'apprenant (rien n'est construit).
 Les **cartes mémoire** (pièges du chapitre 27, questions ratées, termes du glossaire) suivent une répétition espacée
 en 5 boîtes (révision après 1, 3, 7, 21 et 60 jours, 15 nouvelles cartes par jour). Les questions **DOMC** suivent les
 règles de l'examen partout : une option à la fois, OUI ou NON, sans retour en arrière.

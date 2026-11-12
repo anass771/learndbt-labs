@@ -15,7 +15,6 @@ import { config } from './config.js';
 import { getDriver, type Driver } from './drivers/index.js';
 import { getVersion, listVersions, readBlob, recentChanges, recordDeletion, recordVersion, scanAndRecord, sha256 } from './history.js';
 import { ownForSandbox, resetLab, setupLab } from './labs.js';
-import { ensurePlayground, listSelection, SelectionError } from './playground.js';
 import { assertLabId, assertWorkspaceId, homeDir, IGNORED_DIRS, isIgnoredFile, metaDir, resolveInside, toRel } from './paths.js';
 import { validate } from './validator.js';
 import { lastActive, touch } from './activity.js';
@@ -164,27 +163,6 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     await driver.ensure(ws);
     scanAndRecord(ws, `labs/${assertLabId(lab)}`);
     return { results: await validate(driver, ws, lab, (req.body as any)?.checks ?? []) };
-  });
-
-  // Selection playground: real `dbt ls` on the reference project (nothing is built).
-  app.post('/internal/workspaces/:ws/playground/graph', { preHandler: internalAuth }, async (req, reply) => {
-    const { ws } = req.params as { ws: string };
-    touch(ws);
-    await driver.ensure(ws);
-    try { return await ensurePlayground(driver, ws, (req.body as any)?.setup ?? {}); } catch (e) {
-      if (e instanceof SelectionError) return reply.code(400).send({ error: e.message });
-      throw e;
-    }
-  });
-  app.post('/internal/workspaces/:ws/playground/ls', { preHandler: internalAuth }, async (req, reply) => {
-    const { ws } = req.params as { ws: string };
-    const body = (req.body as any) ?? {};
-    touch(ws);
-    await driver.ensure(ws);
-    try { return await listSelection(driver, ws, body.setup ?? {}, String(body.selection ?? '')); } catch (e) {
-      if (e instanceof SelectionError) return reply.code(400).send({ error: e.message });
-      throw e;
-    }
   });
 
   // ── Browser API (signed token) ───────────────────────────────

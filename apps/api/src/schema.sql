@@ -446,13 +446,3 @@ CREATE TABLE IF NOT EXISTS flashcards (
   PRIMARY KEY (user_id, card_id)
 );
 CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(user_id, due_on);
-
--- Selection playground: challenges solved with a real `dbt ls`.
-CREATE TABLE IF NOT EXISTS playground_progress (
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  challenge_id TEXT NOT NULL,
-  selection    TEXT NOT NULL,
-  attempts     INTEGER NOT NULL DEFAULT 0,
-  solved_at    TEXT,
-  PRIMARY KEY (user_id, challenge_id)
-);

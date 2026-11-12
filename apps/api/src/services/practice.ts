@@ -1,6 +1,6 @@
 /**
  * Practice and reference material generated from the book (content/practice/*.yaml, see scripts/book/extras.py):
- * exam traps, the English–French glossary, the cheat sheets and the selection-playground challenges.
+ * exam traps, the English–French glossary and the cheat sheets.
  * Also the spaced-repetition scheduler of the flashcards (Leitner boxes).
  */
 import fs from 'node:fs';
@@ -13,12 +13,6 @@ import { loadQuestions, solution, toPublic } from './quiz.js';
 export interface Trap { id: string; kind: 'top' | 'chapter'; topic: string; chapter: number; module: string; lesson?: string; lesson_title?: string; title: string; body: string; where?: string }
 export interface Term { en: string; fr: string; chapter: number; module: string | null }
 export interface Sheet { id: string; title: string; body: string }
-export interface Challenge {
-  id: string; project: string; title: string; prompt: string; start?: string; fixed?: string; answer: string;
-  require?: { pattern: string; message: string }; hints: string[]; explain: string;
-}
-export interface PlaygroundProject { tag: string; title: string; lesson?: string; state?: { from: string; dir: string } }
-
 const cache = new Map<string, { mtime: number; data: any }>();
 function load<T>(name: string, fallback: T): T {
   const file = path.join(config.contentDir, 'practice', `${name}.yaml`);
@@ -34,7 +28,6 @@ function load<T>(name: string, fallback: T): T {
 export const traps = () => load<{ topics: { id: string; label: string }[]; traps: Trap[] }>('traps', { topics: [], traps: [] });
 export const glossary = () => load<{ terms: Term[] }>('glossary', { terms: [] }).terms;
 export const cheatsheets = () => load<{ sheets: Sheet[] }>('cheatsheets', { sheets: [] }).sheets;
-export const playground = () => load<{ projects: PlaygroundProject[]; challenges: Challenge[] }>('playground', { projects: [], challenges: [] });
 
 // ── Flashcards ────────────────────────────────────────────────────
 /** Days until the next review, per Leitner box: a known card moves up one box, a missed card goes back to box 1. */

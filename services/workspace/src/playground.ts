@@ -51,6 +51,16 @@ export function selectionArgs(selection: string, stateDir?: string): string[] {
 
 const quote = (a: string) => `'${a}'`;
 
+/** A short, readable error: when dbt itself cannot start (a Python traceback), say so and keep only the last line. */
+function dbtFailure(what: string, out: string): Error {
+  if (/Traceback \(most recent call last\)/.test(out)) {
+    const last = out.trim().split('\n').filter((l) => l.trim()).pop()?.trim() ?? '';
+    const py = out.match(/python(3\.\d+)/)?.[1];
+    return new Error(`dbt cannot start in your workspace${py ? ` (Python ${py})` : ''}: ${last}. dbt 1.11 needs Python 3.10 to 3.13: recreate the virtual environment with Python 3.13 (see the README).`);
+  }
+  return new Error(`${what}: ${out.trim().split('\n').slice(-6).join('\n')}`);
+}
+
 /** Creates the playground project (once) and returns its graph: every node and what it depends on. */
 export async function ensurePlayground(driver: Driver, ws: string, setup: PlaygroundSetup) {
   if (!TAG.test(setup.tag)) throw new SelectionError('Invalid project');
@@ -70,14 +80,14 @@ export async function ensurePlayground(driver: Driver, ws: string, setup: Playgr
     writeProject(prev, { repo: 'jaffle', tag: setup.state.from });
     ownForSandbox(driver, path.join(homeDir(ws), 'playground'));
     const r = await driver.exec(ws, 'dbt parse -q', { cwd: `playground/.state-${setup.state.from}`, timeoutMs: 180_000 });
-    if (r.code !== 0) throw new Error(`Could not prepare the state folder: ${r.stderr || r.stdout}`);
+    if (r.code !== 0) throw dbtFailure('Could not prepare the state folder', r.stderr || r.stdout);
     fs.mkdirSync(path.join(dir, setup.state.dir), { recursive: true });
     fs.copyFileSync(path.join(prev, 'target', 'manifest.json'), path.join(dir, setup.state.dir, 'manifest.json'));
     fs.rmSync(prev, { recursive: true, force: true });
   }
   ownForSandbox(driver, path.join(homeDir(ws), 'playground'));
   const r = await driver.exec(ws, "dbt ls -q --output json --output-keys unique_id name resource_type depends_on package_name original_file_path", { cwd: rel(setup.tag), timeoutMs: 180_000 });
-  if (r.code !== 0) throw new Error(`Could not read the project: ${r.stderr || r.stdout}`);
+  if (r.code !== 0) throw dbtFailure('Could not read the project', r.stderr || r.stdout);
   const nodes = r.stdout.split('\n').filter((l) => l.startsWith('{')).map((l) => {
     const n = JSON.parse(l);
     return { id: n.unique_id, name: n.name, type: n.resource_type, path: n.original_file_path ?? '', parents: [...new Set<string>(n.depends_on?.nodes ?? [])] };

@@ -64,8 +64,11 @@ Les nouveaux comptes attendent la validation d'un administrateur (portail `/admi
 développement uniquement**). Il faut alors dbt dans le `PATH` :
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install "dbt-core~=1.11.0" "dbt-duckdb~=1.11.0" "duckdb==1.5.6" "duckdb-cli==1.5.6" pandas
+python3.13 -m venv .venv && .venv/bin/pip install "dbt-core~=1.11.0" "dbt-duckdb~=1.11.0" "duckdb==1.5.6" "duckdb-cli==1.5.6" pandas
 ```
+
+dbt 1.11 fonctionne avec Python 3.10 à 3.13, **pas 3.14** (dbt ne démarre pas). Sans `python3.13` sur la machine :
+`uv venv -p 3.13 .venv && uv pip install -p .venv ...` (uv télécharge la bonne version de Python).
 
 ```bash
 WORKSPACE_DRIVER=local WORKSPACE_LOCAL_PATH=$PWD/.venv/bin npm run dev

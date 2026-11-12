@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../lib/hooks';
 import { onChange, onReset, schema } from '../lib/duck';
 import { useCrumbs } from '../components/Shell';
-import { ResetDbButton, SqlExerciseCard, type SqlExercise } from '../components/SqlRunner';
+import { insertIntoEditor, ResetDbButton, SqlExerciseCard, type SqlExercise } from '../components/SqlRunner';
 import { ErrorBox, Icon, Loading } from '../components/ui';
 
 interface Data { groups: { id: number; lesson: string; title: string }[]; exercises: SqlExercise[] }
@@ -18,7 +18,7 @@ function Schema() {
   return (
     <aside className="card sql-schema" aria-label="Practice database">
       <div className="row between"><b>Practice database</b><button type="button" className="icon-btn" onClick={load} aria-label="Refresh the tables" title="Refresh the tables"><Icon name="refresh" size={15} /></button></div>
-      <p className="hint" style={{ margin: '2px 0 8px' }}>The book's shop data. Prices and amounts are in cents.</p>
+      <p className="hint" style={{ margin: '2px 0 8px' }}>The book's shop data (prices and amounts in cents). Click <b>Insert</b> or a column to add its name to your SQL.</p>
       {!tables ? <p className="hint row" style={{ gap: 8 }}><span className="spinner" aria-hidden="true" /> Loading…</p> : (
         <ul className="schema-list">
           {tables.map((t) => (
@@ -27,9 +27,9 @@ function Schema() {
                 <button type="button" className="schema-toggle" aria-expanded={open === t.table} onClick={() => setOpen(open === t.table ? null : t.table)}>
                   <Icon name={open === t.table ? 'down' : 'next'} size={14} /><Icon name="table" size={15} /><span>{t.table}</span>
                 </button>
-                <button type="button" className="schema-copy" title="Copy the table name" onClick={() => { navigator.clipboard?.writeText(t.table); setCopied(t.table); setTimeout(() => setCopied(null), 1200); }}>{copied === t.table ? 'Copied' : 'Copy'}</button>
+                <button type="button" className="schema-copy" onMouseDown={(e) => e.preventDefault()} title={`Insert ${t.table} into your SQL`} onClick={() => { insertIntoEditor(t.table); setCopied(t.table); setTimeout(() => setCopied(null), 1200); }}>{copied === t.table ? 'Inserted' : 'Insert'}</button>
               </div>
-              {open === t.table && <ul className="schema-cols">{t.columns.map((c) => <li key={c.name}><span>{c.name}</span><i>{c.type}</i></li>)}</ul>}
+              {open === t.table && <ul className="schema-cols">{t.columns.map((c) => <li key={c.name}><button type="button" onMouseDown={(e) => e.preventDefault()} title={`Insert ${c.name} into your SQL`} onClick={() => insertIntoEditor(c.name)}><span>{c.name}</span><i>{c.type}</i></button></li>)}</ul>}
             </li>
           ))}
         </ul>
@@ -73,7 +73,7 @@ export default function SqlPractice() {
             <span>Lab {g.id} · {g.title} · exercise {inGroup.indexOf(ex) + 1} of {inGroup.length}</span>
             <Link to={`/app/lessons/${g.lesson}`}>Read the lesson</Link>
           </div>
-          <SqlExerciseCard key={ex.id} ex={ex} onSolved={reload} />
+          <SqlExerciseCard key={ex.id} ex={ex} onSolved={reload} primary />
           {next && <button type="button" className="btn btn-neutral" style={{ alignSelf: 'flex-end' }} onClick={() => pick(next.id)}>Next: {next.title} <Icon name="arrow" size={15} /></button>}
         </div>
         <aside className="card sql-list" aria-label="Exercises">

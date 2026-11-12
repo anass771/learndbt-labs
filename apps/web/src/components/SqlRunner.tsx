@@ -10,22 +10,48 @@ export interface SqlExercise {
   solved: boolean; attempts: number; code: string | null; solution?: string; explain?: string | null;
 }
 
+/** Inserts text into the SQL editor that listens (the exercise of the SQL practice page), at its caret. */
+export const insertIntoEditor = (text: string) => window.dispatchEvent(new CustomEvent('ldl-sql-insert', { detail: text }));
+
 /** A code editor for SQL: a textarea over a highlighted copy of its text (Tab indents, Ctrl/⌘ + Enter runs). */
-export function SqlEditor({ value, onChange, onRun, label }: { value: string; onChange: (v: string) => void; onRun: () => void; label: string }) {
+export function SqlEditor({ value, onChange, onRun, label, placeholder, insertTarget, autoFocus }: {
+  value: string; onChange: (v: string) => void; onRun: () => void; label: string; placeholder?: string; insertTarget?: boolean; autoFocus?: boolean;
+}) {
   const ta = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<number | null>(null);
+  useEffect(() => { if (autoFocus) ta.current?.focus({ preventScroll: true }); }, [autoFocus]);
+  useEffect(() => {
+    if (!insertTarget) return;
+    const onInsert = (e: Event) => {
+      const t = ta.current;
+      if (!t) return;
+      const text = String((e as CustomEvent).detail ?? '');
+      const at = Math.min(caret.current ?? t.value.length, t.value.length);
+      const pad = at > 0 && !/[\s(,.]$/.test(t.value.slice(0, at)) ? ' ' : '';
+      t.focus({ preventScroll: true });
+      // Edit the textarea itself, so the caret stays right after the inserted name.
+      t.setRangeText(pad + text, at, at, 'end');
+      caret.current = t.selectionStart;
+      onChange(t.value);
+    };
+    window.addEventListener('ldl-sql-insert', onInsert);
+    return () => window.removeEventListener('ldl-sql-insert', onInsert);
+  }, [insertTarget, onChange]);
+  const remember = () => { caret.current = ta.current?.selectionStart ?? null; };
   // The highlighted copy sets the height (long lines wrap); the transparent textarea covers it exactly.
   return (
-    <div className="sql-editor">
+    <div className={`sql-editor ${value ? '' : 'empty'}`}>
       <pre aria-hidden="true"><code dangerouslySetInnerHTML={{ __html: `${highlight(value, 'sql')}\n` }} /></pre>
-      <textarea ref={ta} value={value} spellCheck={false} autoCapitalize="off" autoComplete="off" aria-label={label}
-        onChange={(e) => onChange(e.target.value)}
+      <textarea ref={ta} value={value} spellCheck={false} autoCapitalize="off" autoComplete="off" aria-label={label} placeholder={placeholder}
+        onChange={(e) => { onChange(e.target.value); caret.current = e.target.selectionStart; }}
+        onSelect={remember} onClick={remember} onKeyUp={remember}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onRun(); return; }
           if (e.key === 'Tab' && !e.shiftKey) {
             e.preventDefault();
             const t = e.currentTarget; const { selectionStart: a, selectionEnd: b } = t;
             onChange(value.slice(0, a) + '    ' + value.slice(b));
-            requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = a + 4; });
+            requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = a + 4; caret.current = a + 4; });
           }
         }} />
     </div>
@@ -82,7 +108,7 @@ export function SqlCell({ initial }: { initial: string }) {
 }
 
 /** An exercise: write SQL, run it, check it (the API compares the result with the expected one). */
-export function SqlExerciseCard({ ex, index, total, onSolved }: { ex: SqlExercise; index?: number; total?: number; onSolved?: (id: string) => void }) {
+export function SqlExerciseCard({ ex, index, total, onSolved, primary }: { ex: SqlExercise; index?: number; total?: number; onSolved?: (id: string) => void; primary?: boolean }) {
   const [code, setCode] = useState(ex.code ?? ex.starter ?? '');
   const [result, setResult] = useState<RunResult | null>(null);
   const [verdict, setVerdict] = useState<{ ok: boolean; message: string } | null>(null);
@@ -139,7 +165,9 @@ export function SqlExerciseCard({ ex, index, total, onSolved }: { ex: SqlExercis
         <button type="button" className="btn btn-primary btn-sm" onClick={check} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="check" size={14} /> {busy === 'check' ? 'Checking…' : 'Check'}</button>
       </div>
       {hint && ex.hint && <div className="sql-hint"><Icon name="bulb" size={14} /><InlineMarkdown source={ex.hint} /></div>}
-      <SqlEditor value={code} onChange={setCode} onRun={run} label={`Your SQL for: ${ex.title}`} />
+      <div className="sql-editor-label"><Icon name="code" size={14} /> Your SQL <span className="hint">· type here, then Run (Ctrl + Enter)</span></div>
+      <SqlEditor value={code} onChange={setCode} onRun={run} label={`Your SQL for: ${ex.title}`} insertTarget={primary} autoFocus={primary}
+        placeholder={primary ? 'Write your query here…  Click a table or a column on the left to insert its name.' : 'Write your query here…'} />
       {status === 'loading' && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Loading the practice database…</div>}
       {result && <ResultTable r={result} />}
       {verdict && <div className={`sql-verdict ${verdict.ok ? 'ok' : 'ko'}`} role="status"><Icon name={verdict.ok ? 'ok' : 'info'} size={16} /> {verdict.message}</div>}

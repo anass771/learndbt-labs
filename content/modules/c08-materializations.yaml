@@ -96,6 +96,8 @@ lessons:
     >
     > **The default is `view`, not `table`** (trap T42 in Chapter 27). A model with no `materialized` config anywhere (not in the file, not in YAML, not in `dbt_project.yml`) becomes a view. You saw it in [Chapter 7](/app/modules/c07-models-sources-dag): `dbt run` printed “`7 view models`”.
     >
+  checkpoints:
+  - c08-q01
 - id: c08-s02
   title: 8.2 Where you configure a materialization
   kind: course
@@ -266,6 +268,10 @@ lessons:
     >
     > Do not commit yet: the lab *Add an ephemeral intermediate model* ([Section 8.4](/app/lessons/c08-s04)) finishes the chapter’s changes.
     >
+  checkpoints:
+  - c08-q05
+  - c08-q16
+  - c08-q18
 - id: c08-s03
   title: '8.3 View and table: the SQL behind them'
   kind: course
@@ -350,6 +356,10 @@ lessons:
     >
     > **“A view stores the data”** is false (trap T44). A view stores only its query. Two consequences that the exam likes: (1) a view is always up to date *with its inputs*, so a view on top of a table is only as fresh as that table; (2) when the logic is heavy, every reader pays for it. A table is a photograph: new raw rows appear only after the next run. And you never need a special flag to rebuild a table: *every* `dbt run` rebuilds it completely.
     >
+  checkpoints:
+  - c08-q04
+  - c08-q08
+  - c08-q14
 - id: c08-s04
   title: 8.4 Ephemeral models
   kind: course
@@ -710,6 +720,11 @@ lessons:
     >
     > **Expected:** only `dbt_project.yml` is listed, and the second command shows that the only differences are the comments (`# the project name …`, `# the folder models/staging …`) that you typed from this book: the reference file has none (if you did not type them, nothing is listed). Comments are harmless. Any other file in the list, or a difference in a name, a config or the logic, is a mistake to fix.
     >
+  checkpoints:
+  - c08-q02
+  - c08-q03
+  - c08-q06
+  - c08-q15
 - id: c08-s05
   title: 8.5 Which config wins? A first look at precedence
   kind: course
@@ -761,6 +776,8 @@ lessons:
     >
     > Without `--resource-type model`, the same `dbt ls` also listed the ten data tests of the staging models: a test is selected together with the model it tests (indirect selection, Chapter 16). Add `--resource-type model` when you only want models.
     >
+  checkpoints:
+  - c08-q09
 - id: c08-s06
   title: 8.6 Changing the materialization of an existing model
   kind: course
@@ -807,6 +824,8 @@ lessons:
     >
     > **dbt never drops a relation it no longer manages.** Switching a model to `ephemeral`, renaming a model, or deleting a model leaves the old view or table in the warehouse. In development, drop it by hand. In production, teams usually run a clean-up macro (Chapter 11 shows how macros can run SQL).
     >
+  checkpoints:
+  - c08-q10
 - id: c08-s07
   title: '8.7 Incremental models: a preview'
   kind: course
@@ -889,6 +908,9 @@ lessons:
     >
     > **“`materialized_view` works the same everywhere”** is false (trap T45). It exists only on platforms that support it, the options differ, Snowflake uses `dynamic_table`, and contracts are not supported on it. When a question says “the platform must keep the result fresh without dbt running”, think materialized view (or dynamic table). When it says “process only the new rows in dbt”, think incremental.
     >
+  checkpoints:
+  - c08-q13
+  - c08-q17
 - id: c08-s09
   title: 8.9 What `--full-refresh` does to each materialization
   kind: course
@@ -923,6 +945,8 @@ lessons:
     ```
 
     `dbt run --help` even says it in its own words: the flag makes dbt “drop incremental models and fully-recalculate the incremental table”. (An incremental model can refuse the flag with the config `full_refresh: false`, to protect a huge table: Chapter 14.)
+  checkpoints:
+  - c08-q07
 - id: c08-s10
   title: 8.10 Choosing a materialization
   kind: course
@@ -954,6 +978,8 @@ lessons:
     | Storage                   | none     | full          | none             | full            |
     | Easy to debug             | yes      | yes           | harder           | harder          |
     | Queryable by BI           | yes      | yes           | **no**           | yes             |
+  checkpoints:
+  - c08-q12
 - id: c08-s11
   title: 8.11 Python models and custom materializations
   kind: course
@@ -982,6 +1008,8 @@ lessons:
     22:09:57    Compilation Error in model typo_demo (models/marts/typo_demo.sql)
       No materialization 'tabel' was found for adapter duckdb! (searched types 'default' and 'duckdb')
     ```
+  checkpoints:
+  - c08-q11
 - id: c08-s12
   title: 8.12 In the dbt platform
   kind: course

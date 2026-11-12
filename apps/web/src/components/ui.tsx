@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Award, CircleHelp, Gauge, Inbox, ListChecks, Mail, PartyPopper, GraduationCap as Group, ChevronDown, ChevronUp, Circle, BookOpen, Check, CircleAlert, CircleCheck, CircleUserRound, CircleX, Clock, CodeXml,
+  ArrowLeft, ArrowRight, Award, Flame, Search, CircleHelp, Gauge, Inbox, ListChecks, Mail, PartyPopper, GraduationCap as Group, ChevronDown, ChevronUp, Circle, BookOpen, Check, CircleAlert, CircleCheck, CircleUserRound, CircleX, Clock, CodeXml,
   Eye, FileCheck2, FileText, FlagTriangleRight, FlaskConical, Folder, History, Image as ImageIcon, LayoutGrid, Lightbulb,
   Lock, LogOut, MessageCircle, Moon, NotebookPen, PanelLeft, Pin, Play, Plus, RefreshCw, Reply, Route, Settings,
   ShieldCheck, Sparkles, Star, Sun, Target, Terminal, Trash2, TriangleAlert, UsersRound, Volume2, VolumeX, X,
@@ -19,7 +19,7 @@ const ICONS: Record<string, LucideIcon> = {
   trash: Trash2, target: Target, book: BookOpen, spark: Sparkles, chat: MessageCircle, image: ImageIcon, reply: Reply,
   pin: Pin, eye: Eye, users: UsersRound, star: Star, ok: CircleCheck, ko: CircleX, warn: TriangleAlert, info: CircleAlert,
   sound: Volume2, mute: VolumeX, up: ChevronUp, down: ChevronDown, dot: Circle,
-  inbox: Inbox, mail: Mail, question: CircleHelp, checklist: ListChecks, gauge: Gauge, party: PartyPopper, group: Group,
+  flame: Flame, search: Search, inbox: Inbox, mail: Mail, question: CircleHelp, checklist: ListChecks, gauge: Gauge, party: PartyPopper, group: Group,
 };
 
 export function Icon({ name, size = 18, className, fill }: { name: string; size?: number; className?: string; fill?: boolean }) {

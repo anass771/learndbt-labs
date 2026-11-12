@@ -377,6 +377,10 @@ lessons:
     >
     > **Step 8.** Change `group='marketing'` to `group='finance'` and run `dbt parse` again: it succeeds (only the `Performance info` line is printed). Now delete the whole `config()` line: the error comes back, because a model with *no* group is not in the finance group either. Finally delete the demo file and run `dbt parse` once more (success).
     >
+  checkpoints:
+  - c17-q01
+  - c17-q08
+  - c17-q17
 - id: c17-s03
   title: 17.3 Model contracts
   kind: course
@@ -626,6 +630,13 @@ lessons:
     >
     > Trap T95 (“Contracts work on every model”) and trap T96 (“A contracted incremental model can keep the default `on_schema_change`”) in [Chapter 27](/app/modules/c27-exam-strategy). Remember the short list: **table, incremental (append_new_columns or fail), view (no constraints)**. Not ephemeral, not materialized views, not Python.
     >
+  checkpoints:
+  - c17-q02
+  - c17-q03
+  - c17-q04
+  - c17-q06
+  - c17-q09
+  - c17-q19
 - id: c17-s04
   title: 17.4 Constraints
   kind: course
@@ -1007,6 +1018,10 @@ lessons:
     >
     > Learn the three error types by heart, they tell you *who* found the problem: **Parsing Error** = dbt, while reading the project (access, versions, invalid config); **Compilation Error** = dbt, while preparing the SQL (the contract’s pre-flight check); **Runtime Error** = the data platform, while executing (enforced constraints). DuckDB writes “Constraint Error”; other platforms usually show it as a “Database Error”.
     >
+  checkpoints:
+  - c17-q05
+  - c17-q10
+  - c17-q15
 - id: c17-s05
   title: 17.5 Model versions
   kind: course
@@ -1447,6 +1462,12 @@ lessons:
     >
     > **Expected result:** the build ends with `Done. PASS=31 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=31` and lists `dim_customers_v1` and `dim_customers_v2`. If the `reference` remote already exists (from an earlier chapter), `git remote add` answers `error: remote reference already exists.`: ignore it. The last command should print nothing, or only small differences (comments, blank lines); `git diff ref-ch17 -- models/` shows them in detail. Your commit adds `models/_groups.yml`, `models/marts/dim_customers.yml` and `models/marts/dim_customers_v2.sql`, and changes `dbt_project.yml` and `models/marts/_marts__models.yml`. Compare *after* `git add` or the commit: a `git diff ref-ch17` run before shows your new, untracked files as “deleted”.
     >
+  checkpoints:
+  - c17-q07
+  - c17-q11
+  - c17-q12
+  - c17-q14
+  - c17-q18
 - id: c17-s06
   title: 17.6 Breaking changes and state comparison
   kind: course
@@ -1548,6 +1569,8 @@ lessons:
     >
     > **Expected result:** `git status --short` prints nothing, and dbt prints `The selection criterion 'state:modified' does not match any enabled nodes` and `No nodes selected!`. You can delete `~/dbt-course/state-ch17` now.
     >
+  checkpoints:
+  - c17-q13
 - id: c17-s07
   title: '17.7 dbt Mesh: references across projects'
   kind: course
@@ -1621,6 +1644,8 @@ lessons:
     | What you can `ref` | protected and public models (private ones with the same group), or only public ones if the package sets `restrict-access: true`. | Public models only.                                            |
     | `ref` syntax       | `ref('pkg', 'model')` (or `ref('model')` if the name is unique).                                                                   | `ref('project', 'model')`: two arguments required.                            |
     | Where                   | dbt Core and the dbt platform.                                                                                      | dbt platform (Enterprise).                                     |
+  checkpoints:
+  - c17-q16
 - id: c17-s08
   title: 17.8 Governance on the dbt platform
   kind: course

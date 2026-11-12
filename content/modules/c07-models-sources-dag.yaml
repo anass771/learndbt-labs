@@ -265,6 +265,10 @@ lessons:
     >
     > **Expected result:** 5 sources, 0 models. Nothing was built: declaring a source creates nothing in the warehouse.
     >
+  checkpoints:
+  - c07-q01
+  - c07-q02
+  - c07-q12
 - id: c07-s03
   title: 7.3 Verifying raw object dependencies
   kind: course
@@ -351,6 +355,11 @@ lessons:
     - look at the parents dbt knows. For a model with only hard-coded names, the manifest says `"depends_on": {"nodes": []}` and `dbt ls --select +my_model` lists only the model itself ([Section 7.9](/app/lessons/c07-s09));
 
     - in the lineage graph ([Section 7.8](/app/lessons/c07-s08)), such a model floats alone, with no arrow coming in.
+  checkpoints:
+  - c07-q03
+  - c07-q07
+  - c07-q11
+  - c07-q18
 - id: c07-s04
   title: '7.4 Staging models: one clean copy per raw table'
   kind: course
@@ -721,6 +730,9 @@ lessons:
     >
     > **Expected final state:** 5 views in `dbt_adnane`, 10 tests passing.
     >
+  checkpoints:
+  - c07-q05
+  - c07-q06
 - id: c07-s05
   title: 7.5 ref() and the DAG
   kind: course
@@ -852,6 +864,9 @@ lessons:
     ```
 
     With `1+`, `stg_jaffle_shop__orders` and `stg_stripe__payments` disappear: they are grandparents, not parents. And `dbt ls --select "source:stripe+" --resource-type model` answers `stg_stripe__payments`, `fct_orders` and `dim_customers`: the three models affected if the Stripe data is late or wrong.
+  checkpoints:
+  - c07-q08
+  - c07-q13
 - id: c07-s06
   title: '7.6 The marts: fct_orders and dim_customers'
   kind: course
@@ -1081,6 +1096,8 @@ lessons:
     >
     > **Expected result:** 100 customers, 299 orders, 4988.4 dollars, 11 customers without orders, exactly as in Chapter 4; and `fct_orders` has all 300 orders and 5004.4 dollars. The difference (1 order, 16.0 dollars) is still order 159 of the unknown customer 101: `fct_orders` keeps it, `dim_customers` cannot attach it to a customer. A `relationships` test will report it in Chapter 18.
     >
+  checkpoints:
+  - c07-q15
 - id: c07-s07
   title: 7.7 The commands of this chapter
   kind: course
@@ -1123,6 +1140,8 @@ lessons:
     ## Selecting a folder
 
     `dbt run --select staging` builds the five staging models. It works because the folder name is part of each model’s full name (`jaffle_dbt.staging.stripe.stg_stripe__payments`, as `dbt ls` prints it). The explicit form is `--select path:models/staging`. Chapter 16 lists all the selection methods.
+  checkpoints:
+  - c07-q14
 - id: c07-s08
   title: '7.8 Seeing the lineage: dbt docs and Catalog'
   kind: course
@@ -1161,6 +1180,9 @@ lessons:
     >
     > In the **dbt platform** you do not run a server. The **Studio IDE** has a **Lineage** tab under the editor that shows the graph around the open model (by default two levels up and two levels down, the selector `2+model+2`). For the whole project, the platform offers **Catalog** (formerly called dbt Explorer): lineage, descriptions, columns, test results and recent runs for every resource. Catalog is filled by jobs: you need a production or staging deployment environment and at least one successful job run there (Chapter 25); CI jobs do not update it, and it is part of the paid plans (Starter and Enterprise), not of the free Developer plan.
     >
+  checkpoints:
+  - c07-q16
+  - c07-q17
 - id: c07-s09
   title: '7.9 The classic scenario: a hard-coded table name'
   kind: course
@@ -1267,6 +1289,8 @@ lessons:
     >
     > Reading a source directly in a mart (`{{ source('stripe', 'payments') }}` inside `fct_orders`) is *allowed* by dbt: it is not an error (trap T40 in [Chapter 27](/app/modules/c27-exam-strategy)). It is a design smell: the cleaning of the staging model is skipped or repeated, and the DAG gets arrows that jump over a layer. The clean flow is **sources → staging → (intermediate) → marts**, never backwards (a staging model must not `ref()` a mart). Chapter 9 turns these rules into a checklist.
     >
+  checkpoints:
+  - c07-q04
 - id: c07-s10
   title: 7.10 Common errors and how to read them
   kind: course
@@ -1393,6 +1417,9 @@ lessons:
     > **Expected final state:** 7 views in `dbt_adnane` (`dbt show --inline "select table_schema, table_type, count(*) as n from
     > information_schema.tables where table_schema = 'dbt_adnane' group by all"` prints `| dbt_adnane | VIEW | 7 |`), two commits in `git log --oneline`, and a project identical to the tag `ch07`.
     >
+  checkpoints:
+  - c07-q09
+  - c07-q10
 - id: c07-s11
   title: 7.11 The same work in the dbt platform
   kind: course

@@ -67,14 +67,14 @@ lessons:
 
     An **environment** *(FR: environnement)* is the set of settings that decides *how* and *where* dbt runs the project: which warehouse connection and credentials, which database and schema, which dbt version, which version of the code (Git branch). The project files are the same everywhere; only the environment changes. With dbt Core, an environment is mostly a *target* in `profiles.yml` ([Chapter 10](/app/modules/c10-configuration)); in the dbt platform it is an object you configure in the web interface.
 
-    |                       | **Development**                   | **CI**                              | **Production**               |
-    |:----------------------|:----------------------------------|:------------------------------------|:-----------------------------|
-    | Purpose               | Write and try changes             | Check a pull request before merge   | Tables that people use       |
-    | Who runs dbt          | You, by hand                      | Automatically, on each pull request | A scheduled or triggered job |
-    | Code                  | Your feature branch               | The pull request’s branch           | `main`                       |
-    | Schema in our project | `dbt_adnane`                            | `dbt_ci` (dbt platform: `dbt_cloud_pr_…`)       | `prod`, `marts`, `snapshots`       |
-    | Data                  | Same raw data, sometimes filtered | Production parents via defer        | All the data                 |
-    | Lifetime              | As long as you need               | Throwaway, dropped after the PR     | Permanent                    |
+    |                       | **Development**                   | **CI**                                | **Production**                     |
+    |:----------------------|:----------------------------------|:--------------------------------------|:-----------------------------------|
+    | Purpose               | Write and try changes             | Check a pull request before merge     | Tables that people use             |
+    | Who runs dbt          | You, by hand                      | Automatically, on each pull request   | A scheduled or triggered job       |
+    | Code                  | Your feature branch               | The pull request’s branch             | `main`                         |
+    | Schema in our project | `dbt_adnane`                        | `dbt_ci` (dbt platform: `dbt_cloud_pr_…`) | `prod`, `marts`, `snapshots` |
+    | Data                  | Same raw data, sometimes filtered | Production parents via defer          | All the data                       |
+    | Lifetime              | As long as you need               | Throwaway, dropped after the PR       | Permanent                          |
 
     In our project the three environments share *one* DuckDB file and differ by schema. Large companies often go further: a separate database (or even a separate account) for development and CI, with less privileged credentials, so that a mistake in development can never touch production. The principle is the same.
 
@@ -132,6 +132,8 @@ lessons:
     >
     > **`target.name` is not the schema.** `target.name` is the name of the output (`dev`, `ci`, `prod`); `target.schema` is the schema of that output (`dbt_adnane`…). In the dbt platform you set the *target name* of a job (for example `prod`) in the job settings, and the one of your development credentials in your profile; if your project tests `target.name == 'prod'`, the production job must really use that name (trap T52).
     >
+  checkpoints:
+  - c25-q18
 - id: c25-s02
   title: 25.2 From a branch to production
   kind: course
@@ -154,6 +156,8 @@ lessons:
     5.  After review and a green check, merge. The deployment job builds the fix in production.
 
     Never edit production directly, even “just this once” (traps T13 and T111).
+  checkpoints:
+  - c25-q06
 - id: c25-s03
   title: 25.3 Environments and jobs in the dbt platform
   kind: course
@@ -186,7 +190,7 @@ lessons:
     | 4 (highest)  | Job override / personal override | Job settings, or your credentials for the Studio IDE     |
     | 3            | Environment                      | The column of the environment in *Environment variables* |
     | 2            | Project default                  | The *Project default* column                             |
-    | 1 (lowest)   | Default in the code              | `env_var('DBT_X', 'default')`                                                  |
+    | 1 (lowest)   | Default in the code              | `env_var('DBT_X', 'default')`                                               |
 
     A variable whose name starts with `DBT_ENV_SECRET_` is hidden: it is scrubbed from logs and from the interface (and it can only be used in `profiles.yml`-like connection settings and `packages.yml`, trap T51). The platform also sets read-only variables such as `DBT_CLOUD_ENVIRONMENT_TYPE` (`dev`, `staging` or `prod`; empty in a General environment), `DBT_CLOUD_INVOCATION_CONTEXT` (`dev`, `staging`, `prod` or `ci`), `DBT_CLOUD_JOB_ID`, `DBT_CLOUD_RUN_ID` and, for CI runs, `DBT_CLOUD_PR_ID`.
 
@@ -194,13 +198,13 @@ lessons:
 
     A **job** *(FR: job (tâche planifiée))* is a list of dbt commands plus settings plus a **trigger** *(FR: déclencheur)*. A **deploy job** builds production.
 
-    | **Setting**          | **What to know**                                                                                                                                                                                                                                                                                                                                             |
-    |:---------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | **Setting**          | **What to know**                                                                                                                                                                                                                                                                                                                                                   |
+    |:---------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
     | Commands             | A list of steps, `dbt build` by default. `dbt deps` runs automatically (do not add it). Steps are chained: if one step fails, the following steps do not run and the job ends with status *Error*.                                                                                                                                                                  |
     | Generate docs on run | Checkbox: runs `dbt docs generate` after the commands. If that step fails, the job can still succeed. Adding `dbt docs generate` as a command instead makes a failure fail the job. (This checkbox belongs to jobs on dbt Core engine versions, the scope of the exam; the docs say that jobs on the new v2 engine need no docs step, because every run refreshes Catalog metadata.) |
-    | Run source freshness | Checkbox: runs `dbt source freshness` *as the first step*. If it fails, the next steps still run and the job can succeed. As a command, a failing freshness step fails the job and stops the next steps (put it first to block a build on stale data).                                                                                                                      |
-    | Triggers             | **Schedule**: every N hours, at specific hours, or a **cron expression** *(FR: expression cron)*, always in **UTC**; **Run when another job finishes** (job chaining, Starter and Enterprise plans); the **API**; or **Run now** by hand.                                                                                                                    |
-    | Advanced             | Target name, threads (4 by default), run timeout, environment variable overrides, dbt version (inherit the environment’s), **Compare changes against** (deferral; *No deferral* by default for deploy jobs).                                                                                                                                                 |
+    | Run source freshness | Checkbox: runs `dbt source freshness` *as the first step*. If it fails, the next steps still run and the job can succeed. As a command, a failing freshness step fails the job and stops the next steps (put it first to block a build on stale data).                                                                                                                         |
+    | Triggers             | **Schedule**: every N hours, at specific hours, or a **cron expression** *(FR: expression cron)*, always in **UTC**; **Run when another job finishes** (job chaining, Starter and Enterprise plans); the **API**; or **Run now** by hand.                                                                                                                          |
+    | Advanced             | Target name, threads (4 by default), run timeout, environment variable overrides, dbt version (inherit the environment’s), **Compare changes against** (deferral; *No deferral* by default for deploy jobs).                                                                                                                                                       |
 
     A cron expression has five fields: minute, hour, day of month, month, day of week. `0 5 * * *` = every day at 05:00 UTC; `0 */2 * * 1-5` = every two hours on weekdays. A job that fails 100 times in a row is deactivated. Job **notifications** *(FR: notifications)* (email, Slack, Microsoft Teams) can be sent when a run succeeds, warns, fails or is canceled. A failed run can be restarted with **Rerun from failure** (= `dbt retry`, [Section 24.8](/app/lessons/c24-s08)).
 
@@ -225,15 +229,23 @@ lessons:
     |                  | **Deploy job**                    | **CI job**              | **Merge job**     |
     |:-----------------|:----------------------------------|:------------------------|:------------------|
     | Trigger          | Schedule, other job, API, by hand | PR opened or new commit | PR merged         |
-    | Default command  | `dbt build`                           | `dbt build -s state:modified+`                 | `dbt build -s state:modified+`           |
+    | Default command  | `dbt build`                        | `dbt build -s state:modified+`              | `dbt build -s state:modified+`        |
     | Default deferral | No deferral                       | Production environment  | Its environment   |
-    | Schema           | The environment’s                 | `dbt_cloud_pr_<job>_<pr>`                 | The environment’s |
+    | Schema           | The environment’s                 | `dbt_cloud_pr_<job>_<pr>`              | The environment’s |
     | Uses a run slot  | Yes                               | No                      | Yes               |
 
     > [!TRAP]
     >
     > **The checkbox is not the command.** “Run source freshness” ticked = freshness runs first and its failure does *not* stop the job. `dbt source freshness` as the first command = a stale source stops the job. Same idea for “Generate docs on run” versus a `dbt docs generate` step. And remember: `dbt build` never checks freshness by itself (trap T132).
     >
+  checkpoints:
+  - c25-q01
+  - c25-q02
+  - c25-q05
+  - c25-q08
+  - c25-q09
+  - c25-q12
+  - c25-q13
 - id: c25-s04
   title: 25.4 CI for dbt Core with GitHub Actions
   kind: course
@@ -317,20 +329,20 @@ lessons:
             run: dbt build --select state:modified+ --defer --state prod-artifacts --target ci
     ```
 
-    | **Lines** | **Meaning**                                                                                                                                                                                                                                                                                              |
-    |:----------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-    | 1–7       | Comments and the name shown in the *Actions* tab and in the checks of the pull request.                                                                                                                                                                                                                  |
-    | 9–11      | Start on every pull request whose *base* branch is `main` (opened, and each new push to it).                                                                                                                                                                                                            |
-    | 14–15     | One job, `slim-ci`, on a fresh Ubuntu machine. Its name is what you will mark as a required check.                                                                                                                                                                                                         |
+    | **Lines** | **Meaning**                                                                                                                                                                                                                                                                                                             |
+    |:----------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | 1–7       | Comments and the name shown in the *Actions* tab and in the checks of the pull request.                                                                                                                                                                                                                                 |
+    | 9–11      | Start on every pull request whose *base* branch is `main` (opened, and each new push to it).                                                                                                                                                                                                                        |
+    | 14–15     | One job, `slim-ci`, on a fresh Ubuntu machine. Its name is what you will mark as a required check.                                                                                                                                                                                                                     |
     | 16–19     | Environment variables for every step: dbt reads its profile from `ci/` (not `~/.dbt`), the profile reads the database path from `DBT_DUCKDB_PATH`, and the logs have no colour codes. (The 1.11 docs write dbt’s own variables with the new prefix, `DBT_ENGINE_PROFILES_DIR` and `DBT_ENGINE_USE_COLORS`; the classic names used here still work.) |
-    | 21–24     | Download the code of the pull request. `fetch-depth: 0` downloads the whole history; the default (1 commit) would not contain `origin/main`, needed at line 39.                                                                                                                                                         |
-    | 26–32     | Install Python 3.12, then dbt with the same versions as on your laptop. Pinning versions makes CI reproducible.                                                                                                                                                                                          |
-    | 34–35     | Create `ci_db/practice.duckdb` with the raw tables (`ci/load_raw.py`, below).                                                                                                                                                                                                                                                     |
-    | 37–44     | Get the **state**: check out `main` in a second folder (`git worktree`), build production there (unit tests excluded, as in any production run), and keep its `manifest.json`.                                                                                                                                      |
-    | 46–47     | Install the packages of the pull request’s code (`dbt_utils`, `audit_helper`).                                                                                                                                                                                                                                    |
-    | 49–50     | Print what changed: useful when you read the log of a run.                                                                                                                                                                                                                                               |
-    | 52–56     | The `--empty` dry run: create every changed relation with zero rows ([Section 25.4.2](/app/lessons/c25-s04)).                                                                                                                                                                                             |
-    | 58–59     | The slim CI build: changed nodes and their children, in `dbt_ci`, parents deferred to production. If anything fails, the step and the check fail.                                                                                                                                                        |
+    | 21–24     | Download the code of the pull request. `fetch-depth: 0` downloads the whole history; the default (1 commit) would not contain `origin/main`, needed at line 39.                                                                                                                                                                  |
+    | 26–32     | Install Python 3.12, then dbt with the same versions as on your laptop. Pinning versions makes CI reproducible.                                                                                                                                                                                                         |
+    | 34–35     | Create `ci_db/practice.duckdb` with the raw tables (`ci/load_raw.py`, below).                                                                                                                                                                                                                                                              |
+    | 37–44     | Get the **state**: check out `main` in a second folder (`git worktree`), build production there (unit tests excluded, as in any production run), and keep its `manifest.json`.                                                                                                                                               |
+    | 46–47     | Install the packages of the pull request’s code (`dbt_utils`, `audit_helper`).                                                                                                                                                                                                                                               |
+    | 49–50     | Print what changed: useful when you read the log of a run.                                                                                                                                                                                                                                                              |
+    | 52–56     | The `--empty` dry run: create every changed relation with zero rows ([Section 25.4.2](/app/lessons/c25-s04)).                                                                                                                                                                                                          |
+    | 58–59     | The slim CI build: changed nodes and their children, in `dbt_ci`, parents deferred to production. If anything fails, the step and the check fail.                                                                                                                                                                     |
 
     The two helper files live in `ci/`. The profile has only what CI needs, and no secret (DuckDB has no password):
 
@@ -410,10 +422,10 @@ lessons:
 
     So a **dry run** *(FR: exécution à blanc)* with `dbt run --empty` or `dbt build --empty` sends every statement to the warehouse, which checks the syntax, the column names, the types and the permissions, and creates every table and view with zero rows, almost for free. It is a cheap first step in CI: if a model is broken, you know in seconds, before paying for a full build. It is *not* a syntax check without the warehouse (trap T83): the warehouse really runs each statement.
 
-    | **Fact**           | **Detail (tested)**                                                                                                                                                                                                                               |
-    |:-------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-    | Commands           | `run`, `build`, `compile`, `snapshot`. `dbt seed --empty`, `dbt test --empty` and `dbt ls --empty` fail with “No such option ’--empty’”.                                                                                                                                     |
-    | What is emptied    | Only `ref()` and `source()`. A hard-coded table name is read in full. `dbt build --empty` still loads seeds completely (trap T84).                                                                                                                            |
+    | **Fact**           | **Detail (tested)**                                                                                                                                                                                                                                         |
+    |:-------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | Commands           | `run`, `build`, `compile`, `snapshot`. `dbt seed --empty`, `dbt test --empty` and `dbt ls --empty` fail with “No such option ’--empty’”.                                                                                                                                 |
+    | What is emptied    | Only `ref()` and `source()`. A hard-coded table name is read in full. `dbt build --empty` still loads seeds completely (trap T84).                                                                                                                                |
     | Tests              | Data tests run on the empty tables. Most generic tests (`unique`, `not_null`, `accepted_values`, `relationships`) pass, but a test that *expects* rows (for example a singular test that fails when a count is zero) can fail. Unit tests still run under `dbt build --empty`. |
     | Incremental models | After `--empty` the table exists, so the next run is incremental. A filter on `max(...)` of an empty table needs `coalesce` (our `fct_orders` uses `coalesce(max(loaded_at), '1900-01-01')`, trap T85).                                                                                    |
 
@@ -645,6 +657,12 @@ lessons:
     >
     > This lab was not executed by the authors of this book: every dbt and Git command of the workflow was run locally (previous lab), but not on GitHub’s machines. If a step fails there, read its log: the error is printed exactly as on your laptop.
     >
+  checkpoints:
+  - c25-q04
+  - c25-q07
+  - c25-q10
+  - c25-q11
+  - c25-q14
 - id: c25-s05
   title: 25.5 Pull request template and required checks
   kind: course
@@ -692,14 +710,14 @@ lessons:
   body: |
     Exam objective 5.3 asks you to place testing steps in the workflow. The rule of thumb: test logic early and cheaply, test data everywhere it can be wrong, and check the inputs before you build on them.
 
-    | **Check**                      | **Dev**  | **CI** | **Prod** | **Why**                                                                                                                                                 |
-    |:-------------------------------|:---------|:-------|:---------|:--------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | **Check**                      | **Dev**  | **CI** | **Prod** | **Why**                                                                                                                                                         |
+    |:-------------------------------|:---------|:-------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------|
     | Unit tests                     | yes      | yes    | **no**   | They test the code with fake rows; production data adds nothing. Exclude them: `--exclude-resource-type unit_test` (or the variable `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES`, formerly `DBT_EXCLUDE_RESOURCE_TYPES`, set to `unit_test`). |
-    | Data tests (generic, singular) | yes      | yes    | yes      | The data changes every day; a test that passed yesterday can fail tonight.                                                                              |
-    | Contracts and constraints      | yes      | yes    | yes      | Checked when the model is built, in every environment.                                                                                                  |
-    | Source freshness               | rarely   | no     | yes      | It is about today’s load of raw data: run it in the production job, first or last.                                                                      |
-    | `--empty` dry run               | optional | yes    | no       | Catches SQL errors in seconds, creates relations for unit tests.                                                                                        |
-    | Compare with production        | by hand  | yes    | –        | `audit_helper` by hand, or *dbt compare* (Advanced CI).                                                                                                       |
+    | Data tests (generic, singular) | yes      | yes    | yes      | The data changes every day; a test that passed yesterday can fail tonight.                                                                                      |
+    | Contracts and constraints      | yes      | yes    | yes      | Checked when the model is built, in every environment.                                                                                                          |
+    | Source freshness               | rarely   | no     | yes      | It is about today’s load of raw data: run it in the production job, first or last.                                                                              |
+    | `--empty` dry run             | optional | yes    | no       | Catches SQL errors in seconds, creates relations for unit tests.                                                                                                |
+    | Compare with production        | by hand  | yes    | –        | `audit_helper` by hand, or *dbt compare* (Advanced CI).                                                                                                             |
 
     Inside one `dbt build`, the order is automatic: for each model, its unit tests run *before* it is built, its data tests *after*, and a failing data test makes dbt skip the children ([Chapter 23](/app/modules/c23-pipelines-clone)). Tests on sources run first, because sources are at the start of the DAG.
 
@@ -707,6 +725,9 @@ lessons:
     >
     > **Unit tests in production** (trap T130). The production job should not run them: `dbt build --exclude-resource-type unit_test`. And a CI job on a new schema needs the parents of each unit test to exist: `--defer` covers models that production already has, the `--empty` step covers new ones (trap T127).
     >
+  checkpoints:
+  - c25-q03
+  - c25-q16
 - id: c25-s07
   title: 25.7 Designing the production job
   kind: course
@@ -714,12 +735,12 @@ lessons:
   body: |
     A good production job answers five questions: *when* (schedule or event), *what* (commands and selection), *in which order*, *who is told* when it fails, and *how to recover*. A typical nightly job:
 
-    | **Step** | **Command**                                      | **Why**                                                                                                                |
-    |:---------|:-------------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------|
-    | 1        | `dbt source freshness`                                         | Stop early if the raw data did not arrive (as a command, a stale `error_after` fails the job).                              |
-    | 2        | `dbt build --exclude-resource-type unit_test`                                         | Seeds, snapshots, models and data tests in DAG order (or `--selector nightly`, [Chapter 16](/app/modules/c16-commands-selection)). |
-    | 3        | `dbt docs generate`                                         | Fresh documentation and `catalog.json` (or the checkbox).                                                                    |
-    | –        | Notifications on failure; **Rerun from failure** | Somebody knows; the fix is followed by a retry, not a full rebuild.                                                    |
+    | **Step** | **Command**                                      | **Why**                                                                                                                  |
+    |:---------|:-------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------|
+    | 1        | `dbt source freshness`                                       | Stop early if the raw data did not arrive (as a command, a stale `error_after` fails the job).                              |
+    | 2        | `dbt build --exclude-resource-type unit_test`                                       | Seeds, snapshots, models and data tests in DAG order (or `--selector nightly`, [Chapter 16](/app/modules/c16-commands-selection)). |
+    | 3        | `dbt docs generate`                                       | Fresh documentation and `catalog.json` (or the checkbox).                                                                    |
+    | –        | Notifications on failure; **Rerun from failure** | Somebody knows; the fix is followed by a retry, not a full rebuild.                                                      |
 
     With dbt Core you need an orchestrator to run this: cron on a server, Airflow, Dagster, or GitHub Actions itself. A sketch of a scheduled workflow (it is *not* part of the practice project: our DuckDB file lives on your laptop, so a GitHub machine could not update it):
 
@@ -782,6 +803,9 @@ lessons:
     >
     > **A deploy job with `state:modified+` can build nothing.** State selection sees code changes, not new data. A nightly job that selects `state:modified+` and defers to itself finishes “successfully” with zero models on a night without merges. Production jobs select models normally; `state:modified+` is for CI and merge jobs.
     >
+  checkpoints:
+  - c25-q15
+  - c25-q17
 - id: c25-sum
   title: Chapter summary
   kind: course

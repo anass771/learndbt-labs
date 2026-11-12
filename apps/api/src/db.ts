@@ -40,6 +40,7 @@ export class Db {
     };
     addTo('questions', 'extra', "TEXT NOT NULL DEFAULT '{}'");
     addTo('mock_exams', 'question_ids', 'TEXT');
+    addTo('lessons', 'checkpoints', "TEXT NOT NULL DEFAULT '[]'");
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

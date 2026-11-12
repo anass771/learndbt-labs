@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
-import { InlineMarkdown, Markdown } from '../components/Markdown';
+import { InlineMarkdown } from '../components/Markdown';
+import { LessonSteps } from '../components/LessonSteps';
 import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
@@ -72,14 +73,15 @@ export default function LessonPage() {
           <Eyebrow tone="primary">{d.lesson.kind === 'demo' ? 'Demonstration' : 'Lesson'} · {d.lesson.minutes} min</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
-        <Markdown source={d.lesson.body_md} />
-        <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
-          {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> Previous</Link>}
-          <div className="grow" />
-          <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
-            {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : mod?.labs?.length ? '& open the lab' : mod?.quiz ? '& take the quiz' : ''} <Icon name="arrow" size={16} />
-          </button>
-        </div>
+        <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} finish={
+          <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
+            {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> Previous lesson</Link>}
+            <div className="grow" />
+            <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
+              {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : mod?.labs?.length ? '& open the lab' : mod?.quiz ? '& take the quiz' : ''} <Icon name="arrow" size={16} />
+            </button>
+          </div>
+        } />
         <div style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
           <Discussion target={`lesson:${id}`} />
         </div>

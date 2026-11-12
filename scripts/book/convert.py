@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 BOOK = ROOT / "reference/dbt-bible"
 OUT = ROOT / "content/modules"
 LABS = Path(__file__).resolve().parent / "labs"
+_CP = Path(__file__).resolve().parent / "checkpoints.json"
+CHECKPOINTS: dict = __import__("json").loads(_CP.read_text()) if _CP.exists() else {}
 
 # ── Chapter catalogue ────────────────────────────────────────────────────────────
 # (number, file, module id, part, level, skills)
@@ -692,9 +694,9 @@ def apply_answer(q: dict, ans_tex: str, ch: Chapter) -> None:
         q["explanation"] = md_inline(ans_tex, ch)
 
 
-def build_quiz(num: int, mid: str, quiz_tex: str, ans_tex: str, ch: Chapter, skills, objectives) -> dict | None:
-    items = top_items(quiz_tex, "questions")
-    answers = top_items(ans_tex, "answers")
+def build_quiz(num: int, mid: str, quiz_parts: list, ans_parts: list, ch: Chapter, skills, objectives) -> dict | None:
+    items = [i for q in quiz_parts for i in top_items(q, "questions")]
+    answers = [a for t in ans_parts for a in top_items(t, "answers")]
     if not items:
         return None
     qs = []
@@ -740,18 +742,17 @@ def convert_chapter(entry) -> dict:
 
     # The "Check yourself" quiz (the quiz box with a questions list) and its answers are taken out of the flow;
     # other quiz/answer boxes (Chapter 0's examples of every exam format) stay in the lessons as callouts.
-    quiz_tex = ans_tex = ""
+    quiz_parts: list[str] = []
+    ans_parts: list[str] = []
     def take_quiz(m):
-        nonlocal quiz_tex
-        if "\\begin{questions}" in m.group(0) and not quiz_tex:
-            quiz_tex = m.group(0)
+        if "\\begin{questions}" in m.group(0):   # Chapter 4 has two "Check yourself" quizzes: both are kept, in order
+            quiz_parts.append(m.group(0))
             return ""
         title = re.search(r"title=\{(?:\\fa[A-Za-z]+\\?\s*)?((?:[^{}]|\{[^{}]*\})*)\}", m.group(1) or "")
         return f"\n\nBOXOPENQUIZX{plain(title.group(1)) if title else 'Example'}\n\n{m.group(2)}\n\nBOXCLOSEX\n\n"
     def take_answers(m):
-        nonlocal ans_tex
-        if "\\begin{answers}" in m.group(0) and not ans_tex:
-            ans_tex = m.group(0)
+        if "\\begin{answers}" in m.group(0):
+            ans_parts.append(m.group(0))
             return ""
         return f"\n\nBOXOPENQUIZXAnswer\n\n{m.group(2)}\n\nBOXCLOSEX\n\n"
     tex = re.sub(r"\\begin\{quizbox\}(\[(?:[^\[\]]|\{[^}]*\})*\])?(.*?)\\end\{quizbox\}", take_quiz, tex, flags=re.S)
@@ -793,7 +794,13 @@ def convert_chapter(entry) -> dict:
         md = to_markdown(summary_tex, ch)
         lessons.append({"id": f"{mid[:3]}-sum", "title": "Chapter summary", "kind": "course", "minutes": 5, "body": md})
 
-    quiz = build_quiz(num, mid, quiz_tex, ans_tex, ch, skills, objectives)
+    quiz = build_quiz(num, mid, quiz_parts, ans_parts, ch, skills, objectives)
+    # Checkpoints: the chapter-quiz questions that test each section (mapping from the Model Citizen project).
+    qids = {q["id"] for q in (quiz or {}).get("questions", [])}
+    for l in lessons:
+        cps = [q for q in CHECKPOINTS.get(l["id"], []) if q in qids]
+        if cps:
+            l["checkpoints"] = cps
     labs = build_labs(overlay, ch, skills)
 
     ideas = env_body(raw, "ideabox") or env_body(raw, "whybox") or ""

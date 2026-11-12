@@ -93,6 +93,8 @@ lessons:
     >
 
     You already applied DRY in [Chapter 8](/app/modules/c08-materializations): the filter `where status = 'success'` moved from `fct_orders` into the ephemeral model `int_payments__successful`. In this chapter you will do the same with “the paid amount of each order”, which a new revenue report also needs.
+  checkpoints:
+  - c09-q01
 - id: c09-s02
   title: 9.2 The three layers
   kind: course
@@ -111,7 +113,7 @@ lessons:
     | Avoid                 | Joins, aggregations (they change the grain and lose detail).                           | Exposing them to end users.                                         | `source()`; one version of the same entity per team.                  |
     | Reads                 | `source()` only (one model per source table).                                           | `ref()` to staging or other intermediate models.                  | `ref()` to staging, intermediate, sometimes other marts.           |
     | Usual materialization | view                                                                                   | ephemeral or view                                                   | table, then incremental                                              |
-    | Naming (our project)  | `stg_<source>__`4394X                                                                         | `int_<entity>s__`4396X                                                      | `fct_<event>s`, `dim_<entity>s`                                                 |
+    | Naming (our project)  | `stg_<source>__`4395X                                                                         | `int_<entity>s__`4397X                                                      | `fct_<event>s`, `dim_<entity>s`                                                 |
     | Folders               | by source system                                                                       | by business area                                                    | by business area                                                     |
 
     ## Staging: one model per source table
@@ -189,6 +191,15 @@ lessons:
     - **Intermediate and marts by business area** (`finance/`, `marketing/`) once you have many models. With fewer than about ten marts, like us, subfolders are not needed yet.
 
     Folder names do not change model names: a model’s name is its file name, and it must be unique in the whole project (Chapter 22 shows the error when two files have the same name in different folders).
+  checkpoints:
+  - c09-q02
+  - c09-q03
+  - c09-q04
+  - c09-q14
+  - c09-q16
+  - c09-q17
+  - c09-q18
+  - c09-q19
 - id: c09-s03
   title: 9.3 The rules of a clean DAG
   kind: course
@@ -242,6 +253,11 @@ lessons:
     >
     > **“Selecting from a source in a mart is a dbt error”** is false (trap T40): dbt runs it. It is a structure problem, not an error. Likewise **“two models that reference each other run twice”** is false (trap T41): a cycle is the one thing dbt refuses, with “Found a cycle” and the names of the nodes. And remember trap T37: `source()` points to raw tables declared in YAML, `ref()` to models, seeds and snapshots; both create edges, a hard-coded name creates none.
     >
+  checkpoints:
+  - c09-q05
+  - c09-q11
+  - c09-q12
+  - c09-q13
 - id: c09-s04
   title: 9.4 Reading the lineage to spot problems
   kind: course
@@ -302,6 +318,9 @@ lessons:
     ```
 
     (Without the two `--resource-type` options, the list also contains the six data tests of these staging models: dbt selects the tests of the selected models too.)
+  checkpoints:
+  - c09-q06
+  - c09-q10
 - id: c09-s05
   title: 9.5 The refactoring method
   kind: course
@@ -319,6 +338,9 @@ lessons:
     | 6\. Audit                               | Prove that the new result equals the old one.                                               | [Section 9.10](/app/lessons/c09-s10) (`audit_helper`: Chapter 11) |
 
     **In place or alongside?** *In place* means you edit `legacy_monthly_revenue.sql` itself, step after step. It is simple, but the old result disappears, so you cannot compare against it. *Alongside* means the legacy model stays untouched while you build the new models next to it, so you can compare the two results at every step; you delete the legacy model at the end. dbt Labs recommends alongside, and so do we. Because we chose it from the start, we do the `source()` replacement (course step 2) in the new copy, not in the legacy file.
+  checkpoints:
+  - c09-q07
+  - c09-q15
 - id: c09-s06
   title: '9.6 Step 1: migrate the legacy query as it is'
   kind: course
@@ -791,6 +813,8 @@ lessons:
     >
     > **One-way `EXCEPT` is not an audit.** “`legacy except new` returns 0 rows, so the models are identical” is false: the new model may have extra or duplicated rows. Exam answers that prove equality use *both* directions and the row counts (or the `audit_helper` package, which automates this comparison: you will use it in Chapter 11). Also, the two queries must return the same columns in the same order: `EXCEPT` compares by position, not by name.
     >
+  checkpoints:
+  - c09-q08
 - id: c09-s11
   title: '9.11 Step 6: DRY again, `fct_orders` reuses the new model'
   kind: course
@@ -1015,6 +1039,8 @@ lessons:
     >
     > **Expected:** your hashes differ; `git diff ref-ch09 --stat` lists only `dbt_project.yml`, for the same harmless comments as in [Chapter 8](/app/modules/c08-materializations) (nothing at all if you did not type them). No model file is listed: your models are identical to the reference. The reference history has the same two commits: `git log --oneline ref-ch08..ref-ch09` lists them, and `git show ref-ch09~1 --stat` shows the legacy file.
     >
+  checkpoints:
+  - c09-q09
 - id: c09-s13
   title: 9.13 In the dbt platform
   kind: course

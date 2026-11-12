@@ -88,6 +88,8 @@ lessons:
     | Data tests / unit tests | yes / yes                                              | yes / **no**                                                                 |
     | Contracts               | yes                                                    | **no**                                                                       |
     | Runs on                 | every adapter                                          | only adapters that support Python (Snowflake, Databricks, BigQuery, DuckDB…) |
+  checkpoints:
+  - c15-q14
 - id: c15-s02
   title: 15.2 Anatomy of a Python model
   kind: course
@@ -165,6 +167,11 @@ lessons:
     >
     > **“I can write `{{ ref('x') }}` in a `.py` model.”** No: *No jinja in python model code is allowed*, even in a comment. Use `dbt.ref("x")`, `dbt.source("a", "b")`, `dbt.config(...)`, with literal arguments. Dynamic values (a variable, the target name) go in the YAML config, where Jinja is allowed, and you read them with `dbt.config.get()` ([Section 15.5](/app/lessons/c15-s05)). Trap T81 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c15-q01
+  - c15-q03
+  - c15-q05
+  - c15-q09
 - id: c15-s03
   title: 15.3 Where does the Python code run?
   kind: course
@@ -225,6 +232,10 @@ lessons:
     >
     > DuckDB registers the DataFrame as a temporary view, and a plain `create table … as select *` turns it into a table. Then dbt swaps `customer_segments__dbt_tmp` with the old table and runs the post-hooks, exactly as for a SQL table model. On Snowflake the equivalent step is Snowpark’s `save_as_table`.
     >
+  checkpoints:
+  - c15-q04
+  - c15-q06
+  - c15-q12
 - id: c15-s04
   title: '15.4 Your first Python model: `customer_segments`'
   kind: course
@@ -488,6 +499,8 @@ lessons:
     ```
 
     This is the “compiled code” of a Python model (objective 3.2): instead of turning Jinja into SQL, dbt writes the resolved table names into a small dictionary (`refs`), the values of the configs that your code reads with `dbt.config.get()` into `config_dict` (empty here: our model reads none), and the current relation into `this`. It also explains the static-analysis rule: dbt had to know `"dim_customers"` *before* running your function, to fill `refs`. And `is_incremental` is a plain attribute, `False` here because the model is a table.
+  checkpoints:
+  - c15-q16
 - id: c15-s05
   title: 15.5 Configuring a Python model
   kind: course
@@ -539,6 +552,8 @@ lessons:
     ```
 
     The compiled file showed the values dbt passed: `config_dict = {'loyal_threshold': 100, 'target_name': 'dev'}`. This demo also shows that a Python model does not have to use pandas: with dbt-duckdb, `dbt.ref()` returns a DuckDB relation with methods such as `filter()` and `aggregate()` ([Chapter 5](/app/modules/c05-yaml-jinja-python)), and you can return that relation directly.
+  checkpoints:
+  - c15-q15
 - id: c15-s06
   title: '15.6 Materializations: table and incremental only'
   kind: course
@@ -615,6 +630,11 @@ lessons:
     >
     > **“A Python model can be a view or ephemeral.”** Only `table` (default) and `incremental`. A view fails at run time (*only supports languages \[’sql’\]; got "python"*): parsing succeeds, only this model errors, and the other models of the run still build (its tests and children are skipped). Ephemeral is not supported either. And a Python model cannot `dbt.ref()` an ephemeral model. Traps T80 and T82 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c15-q02
+  - c15-q08
+  - c15-q10
+  - c15-q11
 - id: c15-s07
   title: 15.7 Testing, contracts and other limits
   kind: course
@@ -692,6 +712,9 @@ lessons:
     - Python models are usually slower and more expensive than SQL (a stored procedure, a cluster to start…), so keep them for the cases that need Python.
 
     - SQL models (and tests, snapshots, exposures) can `ref()` a Python model without any special syntax.
+  checkpoints:
+  - c15-q07
+  - c15-q17
 - id: c15-s08
   title: 15.8 Types change when data goes through pandas
   kind: course
@@ -776,6 +799,8 @@ lessons:
     >
     > (`git checkout -- <file>`, like `git restore <file>`, copies the version from the staging area back into your folder. Without Step 0 the new file would be unknown to Git and the command would fail with *did not match any file(s) known to git*.)
     >
+  checkpoints:
+  - c15-q13
 - id: c15-s09
   title: 15.9 Python models on the dbt platform, and a look ahead
   kind: course

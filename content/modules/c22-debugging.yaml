@@ -187,6 +187,9 @@ lessons:
     - `Done. PASS=0 WARN=0 ERROR=1 SKIP=0 …`: the counters. `SKIP` counts the nodes that were not run because a parent failed ([Chapter 23](/app/modules/c23-pipelines-clone)).
 
     Sometimes dbt also prints a **traceback** *(FR: trace d’appels)* (lines starting with `Traceback (most recent call last):` and `File "…/site-packages/dbt/…"`). It is the list of Python functions that were running inside dbt. It looks frightening, but you almost never need it: the useful sentence is printed *before* the traceback (and again on its last line).
+  checkpoints:
+  - c22-q02
+  - c22-q19
 - id: c22-s02
   title: 22.2 The error families, with real messages
   kind: course
@@ -323,7 +326,7 @@ lessons:
     - The same model described twice, in two properties files: `Compilation Error … dbt found two schema.yml entries for the same resource named stg_stripe__payments. Resources and
             their associated columns may only be described a single time.` Keep one entry ([Chapter 20](/app/modules/c20-documentation)).
 
-    And one deprecation that you see on *every* adapter, DuckDB included: generic test arguments written directly under the test name instead of under `arguments:` give the warning `[WARNING]`13666X (“Arguments to generic tests should be nested under the `arguments` property”). The test still runs ([Chapter 18](/app/modules/c18-data-tests)).
+    And one deprecation that you see on *every* adapter, DuckDB included: generic test arguments written directly under the test name instead of under `arguments:` give the warning `[WARNING]`13667X (“Arguments to generic tests should be nested under the `arguments` property”). The test still runs ([Chapter 18](/app/modules/c18-data-tests)).
 
     > [!TIP]
     >
@@ -568,6 +571,13 @@ lessons:
     >
     > **Expected result:** `git status` prints nothing, and `exit code: 0` (with `-q`, dbt prints only errors, and there are none).
     >
+  checkpoints:
+  - c22-q01
+  - c22-q03
+  - c22-q04
+  - c22-q06
+  - c22-q12
+  - c22-q15
 - id: c22-s03
   title: 22.3 Where to look
   kind: course
@@ -857,6 +867,12 @@ lessons:
     >
     > **Step 6 (optional).** Do Step 4 with bug 8 (`08-semicolon-at-end.patch`, model `stg_jaffle_shop__products`). The compiled file runs without error in the DuckDB CLI and prints the 12 products: a dbt problem, not a SQL problem. Remove the bug afterwards.
     >
+  checkpoints:
+  - c22-q05
+  - c22-q11
+  - c22-q14
+  - c22-q16
+  - c22-q18
 - id: c22-s04
   title: '22.4 Fixing safely: from branch to merge'
   kind: course
@@ -1016,6 +1032,8 @@ lessons:
     >
     > **Expected result:** `git status` prints nothing; `dbt ls` prints `The selection criterion 'state:modified+' does not match any enabled nodes` and `No nodes selected!`; then `Deleted branch fix/products-semicolon (was …)`. Because the fix removed exactly the mistake, the branch has nothing left to merge. In a real project the branch would contain a real change: you would `git add`, `git commit`, `git push -u origin fix/products-semicolon` and open a pull request ([Chapter 3](/app/modules/c03-git)). You will do the complete merge in Lab [22.5.6](/app/lessons/c22-s05).
     >
+  checkpoints:
+  - c22-q07
 - id: c22-s05
   title: '22.5 Flags: changing how dbt runs'
   kind: course
@@ -1160,7 +1178,7 @@ lessons:
     | `warn` | exceptions that stay warnings; allowed only when `error` is `"all"`/`"*"` (or contains `Deprecations`) |
     | `silence` | warnings that are not printed at all                                                                          |
 
-    The names are the event names that dbt prints in brackets, such as `[WARNING]`14092X, or event names from the documentation. The special name `Deprecations` means “every deprecation warning”. We used the warning that an empty selection gives (`NoNodesForSelectionCriteria`):
+    The names are the event names that dbt prints in brackets, such as `[WARNING]`14093X, or event names from the documentation. The special name `Deprecations` means “every deprecation warning”. We used the warning that an empty selection gives (`NoNodesForSelectionCriteria`):
 
     **Result: dbt ls –select does_not_exist (normal)**
 
@@ -1402,6 +1420,12 @@ lessons:
     >
     > **Expected result:** `git merge` prints `Fast-forward` and `dbt_project.yml | 7 +++++++`; `git diff ref-ch22 --stat` prints nothing. (If it shows `dbt_project.yml`, run `git diff ref-ch22 --~dbt_project.yml`: differences in comments do not matter, differences in keys do.) Push if you use GitHub: `git push`.
     >
+  checkpoints:
+  - c22-q08
+  - c22-q09
+  - c22-q10
+  - c22-q13
+  - c22-q17
 - id: c22-sum
   title: Chapter summary
   kind: course
@@ -1644,7 +1668,7 @@ quiz:
   - id: c22-q10
     type: single
     options:
-    - '`--warn-error --warn-error-options`14378X'
+    - '`--warn-error --warn-error-options`14379X'
     - '`--warn-error-options ''{"include": "all", "exclude": ["NoNodesForSelectionCriteria"]}''`'
     - '`--warn-error-options ''{"error": "all", "warn": ["NoNodesForSelectionCriteria"]}''`'
     - '`--warn-error-options ''{"warn": ["NoNodesForSelectionCriteria"]}''`'

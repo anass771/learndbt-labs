@@ -152,6 +152,9 @@ lessons:
     >
     > In the **dbt platform**, every job run keeps its artifacts (you can download them from the **Artifacts** tab of the run). The platform uses them for you: Catalog shows the latest production state, CI jobs compare pull requests with the last successful production run, and the Studio IDE can defer to production. You almost never copy artifacts by hand there; with dbt Core, you do.
     >
+  checkpoints:
+  - c24-q13
+  - c24-q16
 - id: c24-s02
   title: 24.2 What ``state” means
   kind: course
@@ -303,6 +306,8 @@ lessons:
     >
     > Read it line by line. Only `fct_monthly_revenue` changed, and only its SQL (`.body`), not its configs. Its test appears because of indirect selection ([Chapter 16](/app/modules/c16-commands-selection)): when a model is selected, its tests come with it. With the `+`, the exposure that depends on the model joins the list. Nothing is new: the model existed in production already.
     >
+  checkpoints:
+  - c24-q02
 - id: c24-s03
   title: 24.3 The state selection method
   kind: course
@@ -537,6 +542,11 @@ lessons:
     >
     > In Demo D, both staging models that call the macro are selected, although their own files did not change. Finish with `git status --short`: only `models/marts/fct_monthly_revenue.sql` must be modified.
     >
+  checkpoints:
+  - c24-q03
+  - c24-q04
+  - c24-q05
+  - c24-q14
 - id: c24-s04
   title: 24.4 Why `state:modified+` and not just `state:modified`
   kind: course
@@ -568,6 +578,8 @@ lessons:
     >
     > **`state:modified` in a scheduled production job.** State selection detects *code* changes, never new *data*. A nightly job with `--select state:modified+` that defers to its own last run builds nothing on a night without code changes, and still ends “successfully”. Use state selection for CI and merge jobs; a job that must refresh data selects the models normally.
     >
+  checkpoints:
+  - c24-q10
 - id: c24-s05
   title: '24.5 Result selectors: re-running what failed'
   kind: course
@@ -760,6 +772,9 @@ lessons:
     Internal Error
       No current state comparison freshness results in sources.json
     ```
+  checkpoints:
+  - c24-q06
+  - c24-q19
 - id: c24-s06
   title: '24.6 Defer: borrow the parents from production'
   kind: course
@@ -954,6 +969,11 @@ lessons:
     >
     > - Only one environment per project can be marked as *Production*; it is the default target of deferral.
     >
+  checkpoints:
+  - c24-q07
+  - c24-q12
+  - c24-q17
+  - c24-q18
 - id: c24-s07
   title: 24.7 Slim CI in one command
   kind: course
@@ -1177,6 +1197,12 @@ lessons:
     >
     > **Retry in the dbt platform.** When a job run ends with the status *Error*, the run page offers **Rerun** → **Rerun from start** or **Rerun from failure**. *Rerun from failure* lists the failed step and the skipped steps, and restarts from the failed command like `dbt retry`; a banner says the run “resumed execution from last failed step”. Conditions: the latest run of the job is *Error*, dbt can parse the project, and the failed command is one that supports retry. As with the CLI, commit the fix first. In the Studio IDE and the dbt platform CLI you can type `dbt retry` yourself.
     >
+  checkpoints:
+  - c24-q01
+  - c24-q08
+  - c24-q09
+  - c24-q11
+  - c24-q15
 - id: c24-s09
   title: '24.9 Finish the chapter: merge, deploy, refresh the state'
   kind: course

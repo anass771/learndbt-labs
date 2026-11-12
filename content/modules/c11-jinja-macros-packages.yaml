@@ -214,6 +214,10 @@ lessons:
     >
     > **A SQL comment does not hide Jinja** (trap T23 in Chapter 27). Jinja is rendered before SQL exists, so `-- {{ ref('dim_customers') }}` still creates a dependency, and a broken macro call inside `--` still breaks the compilation. A *working* macro call inside `--` is executed too, and if its output starts with a line break, the SQL it writes lands on the next line, *outside* the comment. We tested a macro whose body starts on a new line: `-- old rule: {{ tip_rule() }} as tip` compiled to `-- old rule:`, then a new line with `round(amount * 0.1, 2)` and `as tip`: an extra column nobody wanted. To disable a line that contains Jinja, use a Jinja comment: `{# ... #}`.
     >
+  checkpoints:
+  - c11-q14
+  - c11-q18
+  - c11-q19
 - id: c11-s02
   title: '11.2 Macros: write once, call everywhere'
   kind: course
@@ -472,6 +476,10 @@ lessons:
     >
     > **Expected result.** Each `diff` prints one line, the deleted SQL comment (`16d15` and `15d14`); nothing else differs. `dbt show` prints `19.99` and `20`. `git status --short` now shows the two modified models and `?? macros/cents_to_dollars.sql`. Do not commit yet: we commit at the end of the chapter.
     >
+  checkpoints:
+  - c11-q01
+  - c11-q10
+  - c11-q12
 - id: c11-s03
   title: 11.3 Talking to the database during compilation
   kind: course
@@ -654,6 +662,8 @@ lessons:
     ```
 
     (dbt-duckdb reports text columns as `character varying(256)`; DuckDB itself calls them `VARCHAR`.) Notice that these methods *query* the warehouse, so they are only meaningful at execution time: inside a model, guard them with `{% if execute %}` as well. `dbt run-operation` always executes, so no guard was needed here.
+  checkpoints:
+  - c11-q08
 - id: c11-s04
   title: '11.4 Running a macro on its own: `dbt run-operation`'
   kind: course
@@ -742,6 +752,8 @@ lessons:
     >
     > **On the dbt platform.** You can type `dbt run-operation ...` in the command bar of dbt Studio, and you can add it as a command of a job, for example a step `dbt run-operation grant_select` after `dbt build`. Hooks (`on-run-end`, Chapter 10) are the other way to call a macro automatically.
     >
+  checkpoints:
+  - c11-q13
 - id: c11-s05
   title: '11.5 Packages: other people''s macros'
   kind: course
@@ -1042,6 +1054,16 @@ lessons:
     > **Expected result.** Step 2 stops with `dbt found 2 package(s) specified in packages.yml, but only 0 package(s) installed in
     > dbt_packages`. Step 3 installs dbt_utils 1.4.1 and audit_helper 0.14.0 (or newer versions inside the ranges if they have been published since: then your lock file shows them, which is exactly its job). `ls dbt_packages` prints `audit_helper` and `dbt_utils`. `git status --short` lists `?? package-lock.yml` and `?? packages.yml` (plus the files of the first lab) but *not* `dbt_packages/`: it is ignored. Step 4 prints no “Updating lock file” line.
     >
+  checkpoints:
+  - c11-q03
+  - c11-q04
+  - c11-q05
+  - c11-q06
+  - c11-q07
+  - c11-q09
+  - c11-q11
+  - c11-q16
+  - c11-q17
 - id: c11-s06
   title: 11.6 Using package macros
   kind: course
@@ -1404,6 +1426,8 @@ lessons:
     >
     > The first order of `fct_orders` shows `coupon_amount` 5 (it was paid 5 dollars by coupon and 25.20 by card). The first `order_item_key` starts with `d04b95489bc4e2bc1`. Your timings and the order of the lines may differ; the counts must not.
     >
+  checkpoints:
+  - c11-q02
 - id: c11-s07
   title: '11.7 Comparing and generating code: audit_helper and codegen'
   kind: course
@@ -1692,6 +1716,8 @@ lessons:
     >
     > `git diff ref-ch11 --stat` prints nothing (or only small differences of comments and blank lines) and `git diff ref-ch10 ref-ch11 --stat` lists the same 11 files (`11 files changed, 169 insertions(+), 9 deletions(-)`). In Step 5, `generate_source` fails with the `Catalog Error` first, then prints the YAML for `payments`; after the undo, `ls dbt_packages` shows only `audit_helper` and `dbt_utils`, and `git status --short` is empty. `dbt ls` now reports `Found 12 models, 1 analysis, 10 data tests, 5 sources, 669 macros`: the 669 macros include those of the two packages.
     >
+  checkpoints:
+  - c11-q15
 - id: c11-sum
   title: Chapter summary
   kind: course

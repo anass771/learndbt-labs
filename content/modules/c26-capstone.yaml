@@ -470,6 +470,8 @@ lessons:
     >
     > A dbt platform job offers two ways. (1) Tick “Run source freshness” in the execution settings: the job runs `dbt source freshness` first, but a stale source does *not* stop the next steps. (2) Add `dbt source freshness` as a command in the list of steps: if a source is stale, that step fails and the steps after it do not run. Choose (2) when models must never be built on stale data. The results appear in Catalog, next to each source.
     >
+  checkpoints:
+  - c26-q15
 - id: c26-s04
   title: 26.4 Milestone m02 — Staging
   kind: course
@@ -781,6 +783,8 @@ lessons:
     >
     > A config set in a `config()` block inside the model file wins over the same config in a YAML file, which wins over `dbt_project.yml`. Here the folder says `view` and the file says `ephemeral`: the file wins.
     >
+  checkpoints:
+  - c26-q05
 - id: c26-s07
   title: 26.7 Milestone m05 — Jinja, macros and packages
   kind: course
@@ -914,6 +918,8 @@ lessons:
     >
     > `dbt deps` installs what `packages.yml` (or `dependencies.yml`) lists into `dbt_packages/`, and writes `package-lock.yml` with the exact versions. Commit the lock file, ignore `dbt_packages/`. A version *range* lets you receive bug fixes; `dbt deps --upgrade` is needed to move the lock to a newer version.
     >
+  checkpoints:
+  - c26-q08
 - id: c26-s08
   title: 26.8 Milestone m06 — Data tests
   kind: course
@@ -1096,6 +1102,9 @@ lessons:
     >
     > The test types of objective 5.1, all used in ShopFlow: *generic* (`unique`, `not_null`, `accepted_values`, `relationships`), *custom generic* (`not_negative`), *package* generic (`dbt_utils.accepted_range`, `expression_is_true`, `unique_combination_of_columns`), *singular* (the two SQL files in `tests/`) and, in the next milestone, *unit* tests. Select them with `test_type:generic`, `test_type:singular` and `test_type:unit`.
     >
+  checkpoints:
+  - c26-q01
+  - c26-q04
 - id: c26-s09
   title: 26.9 Milestone m07 — Unit tests
   kind: course
@@ -1275,6 +1284,8 @@ lessons:
     > {% endsnapshot %}
     > ```
     >
+  checkpoints:
+  - c26-q07
 - id: c26-s11
   title: 26.11 Milestone m09 — Incremental models and microbatch
   kind: course
@@ -1430,6 +1441,10 @@ lessons:
     >
     > The flags of this milestone (objective 3.5): `--full-refresh` (rebuild an incremental model from zero), `--event-time-start` / `--event-time-end` (choose the batches of a microbatch model), `--sample` (build with a time slice of the upstream data, from dbt 1.10) and `--empty` (zero rows, m13). In the dbt platform, a backfill is the same command in a one-off job.
     >
+  checkpoints:
+  - c26-q02
+  - c26-q03
+  - c26-q14
 - id: c26-s12
   title: 26.12 Milestone m10 — A Python model
   kind: course
@@ -1631,6 +1646,10 @@ lessons:
     >
     > **Grants (objective 1.9) and DuckDB.** The `grants` config gives privileges after a model, seed or snapshot is built, for example `+grants: {select: ['reporter']}` on the marts. A more specific `grants` replaces the inherited one for a privilege; write `'+select'` to *add* grantees instead; `select: []` revokes all. DuckDB has no users or roles. With dbt-duckdb, a model with `grants={'select': ['reporter']}` printed `DuckDB adapter: Grants for relations are not supported by DuckDB` and was built without any `grant` statement. That is why the ShopFlow solution has no `grants`: on Snowflake or BigQuery you would add them here.
     >
+  checkpoints:
+  - c26-q09
+  - c26-q12
+  - c26-q17
 - id: c26-s14
   title: 26.14 Milestone m12 — Documentation and exposures
   kind: course
@@ -1709,6 +1728,8 @@ lessons:
     >
     > Exposures are *declared*, not discovered: dbt does not look into your BI tool. An exposure has a required `type` (`dashboard`, `notebook`, `analysis`, `ml`, `application`) and `owner`; `maturity`, `url` and `description` are optional. The selector `+exposure:name` selects all its parents. `dbt docs generate` needs a connection to the warehouse (it queries the information schema to build `catalog.json`).
     >
+  checkpoints:
+  - c26-q13
 - id: c26-s15
   title: 26.15 Milestone m13 — Production, state and slim CI
   kind: course
@@ -1897,6 +1918,10 @@ lessons:
     >
     > In the dbt platform, a *CI job* does all of this for you: it is triggered by a pull request, builds `state:modified+` with deferral to a production environment, in a temporary schema whose name starts with `dbt_cloud_pr_`, and reports the result on the pull request. “Retry” on a failed job run is `dbt retry`. The production job of ShopFlow would run `dbt build --selector nightly` on a schedule, with “Generate docs” and “Run source freshness” ticked.
     >
+  checkpoints:
+  - c26-q06
+  - c26-q10
+  - c26-q11
 - id: c26-s16
   title: 26.16 Milestone m14 — Release
   kind: course

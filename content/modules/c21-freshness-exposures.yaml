@@ -105,9 +105,9 @@ lessons:
     |:-----------|:-----------------------------------------------------------------------------------------------------------------------------|
     | `loaded_at_field` | The column (or SQL expression) that holds the load time, for example `_loaded_at`, or `"loaded_at::timestamp"`. dbt computes its `max`. |
     | `freshness` | The thresholds, with two optional keys:                                                                                      |
-    | 12959X     | `{count: <positive integer>, period: minute | hour | day}`. Older than this = `WARN`.                                                                                    |
-    | 12962X     | Same shape. Older than this = `ERROR STALE`.                                                                                    |
-    | 12964X     | A SQL condition added as a `WHERE` clause to the freshness query (to scan less data, or to count only some rows).         |
+    | 12960X     | `{count: <positive integer>, period: minute | hour | day}`. Older than this = `WARN`.                                                                                    |
+    | 12963X     | Same shape. Older than this = `ERROR STALE`.                                                                                    |
+    | 12965X     | A SQL condition added as a `WHERE` clause to the freshness query (to scan less data, or to count only some rows).         |
     | `loaded_at_query` | (dbt 1.10 and later) A whole SQL query that returns the newest load time. An alternative to `loaded_at_field`.                      |
 
     At least one of `warn_after` and `error_after` is needed; with neither, dbt does not check the table. Each one needs both `count` and `period`.
@@ -387,6 +387,12 @@ lessons:
     > $ mkdir -p ../state_freshness && cp target/sources.json ../state_freshness/
     > ```
     >
+  checkpoints:
+  - c21-q02
+  - c21-q03
+  - c21-q04
+  - c21-q05
+  - c21-q19
 - id: c21-s04
   title: 21.4 Running the check and reading the results
   kind: course
@@ -448,6 +454,11 @@ lessons:
     ## A word on time zones
 
     dbt computes the age in UTC. If `_loaded_at` is a `TIMESTAMP` without a time zone (as in your practice data), dbt reads its values as UTC. A loader that writes local time into such a column makes the data look older or younger by the time difference: two hours in Paris in summer, which can turn a `PASS` into a `WARN`. This is why `fresh_load.sql` stores `current_timestamp at time zone 'UTC'`.
+  checkpoints:
+  - c21-q01
+  - c21-q06
+  - c21-q08
+  - c21-q20
 - id: c21-s05
   title: '21.5 Building only what has new data: `source_status:fresher+`'
   kind: course
@@ -636,6 +647,9 @@ lessons:
     >
     > Notice `orders_snapshot`: `dbt build` also selected the snapshot that reads `jaffle_shop.orders`, because it is downstream of a fresher source. Your raw data is now “day 2 plus two fresh loads”; the following chapters use this state.
     >
+  checkpoints:
+  - c21-q07
+  - c21-q18
 - id: c21-s06
   title: 21.6 Freshness on the dbt platform
   kind: course
@@ -658,6 +672,9 @@ lessons:
     >
     > The dbt documentation describes a “build only on fresh data” pattern: check freshness often (for example every 30 minutes), and run a job that executes `dbt build --select source_status:fresher+` (for example every hour). The `--state` folder must contain the `sources.json` of an earlier check: dbt keeps the artifacts of every job run, and [Chapters 24](/app/modules/c24-state-defer-retry) and [25](/app/modules/c25-environments-ci) show how a job compares itself with earlier artifacts.
     >
+  checkpoints:
+  - c21-q09
+  - c21-q10
 - id: c21-s07
   title: 21.7 What freshness cannot tell you
   kind: course
@@ -676,6 +693,8 @@ lessons:
     - **anything about tables without a configuration**: `freshness: null`, or no block at all, means no check.
 
     Freshness is a smoke detector, not a full inspection. Use it together with tests.
+  checkpoints:
+  - c21-q17
 - id: c21-s08
   title: '21.8 Exposures: who uses your models'
   kind: course
@@ -795,6 +814,11 @@ lessons:
     >
     > Trap T138: `owner` is required (with a `name` or an `email`), and `type` must be one of exactly five values: `dashboard`, `notebook`, `analysis`, `ml`, `application`. “report”, “bi” or “model” are wrong answers. `maturity` is optional, and its values are `high`, `medium`, `low`. Do not confuse the `name` (snake case, used in selection) with the `label` (free text, shown in the docs).
     >
+  checkpoints:
+  - c21-q11
+  - c21-q12
+  - c21-q15
+  - c21-q16
 - id: c21-s09
   title: '21.9 Using exposures: selection, docs, impact analysis, CI'
   kind: course
@@ -1021,6 +1045,9 @@ lessons:
     >
     > **Expected result:** the last command prints nothing (or only differences in comments and blank lines). Your commit adds `models/exposures.yml` and changes the two sources files.
     >
+  checkpoints:
+  - c21-q13
+  - c21-q14
 - id: c21-sum
   title: Chapter summary
   kind: course

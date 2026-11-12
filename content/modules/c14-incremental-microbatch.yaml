@@ -215,6 +215,9 @@ lessons:
     >
     > To read the *table*, query it: `dbt show --inline` with a `ref()` (as in all the labs of this chapter), or SQL in DuckDB. The same happens when you preview an incremental model in the Studio IDE.
     >
+  checkpoints:
+  - c14-q01
+  - c14-q09
 - id: c14-s03
   title: 14.3 Writing a safe incremental filter
   kind: course
@@ -503,6 +506,8 @@ lessons:
     >
     > **Expected result:** `fct_orders` is an incremental table with 300 rows, total amount 5,004.4, newest `loaded_at` 2025-12-31 16:22:00. You do not commit yet: the chapter ends with one commit (Lab 14.6).
     >
+  checkpoints:
+  - c14-q12
 - id: c14-s04
   title: 14.4 The `unique_key`
   kind: course
@@ -642,6 +647,8 @@ lessons:
     >
     > **Expected result:** you saw the three ways a key can break (ignored, duplicated in the new rows, `NULL`), and `git status` no longer lists `models/playground/` (only the change of `fct_orders.sql` from Lab 14.1 remains, not committed yet).
     >
+  checkpoints:
+  - c14-q14
 - id: c14-s05
   title: 14.5 The incremental strategies
   kind: course
@@ -815,6 +822,10 @@ lessons:
     >
     > **Custom strategies.** A strategy is just a macro named `get_incremental_<name>_sql`. If you write a macro `get_incremental_insert_only_sql(arg_dict)` in your project, you can set `incremental_strategy='insert_only'`. dbt does not validate it; it looks for the macro and fails if it cannot find it. The `arg_dict` contains `target_relation`, `temp_relation`, `unique_key`, `dest_columns` and `incremental_predicates`. Custom strategies are not supported on BigQuery and Spark.
     >
+  checkpoints:
+  - c14-q08
+  - c14-q16
+  - c14-q20
 - id: c14-s06
   title: 14.6 Choosing the strategy (objective 1.11)
   kind: course
@@ -837,6 +848,10 @@ lessons:
     >
     > **A two-question shortcut.** (1) Can a row change after it is loaded? *No* → `append`. *Yes* → you need a key: `merge` (or `delete+insert`). (2) Is it really about *time slices* (partitions, days, batches, backfills)? → `insert_overwrite` on partitioned BigQuery/Spark tables, or `microbatch` for big time series on any supported adapter.
     >
+  checkpoints:
+  - c14-q02
+  - c14-q03
+  - c14-q17
 - id: c14-s07
   title: '14.7 When the columns change: `on_schema_change`'
   kind: course
@@ -934,6 +949,10 @@ lessons:
     >
     > `on_schema_change` only looks at top-level columns (a change inside a nested column on BigQuery is not detected), and it only acts on *incremental* runs: the first run and full refreshes create the table from the query anyway. Our `fct_orders` uses `append_new_columns`: a new column appears without breaking the nightly run, and we decide later when to pay for a full refresh.
     >
+  checkpoints:
+  - c14-q05
+  - c14-q07
+  - c14-q18
 - id: c14-s08
   title: '14.8 Rebuilding: `--full-refresh` and the `full_refresh` config'
   kind: course
@@ -1002,6 +1021,9 @@ lessons:
     >
     > “`--full-refresh` adds the missing rows and keeps the table” is false (trap T73): it drops and rebuilds the table from all the data. And a model with `full_refresh: false` ignores the flag silently: the run is green, but nothing was rebuilt. When an exam question says “the table must never be rebuilt, even if someone runs `--full-refresh`”, the answer is the `full_refresh: false` config.
     >
+  checkpoints:
+  - c14-q06
+  - c14-q15
 - id: c14-s09
   title: '14.9 Microbatch: incremental by time slices (objective 1.14)'
   kind: course
@@ -1336,6 +1358,9 @@ lessons:
     >
     > **Expected result:** `fct_order_items_daily` exists with 564 rows (quantity 1021, revenue 5,255.6, the same totals as `fct_order_items` on day 1), and `dbt ls -s config.incremental_strategy:microbatch` lists it.
     >
+  checkpoints:
+  - c14-q04
+  - c14-q11
 - id: c14-s10
   title: 14.10 Which batches run? Lookback, late data and backfills
   kind: course
@@ -1538,6 +1563,9 @@ lessons:
     >
     > **Expected result:** `fct_orders` has 320 rows (5,443.2) after a run that processed 33 rows (13 updated, 20 inserted); `fct_order_items_daily` has 596 rows and the same totals as `fct_order_items` (quantity 1064, revenue 5,443.2) after a one-batch backfill. Your raw data is on day 2 again, so `dbt snapshot` and `dbt build` are safe from now on.
     >
+  checkpoints:
+  - c14-q13
+  - c14-q19
 - id: c14-s11
   title: 14.11 Failed batches, partial success and `dbt retry`
   kind: course
@@ -1653,6 +1681,8 @@ lessons:
     >
     > **Expected result:** the retry processed one batch (2025-06); the table has one row per order day (195 days, 14 of them in June 2025); `git status` no longer lists `models/playground/`.
     >
+  checkpoints:
+  - c14-q10
 - id: c14-s12
   title: 14.12 In the dbt platform, and finishing the chapter
   kind: course

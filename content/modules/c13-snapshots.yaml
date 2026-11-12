@@ -165,6 +165,10 @@ lessons:
     >
     > No error, just “Nothing to do”. Traps T60 and T29 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c13-q01
+  - c13-q03
+  - c13-q04
 - id: c13-s03
   title: 13.3 Defining a snapshot in YAML
   kind: course
@@ -319,6 +323,10 @@ lessons:
     ```
 
     We tested `+tags` this way: `dbt ls -s tag:history` listed both snapshots. The usual precedence applies: a config in the snapshot’s own `config:` block wins over `dbt_project.yml`. A YAML snapshot’s path in the project is simply `jaffle_dbt.customers_snapshot` (its `fqn`), so you can also target one snapshot by name under `jaffle_dbt:`.
+  checkpoints:
+  - c13-q02
+  - c13-q05
+  - c13-q11
 - id: c13-s04
   title: '13.4 The two strategies: timestamp and check'
   kind: course
@@ -438,6 +446,9 @@ lessons:
     >
     > Look at the first row: it starts and ends at the same instant (a version that lasted zero seconds), because `updated_at` did not move. The change is recorded, but its dates are wrong. Good data needs a good `updated_at`, whatever the strategy.
     >
+  checkpoints:
+  - c13-q07
+  - c13-q08
 - id: c13-s05
   title: 13.5 Your first snapshots
   kind: course
@@ -826,6 +837,8 @@ lessons:
     >
     > **Do not “reset” carelessly.** Chapter 14 starts by resetting the raw data to day 1 (`duckdb practice.duckdb < setup.sql`). After a reset, do not run `dbt snapshot` or a full `dbt build` before applying `day2.sql` again: the snapshots would record the reset as a real change (all your day-2 values “changing back”). This is a small taste of why production snapshots must be protected.
     >
+  checkpoints:
+  - c13-q06
 - id: c13-s07
   title: 13.7 Querying a snapshot
   kind: course
@@ -948,6 +961,8 @@ lessons:
     ```
 
     In a real project, you usually put a small staging-like model on top of a snapshot: rename the meta columns (`valid_from`, `valid_to`), add an `is_current` flag, and build history-aware marts from it (for example revenue by the country the customer had *at the time of the order*). We keep our project simple and do not add such a model.
+  checkpoints:
+  - c13-q17
 - id: c13-s08
   title: 13.8 Hard deletes
   kind: course
@@ -1092,6 +1107,9 @@ lessons:
     >
     > **“When a row disappears from the source, the snapshot closes it.”** Not by default: `hard_deletes: ignore` keeps it as a current row forever. Choose `invalidate` or `new_record` if deletions matter. And switching an *existing* snapshot to `new_record` fails (*missing "dbt_is_deleted"*): dbt does not migrate snapshot tables. Plan this config for new snapshots, or add the column to the table yourself first. Trap T64 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c13-q09
+  - c13-q10
 - id: c13-s09
   title: 13.9 More configs from dbt 1.9
   kind: course
@@ -1153,6 +1171,8 @@ lessons:
     | `target_schema`, `target_database`            | legacy: exact location, no macro (optional since 1.9)                                  | legacy    |
     | `invalidate_hard_deletes`                       | legacy boolean, = `hard_deletes: invalidate`                                                            | legacy    |
     | general configs                 | `enabled`, `tags`, `meta`, `docs`, `persist_docs`, `grants`, `pre_hook`/`post_hook`… |           |
+  checkpoints:
+  - c13-q16
 - id: c13-s10
   title: 13.10 Snapshots in the DAG and in commands
   kind: course
@@ -1267,6 +1287,10 @@ lessons:
     - In **deployment jobs**, a `dbt build` step includes the snapshots. Many teams also schedule a separate, more frequent job with `dbt snapshot` (for example every hour), because a snapshot only captures what exists when it runs.
 
     - In **dbt Catalog** and in the docs lineage graph, snapshots appear as their own resource type, between their sources and the models that use them.
+  checkpoints:
+  - c13-q14
+  - c13-q15
+  - c13-q18
 - id: c13-s11
   title: 13.11 Best practices
   kind: course
@@ -1294,6 +1318,8 @@ lessons:
     >
     > **“Snapshots should read my final mart models.”** The recommended input is the source (`relation: source(...)`), not a mart. A snapshot of a mart records your bugs and your refactorings as if they were history. Trap T67 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c13-q13
 - id: c13-s12
   title: 13.12 Recognising the legacy SQL syntax
   kind: course
@@ -1355,6 +1381,8 @@ lessons:
     >
     > In an exam question, old syntax is not automatically wrong (it still runs), but when the question asks for the *recommended* or *current* way to define a snapshot in dbt 1.9+, pick the YAML version with `relation`, `schema` and `hard_deletes`.
     >
+  checkpoints:
+  - c13-q12
 - id: c13-s13
   title: 13.13 Commit and compare
   kind: course

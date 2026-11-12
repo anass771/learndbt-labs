@@ -126,6 +126,8 @@ lessons:
     >
     > **“Can I put a description in `config()`?”** No. `description`, `columns` and `data_tests` are properties: they live only in YAML. A typical exam distractor is `{{ config(description='…') }}`. dbt does not even raise an error: in our test the value was stored as an unknown config, and the model’s real `description` did not change. On the other hand, `tags` or `materialized` can be set in all three places.
     >
+  checkpoints:
+  - c10-q02
 - id: c10-s02
   title: 10.2 A tour of dbt_project.yml
   kind: course
@@ -325,6 +327,9 @@ lessons:
     >
     > The result: `fct_orders` became a `view` (the default) in the default schema. The same happens when the first key under `models:` is not the project `name`. In the exam, the words “unused configuration paths” always mean “the path does not match a folder”. You already met this warning in [Chapter 6](/app/modules/c06-first-project), when the `example:` block stayed after you deleted `models/example`.
     >
+  checkpoints:
+  - c10-q16
+  - c10-q19
 - id: c10-s03
   title: 10.3 The + prefix
   kind: course
@@ -389,6 +394,8 @@ lessons:
     >
     > **Two different plus signs.** The `+` before a *key* in `dbt_project.yml` (`+materialized`) only marks a config. The `+` before a *privilege* inside `grants` (`'+select': […]`) means “add these grantees to the inherited list” ([Section 10.9](/app/lessons/c10-s09)). Neither of them means “add” for normal configs. See trap T49 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
+  checkpoints:
+  - c10-q06
 - id: c10-s04
   title: 10.4 Custom schemas, databases and aliases
   kind: course
@@ -652,6 +659,10 @@ lessons:
     >
     > **Expected result.** With the default macro the marts went to `dbt_adnane_marts` (dev) and would go to `prod_marts` (prod). With your macro, everything is in `dbt_adnane` in dev, and prod would use `marts` for the marts and `prod` for the rest.
     >
+  checkpoints:
+  - c10-q03
+  - c10-q15
+  - c10-q18
 - id: c10-s05
   title: 10.5 Tags, meta, docs and enabled
   kind: course
@@ -955,6 +966,10 @@ lessons:
     >
     > **Expected result.** `materialized` took the value of the most specific place each time (`table`, then `view`, then `ephemeral`), while `tags` collected the values of all three levels. After the undo you are back to `table`.
     >
+  checkpoints:
+  - c10-q01
+  - c10-q08
+  - c10-q09
 - id: c10-s07
   title: '10.7 Environment-aware code: target, vars and env_var'
   kind: course
@@ -1255,6 +1270,11 @@ lessons:
     >
     > **Expected result.** The filter exists only in dev and follows `--vars`; the profile reads `DBT_DUCKDB_PATH` when it is set and falls back to `../practice/practice.duckdb` otherwise. The profile is outside the repository, so Git sees no change from steps 5–6.
     >
+  checkpoints:
+  - c10-q04
+  - c10-q07
+  - c10-q14
+  - c10-q20
 - id: c10-s08
   title: 10.8 Hooks
   kind: course
@@ -1443,6 +1463,10 @@ lessons:
     >
     > **Expected result.** The marts run `analyze` after they are built; the project has no run hooks any more. ([Chapter 23](/app/modules/c23-pipelines-clone) will show that this post-hook breaks `dbt clone` on DuckDB, and how to fix it.)
     >
+  checkpoints:
+  - c10-q05
+  - c10-q12
+  - c10-q13
 - id: c10-s09
   title: '10.9 Grants: who may read your models'
   kind: course
@@ -1578,6 +1602,9 @@ lessons:
     >
     > **Expected result.** Development runs ignore grants; a production run would ask for `select` for `reporter` (on DuckDB it prints the “not supported” line, as you will see in [Chapter 23](/app/modules/c23-pipelines-clone)).
     >
+  checkpoints:
+  - c10-q10
+  - c10-q11
 - id: c10-s10
   title: 10.10 Quoting, persist_docs and other configs
   kind: course
@@ -1617,6 +1644,8 @@ lessons:
     >
     > **“My production job builds into `dbt_xxx_marts`”.** Classic exam scenario: the project overrides `generate_schema_name` with a `target.name == 'prod'` test, but the job’s Target Name is not `prod`. The fix is in the job settings (Target Name), not in the SQL. The same root cause explains a dev-only filter that suddenly runs in production.
     >
+  checkpoints:
+  - c10-q17
 - id: c10-s12
   title: '10.12 Finish the chapter: build, commit, compare'
   kind: course

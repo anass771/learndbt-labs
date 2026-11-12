@@ -147,6 +147,8 @@ lessons:
     >
     > In YAML, the key is `data_tests:`. It was called `tests:` before dbt 1.8, and `tests:` is still accepted as an alias. You may use either one, but **not both on the same column or model**. We tried it, and dbt refused to parse the project: `Invalid test config: cannot have both 'tests' and 'data_tests' defined`. In old projects and old exam material you will see `tests:`; in this book we write `data_tests:`.
     >
+  checkpoints:
+  - c18-q01
 - id: c18-s02
   title: 18.2 The four built-in generic tests
   kind: course
@@ -512,6 +514,12 @@ lessons:
     >
     > The view was built, its tests ran, the `relationships` test failed, and dbt skipped 8 nodes. But `fct_order_items` and `fct_order_items_daily` were built. Why? Keep the question in mind; [Section 18.9](/app/lessons/c18-s09) explains the rule. Do not commit yet: the next lab handles the failure.
     >
+  checkpoints:
+  - c18-q02
+  - c18-q03
+  - c18-q04
+  - c18-q08
+  - c18-q09
 - id: c18-s03
   title: 18.3 Reading a failure and handling a known problem
   kind: course
@@ -747,6 +755,9 @@ lessons:
     > $ duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c"
     > ```
     >
+  checkpoints:
+  - c18-q06
+  - c18-q11
 - id: c18-s04
   title: 18.4 Testing sources, seeds and snapshots
   kind: course
@@ -1036,6 +1047,8 @@ lessons:
     >
     > **Step 5 (optional).** Break the first test on purpose as in the experiment above (comment out `where status = 'success'`), run it with `--store-failures`, look at the rows, then undo your change (`git restore` does not work on a new file, so edit it back) and drop the table `dbt_adnane.assert_payments_match_order_totals` with the DuckDB CLI.
     >
+  checkpoints:
+  - c18-q16
 - id: c18-s06
   title: 18.6 Custom generic tests
   kind: course
@@ -1126,6 +1139,9 @@ lessons:
     >
     > Before dbt 1.0, generic tests were written as `{% macro test_is_positive(model, column_name) %}`. You may still meet this form in old projects; it works the same way.
     >
+  checkpoints:
+  - c18-q12
+  - c18-q13
 - id: c18-s07
   title: 18.7 Tests from packages
   kind: course
@@ -1362,6 +1378,8 @@ lessons:
     >
     > **Expected:** `git diff ref-ch18 --stat` prints nothing. If a file appears, run `git diff ref-ch18 -- <file>` and look for differences in names, arguments and configs (comments and blank lines do not matter).
     >
+  checkpoints:
+  - c18-q19
 - id: c18-s08
   title: 18.8 Test configurations
   kind: course
@@ -1515,6 +1533,12 @@ lessons:
     > $ duckdb ../practice/practice.duckdb -c "drop view dbt_adnane.one_order_per_customer; drop schema dbt_adnane_dbt_test__audit cascade;"
     > ```
     >
+  checkpoints:
+  - c18-q05
+  - c18-q07
+  - c18-q14
+  - c18-q15
+  - c18-q20
 - id: c18-s09
   title: 18.9 Tests inside dbt build
   kind: course
@@ -1558,6 +1582,8 @@ lessons:
     >
     > To build without running any test (rarely a good idea), use `dbt build --exclude-resource-type test`. To run only the tests of what you just built, use `dbt test --select my_model`. The usual development command is `dbt build --select my_model+`: your model, its tests, and everything that depends on it.
     >
+  checkpoints:
+  - c18-q10
 - id: c18-s10
   title: 18.10 Selecting tests
   kind: course
@@ -1625,6 +1651,8 @@ lessons:
     >
     > **“`dbt test -s my_model` runs only the tests written under `my_model`.”** False with the default `eager` mode (trap T91). In our project, `dbt test --select stg_stripe__payments` also ran the singular test `assert_payments_match_order_totals`, because that test reads `stg_stripe__payments`. The same mechanism explains a tag surprise: `dbt ls --select tag:finance --resource-type test` listed the tests of the models tagged `finance`, although these tests have no tag (their `tags` list is empty in `manifest.json`). With `--indirect-selection empty`, only the one test that really had the tag `finance` remained: the experiment `assert_orders_are_not_in_the_future` of [Section 18.5](/app/lessons/c18-s05). (In your project, which does not keep that test, the same command lists nothing.)
     >
+  checkpoints:
+  - c18-q18
 - id: c18-s11
   title: 18.11 A testing strategy
   kind: course
@@ -1669,6 +1697,8 @@ lessons:
     >
     > **In the dbt platform.** In the **Studio IDE** you type the same commands in the command bar (`dbt build --select my_model+`, `dbt test --select ...`) or use the build button of the open file; the results panel shows each test with its status, and you can open its compiled SQL. A **job** is a list of commands (for example `dbt build`) run in an environment on a schedule or on a pull request; a job setting runs `dbt source freshness` first, and notifications (email, Slack) can be sent when a run fails or warns. A test failure makes the job run fail, exactly like the exit code 1 you saw in the terminal. **dbt Catalog** (formerly dbt Explorer) shows, for each model, its tests and the status of their last run, so consumers can see whether they can trust a model.
     >
+  checkpoints:
+  - c18-q17
 - id: c18-sum
   title: Chapter summary
   kind: course

@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import { useTheme } from '../lib/hooks';
 import { BrandMark, Icon, Progress } from './ui';
+import { SearchPalette } from './SearchPalette';
 
 interface Crumb { label: string; to?: string }
 const CrumbCtx = createContext<(c: Crumb[]) => void>(() => {});
@@ -56,7 +57,7 @@ export function AppShell() {
         <aside className="sidebar" aria-label="Main navigation">
           <Link to="/app" className="brand" aria-label="LearnDBT Labs"><BrandMark /><span className="nav-text">LearnDBT Labs<small>Analytics Engineering</small></span></Link>
           <div className="nav-label">Learn</div>
-          {link('/app', 'dashboard', 'Dashboard')}
+          {link('/app', 'dashboard', 'Today')}
           {link('/app/plan', 'path', 'My learning plan')}
           {link('/app/labs', 'lab', 'Labs')}
           {link('/app/workspace', 'code', 'Workspace')}
@@ -88,6 +89,7 @@ export function AppShell() {
                 </span>
               ))}
             </nav>
+            <SearchPalette />
             <ThemeToggle />
             <span className="avatar" title={user?.email}>{user?.name?.[0]?.toUpperCase()}</span>
             <button className="icon-btn" onClick={async () => { await logout(); nav('/'); }} aria-label="Sign out" title="Sign out"><Icon name="logout" /></button>

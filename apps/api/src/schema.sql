@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS lessons (
   title      TEXT NOT NULL,
   minutes    INTEGER NOT NULL DEFAULT 10,
   body_md    TEXT NOT NULL,
+  checkpoints TEXT NOT NULL DEFAULT '[]',          -- JSON: ids of the chapter-quiz questions that test this section
   version    INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

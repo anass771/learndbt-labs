@@ -40,7 +40,7 @@ export interface ModuleDef {
   id: string; phase: number; order: number; title: string; summary: string; level: string; minutes: number;
   skills: string[]; objectives: string[]; pdf_chapters?: string[]; capstone?: boolean;
   intro: { objectives: string[]; prerequisites: string[] };
-  lessons: { id: string; title: string; kind: string; minutes: number; body: string }[];
+  lessons: { id: string; title: string; kind: string; minutes: number; body: string; checkpoints?: string[] }[];
   quiz: null | { id: string; title: string; pass_score: number; questions: QuestionDef[] };
   labs: any[];
 }
@@ -148,8 +148,8 @@ export function importContent(db: Db, c: Content) {
         json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [] }));
       for (const s of new Set(m.skills)) db.run('INSERT INTO module_skills VALUES (?,?)', m.id, s);
       for (const o of new Set(m.objectives)) db.run('INSERT INTO module_objectives VALUES (?,?)', m.id, o);
-      m.lessons.forEach((l, i) => db.run(`INSERT INTO lessons (id, module_id, ord, kind, title, minutes, body_md) VALUES (?,?,?,?,?,?,?)`,
-        l.id, m.id, i + 1, l.kind, l.title, l.minutes, l.body));
+      m.lessons.forEach((l, i) => db.run(`INSERT INTO lessons (id, module_id, ord, kind, title, minutes, body_md, checkpoints) VALUES (?,?,?,?,?,?,?,?)`,
+        l.id, m.id, i + 1, l.kind, l.title, l.minutes, l.body, json.str(l.checkpoints ?? [])));
       if (m.quiz) {
         db.run('INSERT INTO quizzes (id, module_id, title, pass_score, kind) VALUES (?,?,?,?,?)', m.quiz.id, m.id, m.quiz.title, m.quiz.pass_score, 'module');
         insertQuestions(db, m.quiz.id, m.quiz.questions);

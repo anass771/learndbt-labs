@@ -88,6 +88,8 @@ lessons:
     >
     > **Unit tests do not look at your data** (trap T126). They never read the real rows of the input tables, and they cannot find order 159 or a duplicated id in the warehouse. Their job is to prove that the *transformation* is right for the cases you thought of. An exam answer like “add a unit test to detect duplicates in the raw orders table” is wrong: that is a data test.
     >
+  checkpoints:
+  - c19-q01
 - id: c19-s02
   title: 19.2 Anatomy of a unit test
   kind: course
@@ -280,6 +282,10 @@ lessons:
     >
     > **Step 5.** Undo the bug (`git restore macros/cents_to_dollars.sql`) and run the test again. **Expected result:** `Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1`.
     >
+  checkpoints:
+  - c19-q02
+  - c19-q07
+  - c19-q16
 - id: c19-s03
   title: 19.3 Input formats and fixtures
   kind: course
@@ -345,7 +351,7 @@ lessons:
       Unit_Test 'unit_test.jaffle_dbt.dim_customers.test_dim_customers_lifetime_value_v2' (models/marts/_marts__unit_tests.yml) depends on a node named 'country_regions' which was not found
     ```
 
-    The message is confusing (“node … not found” although the seed exists): it means “this `ref()` has no input in the test”. Every `ref()` and `source()` of the model needs an entry in `given`. A forgotten `source()` input gives the same kind of message; we removed the input of the payments test and got 11973X. The source is declared correctly: the message only means “no input was given for it”. dbt never falls back to the real table.
+    The message is confusing (“node … not found” although the seed exists): it means “this `ref()` has no input in the test”. Every `ref()` and `source()` of the model needs an entry in `given`. A forgotten `source()` input gives the same kind of message; we removed the input of the payments test and got 11974X. The source is declared correctly: the message only means “no input was given for it”. dbt never falls back to the real table.
 
     **Seeds are a special case.** For a seed you may write the input *without rows*: `- input: ref('country_regions')`. dbt then uses the content of the CSV file of the seed as fixture. We tried it: the test passed, and the compiled SQL contained the six countries of `seeds/country_regions.csv`.
 
@@ -472,6 +478,11 @@ lessons:
     >
     > **Step 4 (optional).** Add `versions:` / `include: [2]` under `model: dim_customers` and run `dbt ls --resource-type unit_test`: only the `_v2` test is listed. Remove the two lines again.
     >
+  checkpoints:
+  - c19-q03
+  - c19-q04
+  - c19-q14
+  - c19-q15
 - id: c19-s04
   title: '19.4 Overrides: macros, variables and environment variables'
   kind: course
@@ -707,6 +718,10 @@ lessons:
     >
     > Each unit test passes *just before* its model is built: the payments test (4) before `stg_stripe__payments` (5), the two `fct_orders` tests (8, 9) before `fct_orders` (10), the two `dim_customers` tests (11, 12) before the two versions (13, 14). Do not commit yet; the last lab does it.
     >
+  checkpoints:
+  - c19-q08
+  - c19-q09
+  - c19-q10
 - id: c19-s06
   title: 19.6 Running unit tests
   kind: course
@@ -767,6 +782,8 @@ lessons:
     >
     > `--empty` does not skip unit tests. `dbt build --empty` builds every model with zero rows and still runs the unit tests with their fixtures (we saw them PASS and FAIL in such runs). It is a cheap way to run all the unit tests of a CI job: see the next section.
     >
+  checkpoints:
+  - c19-q05
 - id: c19-s07
   title: 19.7 Unit tests need their parents in the warehouse
   kind: course
@@ -886,6 +903,9 @@ lessons:
     > $ rm -r ../practice/fresh
     > ```
     >
+  checkpoints:
+  - c19-q12
+  - c19-q13
 - id: c19-s08
   title: 19.8 Unit tests in the workflow
   kind: course
@@ -969,6 +989,9 @@ lessons:
     >
     > **Expected:** `git diff ref-ch19 --stat` prints nothing. The chapter added exactly two files: `models/staging/stripe/_stripe__unit_tests.yml` and `models/marts/_marts__unit_tests.yml`.
     >
+  checkpoints:
+  - c19-q11
+  - c19-q18
 - id: c19-s09
   title: 19.9 What to unit test, and what not
   kind: course
@@ -1006,6 +1029,9 @@ lessons:
     >
     > **“Unit tests work for every model”** (trap T128). Only SQL models of the current project. And remember the “where” of each test type: data tests can be YAML properties or SQL files in `tests/`; unit tests are YAML only, under `unit_tests:` in `models/`; fixture *files* for unit tests go in `tests/fixtures/`.
     >
+  checkpoints:
+  - c19-q06
+  - c19-q17
 - id: c19-sum
   title: Chapter summary
   kind: course

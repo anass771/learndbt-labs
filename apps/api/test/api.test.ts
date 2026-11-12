@@ -167,6 +167,22 @@ describe('learning journey', () => {
     assert.equal(cert.mocks.length, 1);
   });
 
+  it('shows the Today page, lesson checkpoints and the course search', async () => {
+    const d = (await as('GET', '/api/me/dashboard')).json();
+    assert.ok(d.today.week >= 1 && d.today.mission.length >= 1, 'a mission for today');
+    assert.equal(d.today.conditions.length, 4, "the book's four conditions to book the exam");
+    assert.ok(d.today.objectives.some((o: any) => o.id === '1.11'));
+    const l = (await as('GET', '/api/lessons/c04-s04')).json();
+    assert.ok(l.checkpoints.length >= 1 && l.checkpoints.every((q: any) => !('answer' in q)), 'checkpoints without answers');
+    const q = db.get('SELECT type, answer, extra FROM questions WHERE id = ?', l.checkpoints[0].id)!;
+    let r = await as('POST', '/api/lessons/c04-s04/checkpoint', { question_id: l.checkpoints[0].id, given: rightAnswer(q as any) });
+    assert.equal(r.json().correct, true);
+    assert.equal((await as('POST', '/api/lessons/c04-s04/checkpoint', { question_id: 'mock-1-q01', given: [0] })).statusCode, 404, 'only the lesson checkpoints');
+    r = await as('GET', '/api/search?q=incremental%20strategy');
+    const res = r.json().results;
+    assert.ok(res.length > 0 && res.some((x: any) => x.kind === 'lesson' && /incremental/i.test(x.title)));
+  });
+
   it('serves the book mock exams as fixed lists of 65 questions, in book order', async () => {
     const exams = (await as('GET', '/api/mock-exams')).json().exams;
     const m1 = exams.find((e: any) => e.id === 'mock-1');

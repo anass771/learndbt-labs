@@ -119,6 +119,8 @@ lessons:
     >
     > In 2025 dbt Labs released a new engine written in Rust, the *Fusion engine*. It parses projects much faster and understands SQL (it can find a wrong column before the warehouse does). The certification exam is based on dbt Core 1.11, so this book uses dbt Core. If you meet the words “dbt v2” or “Fusion” in the documentation, remember that they describe the new engine, not the exam.
     >
+  checkpoints:
+  - c06-q02
 - id: c06-s02
   title: '6.2 Before you start: check your workspace'
   kind: course
@@ -281,6 +283,8 @@ lessons:
     >
     > **Expected final state:** the folder `~/dbt-course/jaffle_dbt` exists with the files above. You may also see a new folder `~/dbt-course/logs`: it contains the log of the `dbt init` command itself (dbt was not inside a project yet, so it wrote its log in the current folder). You can delete it: `rm -r ~/dbt-course/logs`.
     >
+  checkpoints:
+  - c06-q12
 - id: c06-s04
   title: 6.4 Anatomy of a dbt project
   kind: course
@@ -542,6 +546,10 @@ lessons:
     >
     > The full list of top-level keys is longer (`vars`, `on-run-start`, `on-run-end`, `quoting`, `dispatch`, `flags`, `seeds:`, `snapshots:`, `data_tests:`, `sources:`…). You will add them one by one: `models:` with real configs in Chapter 8, `vars` and hooks in Chapter 10, `flags` in Chapter 22. For now remember the three pillars: **name**, **profile**, **paths**.
     >
+  checkpoints:
+  - c06-q03
+  - c06-q04
+  - c06-q15
 - id: c06-s06
   title: '6.6 profiles.yml: how dbt connects to the warehouse'
   kind: course
@@ -690,6 +698,11 @@ lessons:
     >
     > **DuckDB only, but painful.** If you make a typo in `path` (for example `practise.duckdb`) and the folder exists, DuckDB silently *creates a new empty database file*. `dbt debug` then says `All checks passed!`, because the connection works: it is just the wrong database. You discover it later, when a model cannot find the raw tables. We tested it: a 12 KB file `practise.duckdb` appeared next to `practice.duckdb`. If dbt suddenly “cannot find” tables that exist, check the path first.
     >
+  checkpoints:
+  - c06-q01
+  - c06-q08
+  - c06-q13
+  - c06-q16
 - id: c06-s07
   title: '6.7 dbt debug: is everything connected?'
   kind: course
@@ -807,6 +820,8 @@ lessons:
     >
     > `dbt debug` does not parse your models. We put a wrong `ref()` in a model and `dbt debug` still printed `All checks passed!`. A green `dbt debug` means “the files and the connection are fine”, not “the project is fine”. To check the project itself, use `dbt parse` or `dbt compile`.
     >
+  checkpoints:
+  - c06-q07
 - id: c06-s08
   title: 6.8 Your first dbt run
   kind: course
@@ -1129,6 +1144,9 @@ lessons:
     >
     > 7.  In your notebook, write in one line each: what is in `compiled/`, what is in `run/`, what is in `dbt.log`.
     >
+  checkpoints:
+  - c06-q05
+  - c06-q09
 - id: c06-s10
   title: 6.10 The DuckDB file lock
   kind: course
@@ -1173,6 +1191,8 @@ lessons:
     >
     > This lock is a DuckDB limitation, not a dbt behaviour, and the exam does not ask about it. On Snowflake, BigQuery, Databricks or Redshift, your BI tool, your colleagues and dbt work on the same warehouse at the same time. Do not transfer the DuckDB rule to an exam question.
     >
+  checkpoints:
+  - c06-q10
 - id: c06-s11
   title: 6.11 Removing the example models
   kind: course
@@ -1228,11 +1248,16 @@ lessons:
     >
     > Deleting or renaming a model file leaves the old table or view in the warehouse. dbt does not clean it up, in dev or in prod. Teams drop such objects by hand, with a macro, or by rebuilding the development schema from scratch.
     >
+  checkpoints:
+  - c06-q11
+  - c06-q17
 - id: c06-s12
   title: 6.12 Put the project under Git
   kind: course
   minutes: 15
   body: "Your project is code, so it goes into Git from the first day ([Chapter 3](/app/modules/c03-git)). `dbt init` already wrote a `.gitignore`:\n\n**.gitignore (created by dbt init)**\n\n```text\ntarget/\ndbt_packages/\nlogs/\n```\n\nThese three folders are *generated*: they are rebuilt by dbt commands, they change at every run, and `target/` can contain compiled SQL with real data values. They never go into Git. `profiles.yml` is not in the project folder at all, so it cannot be committed by mistake.\n\n> [!TRAP]\n>\n> `.gitignore` only protects files that Git does not track yet (trap T12). If you once committed `target/`, adding it to `.gitignore` is not enough: run `git rm -r --cached target`, then commit. And if you ever keep a `profiles.yml` inside the project (for CI, Chapter 25), it must contain no secret: only `env_var()` calls.\n>\n\n> [!LAB|Hands-on lab: Remove the examples, commit, push and compare with the reference]\n>\n> **Exam objectives:** 1.6, CP0-GIT\n>\n> 1.  Delete the examples and check the warning:\n>\n> ```bash\n> (.venv) $ rm -r models/example\n> (.venv) $ dbt run\n> ```\n>\n>     **Expected:** the warning `There are 1 unused configuration paths: - models.jaffle_dbt.example`, then `Nothing to do.`\n>\n> 2.  Edit `dbt_project.yml` (`code dbt_project.yml`): delete every line below `# Full documentation: …` (line 27), that is the empty line 28, the comment `# In this example config, we tell dbt…` and the `models:` block. In VS Code, select from the start of line 28 to the end of the file and press `Delete`. (VS Code still shows a number 28 on an empty line afterwards: that is only the end of line 27, keep it.) The file now ends with:\n>\n> ```yaml\n> clean-targets:         # directories to be removed by `dbt clean`\n>   - \"target\"\n>   - \"dbt_packages\"\n>\n>\n> # Configuring models\n> # Full documentation: https://docs.getdbt.com/docs/configuring-models\n> ```\n>\n> 3.  Run `dbt run` again. **Expected:** no warning, `Nothing to do. Try checking your model configs and model specification args`. Run `dbt debug`. **Expected:** `All checks passed!`\n>\n> 4.  Drop the two old relations. Open the CLI, run the SQL, and quit (remember the lock):\n>\n> ```bash\n> (.venv) $ duckdb ../practice/practice.duckdb\n> D drop view dbt_adnane.my_second_dbt_model;\n> D drop table dbt_adnane.my_first_dbt_model;\n> D .quit\n> ```\n>\n> 5.  Create the repository and look at its status (your global Git settings from [Chapter 3](/app/modules/c03-git) give the branch name `main`):\n>\n> ```bash\n> (.venv) $ git init\n> Initialized empty Git repository in /Users/mac/dbt-course/jaffle_dbt/.git/\n> (.venv) $ git status\n> ```\n>\n> *Result*\n>\n> ```text\n> On branch main\n>\n> No commits yet\n>\n> Untracked files:\n>   (use \"git add <file>...\" to include in what will be committed)\n> \t.gitignore\n> \tREADME.md\n> \tanalyses/\n> \tdbt_project.yml\n> \tmacros/\n> \tseeds/\n> \tsnapshots/\n> \ttests/\n>\n> nothing added to commit but untracked files present (use \"git add\" to track)\n> ```\n>\n>     `target/` and `logs/` are not listed: `.gitignore` works. `models/` is not listed either, because it is empty now (Git ignores empty folders); it will appear in [Chapter 7](/app/modules/c07-models-sources-dag).\n>\n> 6.  First commit:\n>\n> ```bash\n> (.venv) $ git add .\n> (.venv) $ git commit -m \"Create jaffle_dbt project with dbt init\"\n> ```\n>\n> *Result*\n>\n> ```text\n> [main (root-commit) 5874d4b] Create jaffle_dbt project with dbt init\n>  8 files changed, 46 insertions(+)\n>  create mode 100644 .gitignore\n>  create mode 100644 README.md\n>  create mode 100644 analyses/.gitkeep\n>  create mode 100644 dbt_project.yml\n>  create mode 100644 macros/.gitkeep\n>  create mode 100644 seeds/.gitkeep\n>  create mode 100644 snapshots/.gitkeep\n>  create mode 100644 tests/.gitkeep\n> ```\n>\n>     (Your commit hash will be different.)\n>\n> 7.  **Push to GitHub (recommended).** On GitHub, create an *empty* private repository called `jaffle_dbt` (no README, no `.gitignore`, no licence), exactly as in [Chapter 3](/app/modules/c03-git), then connect and push (replace `adnane-data` with your user name):\n>\n> ```bash\n> (.venv) $ git remote add origin https://github.com/adnane-data/jaffle_dbt.git\n> (.venv) $ git push -u origin main\n> To https://github.com/adnane-data/jaffle_dbt.git\n>  * [new branch]      main -> main\n> branch 'main' set up to track 'origin/main'.\n> ```\n>\n>     With the `gh` tool of [Chapter 3](/app/modules/c03-git), one command does both steps (create and push): `gh repo create jaffle_dbt --private --source=. --remote=origin --push`.\n>\n> 8.  **Compare with the reference.** The bible contains the finished project, with one Git tag per chapter. Connect it as a second remote and fetch its tags under the prefix `ref-` (your own tags and commits stay untouched):\n>\n> ```bash\n> (.venv) $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n> (.venv) $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> From /Users/mac/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n>  * [new tag]         ch06       -> ref-ch06\n>  * [new tag]         ch07       -> ref-ch07\n>  ...\n> (.venv) $ git diff ref-ch06 --stat\n> ```\n>\n>     **Expected result:** `git diff ref-ch06 --stat` prints **nothing**: your project is identical to the reference at the end of Chapter 6. If it prints a file name, run `git diff ref-ch06` to see the difference (often a forgotten line in `dbt_project.yml`). We made the two classic mistakes on purpose: an empty line left at the end gives `dbt_project.yml | 1 +`; one character too many deleted gives `| 2 +-` and ` No newline at end of file`. Both are harmless for dbt; fix them if you want a perfectly empty diff. In later chapters you will repeat only the last command, with the new tag.\n>\n>     Two remarks about this remote. First, it is **read-only for you**: never push to it (a plain `git push` goes to `origin`, your GitHub repository). Second, you add it only once. Some later chapters show the `git remote add reference …` line again for readers who skipped this step; if Git answers `error: remote reference already exists.`, simply go on with the next command.\n>\n> **Expected final state:** `git log --oneline` shows one commit; `dbt debug` passes; the schema `dbt_adnane` is empty; `git status` says `nothing to commit, working tree clean`.\n>\n"
+  checkpoints:
+  - c06-q06
 - id: c06-s13
   title: 6.13 The dbt platform path
   kind: course
@@ -1293,6 +1318,9 @@ lessons:
     >
     > The project files are the same in both worlds: a project created with `dbt init` can be connected to the dbt platform later, and a platform project can be cloned and run with dbt Core. Models, tests, `dbt_project.yml` and commands do not change. Only *how you connect and where dbt runs* change.
     >
+  checkpoints:
+  - c06-q14
+  - c06-q18
 - id: c06-sum
   title: Chapter summary
   kind: course

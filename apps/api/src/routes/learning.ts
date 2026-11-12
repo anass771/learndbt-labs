@@ -8,6 +8,9 @@ import {
 import { badgesFor, evaluateAchievements } from '../services/achievements.js';
 import { feedbackState } from './feedback.js';
 import { celebrate } from '../services/celebrations.js';
+import { cleanGiven, isCorrect, loadQuestions, solution, toPublic } from '../services/quiz.js';
+import { todayView } from '../services/today.js';
+import { search } from '../services/search.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
   // ── Public catalog ─────────────────────────────────────────────
@@ -98,6 +101,7 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       new_badges: evaluateAchievements(db, uid),
       achievements: badgesFor(db, uid),
       feedback: feedbackState(db, uid),
+      today: todayView(db, uid, session, states),
     };
   });
 
@@ -162,7 +166,23 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const progress = db.get("SELECT status FROM user_progress WHERE user_id = ? AND item_type = 'lesson' AND item_id = ?", uid, id);
     const note = db.get("SELECT body, updated_at FROM notes WHERE user_id = ? AND ref_type = 'lesson' AND ref_id = ?", uid, id);
     const mod = db.get('SELECT id, title, phase FROM modules WHERE id = ?', l.module_id);
-    return { lesson: { id: l.id, title: l.title, kind: l.kind, minutes: l.minutes, body_md: l.body_md, module_id: l.module_id, status: progress?.status ?? 'in_progress' }, module: mod, siblings, note: note ?? null };
+    const checkpoints = loadQuestions(db, json.parse<string[]>(l.checkpoints ?? '[]', [])).map(toPublic);
+    return { lesson: { id: l.id, title: l.title, kind: l.kind, minutes: l.minutes, body_md: l.body_md, module_id: l.module_id, status: progress?.status ?? 'in_progress' }, module: mod, siblings, note: note ?? null, checkpoints };
+  });
+
+  app.get('/api/search', { preHandler: requireUser }, async (req) => {
+    const q = String((req.query as any)?.q ?? '').slice(0, 120);
+    return search(db, q);
+  });
+
+  /** Checkpoint inside a lesson: immediate feedback, nothing graded (the chapter quiz stays the assessment). */
+  app.post('/api/lessons/:id/checkpoint', { preHandler: requireUser }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const l = db.get('SELECT checkpoints FROM lessons WHERE id = ?', id);
+    const { question_id, given } = (req.body ?? {}) as { question_id?: string; given?: unknown };
+    if (!l || !question_id || !json.parse<string[]>(l.checkpoints, []).includes(question_id)) return reply.code(404).send({ error: 'Checkpoint not found' });
+    const [q] = loadQuestions(db, [question_id]);
+    return { correct: isCorrect(q, cleanGiven(q, given)), ...solution(q), explanation: q.explanation };
   });
 
   app.post('/api/lessons/:id/complete', { preHandler: requireUser }, async (req, reply) => {

@@ -146,6 +146,11 @@ lessons:
     >
     > You will see the same `#` comment sign in YAML files ([Chapter 5](/app/modules/c05-yaml-jinja-python)), which are everywhere in dbt.
     >
+  checkpoints:
+  - c02-q01
+  - c02-q02
+  - c02-q04
+  - c02-q14
 - id: c02-s03
   title: 2.3 Creating, copying, moving and deleting
   kind: course
@@ -196,11 +201,15 @@ lessons:
     >
     > Notice customer 99: the email is in upper case. Raw data is often messy like this. Cleaning it (for example with `lower(email)`) is the job of the *staging* models you will build in Part II.
     >
+  checkpoints:
+  - c02-q11
 - id: c02-s04
   title: 2.4 Searching and combining commands
   kind: course
   minutes: 5
   body: "## grep: find lines that contain a word\n\n```bash\n$ grep -c \"placed\" data/orders.csv      # -c = count the matching lines\n10\n$ grep \"coffee\" data/products.csv\n1,Espresso,coffee,250\n2,Cappuccino,coffee,380\n3,Flat White,coffee,400\n4,Cold Brew,coffee,450\n```\n\n## Wildcards\n\nThe star `*` means “any characters”. The shell replaces the pattern with every matching name before running the command.\n\n```bash\n$ ls data/p*          # every name in data/ that starts with p\ndata/payments.csv  data/products.csv\n```\n\n## Pipes and redirection\n\n- The **pipe** *(FR: tube (pipe))* `|` sends the output of one command into the next command.\n\n- `>` writes the output into a file (**replacing** the file).\n\n- `>>` adds the output at the end of a file (**appending**).\n\n```bash\n$ grep \"placed\" data/orders.csv | head -3\n288,24,2025-12-21,placed,2025-12-21 22:15:00\n289,70,2025-12-21,placed,2025-12-22 02:25:00\n290,72,2025-12-21,placed,2025-12-21 15:10:00\n$ echo \"first line\" > notes.txt\n$ echo \"second line\" >> notes.txt\n$ cat notes.txt\nfirst line\nsecond line\n```\n\n> [!TRAP]\n>\n> `>` silently replaces the whole file. If you meant to add a line and typed `>` instead of `>>`, the old content is lost. The same logic appears in dbt: a `table` materialization replaces the table at each run, while an `incremental` model *adds* new rows (Chapter 14).\n>\n\n## Speed tricks you will use every day\n\n| **Key / command**    | **Effect**                                                                                    |\n|:---------------------|:----------------------------------------------------------------------------------------------|\n| `Tab`             | Auto-complete a file, folder or command name. Press it all the time: it avoids typing errors. |\n| `Up` / `Down`  | Walk through the commands you typed before.                                                   |\n| `history`             | Show the list of previous commands.                                                           |\n| `Ctrl+C`             | Stop the running command (for example a `dbt build` you started by mistake).                     |\n| `Ctrl+A` / `Ctrl+E`  | Jump to the beginning / end of the line.                                                      |\n| `clear` or `Cmd+K` | Clean the screen.                                                                             |\n\n> [!LAB|Hands-on lab: Explore the practice files]\n> **Do it on the platform:** [open the lab](/app/labs/lab-c02-command-line) — step “Explore the practice files”. The instructions below are the book's.\n> \n>\n> **Exam objectives:** CP0-CLI\n>\n> **Goal:** practise navigation and reading files. Do this lab *after* the main lab ([Section 2.9](/app/lessons/c02-s09)), or directly in `~/Documents/Adnane/dbt-bible/labs`.\n>\n> 1.  `cd` into the folder that contains `data/` and check with `pwd`.\n>\n> 2.  Show the first 5 lines of `payments.csv`. Which column holds the amount, and in which unit?\n>\n> 3.  Count how many lines of `payments.csv` contain `fail`.\n>\n> 4.  Write the header line of every CSV file into one file with `head -1 data/*.csv > headers.txt`, then read it with `cat`.\n>\n> 5.  Delete `headers.txt` with `rm` (check the name first!).\n>\n> **Expected result:** the amount is in the `amount` column, in cents (2520 = 25.20); `grep -c fail data/payments.csv` prints `24`; `headers.txt` contains a small title line (`==> data/customers.csv <==`) followed by the header of each file.\n>\n"
+  checkpoints:
+  - c02-q03
 - id: c02-s05
   title: 2.5 Hidden files and folders
   kind: course
@@ -221,6 +230,8 @@ lessons:
     >
     > dbt creates several folders inside a project: `target/` (compiled SQL and JSON artifacts), `logs/` (the detailed `dbt.log`) and `dbt_packages/` (installed packages). They are *generated*, so a dbt project’s `.gitignore` normally lists them. When you debug (Chapter 22), you will open `target/compiled/` and `logs/dbt.log` with the commands of this chapter.
     >
+  checkpoints:
+  - c02-q10
 - id: c02-s06
   title: 2.6 Environment variables
   kind: course
@@ -269,6 +280,8 @@ lessons:
     >
     > To keep a variable for every new terminal, add the `export` line at the end of `~/.zshrc` and open a new terminal. Do this for harmless settings only; for real passwords prefer a password manager or your company’s secret tool.
     >
+  checkpoints:
+  - c02-q09
 - id: c02-s07
   title: 2.7 Getting help and reading exit codes
   kind: course
@@ -314,6 +327,10 @@ lessons:
     >
     > A dbt *warning* (for example a test configured with `severity: warn`) does not make dbt return a failure code. Only errors and failures do. The exception is the `--warn-error` flag, which turns warnings into errors (Chapter 22). Remember this when a question asks whether a job “fails”.
     >
+  checkpoints:
+  - c02-q06
+  - c02-q12
+  - c02-q13
 - id: c02-s08
   title: '2.8 Installing tools: Homebrew, Python environments and dbt'
   kind: course
@@ -428,11 +445,16 @@ lessons:
     >
     > **Windows users:** install WSL (Windows Subsystem for Linux) and Ubuntu, and follow this book in the Ubuntu terminal: every command is the same except `brew` (use `sudo apt install` or the official installers). Native PowerShell also works with dbt, but paths and activation differ (`.venv Scripts activate`).
     >
+  checkpoints:
+  - c02-q05
+  - c02-q07
 - id: c02-s09
   title: '2.9 Main lab: build your study workspace'
   kind: demo
   minutes: 10
   body: "This lab is **mandatory**: every later chapter assumes it is done. Take your time and check the expected result after each step.\n\n> [!LAB|Hands-on lab: Create ~/dbt-course with dbt 1.11, DuckDB and the practice database]\n> **Do it on the platform:** [open the lab](/app/labs/lab-c02-command-line) — step “Build the practice database”. The instructions below are the book's.\n> \n>\n> **Exam objectives:** CP0-CLI\n>\n> 1.  **Open a terminal** and go home: `cd`, then `pwd`. Expected: `/Users/<your-name>`.\n>\n> 2.  **Check the tools.** Run `brew --version`, `uv --version` and `git --version`. Each should print a version. If `uv` is missing: `brew install uv`. If `git --version` opens a window that offers to install the *command line developer tools*, accept and wait for the end of the installation, then run it again.\n>\n> 3.  **Install DuckDB:** `brew install duckdb`, then `duckdb --version`. Expected: a version number such as `v1.5.6` (1.5 or newer is fine).\n>\n> 4.  **Create the workspace:**\n>\n> ```bash\n> $ mkdir -p ~/dbt-course/practice\n> $ cd ~/dbt-course\n> ```\n>\n> 5.  **Create and activate the virtual environment:**\n>\n> ```bash\n> $ uv venv --python 3.12 .venv\n> $ source .venv/bin/activate\n> ```\n>\n>     Expected: the prompt now starts with `(.venv)`.\n>\n> 6.  **Install dbt:**\n>\n> ```bash\n> (.venv) $ uv pip install \"dbt-core~=1.11.0\" \"dbt-duckdb~=1.11.0\"\n> (.venv) $ dbt --version\n> ```\n>\n>     Expected: `installed: 1.11.x` under Core and `duckdb: 1.11.x` under Plugins.\n>\n> 7.  **Align the DuckDB versions** ([Section 2.8.4](/app/lessons/c02-s08)): run `duckdb --version`, then `uv pip install \"duckdb==X.Y.Z\"` with that number. Expected: `python -c \"import duckdb; print(duckdb.__version__)\"` prints the same number.\n>\n> 8.  **Copy the practice data** from the bible folder into your workspace:\n>\n> ```bash\n> (.venv) $ cp -R ~/Documents/Adnane/dbt-bible/labs/data ~/dbt-course/practice/\n> (.venv) $ cp ~/Documents/Adnane/dbt-bible/labs/setup.sql ~/dbt-course/practice/\n> (.venv) $ cd ~/dbt-course/practice\n> (.venv) $ ls\n> data      setup.sql\n> ```\n>\n> 9.  **Build the practice database.** The `<` sign sends the content of `setup.sql` into DuckDB, which creates the file `practice.duckdb`:\n>\n> ```bash\n> (.venv) $ duckdb practice.duckdb < setup.sql\n> ```\n>\n>     Expected: DuckDB prints one table with the row count of each table (your screen draws the box with nicer lines and also shows the column types under the column names):\n>\n> *Result*\n>\n> ```text\n> +-------------------------+--------+\n> | table_name              | n_rows |\n> +-------------------------+--------+\n> | jaffle_shop.customers   |    100 |\n> | jaffle_shop.orders      |    300 |\n> | jaffle_shop.order_items |    606 |\n> | jaffle_shop.products    |     12 |\n> | stripe.payments         |    341 |\n> +-------------------------+--------+\n> ```\n>\n> 10. **Open the database interactively** and look around:\n>\n> ```bash\n> (.venv) $ duckdb practice.duckdb\n> D .tables\n> D select count(*) from jaffle_shop.orders;\n> D .quit\n> ```\n>\n>     The prompt `D` is DuckDB waiting for SQL. `.tables` lists the five tables (customers, order_items, orders, payments, products); the `count(*)` returns 300; `.quit` (or `Ctrl+D`) goes back to the shell. Commands starting with a dot are DuckDB’s own helper commands; everything else is SQL and must end with `;`.\n>\n> 11. **Write down your setup** in `~/dbt-course/notes.txt`:\n>\n> ```bash\n> (.venv) $ cd ~/dbt-course\n> (.venv) $ dbt --version > notes.txt\n> (.venv) $ duckdb --version >> notes.txt\n> (.venv) $ cat notes.txt\n> ```\n>\n> **Expected final state:** `~/dbt-course/` contains `.venv/`, `notes.txt` and `practice/` (with `data/`, `setup.sql` and `practice.duckdb`). If something went wrong, use the troubleshooting table below. You can rebuild the database at any time by running step 9 again.\n>\n\n## Troubleshooting\n\n| **Message or symptom**                        | **Likely cause and fix**                                                                                                                                                                                                                          |\n|:----------------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `zsh: command not found: dbt`                                      | The venv is not active. `cd ~/dbt-course && source .venv/bin/activate`.                                                                                                                                                                                                                 |\n| `command not found: duckdb` / `brew` / `uv`                | Tool not installed, or the terminal was opened before installation: install it, then open a new terminal.                                                                                                                                         |\n| `No such file or directory`                                      | Wrong path or wrong current folder. Run `pwd` and `ls`, and use `Tab` completion.                                                                                                                                                       |\n| `Permission denied`                                      | You are writing somewhere you do not own (for example `/`). Work inside `~/dbt-course`. Do not use `sudo` for these labs.                                                                                                                        |\n| `dbt --version` shows 1.12 or another version        | You installed without the pin. Run the install command again with `\"dbt-core~=1.11.0\"`.                                                                                                                                                                       |\n| `which python` does not show `.venv`               | The venv is not active in *this* terminal; activate it again.                                                                                                                                                                                     |\n| Error about the Python version during install | You are not using Python 3.12. Recreate the venv: `rm -r .venv` then `uv venv --python 3.12 .venv`.                                                                                                                                                                         |\n| `setup.sql`: `No files found that match the pattern \"data/customers.csv\"`                            | You ran DuckDB from the wrong folder. `cd ~/dbt-course/practice` first.                                                                                                                                                                                             |\n| `duckdb`: `The database file was created with a newer version of DuckDB`                            | The DuckDB tool from Homebrew is older than the DuckDB library that dbt installed in your venv. Compare `duckdb --version` with `uv pip show duckdb` (venv active), then run `brew upgrade duckdb`, or install the same version in the venv: `uv pip install \"duckdb==1.5.6\"` (use your own version number). |\n"
+  checkpoints:
+  - c02-q08
 - id: c02-sum
   title: Chapter summary
   kind: course

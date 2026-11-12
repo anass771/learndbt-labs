@@ -80,6 +80,8 @@ lessons:
     >
     > **Seeds are not a loading tool** (trap T58). They are for small, static CSV files that belong in version control: lookup tables and mappings. Raw data, large files and data that changes outside the project are loaded by an ingestion tool (Fivetran, Airbyte, a script, `COPY`…) and declared as *sources* (Chapter 7). An exam question that says “load the daily export of 5 GB with `dbt seed`” describes a bad practice.
     >
+  checkpoints:
+  - c12-q01
 - id: c12-s02
   title: 12.2 Writing the CSV file
   kind: course
@@ -311,6 +313,8 @@ lessons:
     >
     > **Expected result.** Step 3: `OK loaded seed file dbt_adnane.country_regions ... [INSERT 6 ...]`, six rows, and three `VARCHAR` columns. Step 4: `dbt seed` prints `INSERT 6` again (the table was truncated and reloaded, not duplicated: `dbt show` still finds 6 rows); `dbt run -s country_regions` prints `Nothing to do`.
     >
+  checkpoints:
+  - c12-q02
 - id: c12-s04
   title: 12.4 Seed configurations
   kind: course
@@ -418,6 +422,13 @@ lessons:
     >
     > **Changing `column_types` is silent without `--full-refresh`.** The existing table keeps its old types, the output says `OK`, and nothing warns you. After changing `column_types`, `quote_columns` or the header of a seed, run `dbt seed --full-refresh -s <seed>`.
     >
+  checkpoints:
+  - c12-q04
+  - c12-q07
+  - c12-q10
+  - c12-q11
+  - c12-q12
+  - c12-q17
 - id: c12-s05
   title: '12.5 Full refresh: when the columns change'
   kind: course
@@ -486,6 +497,9 @@ lessons:
     >
     > **A new or renamed column in a seed needs `--full-refresh`** (trap T59). A normal `dbt seed` fails because the existing table does not have the new column. `dbt seed --full-refresh` drops (with `cascade`) and recreates the table. The same flag exists for `dbt build`, where it also rebuilds incremental models (Chapter 14). A seed with the config `full_refresh: false` ignores the flag: use it to protect a seed that must never be dropped.
     >
+  checkpoints:
+  - c12-q03
+  - c12-q13
 - id: c12-s06
   title: 12.6 Properties, tests and documentation
   kind: course
@@ -540,6 +554,8 @@ lessons:
     ```
 
     The description appears in the documentation site and in dbt Catalog on the dbt platform, with the lineage of the seed (Chapter 20). This matters: a seed is maintained by hand, so the description should say who owns it and how to change it.
+  checkpoints:
+  - c12-q08
 - id: c12-s07
   title: 12.7 Seeds in the DAG
   kind: course
@@ -711,6 +727,10 @@ lessons:
     >
     > In the full build the seed is node `6 of 24`: it has no parent, so dbt starts it as soon as one of the 4 threads is free, together with the staging views, and long before `dim_customers` (node 24). Step 4: Africa 31 customers (1,643.4), Europe 59 (2,805.5), North America 10 (539.5).
     >
+  checkpoints:
+  - c12-q09
+  - c12-q14
+  - c12-q15
 - id: c12-s08
   title: '12.8 Analyses: SQL that dbt compiles but never runs'
   kind: course
@@ -909,6 +929,9 @@ lessons:
           - name: region
             description: Sales region from the country_regions seed (NULL = customer unknown).
     ```
+  checkpoints:
+  - c12-q05
+  - c12-q16
 - id: c12-s09
   title: 12.9 Analyses, singular tests, models and seeds compared
   kind: course
@@ -990,6 +1013,8 @@ lessons:
     >
     > `git diff ref-ch12 --stat` prints nothing (or only comments and blank lines), and `git diff ref-ch11 ref-ch12 --stat` ends with `4 files changed, 64 insertions(+)`. `dbt ls` now reports `Found 12 models, 2 analyses, 1 seed, 12 data tests, 5 sources, 669 macros`.
     >
+  checkpoints:
+  - c12-q06
 - id: c12-sum
   title: Chapter summary
   kind: course

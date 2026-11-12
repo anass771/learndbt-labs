@@ -162,6 +162,9 @@ lessons:
     ),
     ...
     ```
+  checkpoints:
+  - c16-q13
+  - c16-q19
 - id: c16-s02
   title: 16.2 `dbt build` in depth
   kind: course
@@ -278,6 +281,9 @@ lessons:
     >
     > - A test with two parents (for example a `relationships` test) blocks the children of the most downstream parent only. [Chapter 18](/app/modules/c18-data-tests) shows it with a real failing test.
     >
+  checkpoints:
+  - c16-q06
+  - c16-q18
 - id: c16-s03
   title: '16.3 Node selection: the basics'
   kind: course
@@ -345,6 +351,8 @@ lessons:
     >
     > dbt was never started. Always quote a selection that contains `*`, `?` or brackets: `dbt ls -s "stg_jaffle_shop__*"`. Quoting a selection with commas or spaces is a good habit too.
     >
+  checkpoints:
+  - c16-q01
 - id: c16-s04
   title: 16.4 Graph operators
   kind: course
@@ -470,6 +478,9 @@ lessons:
     >
     > - Operators work on any method too: `tag:finance+`, `+source:stripe`, `+exposure:weekly_kpis`.
     >
+  checkpoints:
+  - c16-q02
+  - c16-q03
 - id: c16-s05
   title: '16.5 Set operators: union, intersection, exclusion'
   kind: course
@@ -535,6 +546,9 @@ lessons:
     >
     > You wanted an intersection; you got a warning and the `marketing` models only.
     >
+  checkpoints:
+  - c16-q04
+  - c16-q20
 - id: c16-s06
   title: 16.6 Selection methods
   kind: course
@@ -830,6 +844,8 @@ lessons:
     >
     > **Expected result** (number of models; check the names on the DAG figure): (a) 6 (`fct_monthly_revenue`, `int_orders__enriched`, `int_payments__successful` and three staging models); (b) 2; (c) 6 (`stg_jaffle_shop__products` and `stg_jaffle_shop__order_items` are not there); (d) 10, every model except `fct_order_items`, `fct_order_items_daily`, `stg_jaffle_shop__order_items` and `stg_jaffle_shop__products`; (e) 4 (the two incremental marts are not `table`); (f) only 1, `stg_jaffle_shop__orders`: `+1` keeps the *direct* children of the source (the other direct child, `orders_snapshot`, and the source itself are hidden by `--resource-type model`); (g) 2 (`dim_customers`, `customer_segments`); (h) 5 (`fct_monthly_revenue`, `fct_order_items`, `fct_order_items_daily`, `stg_jaffle_shop__order_items`, `stg_jaffle_shop__products`): did you forget `fct_monthly_revenue`? It is neither a parent nor a child of `fct_orders`. Step 3 shows 5 models, 5 sources and 10 tests (20 lines).
     >
+  checkpoints:
+  - c16-q16
 - id: c16-s08
   title: 16.8 YAML selectors
   kind: course
@@ -1001,6 +1017,8 @@ lessons:
     > 22:25:35  Done. PASS=28 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=28
     > ```
     >
+  checkpoints:
+  - c16-q12
 - id: c16-s09
   title: '16.9 Indirect selection: which tests come along?'
   kind: course
@@ -1100,6 +1118,8 @@ lessons:
     >
     > **“`dbt test -s fct_orders` runs only the tests written under `fct_orders`” (T91).** With the default `eager` mode it also runs every test that *touches* `fct_orders`, including tests defined under another model (a `relationships` test pointing to it). It also runs the *unit tests* of the model ([Chapter 19](/app/modules/c19-unit-tests) shows `dbt test -s dim_customers` running 2 data tests and 2 unit tests).
     >
+  checkpoints:
+  - c16-q05
 - id: c16-s10
   title: 16.10 `dbt ls` in depth
   kind: course
@@ -1219,6 +1239,8 @@ lessons:
     >
     > **“`dbt show` saves the result” (T32).** It saves nothing in the warehouse: it runs a `select` with a limit and prints the rows (5 by default). Do not confuse it with the **Preview** button of the dbt Studio IDE, which runs the code of the open file with a default limit of **500** rows ([Section 16.17](/app/lessons/c16-s17)). And remember that `--inline` runs *any* SQL you type: use a read-only role if you are worried about mistakes.
     >
+  checkpoints:
+  - c16-q11
 - id: c16-s12
   title: 16.12 Dry runs with `--empty`
   kind: course
@@ -1483,6 +1505,11 @@ lessons:
     >
     > **Expected result:** `Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3`, and `../practice` contains only `data`, `practice.duckdb`, `setup.sql` and `updates` again.
     >
+  checkpoints:
+  - c16-q07
+  - c16-q08
+  - c16-q14
+  - c16-q17
 - id: c16-s13
   title: 16.13 Smaller runs with `--sample`
   kind: course
@@ -1651,6 +1678,9 @@ lessons:
     > $ rm -r ../practice/sample_copy
     > ```
     >
+  checkpoints:
+  - c16-q09
+  - c16-q10
 - id: c16-s14
   title: 16.14 Flags that change how a command runs
   kind: course
@@ -1782,6 +1812,8 @@ lessons:
     ## Partial parsing and `--no-partial-parse`
 
     Parsing a big project takes time. So dbt saves the parsed project in `target/partial_parse.msgpack`, and the next command only re-parses the files that changed: this is **partial parsing** *(FR: analyse partielle)*. dbt parses everything again by itself when something global changes, and says why, for example `Unable to do partial parsing because profile has changed` (we saw it each time we changed `DBT_DUCKDB_PATH`) or `… because config vars, config profile, or config target have changed`. `--no-partial-parse` forces a full parse. Use it when dbt seems to ignore a change you made (rare, but it happens with environment variables read in YAML files).
+  checkpoints:
+  - c16-q15
 - id: c16-s15
   title: '16.15 Housekeeping: `parse`, `clean`, `deps`, `debug`'
   kind: course

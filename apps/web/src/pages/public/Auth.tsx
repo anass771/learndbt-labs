@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, type User } from '../../lib/auth';
-import { BrandMark, Eyebrow } from '../../components/ui';
+import { BrandMark, Eyebrow, Icon } from '../../components/ui';
 
 function AuthSide() {
   return (
@@ -11,9 +11,9 @@ function AuthSide() {
         <span className="eyebrow" style={{ color: 'var(--hero-muted)' }}>Your learning journey</span>
         <h2>Learn dbt by doing — in a real workspace, with real feedback.</h2>
         <ul className="check-list" style={{ color: 'var(--hero-text)' }}>
-          <li><span>✓</span>Your own VS Code environment, saved automatically</li>
-          <li><span>✓</span>Labs validated against your actual code and data</li>
-          <li><span>✓</span>A readiness score for the certification</li>
+          <li><Icon name="ok" size={18} />Your own VS Code environment, saved automatically</li>
+          <li><Icon name="ok" size={18} />Labs validated against your actual code and data</li>
+          <li><Icon name="ok" size={18} />A readiness score for the certification</li>
         </ul>
       </div>
       <span style={{ color: 'var(--hero-muted)', fontSize: 13 }}>Access is reviewed by our team — you will receive an email once your request is approved.</span>

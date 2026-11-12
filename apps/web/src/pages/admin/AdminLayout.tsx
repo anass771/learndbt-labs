@@ -4,25 +4,25 @@ import { useAuth } from '../../lib/auth';
 import { api, fmtDate } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { ThemeToggle } from '../../components/Shell';
-import { BrandMark, Eyebrow, Icon, Loading, Metric, PageHead, Progress } from '../../components/ui';
+import { BrandMark, Eyebrow, Icon, IconTile, Loading, Metric, PageHead, Progress } from '../../components/ui';
 
 type NavItem = [to: string, icon: string, label: string, roles: ('admin' | 'trainer')[]];
 const PEOPLE: NavItem[] = [
   ['', 'dashboard', 'Dashboard', ['admin', 'trainer']],
-  ['requests', 'flag', 'Access requests', ['admin']],
-  ['learners', 'user', 'Learners', ['admin', 'trainer']],
-  ['cohorts', 'path', 'Cohorts', ['admin', 'trainer']],
+  ['requests', 'inbox', 'Access requests', ['admin']],
+  ['learners', 'users', 'Learners', ['admin', 'trainer']],
+  ['cohorts', 'group', 'Cohorts', ['admin', 'trainer']],
   ['discussions', 'chat', 'Discussions', ['admin', 'trainer']],
-  ['feedback', 'spark', 'Feedback', ['admin', 'trainer']],
+  ['feedback', 'star', 'Feedback', ['admin', 'trainer']],
   ['workspaces', 'code', 'Environments', ['admin', 'trainer']],
   ['audit', 'history', 'Audit log', ['admin']],
-  ['emails', 'notebook', 'Emails', ['admin']],
+  ['emails', 'mail', 'Emails', ['admin']],
 ];
 const CONTENT: NavItem[] = [
   ['plans', 'path', 'Training plans', ['admin']], ['modules', 'book', 'Modules', ['admin']], ['lessons', 'file', 'Lessons', ['admin']],
-  ['labs', 'lab', 'Labs', ['admin']], ['quizzes', 'exam', 'Quizzes', ['admin']], ['questions', 'notebook', 'Questions', ['admin']],
-  ['mock_exams', 'clock', 'Mock exams', ['admin']], ['domains', 'cert', 'Exam domains', ['admin']], ['objectives', 'target', 'Certification objectives', ['admin']],
-  ['skills', 'spark', 'Skills', ['admin']], ['celebrations', 'flag', 'Congratulations preview', ['admin']],
+  ['labs', 'lab', 'Labs', ['admin']], ['quizzes', 'checklist', 'Quizzes', ['admin']], ['questions', 'question', 'Questions', ['admin']],
+  ['mock_exams', 'exam', 'Mock exams', ['admin']], ['domains', 'cert', 'Exam domains', ['admin']], ['objectives', 'target', 'Certification objectives', ['admin']],
+  ['skills', 'gauge', 'Skills', ['admin']], ['celebrations', 'party', 'Congratulations preview', ['admin']],
 ];
 
 /** Administrator portal: a separate space, with its own navigation, centred on people. */
@@ -35,7 +35,7 @@ export default function AdminLayout() {
   const [reported, setReported] = useState(0);
   useEffect(() => { api('/admin/overview').then((o) => { setPending(o.pending); setReported(o.discussions?.reported ?? 0); }).catch(() => {}); }, [loc.pathname]);
   const item = ([to, icon, label]: NavItem, extra?: ReactNode) => (
-    <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} />{label}{extra}</NavLink>
+    <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><IconTile name={icon} /><span className="nav-text">{label}</span>{extra}</NavLink>
   );
   return (
     <div className="shell">
@@ -85,7 +85,7 @@ export function AdminDashboard() {
         <div className="card"><Metric value={d.avg_progress ?? '—'} unit={d.avg_progress != null ? '%' : undefined} label="Average progress" /></div>
         <div className="card"><Metric value={d.avg_readiness ?? '—'} unit={d.avg_readiness != null ? '%' : undefined} label="Average certification readiness" /></div>
       </div>
-      {d.feedback?.count > 0 && <Link to="/admin/feedback" className="card row" style={{ marginBottom: 24, textDecoration: 'none', color: 'inherit', gap: 16 }}><strong style={{ fontSize: 22 }}>★ {d.feedback.average}/5</strong><span className="muted">Training rating · {d.feedback.count} feedback{d.feedback.count > 1 ? 's' : ''} from learners</span><span className="grow" /><span className="hint">Read the comments →</span></Link>}
+      {d.feedback?.count > 0 && <Link to="/admin/feedback" className="card row" style={{ marginBottom: 24, textDecoration: 'none', color: 'inherit', gap: 16 }}><strong style={{ fontSize: 22 }} className="row"><span style={{ color: '#ff9f0a', display: 'inline-flex' }}><Icon name="star" size={22} fill /></span> {d.feedback.average}/5</strong><span className="muted">Training rating · {d.feedback.count} feedback{d.feedback.count > 1 ? 's' : ''} from learners</span><span className="grow" /><span className="hint">Read the comments →</span></Link>}
       <div className="grid g-main">
         <div className="stack-lg">
           <section className="card">
@@ -98,7 +98,7 @@ export function AdminDashboard() {
                     <td style={{ width: 160 }}><div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={l.pct} size="thin" /></div><span className="num" style={{ fontSize: 12 }}>{l.pct}%</span></div></td>
                     <td className="num">{l.avg_score != null ? `${l.avg_score}%` : '—'}</td><td className="muted">{ago(l.last_activity_at)}</td>
                   </tr>))}</tbody></table>
-            ) : <p className="muted" style={{ margin: 0 }}>Nobody is falling behind. 🎉</p>}
+            ) : <p className="muted" style={{ margin: 0 }}>Nobody is falling behind.</p>}
           </section>
           <section className="card">
             <div className="card-head"><Eyebrow>Most advanced learners</Eyebrow><Link to="/admin/learners" className="btn btn-ghost btn-sm">All learners</Link></div>

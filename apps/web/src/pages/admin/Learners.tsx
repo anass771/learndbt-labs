@@ -4,7 +4,7 @@ import { del, fmtDate, fmtMinutes, patch, post } from '../../lib/api';
 import { toast, useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { Modal } from '../../components/Modal';
-import { Empty, ErrorBox, Eyebrow, Icon, Loading, Metric, PageHead, pad2, Progress, SkillBars, StatusBadge, StatusIcon } from '../../components/ui';
+import { Empty, ErrorBox, Eyebrow, Icon, Loading, Metric, PageHead, pad2, Progress, SkillBars, StatusBadge, StatusIcon, Stars } from '../../components/ui';
 import { BadgeMedal } from '../../components/Badge';
 
 const ago = (iso?: string | null) => {
@@ -194,7 +194,7 @@ export function AdminLearnerDetail() {
           {d.feedback && (
             <section className="card">
               <div className="card-head"><Eyebrow>Feedback on the training</Eyebrow><span className="hint">{fmtDate(d.feedback.updated_at)}</span></div>
-              <div style={{ color: '#d99a00', fontSize: 18, letterSpacing: 2 }} aria-label={`${d.feedback.rating} out of 5`}>{'★★★★★'.slice(0, d.feedback.rating)}{'☆☆☆☆☆'.slice(0, 5 - d.feedback.rating)}</div>
+              <Stars value={d.feedback.rating} size={18} />
               {d.feedback.comment && <p className="muted" style={{ margin: '8px 0 0', fontSize: 13, whiteSpace: 'pre-wrap' }}>{d.feedback.comment}</p>}
             </section>
           )}

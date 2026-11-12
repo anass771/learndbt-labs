@@ -85,8 +85,8 @@ function Choices({ q, value, set, locked, review, name, code }: { q: Q; value: G
             <input type={multiple ? 'checkbox' : 'radio'} name={name} checked={selected} onChange={() => toggle(i)} disabled={locked} />
             {!code && <span className="opt-letter">{L(i)}</span>}
             <span className="grow">{code ? <code>{o}</code> : <InlineMarkdown source={o} />}</span>
-            {review && isAnswer && <span className="mark-ok" aria-label="Correct answer">✓</span>}
-            {review && selected && !isAnswer && <span className="mark-ko" aria-label="Your answer">✗</span>}
+            {review && isAnswer && <span className="mark-ok" role="img" aria-label="Correct answer"><Icon name="ok" size={18} /></span>}
+            {review && selected && !isAnswer && <span className="mark-ko" role="img" aria-label="Your answer"><Icon name="ko" size={18} /></span>}
           </label>
         );
       })}
@@ -139,8 +139,8 @@ function Ordering({ q, value, set, locked }: { q: Q; value: Given; set: (v: Give
             <span className="opt-letter">{String.fromCharCode(97 + item)}</span>
             <span className="grow"><InlineMarkdown source={q.options[item]} /></span>
             {!locked && <span className="row" style={{ gap: 2 }}>
-              <button type="button" className="icon-btn" disabled={pos === 0} onClick={() => move(pos, -1)} aria-label={`Move ${String.fromCharCode(97 + item)} up`}>▲</button>
-              <button type="button" className="icon-btn" disabled={pos === order.length - 1} onClick={() => move(pos, 1)} aria-label={`Move ${String.fromCharCode(97 + item)} down`}>▼</button>
+              <button type="button" className="icon-btn" disabled={pos === 0} onClick={() => move(pos, -1)} aria-label={`Move ${String.fromCharCode(97 + item)} up`}><Icon name="up" size={16} /></button>
+              <button type="button" className="icon-btn" disabled={pos === order.length - 1} onClick={() => move(pos, 1)} aria-label={`Move ${String.fromCharCode(97 + item)} down`}><Icon name="down" size={16} /></button>
             </span>}
           </li>
         ))}

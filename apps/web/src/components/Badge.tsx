@@ -129,5 +129,5 @@ export function BadgeMedal({ badge, size = 56, locked = false }: { badge: Pick<B
 
 /** Announces newly earned badges with a toast (used when no congratulations card is shown). */
 export function toastBadges(list: BadgeData[] | undefined, lc: 'en' | 'fr') {
-  for (const b of list ?? []) toast(lc === 'fr' ? `🏅 Nouveau badge\u00a0: ${tr(b.title, lc)}` : `🏅 New badge: ${tr(b.title, lc)}`);
+  for (const b of list ?? []) toast(lc === 'fr' ? `Nouveau badge\u00a0: ${tr(b.title, lc)}` : `New badge: ${tr(b.title, lc)}`);
 }

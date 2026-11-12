@@ -66,7 +66,7 @@ export default function MockExam() {
         <span className="row" style={{ fontWeight: 700 }}><BrandMark size={26} /> {d.attempt.title}</span>
         <span className={`badge ${practice ? 'primary' : 'accent'}`}>{practice ? 'Practice mode' : 'Exam mode'}</span>
         <div className="grow" />
-        <span className="hint" aria-live="polite">{saving === 'saving' ? 'Saving…' : saving === 'saved' ? '✓ Answers saved' : saving === 'error' ? '⚠ Sync issue' : ''}</span>
+        <span className="hint" aria-live="polite">{saving === 'saving' ? 'Saving…' : saving === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Answers saved</span> : saving === 'error' ? <span className="row" style={{ gap: 4 }}><Icon name="warn" size={13} /> Sync issue</span> : ''}</span>
         {practice ? <span className="timer muted" style={{ fontSize: 13 }}><Icon name="clock" size={16} /> Untimed practice</span> : <span className={`timer ${remaining < 5 * 60000 ? 'low' : ''}`} role="timer" aria-label="Time remaining"><Icon name="clock" size={16} /> {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</span>}
         <button className="btn btn-primary btn-sm" onClick={() => submit(false)}>Submit exam</button>
       </header>

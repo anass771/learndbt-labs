@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import { fmtDate } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
-import { Empty, Loading, Metric, PageHead } from '../../components/ui';
+import { Empty, Loading, Metric, PageHead, Icon, Stars } from '../../components/ui';
 
-const stars = (n: number) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
 
 /** Learners' feedback on the whole training (opened at 80% of their plan). */
 export default function AdminFeedback() {
@@ -21,7 +20,7 @@ export default function AdminFeedback() {
             {feedback.map((f: any) => (
               <article key={f.user_id + f.updated_at} className="card tight">
                 <div className="row between wrap" style={{ gap: 8 }}>
-                  <span style={{ color: '#d99a00', fontSize: 18, letterSpacing: 2 }} aria-label={`${f.rating} out of 5`}>{stars(f.rating)}</span>
+                  <Stars value={f.rating} size={18} />
                   <span className="subtle" style={{ fontSize: 12 }}>{fmtDate(f.updated_at)}</span>
                 </div>
                 {f.comment ? <p style={{ margin: '8px 0', whiteSpace: 'pre-wrap' }}>{f.comment}</p> : <p className="muted" style={{ margin: '8px 0' }}>No comment.</p>}
@@ -35,7 +34,7 @@ export default function AdminFeedback() {
               <div className="rating-bars" style={{ marginTop: 16 }}>
                 {[5, 4, 3, 2, 1].map((r) => (
                   <div key={r} style={{ display: 'contents' }}>
-                    <span>{r} ★</span>
+                    <span className="row" style={{ gap: 3 }}>{r} <Icon name="star" size={13} fill /></span>
                     <span style={{ height: 8, borderRadius: 4, background: 'var(--bg-subtle)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${(summary.distribution[r - 1] / max) * 100}%`, background: '#f5b301' }} /></span>
                     <span className="num muted">{summary.distribution[r - 1]}</span>
                   </div>

@@ -108,7 +108,7 @@ export default function LessonPage() {
           </section>
         )}
         <section className="card tight">
-          <div className="row between" style={{ marginBottom: 8 }}><span className="eyebrow">My notes</span><span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? '✓ Saved' : ''}</span></div>
+          <div className="row between" style={{ marginBottom: 8 }}><span className="eyebrow">My notes</span><span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Saved</span> : ''}</span></div>
           <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
         </section>
       </aside>

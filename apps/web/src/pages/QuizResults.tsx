@@ -10,11 +10,11 @@ export function AreasBlock({ areas }: { areas: { strong: any[]; improve: any[] }
     <div className="grid g-2">
       <div>
         <div className="eyebrow" style={{ marginBottom: 10, color: 'var(--success)' }}>Strong areas</div>
-        {areas.strong.length ? <ul className="check-list">{areas.strong.map((s) => <li key={s.id}><span className="mark-ok">✓</span><span className="grow">{s.name}</span><span className="num muted">{s.correct}/{s.total}</span></li>)}</ul> : <p className="muted" style={{ fontSize: 14 }}>Keep practising — strengths appear at 75%+.</p>}
+        {areas.strong.length ? <ul className="check-list">{areas.strong.map((s) => <li key={s.id}><span className="mark-ok"><Icon name="ok" size={17} /></span><span className="grow">{s.name}</span><span className="num muted">{s.correct}/{s.total}</span></li>)}</ul> : <p className="muted" style={{ fontSize: 14 }}>Keep practising — strengths appear at 75%+.</p>}
       </div>
       <div>
         <div className="eyebrow accent" style={{ marginBottom: 10 }}>Areas to improve</div>
-        {areas.improve.length ? <ul className="check-list">{areas.improve.map((s) => <li key={s.id}><span className="mark-next" style={{ color: 'var(--brand-accent)' }}>→</span><span className="grow">{s.name}</span><span className="num muted">{s.correct}/{s.total}</span></li>)}</ul> : <p className="muted" style={{ fontSize: 14 }}>Nothing to flag. Well done.</p>}
+        {areas.improve.length ? <ul className="check-list">{areas.improve.map((s) => <li key={s.id}><span className="mark-next" style={{ color: 'var(--brand-accent)' }}><Icon name="arrow" size={16} /></span><span className="grow">{s.name}</span><span className="num muted">{s.correct}/{s.total}</span></li>)}</ul> : <p className="muted" style={{ fontSize: 14 }}>Nothing to flag. Well done.</p>}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { Icon } from './ui';
 import { BadgeMedal, toastBadges, tr, type BadgeData } from './Badge';
 
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
@@ -35,14 +36,14 @@ function message(c: CelebrationData, name: string, lc: Locale): Message {
     case 'lab': {
       const extra = s.first_try && s.hints === 0 ? (fr ? 'Du premier coup, sans aucun indice. Impressionnant\u00a0!' : 'First try, without a single hint. Impressive!')
         : s.hints === 0 ? (fr ? 'Sans aucun indice, bien joué\u00a0!' : 'Without a single hint — well played!')
-          : s.attempts > s.steps * 2 ? (fr ? 'Vous n’avez rien lâché : c’est comme ça qu’on apprend 💪' : 'You didn’t give up — that’s how you learn 💪') : undefined;
+          : s.attempts > s.steps * 2 ? (fr ? 'Vous n’avez rien lâché : c’est comme ça qu’on apprend\u00a0!' : 'You didn’t give up — that’s how you learn!') : undefined;
       return { emoji: '🎉', headline: fr ? `Lab terminé, bravo ${name}\u00a0!` : `Lab complete — well done, ${name}!`, sub: c.title, extra,
-        chips: [s.minutes ? `⏱ ${s.minutes} min` : '', fr ? `✓ ${s.steps}/${s.steps} étapes` : `✓ ${s.steps}/${s.steps} steps`, `💡 ${s.hints} ${fr ? (s.hints > 1 ? 'indices' : 'indice') : s.hints === 1 ? 'hint' : 'hints'}`].filter(Boolean) };
+        chips: [s.minutes ? `clock|${s.minutes} min` : '', fr ? `check|${s.steps}/${s.steps} étapes` : `check|${s.steps}/${s.steps} steps`, `bulb|${s.hints} ${fr ? (s.hints > 1 ? 'indices' : 'indice') : s.hints === 1 ? 'hint' : 'hints'}`].filter(Boolean) };
     }
     case 'capstone':
       return { emoji: '🏆', headline: fr ? `Projet capstone terminé, bravo ${name}\u00a0!` : `Capstone complete — congratulations, ${name}!`, sub: c.title,
         extra: fr ? 'Vous avez construit un projet dbt complet, de la source au mart, testé et documenté.' : 'You built a complete dbt project, from source to mart, tested and documented.',
-        chips: [`✓ ${s.steps} milestones`, s.minutes ? `⏱ ${s.minutes} min` : ''].filter(Boolean) };
+        chips: [`check|${s.steps} milestones`, s.minutes ? `clock|${s.minutes} min` : ''].filter(Boolean) };
     case 'quiz':
       return { emoji: s.perfect ? '🌟' : '🎯', headline: fr ? `Quiz réussi avec ${pct(s.score)}\u00a0!` : `Quiz passed with ${pct(s.score)}!`, sub: c.title,
         extra: s.perfect ? (fr ? 'Un sans-faute\u00a0!' : 'A perfect score!') : s.first_try ? (fr ? 'Réussi dès le premier essai.' : 'Passed on the first try.') : undefined,
@@ -241,8 +242,8 @@ export function Celebrations() {
         <h2 id="celebration-title" className="celebration-title">{m.headline}</h2>
         <p id="celebration-sub" className="celebration-sub">{m.sub}</p>
         {m.extra && <p className="celebration-extra">{m.extra}</p>}
-        {m.chips.length > 0 && <div className="celebration-chips">{m.chips.map((c) => <span key={c}>{c}</span>)}</div>}
-        {current.length > 1 && <ul className="celebration-also">{current.slice(1).map((c, i) => <li key={i}>✓ {secondary(c, lc)}</li>)}</ul>}
+        {m.chips.length > 0 && <div className="celebration-chips">{m.chips.map((c) => { const [ic, txt] = c.includes('|') ? c.split('|') : ['', c]; return <span key={c} className="row" style={{ gap: 5, display: 'inline-flex' }}>{ic && <Icon name={ic} size={14} />}{txt}</span>; })}</div>}
+        {current.length > 1 && <ul className="celebration-also">{current.slice(1).map((c, i) => <li key={i} className="row" style={{ gap: 6, justifyContent: 'center' }}><Icon name="check" size={14} /> {secondary(c, lc)}</li>)}</ul>}
         {badges.length > 0 && (
           <ul className="celebration-badges" aria-label={lc === 'fr' ? 'Badges obtenus' : 'Badges earned'}>
             {badges.map((b) => <li key={b.id}><BadgeMedal badge={b} size={30} />{lc === 'fr' ? `Badge « ${tr(b.title, lc)} »` : `Badge “${tr(b.title, lc)}”`}</li>)}
@@ -258,7 +259,7 @@ export function Celebrations() {
             try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off'); } catch { /* storage unavailable */ }
             if (!next) audio.current?.pause();
             else { const a = audio.current ?? new Audio(SOUND_URL); audio.current = a; a.currentTime = 0; a.play().catch(() => {}); }
-          }}>{soundOn ? (lc === 'fr' ? '🔇 Couper le son' : '🔇 Mute') : (lc === 'fr' ? '🔊 Activer le son' : '🔊 Sound on')}</button>
+          }}><span className="row" style={{ gap: 6, display: 'inline-flex' }}><Icon name={soundOn ? 'mute' : 'sound'} size={15} />{soundOn ? (lc === 'fr' ? 'Couper le son' : 'Mute') : (lc === 'fr' ? 'Activer le son' : 'Sound on')}</span></button>
         )}
       </div>
       <div className="sr-only" aria-live="polite">{m.headline} {m.sub}</div>

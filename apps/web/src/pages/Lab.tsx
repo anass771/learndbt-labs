@@ -56,7 +56,7 @@ export default function LabPage() {
       setLab((x: any) => ({ ...x, ...r }));
       if (r.completed) { if (r.celebrations?.length) celebrate(r.celebrations, r.achievements); else { toast('Lab completed — great work!'); celebrate([], r.achievements); } }
       else if (r.step_passed) {
-        toast('Step validated ✓');
+        toast('Step validated');
         const next = r.steps.find((s: any) => s.status === 'current');
         if (next) setOpen(next.id);
       }
@@ -116,7 +116,7 @@ export default function LabPage() {
                       <div className="eyebrow" style={{ margin: '6px 0 4px' }}>Validation</div>
                       {s.checks.map((c: any, j: number) => (
                         <div key={j} className="check-row">
-                          <span className={c.ok === undefined ? 'mark-idle' : c.ok ? 'mark-ok' : 'mark-ko'}>{c.ok === undefined ? '○' : c.ok ? '✓' : '✗'}</span>
+                          <span className={c.ok === undefined ? 'mark-idle' : c.ok ? 'mark-ok' : 'mark-ko'} role="img" aria-label={c.ok === undefined ? 'Not checked yet' : c.ok ? 'Passed' : 'Failed'}><Icon name={c.ok === undefined ? 'dot' : c.ok ? 'ok' : 'ko'} size={17} /></span>
                           <div><div>{c.label}</div>{c.ok === false && c.message && <div className="msg">{c.message}</div>}</div>
                         </div>
                       ))}

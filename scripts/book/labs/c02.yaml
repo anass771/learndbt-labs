@@ -1,0 +1,63 @@
+labs:
+  - id: lab-c02-command-line
+    title: Build the practice database and explore the files
+    difficulty: beginner
+    minutes: 40
+    skills: [unix]
+    objectives: [CP0-CLI]
+    context: |
+      This is the book's main lab of Chapter 2, run in your platform workspace. The tools are already installed
+      (dbt Core 1.11 and the DuckDB 1.5 CLI), so you skip Homebrew, `uv` and the virtual environment and go straight
+      to the practice data.
+    objective: Build practice.duckdb from setup.sql, record your tool versions, and explore the CSV files with the shell.
+    setup:
+      template: practice
+    steps:
+      - id: s1
+        title: Build the practice database
+        labbox: 2
+        platform: |
+          On the platform, steps 1 to 7 are already done for you: `dbt --version` shows 1.11 and `duckdb --version`
+          shows 1.5. This lab folder plays the role of `~/dbt-course/practice` and already contains `data/` and
+          `setup.sql`. Do steps **9, 10 and 11**, adapted:
+
+          ```bash
+          duckdb practice.duckdb < setup.sql      # step 9: build the database
+          duckdb practice.duckdb                  # step 10: .tables, a count(*), then .quit
+          dbt --version > notes.txt               # step 11: write down your setup
+          duckdb --version >> notes.txt
+          cat notes.txt
+          ```
+        checks:
+          - { type: file_exists, path: practice.duckdb, label: "practice.duckdb was created" }
+          - { type: sql, db: practice.duckdb, query: "select count(*) from jaffle_shop.orders", expect: { value: 300 }, label: "jaffle_shop.orders has 300 rows" }
+          - { type: sql, db: practice.duckdb, query: "select count(*) from stripe.payments", expect: { value: 341 }, label: "stripe.payments has 341 rows" }
+          - { type: file_matches, path: notes.txt, pattern: "installed:\\s*1\\.11", label: "notes.txt shows dbt Core 1.11" }
+          - { type: file_matches, path: notes.txt, pattern: "v1\\.5", label: "notes.txt shows DuckDB 1.5" }
+        hints:
+          - "Run `ls` first: you must be in the folder that contains `setup.sql` and `data/`."
+          - "If DuckDB says the file is locked, an interactive session is still open: type `.quit` in it."
+          - "`>` replaces a file, `>>` adds to its end: the second command must use `>>`."
+      - id: s2
+        title: Explore the practice files
+        labbox: 1
+        platform: |
+          Here the folder that contains `data/` is this lab folder. Write your answers to steps 2 and 3 in a new file
+          **`answers.yml`**:
+
+          ```yaml
+          amount_column: …     # the column of payments.csv that holds the amount
+          amount_unit: …       # dollars or cents?
+          fail_lines: …        # the number printed by grep -c
+          ```
+
+          Then do steps 4 and 5: create `headers.txt`, read it with `cat`, and delete it with `rm`.
+        checks:
+          - { type: yaml, path: answers.yml, query: amount_column, equals: amount, label: "the amount column" }
+          - { type: yaml, path: answers.yml, query: amount_unit, equals: cents, label: "the unit of the amount" }
+          - { type: yaml, path: answers.yml, query: fail_lines, equals: 24, label: "lines of payments.csv that contain fail" }
+          - { type: file_absent, path: headers.txt, label: "headers.txt was deleted (step 5)" }
+        hints:
+          - "`head -5 data/payments.csv` shows the header and the first rows."
+          - "`grep -c fail data/payments.csv` counts the matching lines."
+          - "`rm headers.txt` deletes the file: there is no Trash in the terminal."

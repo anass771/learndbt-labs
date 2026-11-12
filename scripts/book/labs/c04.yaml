@@ -1,0 +1,242 @@
+# Chapter 4 has ten labs in the book: they become three platform labs (basics; joins, CTEs and windows; DDL, views,
+# refactoring and the final report). Answers are saved as .sql files in answers/ so that the platform can run them.
+x-answers: &answers |
+  Save **one query per file** in the folder `answers/` (create it with `mkdir answers`), with the file names given
+  below, and run them with `duckdb practice.duckdb < answers/<file>.sql` or `sql --db practice.duckdb -f answers/<file>.sql`.
+  The platform runs your files on the practice database to check the results. Quit any open DuckDB session
+  (`.quit`) before you click Validate.
+labs:
+  - id: lab-c04-sql-basics
+    title: "SQL 1: filter, NULLs, CASE and GROUP BY"
+    difficulty: beginner
+    minutes: 50
+    skills: [sql]
+    objectives: [CP0-SQL]
+    context: |
+      Labs 4.1 to 4.3 of the book on the practice database (`practice.duckdb` is already built in this folder).
+      Remember: prices and amounts are in **cents**.
+    objective: Answer the book's questions with SQL, one query per file.
+    setup:
+      template: practice
+      init: ["duckdb practice.duckdb < setup.sql > /dev/null && mkdir -p answers"]
+    steps:
+      - id: s1
+        title: Filtering rows
+        labbox: 1
+        instructions: *answers
+        platform: |
+          Files: `q1_france.sql`, `q2_cheap_food.sql` (columns `id`, `name`, `price_cents`), `q3_between.sql` and
+          `q3_range.sql` (each returns the count), `q4_second_a.sql` (column `name`).
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_france.sql, expect: { value: 24 }, label: "(1) customers in France" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_cheap_food.sql, expect: { columns: [id, name, price_cents], row_count: 2, first_row: { name: Chocolate Cookie } }, label: "(2) food under 3 dollars, cheapest first" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_between.sql, expect: { value: 93 }, label: "(3) Q4 2025 orders with between" }
+          - { type: file_matches, path: answers/q3_between.sql, pattern: "\\bbetween\\b", label: "q3_between.sql uses between" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_range.sql, expect: { value: 93 }, label: "(3) Q4 2025 orders with >= and <" }
+          - { type: file_matches, path: answers/q3_range.sql, pattern: ">=[\\s\\S]*<", label: "q3_range.sql uses >= and <" }
+          - { type: sql, db: practice.duckdb, file: answers/q4_second_a.sql, expect: { columns: [name], row_count: 3, rows_contain: [{ name: Bagel }, { name: Cappuccino }, { name: Matcha Latte }] }, label: "(4) second character is a" }
+        hints:
+          - "`price_cents < 300` means less than 3 dollars."
+          - "`where order_date >= '2025-10-01' and order_date < '2026-01-01'`."
+          - "In `like`, `_` matches exactly one character: `'_a%'`."
+      - id: s2
+        title: NULLs, functions and CASE
+        labbox: 2
+        instructions: *answers
+        platform: |
+          Files: `q1_no_email.sql` (with `is null`) and `q1_no_email_count.sql` (with `count(*) - count(email)`),
+          `q2_big_payments.sql` (columns `id`, `amount_dollars`, `size_label`), `q3_big_count.sql`,
+          `q4_domains.sql`.
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_no_email.sql, expect: { value: 5 }, label: "(1) customers without email (is null)" }
+          - { type: file_matches, path: answers/q1_no_email.sql, pattern: "is\\s+null", label: "q1_no_email.sql uses is null" }
+          - { type: sql, db: practice.duckdb, file: answers/q1_no_email_count.sql, expect: { value: 5 }, label: "(1) customers without email (count difference)" }
+          - { type: file_matches, path: answers/q1_no_email_count.sql, pattern: "count\\(\\s*\\*\\s*\\)\\s*-\\s*count\\(\\s*email\\s*\\)", label: "q1_no_email_count.sql uses count(*) - count(email)" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_big_payments.sql, expect: { columns: [id, amount_dollars, size_label], row_count: 5, first_row: { id: 298, amount_dollars: 82.5, size_label: big }, rows_contain: [{ id: 45, amount_dollars: 63.5, size_label: big }] }, label: "(2) the 5 biggest successful payments" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_big_count.sql, expect: { value: 8 }, label: "(3) big successful payments" }
+          - { type: sql, db: practice.duckdb, file: answers/q4_domains.sql, expect: { value: 1 }, label: "(4) distinct email domains" }
+        hints:
+          - "Only successful payments: `where status = 'success'`."
+          - "The condition is on cents: `case when amount >= 5000 then 'big' else 'normal' end`."
+          - "`split_part(lower(email), '@', 2)` returns the domain."
+      - id: s3
+        title: Group and filter
+        labbox: 3
+        instructions: *answers
+        platform: |
+          Files: `q1_countries.sql` (columns `country`, `n_customers`), `q2_top_months.sql` (columns `month` as text
+          `YYYY-MM`, `revenue` in dollars), `q3_status_dates.sql` (columns `status`, `n_orders`, `first_order_date`,
+          `last_order_date`).
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_countries.sql, expect: { columns: [country, n_customers], row_count: 3, first_row: { country: Morocco, n_customers: 31 }, rows_contain: [{ country: Spain, n_customers: 20 }] }, label: "(1) countries with more than 15 customers" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_top_months.sql, expect: { columns: [month, revenue], row_count: 3, first_row: { month: "2025-09", revenue: 566.2 }, rows_contain: [{ month: "2025-08", revenue: 503.9 }] }, label: "(2) top 3 months of successful revenue" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_status_dates.sql, expect: { columns: [status, n_orders, first_order_date, last_order_date], row_count: 5, rows_contain: [{ status: placed, n_orders: 10, first_order_date: "2025-12-21", last_order_date: "2025-12-31" }] }, label: "(3) orders per status with first and last date" }
+        hints:
+          - "Filter groups with `having count(*) > 15`."
+          - "`strftime(created, '%Y-%m') as month` gives the month as text."
+  - id: lab-c04-sql-joins
+    title: "SQL 2: joins, CTEs and window functions"
+    difficulty: intermediate
+    minutes: 60
+    skills: [sql]
+    objectives: [CP0-SQL]
+    context: |
+      Labs 4.4 to 4.6 of the book: the grain of a join, anti-joins, CTEs and window functions on real orders.
+    objective: Answer the book's questions with SQL, one query per file.
+    setup:
+      template: practice
+      init: ["duckdb practice.duckdb < setup.sql > /dev/null && mkdir -p answers"]
+    steps:
+      - id: s1
+        title: Joins and grain
+        labbox: 4
+        instructions: *answers
+        platform: |
+          Files: `q1_left_join.sql` (columns `id`, `first_name`, `n_rows` = `count(*)`, `n_orders` = `count(o.id)`),
+          `q2_category_sales.sql` (columns `category`, `units`, `sales`), `q3_item_totals.sql` (columns `all_items`
+          and `placed_items`, in dollars). Write your one-sentence explanation of step 4 in `answers/fanout.md`.
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_left_join.sql, expect: { columns: [id, n_rows, n_orders], rows_contain: [{ id: 5, n_rows: 3, n_orders: 3 }, { id: 96, n_rows: 1, n_orders: 0 }, { id: 97, n_rows: 1, n_orders: 0 }] }, label: "(1) count(*) versus count(o.id)" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_category_sales.sql, expect: { columns: [category, units, sales], row_count: 4, rows_contain: [{ category: merch, units: 157, sales: 2042.0 }, { category: tea, units: 170, sales: 652.2 }] }, label: "(2) sales per category" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_item_totals.sql, expect: { columns: [all_items, placed_items], rows_contain: [{ all_items: 5255.6, placed_items: 251.2 }] }, label: "(3) item totals" }
+          - { type: file_matches, path: answers/fanout.md, pattern: "\\S{3,}[\\s\\S]{20,}", label: "(4) your explanation of the fan-out" }
+        hints:
+          - "`count(*)` counts the row created by the left join even when there is no order; `count(o.id)` does not."
+          - "Sales: `sum(quantity * price_cents) / 100`."
+      - id: s2
+        title: Subqueries and CTEs
+        labbox: 5
+        instructions: *answers
+        platform: |
+          Files: `q1_not_exists.sql` and `q2_anti_join.sql` (column `id`), `q3_above_average.sql` (the count),
+          `q4_distribution.sql` (the CTE version of the completed-orders distribution of Section 4.12, columns
+          `number_of_orders` and `n_customers`), `q5_countries_cte.sql` (columns `country`, `n_customers`).
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_not_exists.sql, expect: { columns: [id], row_count: 11, rows_contain: [{ id: 31 }, { id: 100 }] }, label: "(1) customers who never ordered (not exists)" }
+          - { type: file_matches, path: answers/q1_not_exists.sql, pattern: "not\\s+exists", label: "q1 uses not exists" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_anti_join.sql, expect: { columns: [id], row_count: 11, rows_contain: [{ id: 58 }, { id: 96 }] }, label: "(2) the same customers with an anti-join" }
+          - { type: file_matches, path: answers/q2_anti_join.sql, pattern: "left\\s+join[\\s\\S]*is\\s+null", label: "q2 uses left join … is null" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_above_average.sql, expect: { value: 111 }, label: "(3) successful payments above the average" }
+          - { type: sql, db: practice.duckdb, file: answers/q4_distribution.sql, expect: { columns: [number_of_orders, n_customers], row_count: 7, first_row: { number_of_orders: 1, n_customers: 18 } }, label: "(4) completed orders distribution (CTE)" }
+          - { type: file_matches, path: answers/q4_distribution.sql, pattern: "^\\s*with\\b", flags: "im", label: "q4 is written with a CTE" }
+          - { type: sql, db: practice.duckdb, file: answers/q5_countries_cte.sql, expect: { columns: [country, n_customers], row_count: 3, first_row: { country: Morocco, n_customers: 31 } }, label: "(5) countries with at least 15 customers (CTE)" }
+        hints:
+          - "`where not exists (select 1 from jaffle_shop.orders o where o.user_id = c.id)`."
+          - "Scalar subquery: `amount > (select avg(amount) from stripe.payments where status = 'success')`."
+      - id: s3
+        title: Window functions on real orders
+        labbox: 6
+        instructions: *answers
+        platform: |
+          Files: `q1_customer_19.sql` (columns `id`, `order_date`, `days_since_previous`), `q2_price_rank.sql`
+          (columns `name`, `category`, `price_rank`), `q3_running_total.sql` (columns `month`, `revenue`,
+          `running_total`), `q4_latest_cte.sql` and `q4_latest_qualify.sql` (the latest order of every customer, one
+          row each). Write your answer to step 5 in `answers/tie_breaker.md`.
+        checks:
+          - { type: sql, db: practice.duckdb, file: answers/q1_customer_19.sql, expect: { columns: [id, order_date, days_since_previous], row_count: 7, rows_contain: [{ id: 68, days_since_previous: 33 }, { id: 263, days_since_previous: 44 }] }, label: "(1) customer 19 with lag/lead" }
+          - { type: sql, db: practice.duckdb, file: answers/q2_price_rank.sql, expect: { columns: [name, category, price_rank], row_count: 12, rows_contain: [{ name: Cold Brew, price_rank: 1 }, { name: Matcha Latte, price_rank: 1 }, { name: Espresso, price_rank: 4 }] }, label: "(2) dense_rank inside each category" }
+          - { type: file_matches, path: answers/q2_price_rank.sql, pattern: "dense_rank\\s*\\(", label: "q2 uses dense_rank()" }
+          - { type: sql, db: practice.duckdb, file: answers/q3_running_total.sql, expect: { columns: [month, revenue, running_total], row_count: 12, first_row: { revenue: 303.1, running_total: 303.1 }, rows_contain: [{ running_total: 5004.4 }] }, label: "(3) monthly revenue with a running total" }
+          - { type: sql, db: practice.duckdb, file: answers/q4_latest_cte.sql, expect: { row_count: 90 }, label: "(4) latest order per customer with a CTE" }
+          - { type: file_matches, path: answers/q4_latest_cte.sql, pattern: "rn\\s*=\\s*1", label: "q4_latest_cte.sql filters rn = 1" }
+          - { type: sql, db: practice.duckdb, file: answers/q4_latest_qualify.sql, expect: { row_count: 90 }, label: "(4) latest order per customer with qualify" }
+          - { type: file_matches, path: answers/q4_latest_qualify.sql, pattern: "\\bqualify\\b", label: "q4_latest_qualify.sql uses qualify" }
+          - { type: file_matches, path: answers/tie_breaker.md, pattern: "\\S{3,}[\\s\\S]{20,}", label: "(5) your explanation of the tie-breaker" }
+        hints:
+          - "`order_date - lag(order_date) over (order by order_date, id)` gives the number of days."
+          - "`dense_rank() over (partition by category order by price_cents desc)`."
+          - "`sum(revenue) over (order by month)` is a running total."
+  - id: lab-c04-sql-advanced
+    title: "SQL 3: DDL, views, refactoring and the customer orders report"
+    difficulty: intermediate
+    minutes: 75
+    skills: [sql, modularity]
+    objectives: [CP0-SQL, "1.2", "1.3", "1.5"]
+    context: |
+      Labs 4.7 to 4.10 of the book: create and change objects in a sandbox schema, compare views and tables, refactor
+      a legacy query safely, and build the customer orders report that becomes your first dbt models in Chapter 7.
+    objective: Practise DDL/DML, prove a refactoring is safe, and build and check the customer orders report.
+    setup:
+      template: practice
+      init: ["duckdb practice.duckdb < setup.sql > /dev/null && git init -q && printf '*.duckdb\\n*.duckdb.wal\\n' > .gitignore"]
+    steps:
+      - id: s1
+        title: DDL and DML in a sandbox
+        labbox: 7
+        platform: |
+          Run the statements of Sections 4.13 and 4.14 with `duckdb practice.duckdb`. Quit with `.quit` before you
+          validate: the platform reads the final state of `sandbox.daily_revenue` and `sandbox.order_status`.
+        checks:
+          - { type: sql, db: practice.duckdb, query: "select count(*) as days, round(sum(revenue_cents) / 100, 1) as total from sandbox.daily_revenue", expect: { rows_contain: [{ days: 190, total: 5004.4 }] }, label: "sandbox.daily_revenue: 190 days, 5004.4" }
+          - { type: sql, db: practice.duckdb, query: "select order_id, status from sandbox.order_status order by order_id", expect: { row_count: 3, rows_contain: [{ order_id: 1, status: completed }, { order_id: 3, status: shipped }, { order_id: 4, status: completed }] }, label: "sandbox.order_status after update and delete: orders 1, 3 and 4" }
+        hints:
+          - "`create or replace table` replaces an existing table instead of failing."
+          - "After `rollback;`, the deleted rows come back: the count is 3 again."
+      - id: s2
+        title: Views versus tables
+        labbox: 8
+        platform: |
+          Steps 1 to 3 as in the book. Step 4 cleans up: after it, the platform checks that the `sandbox` schema is gone.
+        checks:
+          - { type: sql, db: practice.duckdb, query: "select count(*) from information_schema.tables where table_schema = 'sandbox'", expect: { value: 0 }, label: "the sandbox schema was dropped (cascade)" }
+          - { type: sql, db: practice.duckdb, query: "select count(*) from jaffle_shop.orders", expect: { value: 300 }, label: "the real orders table was not touched (the experiment uses sandbox.orders_copy)" }
+        hints:
+          - "`drop schema sandbox cascade;` removes the schema and everything inside it."
+          - "The experiment inserts order 301 into `sandbox.orders_copy`, never into `jaffle_shop.orders`. If you inserted it into the real table, rebuild the database: `duckdb practice.duckdb < setup.sql`."
+      - id: s3
+        title: Refactor the legacy query
+        labbox: 9
+        platform: |
+          Save the legacy query of Section 4.17 as `legacy/revenue_by_country.sql` and **your** refactored version
+          as `refactored/revenue_by_country.sql` (import CTEs, logical CTEs, a final CTE). The platform compares the
+          two results in both directions, like your `except` queries. Step 6 (drop the scratch schema) is optional.
+        checks:
+          - { type: sql, db: practice.duckdb, file: legacy/revenue_by_country.sql, expect: { row_count: 6 }, label: "the legacy query returns 6 countries" }
+          - { type: file_matches, path: refactored/revenue_by_country.sql, pattern: "^\\s*with\\b", flags: "im", label: "the refactored query starts with CTEs" }
+          - { type: file_absent_pattern, path: refactored/revenue_by_country.sql, pattern: "not\\s+in\\s*\\(", flags: "i", label: "NOT IN was replaced by an anti-join" }
+          - type: command
+            label: both versions return exactly the same rows
+            run: |
+              python3 - <<'PY'
+              import sys, duckdb
+              con = duckdb.connect("practice.duckdb", read_only=True)
+              strip = lambda f: open(f).read().strip().rstrip(";")
+              a, b = strip("legacy/revenue_by_country.sql"), strip("refactored/revenue_by_country.sql")
+              q = "select count(*) from (select * from ({x}) except all select * from ({y}))"
+              d1 = con.sql(q.format(x=a, y=b)).fetchone()[0]
+              d2 = con.sql(q.format(x=b, y=a)).fetchone()[0]
+              if d1 or d2:
+                  sys.exit(f"{d1} row(s) only in the legacy result, {d2} only in yours")
+              print("identical")
+              PY
+        hints:
+          - "Keep the same column names and order as the legacy query: `country`, `orders`, `revenue`."
+          - "Replace `NOT IN (subquery)` with a CTE of customers with returns and a `left join … where … is null`."
+      - id: s4
+        title: Build and check the customer orders report
+        labbox: 10
+        platform: |
+          Here the folder is this lab folder (Git is already initialised for you: commit with
+          `git add queries/customer_orders.sql` and `git commit`). Run the file with
+          `duckdb practice.duckdb < queries/customer_orders.sql`. Write your one-sentence explanation of step 4 in
+          `queries/notes.md`.
+        checks:
+          - { type: sql, db: practice.duckdb, file: queries/customer_orders.sql, expect: { columns: [customer_id, first_name, last_name, first_order_date, most_recent_order_date, number_of_orders, lifetime_value], row_count: 100, unique: customer_id, rows_contain: [{ customer_id: 6, number_of_orders: 3, lifetime_value: 81.4 }, { customer_id: 31, number_of_orders: 0, lifetime_value: 0 }] }, label: "100 customers, customer 6: 3 orders and 81.4" }
+          - type: command
+            label: "the check query: 100, 299, 4988.4, 11"
+            run: |
+              python3 - <<'PY'
+              import sys, duckdb
+              con = duckdb.connect("practice.duckdb", read_only=True)
+              q = open("queries/customer_orders.sql").read().strip().rstrip(";")
+              r = con.sql(f"""select count(*), sum(number_of_orders), round(sum(lifetime_value), 1),
+                  count(*) filter (where number_of_orders = 0) from ({q})""").fetchone()
+              if tuple(r) != (100, 299, 4988.4, 11):
+                  sys.exit(f"got {r}, expected (100, 299, 4988.4, 11)")
+              print(r)
+              PY
+          - { type: file_matches, path: queries/notes.md, pattern: "\\S{3,}[\\s\\S]{20,}", label: "your explanation (step 4)" }
+          - { type: command, run: "git ls-files --error-unmatch queries/customer_orders.sql", label: "customer_orders.sql is committed" }
+        hints:
+          - "Every customer must appear: start `from customers` and `left join` the aggregated CTEs."
+          - "`coalesce(..., 0)` turns the missing values into 0 for customers without orders."

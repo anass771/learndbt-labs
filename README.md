@@ -4,7 +4,7 @@ Plateforme de formation **pratique** à dbt et au métier d'Analytics Engineer :
 intégré, terminal Unix réel isolé par utilisateur, labs validés automatiquement, quiz, Error Notebook,
 Certification Center et examens blancs alignés sur l'examen **dbt Analytics Engineer**.
 
-> 22 modules · 4 phases · 39 leçons · 19 labs + un capstone en 13 milestones · 110 questions · 3 examens blancs · 8 domaines de certification
+> Contenu = le livre **dbt-bible** (`reference/dbt-bible`) : 28 chapitres (un module par chapitre) en 10 parties · ~360 leçons · 650+ questions aux 7 formats de l'examen · 3 examens blancs de 65 questions · objectifs du guide officiel 2026 (dbt Core 1.11)
 
 ## Livrables de conception
 
@@ -64,7 +64,7 @@ Les nouveaux comptes attendent la validation d'un administrateur (portail `/admi
 développement uniquement**). Il faut alors dbt dans le `PATH` :
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install "dbt-core>=1.10,<2" "dbt-duckdb>=1.10,<2" pandas
+python3 -m venv .venv && .venv/bin/pip install "dbt-core~=1.11.0" "dbt-duckdb~=1.11.0" "duckdb==1.5.6" "duckdb-cli==1.5.6" pandas
 ```
 
 ```bash
@@ -85,12 +85,27 @@ WORKSPACE_LOCAL_PATH=$PWD/.venv/bin npm run test:e2e -w services/workspace
 npm run typecheck
 ```
 
-- `npm test` : API (14 tests : contenu, auth, CSRF, sessions, progression, notation, Error Notebook, examen blanc, isolation des utilisateurs, admin versionné) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
-- `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt + DuckDB (**20/20**).
+- `npm test` : API (49 tests : contenu du livre, notation des 7 formats de questions, auth, CSRF, sessions, progression, Error Notebook, examens blancs fixes, isolation des utilisateurs, admin versionné, badges, discussions…) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
+- `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt 1.11 + DuckDB 1.5 (**24/24**).
 
 ## Contenu
 
-Le curriculum vit dans `content/` (YAML relu en revue de code) et est importé au premier démarrage. Ensuite,
+Le curriculum est généré depuis le livre **dbt-bible** (sources LaTeX dans `reference/dbt-bible`) :
+
+```bash
+python3 scripts/book/figures.py      # schémas TikZ → SVG (apps/web/public/book/figs), nécessite pdflatex
+python3 scripts/book/convert.py      # chapitres → content/modules/cNN-*.yaml, examens blancs → content/mock-exams.yaml
+python3 scripts/book/check.py        # contrôle de cohérence de toutes les questions
+```
+
+Un chapitre = un module : chaque section devient une leçon (encadrés du livre en callouts), le « Check yourself »
+devient le quiz (formats : choix unique/multiple, DOMC, hotspot, build list, matching, texte à compléter). Les labs
+sont décrits dans `scripts/book/labs/cNN.yaml` : chaque étape reprend l'encadré « Hands-on lab » du livre, adapté à
+l'espace de travail, avec ses vérifications automatiques (solutions de référence dans `services/workspace/test/solutions.ts`).
+Les chapitres dont les labs n'ont pas encore été refaits réutilisent provisoirement les labs précédents (`legacy:`).
+
+Le curriculum vit dans `content/` (YAML relu en revue de code) et est importé au premier démarrage ; une nouvelle
+édition du catalogue (aucun module existant) est importée automatiquement au démarrage suivant. Ensuite,
 l'interface **Administration** permet de modifier plans, modules, leçons, labs, quiz, questions, examens blancs,
 domaines et objectifs de certification sans toucher au code ; chaque modification est versionnée et restaurable.
 

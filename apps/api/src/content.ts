@@ -11,6 +11,30 @@ import { Db, json } from './db.js';
 export interface QuestionDef {
   id: string; type: string; prompt: string; code?: string; options: string[]; answer: number[];
   explanation?: string; skills?: string[]; objectives?: string[];
+  /** matching: { right: [...] } · fill: { blanks: [[accepted…], …] } */
+  extra?: { right?: string[]; blanks?: string[][] };
+  /** Shuffle the options at import (off by default: book explanations refer to option letters). */
+  shuffle?: boolean;
+}
+
+export const QUESTION_TYPES = ['single', 'multiple', 'true_false', 'scenario', 'code', 'domc', 'hotspot', 'ordering', 'matching', 'fill'];
+
+/** Problems with one question definition (empty list = valid). */
+export function questionProblems(q: QuestionDef): string[] {
+  const n = q.options?.length ?? 0;
+  const a = q.answer ?? [];
+  const inRange = (x: number, max: number) => Number.isInteger(x) && x >= 0 && x < max;
+  if (!QUESTION_TYPES.includes(q.type)) return [`unknown type ${q.type}`];
+  if (q.type === 'fill') return q.extra?.blanks?.length && q.extra.blanks.every((b) => b.length) ? [] : ['fill question without accepted answers'];
+  if (n < 2) return ['needs at least 2 options'];
+  if (q.type === 'domc') return a.length === n && a.every((x) => x === 0 || x === 1) ? [] : ['domc answer must give 1/0 for every option'];
+  if (q.type === 'ordering') return [...a].sort((x, y) => x - y).join() === [...Array(n).keys()].join() ? [] : ['ordering answer must be a permutation of the options'];
+  if (q.type === 'matching') {
+    const r = q.extra?.right?.length ?? 0;
+    return r >= 2 && a.length === n && a.every((x) => inRange(x, r)) ? [] : ['matching answer must give a right-hand item for every option'];
+  }
+  if (!a.length) return ['no answer'];
+  return a.every((x) => inRange(x, n)) ? [] : [`answer out of range`];
 }
 export interface ModuleDef {
   id: string; phase: number; order: number; title: string; summary: string; level: string; minutes: number;
@@ -49,9 +73,9 @@ export function validateContent(c: Content): string[] {
   const uniq = (id: string, what: string) => { if (seen.has(id)) errors.push(`duplicate ${what} id ${id}`); seen.add(id); };
   const checkQ = (q: QuestionDef, where: string) => {
     uniq(q.id, 'question');
-    if (!q.options?.length) errors.push(`${where}/${q.id}: no options`);
-    for (const a of q.answer ?? []) if (a < 0 || a >= q.options.length) errors.push(`${where}/${q.id}: answer ${a} out of range`);
-    if (!q.answer?.length) errors.push(`${where}/${q.id}: no answer`);
+    q.options ??= [];
+    q.answer ??= [];
+    for (const p of questionProblems(q)) errors.push(`${where}/${q.id}: ${p}`);
     for (const s of q.skills ?? []) if (!skills.has(s)) errors.push(`${where}/${q.id}: unknown skill ${s}`);
     for (const o of q.objectives ?? []) if (!objectives.has(o)) errors.push(`${where}/${q.id}: unknown objective ${o}`);
   };
@@ -69,6 +93,8 @@ export function validateContent(c: Content): string[] {
     }
   }
   c.mock.bank.forEach((q) => checkQ(q, 'bank'));
+  const bankIds = new Set(c.mock.bank.map((q) => q.id));
+  for (const e of c.mock.exams) for (const id of e.questions ?? []) if (!bankIds.has(id)) errors.push(`mock ${e.id}: unknown question ${id}`);
   for (const p of c.plans) {
     if (Array.isArray(p.modules)) for (const id of p.modules) if (!moduleIds.has(id)) errors.push(`plan ${p.id}: unknown module ${id}`);
   }
@@ -80,7 +106,7 @@ export function validateContent(c: Content): string[] {
  * answer is not always at the position the author wrote it. True/False keeps its order.
  */
 export function shuffleOptions(q: QuestionDef): QuestionDef {
-  if (q.type === 'true_false' || q.options.length < 3) return q;
+  if (!['single', 'multiple', 'scenario', 'code'].includes(q.type) || q.options.length < 3) return q;
   let seed = [...q.id].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0;
   const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const order = q.options.map((_, i) => i);
@@ -89,10 +115,10 @@ export function shuffleOptions(q: QuestionDef): QuestionDef {
 }
 
 function insertQuestions(db: Db, quizId: string, defs: QuestionDef[]) {
-  const qs = defs.map(shuffleOptions);
+  const qs = defs.map((q) => (q.shuffle ? shuffleOptions(q) : q));
   qs.forEach((q, i) => {
-    db.run(`INSERT INTO questions (id, quiz_id, ord, type, prompt, code, options, answer, explanation) VALUES (?,?,?,?,?,?,?,?,?)`,
-      q.id, quizId, i, q.type, q.prompt, q.code ?? null, json.str(q.options), json.str(q.answer), q.explanation ?? '');
+    db.run(`INSERT INTO questions (id, quiz_id, ord, type, prompt, code, options, answer, explanation, extra) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      q.id, quizId, i, q.type, q.prompt, q.code ?? null, json.str(q.options ?? []), json.str(q.answer ?? []), q.explanation ?? '', json.str(q.extra ?? {}));
     for (const s of new Set(q.skills ?? [])) db.run('INSERT INTO question_skills VALUES (?,?)', q.id, s);
     for (const o of new Set(q.objectives ?? [])) db.run('INSERT INTO question_objectives VALUES (?,?)', q.id, o);
   });
@@ -137,7 +163,10 @@ export function importContent(db: Db, c: Content) {
     }
     db.run('INSERT INTO quizzes (id, module_id, title, pass_score, kind) VALUES (?,?,?,?,?)', 'cert-bank', null, 'Certification bank', 65, 'bank');
     insertQuestions(db, 'cert-bank', c.mock.bank);
-    for (const e of c.mock.exams) db.run('INSERT INTO mock_exams VALUES (?,?,?,?,?,?,?)', e.id, e.title, e.description, e.num_questions, e.time_limit_minutes, e.pass_score, e.seed);
+    for (const e of c.mock.exams) {
+      db.run('INSERT INTO mock_exams (id, title, description, num_questions, time_limit_minutes, pass_score, seed, question_ids) VALUES (?,?,?,?,?,?,?,?)',
+        e.id, e.title, e.description, e.questions?.length || e.num_questions, e.time_limit_minutes, e.pass_score, e.seed, e.questions?.length ? json.str(e.questions) : null);
+    }
     const allModules = c.modules.map((m) => m.id);
     c.plans.forEach((p, i) => {
       db.run('INSERT INTO training_plans VALUES (?,?,?,?,?,?,?,?,?)', p.id, p.name, p.tagline, p.description, p.pace, p.weekly_hours,
@@ -145,5 +174,13 @@ export function importContent(db: Db, c: Content) {
       const ids: string[] = p.modules === 'all' ? allModules : Array.isArray(p.modules) ? p.modules : [];
       ids.forEach((mid, j) => db.run('INSERT INTO plan_modules VALUES (?,?,?)', p.id, mid, j));
     });
+    // Learning sessions built on modules that no longer exist (previous edition of the catalogue) are archived:
+    // the learner chooses a plan again; their history (attempts, labs, badges) is kept.
+    for (const s of db.all("SELECT id, module_ids FROM learning_sessions WHERE status = 'active'")) {
+      const ids = json.parse<string[]>(s.module_ids, []);
+      if (ids.length && !ids.some((id) => db.get('SELECT 1 x FROM modules WHERE id = ?', id))) {
+        db.run("UPDATE learning_sessions SET status = 'archived' WHERE id = ?", s.id);
+      }
+    }
   }); } finally { db.raw.exec('PRAGMA foreign_keys = ON'); }
 }

@@ -69,7 +69,7 @@ export function celebrate(db: Db, uid: number, trigger: Trigger): Celebration[] 
       const phaseMods = states.filter((m) => m.phase === mod.phase);
       if (phaseMods.every((m) => m.status === 'completed') && claim(`phase:${session.plan_id}:${mod.phase}`)) {
         const p = PHASES.find((x) => x.phase === mod.phase);
-        add('phase', p?.title ?? `Phase ${mod.phase}`, { phase: mod.phase, modules: phaseMods.length });
+        add('phase', p?.title ?? `Part ${mod.phase}`, { phase: mod.phase, modules: phaseMods.length });
       }
       if (states.length && states.every((m) => m.status === 'completed') && claim(`plan:${session.id}`)) {
         add('plan', session.plan_name, { modules: states.length });

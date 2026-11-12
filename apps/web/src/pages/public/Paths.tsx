@@ -29,7 +29,7 @@ export default function PathsPage() {
         {data.phases.map((ph: any) => (
           <div className="phase" key={ph.phase}>
             <div>
-              <div className="phase-num">PHASE {ph.code}</div>
+              <div className="phase-num">PART {ph.code}</div>
               <div className="phase-name">{ph.title}</div>
               <p className="muted" style={{ fontSize: 14 }}>{ph.description}</p>
             </div>

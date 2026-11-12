@@ -67,7 +67,7 @@ describe('registration → pending', () => {
     assert.equal(blocked.statusCode, 403);
     assert.equal(blocked.json().code, 'ACCOUNT_PENDING');
     assert.equal((await lea('POST', '/api/workspace/ide', {})).statusCode, 403, 'no VS Code environment before approval');
-    assert.equal((await lea('POST', '/api/labs/lab-git-basics/start')).statusCode, 403);
+    assert.equal((await lea('POST', '/api/labs/lab-c03-git/start')).statusCode, 403);
   });
 
   it('queues a confirmation for the learner and a notification for contact@', async () => {

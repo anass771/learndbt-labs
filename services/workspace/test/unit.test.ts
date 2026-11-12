@@ -22,7 +22,7 @@ describe('paths', () => {
     assert.throws(() => assertWorkspaceId('../etc'));
     assert.throws(() => assertWorkspaceId('ws_UPPER'));
     assert.throws(() => assertLabId('../x'));
-    assert.equal(assertLabId('lab-git-basics'), 'lab-git-basics');
+    assert.equal(assertLabId('lab-c03-git'), 'lab-c03-git');
   });
   it('confines paths to the workspace', () => {
     assert.equal(resolveInside(WS, 'labs/a/b.sql'), path.join(homeDir(WS), 'labs/a/b.sql'));

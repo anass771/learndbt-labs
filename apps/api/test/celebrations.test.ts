@@ -20,7 +20,11 @@ describe('celebrations', async () => {
   const uid = db.get("SELECT id FROM users WHERE email = 'demo@learndbt.dev'").id as number;
   await call('POST', '/api/me/session', { plan_id: 'certification' });
   const session = db.get('SELECT module_ids FROM learning_sessions WHERE user_id = ?', uid);
-  const moduleId = JSON.parse(session.module_ids).find((m: string) => db.get('SELECT 1 x FROM labs WHERE module_id = ?', m) && db.get('SELECT 1 x FROM quizzes WHERE module_id = ?', m));
+  const planModules: string[] = JSON.parse(session.module_ids);
+  const part = (m: string) => db.get('SELECT phase FROM modules WHERE id = ?', m).phase;
+  // A module that has a lab and a quiz, in a book part with other modules (so the part is not completed with it).
+  const moduleId = planModules.find((m) => db.get('SELECT 1 x FROM labs WHERE module_id = ?', m) && db.get('SELECT 1 x FROM quizzes WHERE module_id = ?', m)
+    && planModules.filter((x) => part(x) === part(m)).length > 1)!;
   const lessons = db.all('SELECT id FROM lessons WHERE module_id = ? ORDER BY ord', moduleId).map((l) => l.id as string);
   const labs = db.all('SELECT id FROM labs WHERE module_id = ?', moduleId).map((l) => l.id as string);
   const quiz = db.get('SELECT id, pass_score FROM quizzes WHERE module_id = ?', moduleId);

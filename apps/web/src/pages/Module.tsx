@@ -4,6 +4,10 @@ import { fmtMinutes } from '../lib/api';
 import { useCrumbs } from '../components/Shell';
 import { ErrorBox, Eyebrow, Icon, levelLabel, LinkButton, Loading, pad2, Progress, StatusBadge, StatusIcon } from '../components/ui';
 
+import { InlineMarkdown } from '../components/Markdown';
+
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+
 export default function ModulePage() {
   const { id } = useParams();
   const { data: d, error, reload } = useApi<any>(`/modules/${id}`);
@@ -19,7 +23,7 @@ export default function ModulePage() {
     <div className="page">
       <div className="page-head">
         <div className="stack" style={{ gap: 8 }}>
-          <Eyebrow tone="primary">Phase {pad2(m.phase)} · Module {pad2(m.ord)}</Eyebrow>
+          <Eyebrow tone="primary">Part {ROMAN[m.phase] ?? m.phase} · Chapter {m.ord}</Eyebrow>
           <h1 className="title-xl">{m.title}</h1>
           <p className="lede" style={{ margin: 0 }}>{m.summary}</p>
           <div className="row wrap muted" style={{ fontSize: 13 }}>
@@ -42,7 +46,7 @@ export default function ModulePage() {
             <div className="card-head"><Eyebrow>1 · Introduction</Eyebrow><span className="num" style={{ fontWeight: 700 }}>{d.state?.pct ?? 0}%</span></div>
             <Progress value={d.state?.pct ?? 0} label="Module progress" />
             <h3 className="title-md" style={{ margin: '20px 0 10px' }}>Learning objectives</h3>
-            <ul className="check-list">{m.objectives.map((o: string) => <li key={o}><span className="mark-next">→</span>{o}</li>)}</ul>
+            <ul className="check-list">{m.objectives.map((o: string) => <li key={o}><span className="mark-next">→</span><span><InlineMarkdown source={o} /></span></li>)}</ul>
           </section>
 
           <section className="card flush">

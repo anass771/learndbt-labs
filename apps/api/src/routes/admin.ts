@@ -72,9 +72,11 @@ export const ENTITIES: Record<string, Entity> = {
     table: 'questions', label: 'Questions', order: 'quiz_id, ord', versioned: true, list: ['id', 'quiz_id', 'type', 'prompt'], filter: 'quiz_id',
     fields: [
       { name: 'id', type: 'text', required: true }, { name: 'quiz_id', type: 'select', ref: 'quizzes', required: true }, { name: 'ord', type: 'number' },
-      { name: 'type', type: 'select', options: ['single', 'multiple', 'true_false', 'scenario', 'code'] },
+      { name: 'type', type: 'select', options: ['single', 'multiple', 'true_false', 'scenario', 'code', 'domc', 'hotspot', 'ordering', 'matching', 'fill'] },
       { name: 'prompt', type: 'textarea', required: true }, { name: 'code', type: 'textarea' },
-      { name: 'options', type: 'json', label: 'Options (JSON array)' }, { name: 'answer', type: 'json', label: 'Correct option indexes (JSON array)' },
+      { name: 'options', type: 'json', label: 'Options (JSON array)' },
+      { name: 'answer', type: 'json', label: 'Answer (JSON array): option indexes; domc 1/0 per option; ordering = indexes in the right order; matching = right-hand index per option' },
+      { name: 'extra', type: 'json', label: 'Extra (JSON): matching {"right": [...]}, fill {"blanks": [["accepted", "alternative"], ...]}' },
       { name: 'explanation', type: 'textarea' },
     ],
     relations: {
@@ -87,6 +89,7 @@ export const ENTITIES: Record<string, Entity> = {
     fields: [
       { name: 'id', type: 'text', required: true }, { name: 'title', type: 'text', required: true }, { name: 'description', type: 'textarea' },
       { name: 'num_questions', type: 'number' }, { name: 'time_limit_minutes', type: 'number' }, { name: 'pass_score', type: 'number' }, { name: 'seed', type: 'number' },
+      { name: 'question_ids', type: 'json', label: 'Fixed question ids (JSON array, in order) — empty = drawn from the bank' },
     ],
   },
   domains: {

@@ -5,21 +5,21 @@ import { toast } from '../lib/auth';
 import { celebrate } from '../components/Celebration';
 import { useApi, useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
-import { Question } from '../components/Question';
+import { isAnswered, Question, type Given } from '../components/Question';
 import { ErrorBox, Eyebrow, Loading, Progress } from '../components/ui';
 
 export default function QuizPage() {
   const { id } = useParams();
   const nav = useNavigate();
   const { data: d, error } = useApi<any>(`/quizzes/${id}`);
-  const [answers, setAnswers] = useState<Record<string, number[]>>({});
+  const [answers, setAnswers] = useState<Record<string, Given>>({});
   const [busy, setBusy] = useState(false);
   const started = useRef(Date.now());
   useHeartbeat(`quiz:${id}`);
   useCrumbs([{ label: 'My learning plan', to: '/app/plan' }, { label: d?.quiz.module_title ?? '…', to: d ? `/app/modules/${d.quiz.module_id}` : undefined }, { label: 'Quiz' }]);
   if (error) return <ErrorBox error={error} />;
   if (!d) return <Loading />;
-  const answered = d.questions.filter((q: any) => answers[q.id]?.length).length;
+  const answered = d.questions.filter((q: any) => isAnswered(q, answers[q.id])).length;
   const submit = async () => {
     if (answered < d.questions.length && !confirm(`${d.questions.length - answered} question(s) unanswered. Submit anyway?`)) return;
     setBusy(true);

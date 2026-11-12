@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { patch, post, fmtDate } from '../lib/api';
 import { useApi } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
-import { Question } from '../components/Question';
+import { isAnswered, Question, type Given } from '../components/Question';
 import { Empty, ErrorBox, Eyebrow, Loading, Metric, PageHead } from '../components/ui';
 
 function Entry({ e, onChange }: { e: any; onChange: () => void }) {
   const [open, setOpen] = useState(false);
-  const [retry, setRetry] = useState<number[] | null>(null);
+  const [retry, setRetry] = useState<Given | null>(null);
   const [result, setResult] = useState<any>(null);
   const [note, setNote] = useState(e.note ?? '');
   const submitRetry = async () => { const r = await post(`/me/errors/${e.id}/retry`, { given: retry }); setResult(r); onChange(); };
@@ -38,9 +38,9 @@ function Entry({ e, onChange }: { e: any; onChange: () => void }) {
             </>
           ) : (
             <>
-              <Question q={{ ...e.question, ...(result ? { answer: result.answer, explanation: result.explanation, correct: result.correct } : {}) }} index={0} value={retry} onChange={setRetry} review={!!result} />
+              <Question q={{ ...e.question, ...(result ? { answer: result.answer, blanks: result.blanks, explanation: result.explanation, correct: result.correct } : {}) }} index={0} value={retry} onChange={setRetry} review={!!result} />
               <div className="row" style={{ marginTop: 12 }}>
-                {!result ? <button className="btn btn-primary btn-sm" disabled={!retry.length} onClick={submitRetry}>Check</button>
+                {!result ? <button className="btn btn-primary btn-sm" disabled={!isAnswered(e.question, retry)} onClick={submitRetry}>Check</button>
                   : <span className={`badge ${result.correct ? 'success' : 'error'}`}>{result.correct ? 'Correct — resolved' : 'Not yet — keep it in the notebook'}</span>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setRetry(null)}>Back</button>
               </div>

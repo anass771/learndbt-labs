@@ -82,6 +82,14 @@ const sameValue = (actual: any, expected: any) => {
   return String(actual) === String(expected);
 };
 
+/** Tolerant comparison for query results: numbers within 0.05, text trimmed and case-insensitive. */
+export function looseEqual(actual: any, expected: any) {
+  if (actual === null || actual === undefined) return expected === null;
+  if (typeof expected === 'number') return Math.abs(Number(actual) - expected) < 0.05;
+  if (typeof expected === 'boolean') return sameValue(actual, expected);
+  return String(actual).trim().toLowerCase() === String(expected).trim().toLowerCase();
+}
+
 const git = async (ctx: Ctx, cmd: string) => ctx.driver.exec(ctx.ws, `git ${cmd}`, { cwd: ctx.rel, timeoutMs: 20_000 });
 
 async function evaluate(ctx: Ctx, c: Check): Promise<Omit<CheckResult, 'label'>> {
@@ -220,7 +228,20 @@ async function evaluate(ctx: Ctx, c: Check): Promise<Omit<CheckResult, 'label'>>
       }
       if (exp.value !== undefined) {
         const v = res.rows[0]?.[0];
-        if (!sameValue(v, exp.value)) return { ok: false, message: `Expected ${JSON.stringify(exp.value)}, got ${JSON.stringify(v ?? null)}` };
+        if (!looseEqual(v, exp.value)) return { ok: false, message: `Expected ${JSON.stringify(exp.value)}, got ${JSON.stringify(v ?? null)}` };
+      }
+      // Rows described by column name: every expected row must be found (numbers ±0.05, text case-insensitive).
+      const rowMatches = (row: any[], want: Record<string, any>) => Object.entries(want).every(([k, v]) => {
+        const i = cols.indexOf(k.toLowerCase());
+        return i >= 0 && looseEqual(row[i], v);
+      });
+      for (const want of (exp.rows_contain ?? []) as Record<string, any>[]) {
+        const missingCol = Object.keys(want).find((k) => !cols.includes(k.toLowerCase()));
+        if (missingCol) return { ok: false, message: `Missing column ${missingCol} (got ${res.columns.join(', ')})` };
+        if (!res.rows.some((r) => rowMatches(r, want))) return { ok: false, message: `No row with ${Object.entries(want).map(([k, v]) => `${k} = ${v}`).join(', ')}` };
+      }
+      if (exp.first_row && (!res.rows.length || !rowMatches(res.rows[0], exp.first_row))) {
+        return { ok: false, message: `The first row should have ${Object.entries(exp.first_row).map(([k, v]) => `${k} = ${v}`).join(', ')} — check the order by` };
       }
       return { ok: true, message: 'Query result matches' };
     }

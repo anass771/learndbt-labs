@@ -25,10 +25,18 @@ export function highlight(code: string, lang: string) {
   return html;
 }
 
-const CALLOUTS: Record<string, { cls: string; title: string }> = {
-  NOTE: { cls: 'note', title: 'Note' }, TIP: { cls: 'tip', title: 'Best practice' },
-  WARNING: { cls: 'warning', title: 'Common mistake' }, EXAM: { cls: 'exam', title: 'Certification focus' },
+/** Callouts: `> [!TYPE]` or `> [!TYPE|Custom title]` (the book's pedagogical boxes). */
+const CALLOUTS: Record<string, { cls: string; title: string; icon: string }> = {
+  NOTE: { cls: 'note', title: 'Note', icon: 'ℹ︎' }, TIP: { cls: 'tip', title: 'Tip', icon: '💡' },
+  WARNING: { cls: 'warning', title: 'Common mistake', icon: '⚠︎' }, EXAM: { cls: 'exam', title: 'Certification focus', icon: '🎓' },
+  WHY: { cls: 'why', title: 'Why this matters', icon: '💡' }, IDEA: { cls: 'idea', title: 'The idea in 3 sentences', icon: '🔑' },
+  LAB: { cls: 'lab', title: 'Hands-on lab', icon: '🧪' }, TRAP: { cls: 'trap', title: 'Exam trap', icon: '⚠︎' },
+  DEEP: { cls: 'deep', title: 'Going deeper (optional)', icon: '🔍' }, ANALOGY: { cls: 'analogy', title: 'Analogy', icon: '👥' },
+  OBJECTIVES: { cls: 'objectives', title: 'Exam objectives covered in this chapter', icon: '🎓' },
+  DBT: { cls: 'dbt', title: 'Where you will meet this in dbt', icon: '🔗' }, SUMMARY: { cls: 'summary', title: 'Chapter summary', icon: '📋' },
+  EXAMPLE: { cls: 'example', title: 'Example', icon: '❓' },
 };
+const CALLOUT_RE = /^\s*\[!([A-Z]+)(?:\|([^\]\n]*))?\]\s*/;
 
 const md = new Marked({ gfm: true, breaks: false });
 md.use({
@@ -38,15 +46,28 @@ md.use({
       const lang = (token.lang ?? '').trim().toLowerCase();
       return `<pre tabindex="0"${lang && lang !== 'text' ? ` data-lang="${esc(lang)}"` : ''}><code>${lang === 'text' ? esc(token.text) : highlight(token.text, lang)}</code></pre>`;
     },
+    image(token: Tokens.Image) {
+      // Book diagrams (served from /book/figs) are shown inline; other images stay plain images.
+      const src = token.href ?? '';
+      if (!/^\/(book\/figs\/[\w.-]+\.svg|[\w./-]+\.(png|svg|jpe?g|gif|webp))$/.test(src)) return esc(token.text ?? '');
+      return `<figure class="figure"><img src="${esc(src)}" alt="${esc(token.text || 'Diagram')}" loading="lazy" decoding="async"></figure>`;
+    },
     blockquote(token: Tokens.Blockquote) {
-      const m = token.text.match(/^\s*\[!(NOTE|TIP|WARNING|EXAM)\]\s*/);
-      const body = this.parser.parse(token.tokens);
-      if (!m) return `<blockquote>${body}</blockquote>`;
-      const c = CALLOUTS[m[1]];
-      return `<div class="callout ${c.cls}"><div class="callout-title">${c.title}</div>${body.replace(/\[!(NOTE|TIP|WARNING|EXAM)\]\s*/, '')}</div>`;
+      const m = token.text.match(CALLOUT_RE);
+      const c = m && CALLOUTS[m[1]];
+      if (!m || !c) return `<blockquote>${this.parser.parse(token.tokens)}</blockquote>`;
+      const title = m[2] ? md.parseInline(m[2]) as string : esc(c.title);
+      const body = md.parse(token.text.replace(CALLOUT_RE, '')) as string;
+      return `<div class="callout ${c.cls}"><div class="callout-title"><span aria-hidden="true">${c.icon}</span><span>${title}</span></div>${body}</div>`;
     },
   },
 });
+
+/** Inline-only markdown (quiz options, short labels): code spans, emphasis, links. */
+export function InlineMarkdown({ source }: { source: string }) {
+  const html = useMemo(() => md.parseInline(source ?? '') as string, [source]);
+  return <span className="md-inline" dangerouslySetInnerHTML={{ __html: html }} />;
+}
 
 export function Markdown({ source, className = 'prose' }: { source: string; className?: string }) {
   const html = useMemo(() => md.parse(source ?? '') as string, [source]);

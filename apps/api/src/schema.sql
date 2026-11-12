@@ -100,12 +100,13 @@ CREATE TABLE IF NOT EXISTS questions (
   id          TEXT PRIMARY KEY,
   quiz_id     TEXT NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
   ord         INTEGER NOT NULL DEFAULT 0,
-  type        TEXT NOT NULL,                      -- single | multiple | true_false | scenario | code
+  type        TEXT NOT NULL,                      -- single | multiple | true_false | scenario | code | domc | hotspot | ordering | matching | fill
   prompt      TEXT NOT NULL,
   code        TEXT,
   options     TEXT NOT NULL,                      -- JSON array of strings
-  answer      TEXT NOT NULL,                      -- JSON array of option indexes
+  answer      TEXT NOT NULL,                      -- JSON array: option indexes, or positional values (domc 1/0, ordering, matching)
   explanation TEXT NOT NULL DEFAULT '',
+  extra       TEXT NOT NULL DEFAULT '{}',         -- JSON: matching {right: [...]}, fill {blanks: [[accepted…], …]}
   version     INTEGER NOT NULL DEFAULT 1
 );
 
@@ -128,7 +129,8 @@ CREATE TABLE IF NOT EXISTS mock_exams (
   num_questions      INTEGER NOT NULL,
   time_limit_minutes INTEGER NOT NULL,
   pass_score         INTEGER NOT NULL DEFAULT 65,
-  seed               INTEGER NOT NULL DEFAULT 1
+  seed               INTEGER NOT NULL DEFAULT 1,
+  question_ids       TEXT                         -- JSON array: fixed question list (book mock exams); null = drawn from the bank
 );
 
 CREATE TABLE IF NOT EXISTS training_plans (

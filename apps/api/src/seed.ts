@@ -11,7 +11,11 @@ import { syncBadges } from './services/achievements.js';
 
 export function ensureSeeded(db: Db, { forceContent = false, demo = config.seedDemo } = {}) {
   const empty = Number(db.get('SELECT count(*) n FROM modules')!.n) === 0;
-  if (empty || forceContent) importContent(db, loadContent(config.contentDir));
+  // A new edition of the catalogue (none of its module ids exist yet, e.g. the switch to the dbt-bible chapters)
+  // is imported automatically; otherwise the database (and the admins' edits) stays the source of truth.
+  const content = empty || forceContent ? null : loadContent(config.contentDir);
+  const newEdition = !!content && !content.modules.some((m) => db.get('SELECT 1 x FROM modules WHERE id = ?', m.id));
+  if (empty || forceContent || newEdition) importContent(db, content ?? loadContent(config.contentDir));
   syncBadges(db); // badge catalogue is defined in code (services/achievements.ts)
   if (demo) {
     const users = [
@@ -24,7 +28,7 @@ export function ensureSeeded(db: Db, { forceContent = false, demo = config.seedD
       }
     }
   }
-  return { imported: empty || forceContent };
+  return { imported: empty || forceContent || newEdition };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -1,0 +1,57 @@
+# Chapter 0 has no hands-on lab in the book: this short lab gets you comfortable with the platform workspace
+# and turns the book's study plan (Chapter 0) into a file you keep.
+labs:
+  - id: lab-c00-workspace-tour
+    title: Meet your workspace and write your study plan
+    difficulty: beginner
+    minutes: 15
+    skills: [data-foundations, unix]
+    context: |
+      Every lab of this course runs in **your own workspace**: a real Linux terminal, an editor and the same
+      tools as the book (dbt Core 1.11, the DuckDB 1.5 command line, Git and Python). Nothing to install.
+    objective: Check the tool versions used by the exam and save your personal study plan.
+    setup:
+      template: empty
+    steps:
+      - id: s1
+        title: Check the tool versions
+        instructions: |
+          Open the terminal (bottom panel) and run, one by one:
+
+          ```bash
+          pwd
+          dbt --version > versions.txt
+          duckdb --version >> versions.txt
+          git --version >> versions.txt
+          cat versions.txt
+          ```
+
+          `pwd` prints the folder of this lab. `>` writes the output of a command into a file and `>>` adds to it
+          (Chapter 2 explains both). The exam is based on **dbt Core 1.11**: check that `versions.txt` says so.
+        checks:
+          - { type: file_matches, path: versions.txt, pattern: "installed:\\s*1\\.11", label: "versions.txt shows dbt Core 1.11" }
+          - { type: file_matches, path: versions.txt, pattern: "v1\\.5", label: "versions.txt shows DuckDB 1.5" }
+          - { type: file_matches, path: versions.txt, pattern: "git version", label: "versions.txt shows the Git version" }
+        hints:
+          - "Run the commands from the lab folder: the terminal starts there."
+          - "`dbt --version > versions.txt` creates the file; the next commands must use `>>` to append, or they replace it."
+      - id: s2
+        title: Write your study plan
+        instructions: |
+          Section 0.6 of the book gives a 14-week plan. Create the file `study-plan.md` (right-click in the explorer,
+          or `touch study-plan.md` in the terminal) and write at least these three lines, with your own values:
+
+          ```text
+          Exam date: 2026-12-15
+          Hours per week: 6
+          Plan: 14 weeks
+          ```
+
+          Keep the date format `YYYY-MM-DD`. You can also set the target date in **Certification Center** to get a
+          readiness forecast.
+        checks:
+          - { type: file_matches, path: study-plan.md, pattern: "^exam date:\\s*\\d{4}-\\d{2}-\\d{2}\\s*$", flags: "im", label: "Exam date in YYYY-MM-DD format" }
+          - { type: file_matches, path: study-plan.md, pattern: "^hours per week:\\s*\\d+", flags: "im", label: "Hours per week" }
+          - { type: file_matches, path: study-plan.md, pattern: "^plan:\\s*\\S+", flags: "im", label: "Plan line" }
+        hints:
+          - "The three lines must start exactly with `Exam date:`, `Hours per week:` and `Plan:` (upper or lower case)."

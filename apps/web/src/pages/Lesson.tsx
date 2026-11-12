@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
-import { Markdown } from '../components/Markdown';
+import { InlineMarkdown, Markdown } from '../components/Markdown';
 import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
@@ -83,13 +83,17 @@ export default function LessonPage() {
       <aside className="lesson-aside stack-lg">
         <section className="card tight">
           <div className="eyebrow" style={{ marginBottom: 10 }}>Objectives</div>
-          <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span>{o}</li>)}</ul>
+          <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span><span><InlineMarkdown source={o} /></span></li>)}</ul>
         </section>
         {mod?.labs?.[0] && (
-          <section className="card tight primary-edge">
-            <div className="eyebrow" style={{ marginBottom: 6 }}>Practice</div>
-            <strong style={{ fontSize: 14 }}>{mod.labs[0].title}</strong>
-            <Link to={`/app/labs/${mod.labs[0].id}`} className="btn btn-sm btn-secondary btn-block" style={{ marginTop: 10 }}><Icon name="lab" size={14} /> Open the lab</Link>
+          <section className="card tight primary-edge stack" style={{ gap: 10 }}>
+            <div className="eyebrow" style={{ display: 'flex' }}>Practice · {mod.labs.length} lab{mod.labs.length > 1 ? 's' : ''}</div>
+            {mod.labs.map((lab: any) => (
+              <div key={lab.id} className="stack" style={{ gap: 6 }}>
+                <strong style={{ fontSize: 14 }}>{lab.title}</strong>
+                <Link to={`/app/labs/${lab.id}`} className="btn btn-sm btn-secondary btn-block"><Icon name="lab" size={14} /> Open the lab</Link>
+              </div>
+            ))}
           </section>
         )}
         {mod?.cert_objectives?.length > 0 && (

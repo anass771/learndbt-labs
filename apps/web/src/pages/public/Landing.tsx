@@ -53,7 +53,7 @@ export default function Landing() {
       </section>
 
       <div className="stat-band" style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
-        {[[c?.modules, 'Modules', 'across 4 phases'], [c?.labs, 'Hands-on labs', 'validated automatically'], [c?.questions, 'Questions', 'quizzes & mock exams'], [8, 'Exam domains', 'mapped objective by objective']].map(([v, l, s]) => (
+        {[[c?.modules, 'Chapters', 'of the dbt-bible, in 10 parts'], [c?.labs, 'Hands-on labs', 'validated automatically'], [c?.questions, 'Questions', 'quizzes & 3 full mock exams'], [7, 'Exam topics', 'mapped objective by objective']].map(([v, l, s]) => (
           <div key={l as string}><div className="metric md">{v ?? '—'}</div><div style={{ fontWeight: 650, marginTop: 6 }}>{l}</div><div className="muted" style={{ fontSize: 13 }}>{s}</div></div>
         ))}
       </div>
@@ -63,10 +63,10 @@ export default function Landing() {
         <div className="phase-rail">
           {(data?.phases ?? []).map((p: any, i: number) => (
             <div key={p.phase} className={`phase-cell ${i === 0 ? 'in_progress' : ''}`}>
-              <div className="p-code">PHASE {p.code}</div>
+              <div className="p-code">PART {p.code}</div>
               <div className="p-title">{p.title.toUpperCase()}</div>
               <div className="muted" style={{ fontSize: 13 }}>{p.description}</div>
-              <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>{(data?.modules ?? []).filter((m: any) => m.phase === p.phase).length} modules</div>
+              <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>{(data?.modules ?? []).filter((m: any) => m.phase === p.phase).length} chapter(s)</div>
             </div>
           ))}
         </div>

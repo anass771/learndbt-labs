@@ -3,7 +3,7 @@ import type { Db } from '../db.js';
 import { json } from '../db.js';
 import { requireUser } from '../auth.js';
 import { activeSession, certification, logActivity, moduleStates, recommendations, skillsMastery } from '../services/analytics.js';
-import { areas, composeMockExam, gradeAndRecord, loadQuestions, sameAnswer, toPublic } from '../services/quiz.js';
+import { areas, cleanGiven, composeMockExam, gradeAndRecord, isCorrect, loadQuestions, solution, toPublic, type Given } from '../services/quiz.js';
 import { evaluateAchievements } from '../services/achievements.js';
 import { celebrate } from '../services/celebrations.js';
 
@@ -20,9 +20,9 @@ function verdict(pct: number) {
 export function assessmentRoutes(app: FastifyInstance, db: Db) {
   const quizQuestionIds = (quizId: string) => db.all('SELECT id FROM questions WHERE quiz_id = ? ORDER BY ord', quizId).map((r) => r.id);
 
-  function detailed(results: { question: any; given: number[]; correct: boolean }[]) {
+  function detailed(results: { question: any; given: Given; correct: boolean }[]) {
     return results.map((r) => ({
-      ...toPublic(r.question), given: r.given, answer: r.question.answer, correct: r.correct, explanation: r.question.explanation,
+      ...toPublic(r.question), given: r.given, ...solution(r.question), correct: r.correct, explanation: r.question.explanation,
     }));
   }
 
@@ -39,7 +39,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const { id } = req.params as { id: string };
     const quiz = db.get("SELECT * FROM quizzes WHERE id = ? AND kind = 'module'", id);
     if (!quiz) return reply.code(404).send({ error: 'Quiz not found' });
-    const { responses = {}, duration_s = 0 } = (req.body ?? {}) as { responses?: Record<string, number[]>; duration_s?: number };
+    const { responses = {}, duration_s = 0 } = (req.body ?? {}) as { responses?: Record<string, Given>; duration_s?: number };
     const uid = req.user!.id;
     const questions = loadQuestions(db, quizQuestionIds(id));
     const attemptId = db.tx(() => {
@@ -62,7 +62,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     if (!a) return reply.code(404).send({ error: 'Attempt not found' });
     const ans = db.all("SELECT * FROM answers WHERE source = 'quiz' AND attempt_id = ? AND user_id = ? ORDER BY id", id, req.user!.id);
     const qs = loadQuestions(db, ans.map((r) => r.question_id));
-    const results = ans.map((r, i) => ({ question: qs[i], given: json.parse<number[]>(r.given, []), correct: !!r.is_correct }));
+    const results = ans.map((r, i) => ({ question: qs[i], given: json.parse<Given>(r.given, []), correct: !!r.is_correct }));
     const previous = db.get('SELECT score_pct FROM quiz_attempts WHERE user_id = ? AND quiz_id = ? AND id < ? ORDER BY id DESC LIMIT 1', req.user!.id, a.quiz_id, id);
     const next = a.passed
       ? db.get(`SELECT m.id, m.title FROM modules m WHERE m.ord > (SELECT ord FROM modules WHERE id = ?) AND m.status = 'published' ORDER BY m.ord LIMIT 1`, a.module_id)
@@ -91,8 +91,8 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const entries = rows.filter((r) => qById.has(r.question_id)).map((r) => {
       const q = qById.get(r.question_id)!;
       return {
-        id: r.id, question: { ...toPublic(q), answer: q.answer, explanation: q.explanation },
-        given: json.parse<number[]>(r.last_given, []), occurrences: r.occurrences, source: r.last_source,
+        id: r.id, question: { ...toPublic(q), ...solution(q), explanation: q.explanation },
+        given: json.parse<Given>(r.last_given, []), occurrences: r.occurrences, source: r.last_source,
         first_seen_at: r.first_seen_at, last_seen_at: r.last_seen_at, resolved_at: r.resolved_at, note: r.note,
         skills: q.skills.map((s: string) => ({ id: s, name: skillNames.get(s) ?? s })),
       };
@@ -122,11 +122,11 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const row = db.get('SELECT * FROM error_notebook WHERE id = ? AND user_id = ?', id, req.user!.id);
     if (!row) return reply.code(404).send({ error: 'Entry not found' });
     const [q] = loadQuestions(db, [row.question_id]);
-    const given = (((req.body as any)?.given ?? []) as number[]).map(Number);
-    const correct = sameAnswer(given, q.answer);
+    const given = cleanGiven(q, (req.body as any)?.given);
+    const correct = isCorrect(q, given);
     if (correct) db.run("UPDATE error_notebook SET resolved_at = datetime('now') WHERE id = ?", id);
     else db.run("UPDATE error_notebook SET occurrences = occurrences + 1, last_given = ?, last_seen_at = datetime('now') WHERE id = ?", json.str(given), id);
-    return { correct, answer: q.answer, explanation: q.explanation };
+    return { correct, ...solution(q), explanation: q.explanation };
   });
 
   // ── Certification center ──────────────────────────────────────
@@ -153,7 +153,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const exams = db.all('SELECT * FROM mock_exams ORDER BY num_questions DESC');
     const attempts = db.all(
       'SELECT id, mock_exam_id, mode, score_pct, passed, started_at, submitted_at, deadline_at FROM mock_attempts WHERE user_id = ? ORDER BY id DESC', req.user!.id);
-    return { exams: exams.map((e) => ({ ...e, attempts: attempts.filter((a) => a.mock_exam_id === e.id) })) };
+    return { exams: exams.map(({ question_ids, ...e }) => ({ ...e, fixed: !!question_ids, attempts: attempts.filter((a) => a.mock_exam_id === e.id) })) };
   });
 
   app.post('/api/mock-exams/:id/attempts', { preHandler: requireUser }, async (req, reply) => {
@@ -163,7 +163,9 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const mode = (req.body as any)?.mode === 'practice' ? 'practice' : 'exam';
     const uid = req.user!.id;
     const n = Number(db.get('SELECT count(*) n FROM mock_attempts WHERE user_id = ? AND mock_exam_id = ?', uid, id)!.n);
-    const ids = composeMockExam(db, exam.num_questions, exam.seed * 7919 + uid * 31 + n);
+    // Book mock exams have a fixed question list (in book order); others are drawn from the bank by domain weight.
+    const fixed = json.parse<string[] | null>(exam.question_ids, null);
+    const ids = fixed?.length ? fixed : composeMockExam(db, exam.num_questions, exam.seed * 7919 + uid * 31 + n);
     // Practice mode is not time-pressured (WCAG 2.2.1): a generous 24 h window; exam mode mirrors the real exam.
     const deadline = new Date(Date.now() + (mode === 'practice' ? 24 * 60 : exam.time_limit_minutes) * 60_000).toISOString();
     const r = db.run('INSERT INTO mock_attempts (user_id, mock_exam_id, mode, question_ids, deadline_at) VALUES (?,?,?,?,?)', uid, id, mode, json.str(ids), deadline);
@@ -173,7 +175,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
   function getAttempt(id: number, uid: number) {
     const a = db.get('SELECT m.*, e.title, e.pass_score, e.time_limit_minutes FROM mock_attempts m JOIN mock_exams e ON e.id = m.mock_exam_id WHERE m.id = ? AND m.user_id = ?', id, uid);
     if (!a) return undefined;
-    return { ...a, question_ids: json.parse<string[]>(a.question_ids, []), responses: json.parse<Record<string, number[]>>(a.responses, {}), flagged: json.parse<string[]>(a.flagged, []) };
+    return { ...a, question_ids: json.parse<string[]>(a.question_ids, []), responses: json.parse<Record<string, Given>>(a.responses, {}), flagged: json.parse<string[]>(a.flagged, []) };
   }
 
   app.get('/api/mock-attempts/:id', { preHandler: requireUser }, async (req, reply) => {
@@ -184,7 +186,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const base = { id: a.id, mock_exam_id: a.mock_exam_id, title: a.title, mode: a.mode, started_at: a.started_at, deadline_at: a.deadline_at, submitted_at: a.submitted_at, time_limit_minutes: a.time_limit_minutes, pass_score: a.pass_score };
     if (!a.submitted_at) return { attempt: base, questions: qs.map(toPublic), responses: a.responses, flagged: a.flagged };
     const ans = db.all("SELECT * FROM answers WHERE source = 'mock' AND attempt_id = ? AND user_id = ? ORDER BY id", a.id, uid);
-    const correctById = new Map(ans.map((r) => [r.question_id, { given: json.parse<number[]>(r.given, []), correct: !!r.is_correct }]));
+    const correctById = new Map(ans.map((r) => [r.question_id, { given: json.parse<Given>(r.given, []), correct: !!r.is_correct }]));
     const results = qs.map((q) => ({ question: q, given: correctById.get(q.id)?.given ?? [], correct: correctById.get(q.id)?.correct ?? false }));
     const domains = db.all('SELECT id, code, name FROM cert_domains ORDER BY ord');
     const ds = json.parse<Record<string, any>>(a.domain_scores, {});
@@ -202,7 +204,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     if (!a) return reply.code(404).send({ error: 'Attempt not found' });
     if (a.submitted_at) return reply.code(409).send({ error: 'Attempt already submitted' });
     if (Date.now() > Date.parse(a.deadline_at) + GRACE_MS) return reply.code(409).send({ error: 'Time is up' });
-    const { responses, flagged } = (req.body ?? {}) as { responses?: Record<string, number[]>; flagged?: string[] };
+    const { responses, flagged } = (req.body ?? {}) as { responses?: Record<string, Given>; flagged?: string[] };
     const allowed = new Set(a.question_ids);
     const clean = Object.fromEntries(Object.entries(responses ?? a.responses).filter(([k]) => allowed.has(k)));
     db.run('UPDATE mock_attempts SET responses = ?, flagged = ? WHERE id = ?', json.str(clean), json.str((flagged ?? a.flagged).filter((f: string) => allowed.has(f))), a.id);
@@ -214,10 +216,10 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const a = getAttempt(Number((req.params as any).id), req.user!.id);
     if (!a) return reply.code(404).send({ error: 'Attempt not found' });
     if (a.mode !== 'practice') return reply.code(403).send({ error: 'Feedback is only available in practice mode' });
-    const { question_id, given } = (req.body ?? {}) as { question_id: string; given: number[] };
+    const { question_id, given } = (req.body ?? {}) as { question_id: string; given: Given };
     if (!a.question_ids.includes(question_id)) return reply.code(400).send({ error: 'Question not in this attempt' });
     const [q] = loadQuestions(db, [question_id]);
-    return { correct: sameAnswer((given ?? []).map(Number), q.answer), answer: q.answer, explanation: q.explanation };
+    return { correct: isCorrect(q, cleanGiven(q, given)), ...solution(q), explanation: q.explanation };
   });
 
   app.post('/api/mock-attempts/:id/submit', { preHandler: requireUser }, async (req, reply) => {

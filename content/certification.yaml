@@ -1,81 +1,90 @@
-# dbt Analytics Engineer certification — exam objectives.
-# Structure follows the topic areas of the official dbt Labs study guide.
-# When dbt Labs publishes a new guide, bump `guide_version` and edit the
-# domains/objectives here or in Admin > Certification objectives: modules and
-# questions reference objective ids, so the mapping survives the update.
-guide_version: "2025.1"
+# dbt Analytics Engineering certification — exam objectives (2026 study guide, dbt Core 1.11).
+# Numbering and wording follow the dbt-bible book (Chapter 0, "The official objectives"): the official guide lists
+# the sub-objectives without numbers, the book numbers them (1.1 … 7.2) and modules, labs and questions reference
+# these ids. The guide publishes no topic weights: the weights below are the book's estimate (Chapter 0),
+# also used to compose the random practice drills.
+guide_version: "2026 (dbt Core 1.11)"
 exam:
-  name: dbt Analytics Engineer
+  name: dbt Analytics Engineering Certification
   questions: 65
   duration_minutes: 120
   pass_score: 65
 domains:
-  - id: d1
+  - id: t0
+    code: "CP0"
+    name: Prerequisites (Checkpoint 0)
+    weight: 0
+    objectives:
+      - { id: CP0-SQL, text: "SQL: joins, aggregations, CTEs, window functions" }
+      - { id: CP0-GIT, text: "Git: branching strategies, basic commands, pull requests" }
+      - { id: CP0-CLI, text: "Command line: navigate, manage files, read outputs and exit codes" }
+      - { id: CP0-DATA, text: "The data world: warehouses, ELT, facts and dimensions, the analytics engineer" }
+      - { id: CP0-YAML, text: "YAML syntax as used by dbt" }
+      - { id: CP0-JINJA, text: "Jinja templating: expressions, statements, comments" }
+      - { id: CP0-PY, text: "Python essentials for dbt Python models" }
+  - id: t1
     code: "01"
-    name: Developing dbt models
-    weight: 25
+    name: Developing and optimizing dbt models
+    weight: 40
     objectives:
-      - { id: d1.1, text: "Identify and verify raw object dependencies (sources)" }
-      - { id: d1.2, text: "Understand core dbt materializations and when to use them" }
-      - { id: d1.3, text: "Conceptualize modularity and DRY principles" }
-      - { id: d1.4, text: "Use dbt Packages and write reusable Jinja macros" }
-      - { id: d1.5, text: "Use ref() and source() to build the DAG" }
-      - { id: d1.6, text: "Build incremental models, snapshots, seeds and Python models" }
-      - { id: d1.7, text: "Run dbt commands and use node selection syntax" }
-  - id: d2
+      - { id: "1.1", text: "Identifying and verifying raw object dependencies (sources)" }
+      - { id: "1.2", text: "Understanding core materializations (view, table, ephemeral, incremental…)" }
+      - { id: "1.3", text: "Modularity and DRY principles" }
+      - { id: "1.4", text: "Using commands: build, run, test, docs, show, snapshot, seed" }
+      - { id: "1.5", text: "A logical flow of models and clean DAGs" }
+      - { id: "1.6", text: "Configurations in dbt_project.yml" }
+      - { id: "1.7", text: "Using dbt packages" }
+      - { id: "1.8", text: "Creating Python models" }
+      - { id: "1.9", text: "Giving users access to models with the grants config" }
+      - { id: "1.10", text: "Creating snapshots in YAML" }
+      - { id: "1.11", text: "Choosing the best incremental strategy for a dataset" }
+      - { id: "1.12", text: "Dry runs with the --empty flag" }
+      - { id: "1.13", text: "Running models in sample mode with --sample" }
+      - { id: "1.14", text: "Advanced materializations such as microbatch" }
+  - id: t2
     code: "02"
-    name: Understanding dbt model governance
-    weight: 10
+    name: Managing dbt model governance
+    weight: 11
     objectives:
-      - { id: d2.1, text: "Add model contracts and constraints" }
-      - { id: d2.2, text: "Create and manage model versions" }
-      - { id: d2.3, text: "Configure model access and groups" }
-  - id: d3
+      - { id: "2.1", text: "Model contracts (guaranteeing the shape of a model)" }
+      - { id: "2.2", text: "Model versions and deprecating old versions" }
+      - { id: "2.3", text: "Constraints in YAML enforced by the data platform" }
+  - id: t3
     code: "03"
     name: Debugging data modeling errors
-    weight: 15
+    weight: 12
     objectives:
-      - { id: d3.1, text: "Understand logged error messages and compiled code" }
-      - { id: d3.2, text: "Troubleshoot using compiled SQL in the target folder" }
-      - { id: d3.3, text: "Troubleshoot YAML and Jinja compilation errors" }
-      - { id: d3.4, text: "Distinguish database errors from dbt errors" }
-  - id: d4
+      - { id: "3.1", text: "Understanding logged error messages" }
+      - { id: "3.2", text: "Troubleshooting with compiled code" }
+      - { id: "3.3", text: "Troubleshooting .yml compilation errors" }
+      - { id: "3.4", text: "Developing a fix and testing it before merging" }
+      - { id: "3.5", text: "Managing dbt behaviour with flags" }
+  - id: t4
     code: "04"
-    name: Managing data pipelines
-    weight: 15
-    objectives:
-      - { id: d4.1, text: "Troubleshoot and fix pipeline / DAG failure points" }
-      - { id: d4.2, text: "Use dbt retry and understand run results" }
-      - { id: d4.3, text: "Configure environments, targets and jobs" }
-  - id: d5
-    code: "05"
-    name: Implementing dbt tests
-    weight: 15
-    objectives:
-      - { id: d5.1, text: "Use generic, singular and custom generic data tests" }
-      - { id: d5.2, text: "Write unit tests for model logic" }
-      - { id: d5.3, text: "Configure test severity, thresholds and store_failures" }
-      - { id: d5.4, text: "Test sources and check source freshness" }
-  - id: d6
-    code: "06"
-    name: Creating and maintaining dbt documentation
+    name: Troubleshooting and optimizing dbt pipelines
     weight: 8
     objectives:
-      - { id: d6.1, text: "Document models, columns and sources in YAML and doc blocks" }
-      - { id: d6.2, text: "Generate and navigate dbt docs, lineage and catalog" }
-  - id: d7
-    code: "07"
+      - { id: "4.1", text: "Troubleshooting and managing failure points in the DAG" }
+      - { id: "4.2", text: "Using dbt clone" }
+  - id: t5
+    code: "05"
+    name: Implementing dbt tests
+    weight: 14
+    objectives:
+      - { id: "5.1", text: "Generic, singular, custom, custom generic and unit tests on models and sources" }
+      - { id: "5.2", text: "Testing assumptions about models and sources" }
+      - { id: "5.3", text: "Placing testing steps in the workflow" }
+  - id: t6
+    code: "06"
     name: Implementing and maintaining external dependencies
     weight: 6
     objectives:
-      - { id: d7.1, text: "Implement exposures" }
-      - { id: d7.2, text: "Configure source freshness" }
-      - { id: d7.3, text: "Use cross-project references (dbt Mesh)" }
-  - id: d8
-    code: "08"
-    name: Leveraging the dbt state
-    weight: 6
+      - { id: "6.1", text: "Exposures" }
+      - { id: "6.2", text: "Source freshness" }
+  - id: t7
+    code: "07"
+    name: Leveraging dbt state
+    weight: 9
     objectives:
-      - { id: d8.1, text: "Understand artifacts: manifest.json, run_results.json, catalog.json" }
-      - { id: d8.2, text: "Use state:modified selection and --defer in CI" }
-      - { id: d8.3, text: "Implement slim CI and production deployment strategies" }
+      - { id: "7.1", text: "Understanding state and state selection" }
+      - { id: "7.2", text: "Using dbt retry" }

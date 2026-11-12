@@ -87,7 +87,7 @@ export default function Dashboard() {
             <div className="phase-rail">
               {d.trajectory.map((ph: any) => (
                 <Link key={ph.phase} to="/app/plan" className={`phase-cell ${ph.status}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                  <div className="p-code">PHASE {ph.code}</div>
+                  <div className="p-code">PART {ph.code}</div>
                   <div className="p-title">{ph.title.toUpperCase()}</div>
                   <Progress value={ph.pct} size="thin" tone={ph.status === 'completed' ? 'success' : undefined} />
                   <div className="row between" style={{ marginTop: 6, fontSize: 12 }}><span className="muted">{ph.status === 'completed' ? 'Completed' : ph.status === 'in_progress' ? 'In progress' : ph.status === 'locked' ? 'Locked' : 'Upcoming'}</span><span className="num" style={{ fontWeight: 650 }}>{ph.pct}%</span></div>

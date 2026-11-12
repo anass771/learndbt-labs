@@ -20,12 +20,22 @@ export interface ModuleState {
   skills: string[];
 }
 
+/** The book's parts (dbt-bible): every module (= one chapter) belongs to one part. */
 export const PHASES = [
-  { phase: 1, code: '01', title: 'Fundamentals', description: 'The foundations you need before starting dbt.' },
-  { phase: 2, code: '02', title: 'Build with dbt', description: 'Projects, models, dependencies and the full dbt toolbox.' },
-  { phase: 3, code: '03', title: 'Advanced engineering', description: 'Tests, governance and documentation.' },
-  { phase: 4, code: '04', title: 'Production & certification', description: 'Debugging, CI/CD, capstone and exam preparation.' },
+  { phase: 0, code: '0', title: 'Start here', description: 'The exam, the study plan and how to use this course.' },
+  { phase: 1, code: 'I', title: 'Foundations refresh', description: 'The data world, the command line, Git, SQL, YAML, Jinja and Python.' },
+  { phase: 2, code: 'II', title: 'Building with dbt', description: 'Projects, models, sources, materializations, configuration, macros, snapshots, incremental and commands.' },
+  { phase: 3, code: 'III', title: 'Governance', description: 'Contracts, constraints, versions, access and groups.' },
+  { phase: 4, code: 'IV', title: 'Testing', description: 'Data tests and unit tests.' },
+  { phase: 5, code: 'V', title: 'Documentation and external dependencies', description: 'Docs, source freshness and exposures.' },
+  { phase: 6, code: 'VI', title: 'Debugging and pipelines', description: 'Reading errors, fixing bugs, failure points and dbt clone.' },
+  { phase: 7, code: 'VII', title: 'State, CI and deployment', description: 'State, defer, retry, environments and CI.' },
+  { phase: 8, code: 'VIII', title: 'Capstone project', description: 'ShopFlow: a complete project from raw data to production.' },
+  { phase: 9, code: 'IX', title: 'Exam mastery', description: 'Exam strategy and the three mock exams.' },
 ];
+
+/** Journey badges group the book's parts: I, II, III–VII, VIII–IX. */
+export const PHASE_GROUPS: Record<number, number[]> = { 1: [1], 2: [2], 3: [3, 4, 5, 6, 7], 4: [8, 9] };
 
 export function activeSession(db: Db, userId: number) {
   const s = db.get(

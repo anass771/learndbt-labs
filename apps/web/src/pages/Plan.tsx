@@ -17,7 +17,7 @@ export default function Plan() {
         <div className="stack" style={{ gap: 8 }}>
           <Eyebrow tone="primary">DBT Analytics Engineer · {d.session.plan_name}</Eyebrow>
           <h1 className="title-xl">Your learning journey.</h1>
-          <p className="lede" style={{ margin: 0 }}>{all.length} modules organised in {d.phases.length} phases. Each module = lessons, a hands-on lab and a validation quiz.</p>
+          <p className="lede" style={{ margin: 0 }}>{all.length} chapters of the dbt-bible, organised in {d.phases.length} parts. Each chapter = its lessons, hands-on labs and a “Check yourself” quiz.</p>
         </div>
         <div className="row" style={{ gap: 40 }}>
           <Metric value={<>{d.pct}<small>%</small></>} label="Overall progress" size="xl" />
@@ -33,7 +33,7 @@ export default function Plan() {
         {d.phases.map((ph: any) => (
           <section className="phase" key={ph.phase} aria-labelledby={`phase-${ph.phase}`}>
             <div className="stack" style={{ gap: 6 }}>
-              <span className="phase-num">PHASE {ph.code}</span>
+              <span className="phase-num">PART {ph.code}</span>
               <h2 className="phase-name" id={`phase-${ph.phase}`}>{ph.title}</h2>
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>{ph.description}</p>
               <div className="row" style={{ marginTop: 8 }}><div className="grow"><Progress value={ph.pct} size="thin" tone={ph.status === 'completed' ? 'success' : undefined} label={`Phase ${ph.code} progress`} /></div><span className="num" style={{ fontWeight: 700, fontSize: 13 }}>{ph.pct}%</span></div>

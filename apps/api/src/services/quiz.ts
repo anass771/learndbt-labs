@@ -2,8 +2,11 @@ import { Db, json } from '../db.js';
 
 export interface PublicQuestion {
   id: string; type: string; prompt: string; code: string | null; options: string[]; multiple: boolean;
-  skills: string[]; objectives: string[];
+  skills: string[]; objectives: string[]; extra: Record<string, unknown>;
 }
+
+/** A learner's answer: option indexes / positional values, or text for fill-in-the-blank questions. */
+export type Given = (number | string)[];
 
 export function loadQuestions(db: Db, ids: string[]) {
   if (!ids.length) return [];
@@ -13,30 +16,62 @@ export function loadQuestions(db: Db, ids: string[]) {
   const objs = db.all(`SELECT * FROM question_objectives WHERE question_id IN (${ph})`, ...ids);
   const byId = new Map(rows.map((q) => [q.id, {
     ...q, options: json.parse<string[]>(q.options, []), answer: json.parse<number[]>(q.answer, []),
+    extra: json.parse<Record<string, any>>(q.extra ?? '{}', {}),
     skills: skills.filter((s) => s.question_id === q.id).map((s) => s.skill_id),
     objectives: objs.filter((o) => o.question_id === q.id).map((o) => o.objective_id),
   }]));
   return ids.map((id) => byId.get(id)).filter(Boolean) as any[];
 }
 
+/** What the learner may see before answering: never the answer (fill: only the number of blanks). */
 export function toPublic(q: any): PublicQuestion {
+  const extra: Record<string, unknown> = {};
+  if (q.type === 'matching') extra.right = q.extra?.right ?? [];
+  if (q.type === 'fill') extra.blanks = (q.extra?.blanks ?? [[]]).length;
+  if (q.type === 'multiple') extra.choose = q.answer.length;   // the real exam says "choose 2"
   return {
     id: q.id, type: q.type, prompt: q.prompt, code: q.code, options: q.options,
-    multiple: q.type === 'multiple' || q.answer.length > 1, skills: q.skills, objectives: q.objectives,
+    multiple: q.type === 'multiple' || (['single', 'true_false', 'scenario', 'code'].includes(q.type) && q.answer.length > 1),
+    skills: q.skills, objectives: q.objectives, extra,
   };
 }
 
+/** The correct answer, for review screens. */
+export const solution = (q: any) => ({ answer: q.answer, blanks: q.type === 'fill' ? q.extra?.blanks ?? [] : undefined });
+
 export const sameAnswer = (given: number[], answer: number[]) =>
   given.length === answer.length && [...given].sort().every((v, i) => v === [...answer].sort()[i]);
+
+const POSITIONAL = new Set(['domc', 'ordering', 'matching']);
+/** Normalises a typed answer: case, surrounding quotes/backticks, spaces and trailing punctuation do not matter. */
+export const normText = (s: string) => String(s).trim().toLowerCase().replace(/^[`'"]+|[`'".;]+$/g, '').replace(/\s+/g, ' ').trim();
+
+/** Keeps only well-formed values for the question type (numbers, or short strings for fill). */
+export function cleanGiven(q: any, raw: unknown): Given {
+  const arr = Array.isArray(raw) ? raw : [];
+  if (q.type === 'fill') return arr.slice(0, 10).map((v) => String(v ?? '').slice(0, 300));
+  return arr.map(Number).filter((n) => Number.isInteger(n)).slice(0, 50);
+}
+
+export function isCorrect(q: any, given: Given): boolean {
+  if (q.type === 'fill') {
+    const blanks: string[][] = q.extra?.blanks ?? [];
+    return blanks.length > 0 && given.length === blanks.length
+      && blanks.every((acc, i) => acc.some((a) => normText(a) === normText(String(given[i] ?? ''))));
+  }
+  const nums = given.map(Number);
+  if (POSITIONAL.has(q.type)) return nums.length === q.answer.length && nums.every((v, i) => v === q.answer[i]);
+  return sameAnswer(nums, q.answer);
+}
 
 /**
  * Grades answers, stores them (quiz results), and maintains the Error Notebook:
  * a wrong answer upserts an entry; a later correct answer resolves it.
  */
-export function gradeAndRecord(db: Db, userId: number, source: 'quiz' | 'mock', attemptId: number, questions: any[], responses: Record<string, number[]>) {
+export function gradeAndRecord(db: Db, userId: number, source: 'quiz' | 'mock', attemptId: number, questions: any[], responses: Record<string, unknown>) {
   const results = questions.map((q) => {
-    const given = (responses[q.id] ?? []).map(Number).filter((n) => Number.isInteger(n));
-    const correct = sameAnswer(given, q.answer);
+    const given = cleanGiven(q, responses[q.id]);
+    const correct = isCorrect(q, given);
     db.run('INSERT INTO answers (user_id, source, attempt_id, question_id, given, is_correct) VALUES (?,?,?,?,?,?)',
       userId, source, attemptId, q.id, json.str(given), correct ? 1 : 0);
     if (!correct) {

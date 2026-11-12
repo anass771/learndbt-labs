@@ -188,7 +188,12 @@ labs:
           dbt ls -s state:modified+ --state prod-artifacts
           ```
 
-          and build them in dev with defer: `dbt build -s state:modified+ --state prod-artifacts --defer`.
+          and build them in dev with defer: `dbt build -s state:modified.body+ --state prod-artifacts --defer`.
+
+          > [!NOTE]
+          > Why `.body`? With DuckDB, dev and prod are two database files, so every **source** has a different
+          > `database` in the prod manifest and `state:modified` also flags the sources (and rebuilds `stg_orders`).
+          > `state:modified.body` compares only the SQL of the nodes: exactly the change you made.
         checks:
           - { type: command, run: "dbt ls -s state:modified --state prod-artifacts --resource-type model --output name --quiet", output_equals_lines: [stg_payments], label: "only stg_payments is modified" }
           - { type: run_results, includes: [stg_payments, fct_orders], excludes: [stg_orders], label: "last build ran stg_payments and fct_orders only" }

@@ -34,6 +34,12 @@ export class Db {
     add('consent_at', 'TEXT');
     add('cohort_id', 'INTEGER REFERENCES cohorts(id) ON DELETE SET NULL');
     this.raw.exec('CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)');
+    const addTo = (table: string, name: string, ddl: string) => {
+      const c = new Set((this.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((x) => x.name));
+      if (!c.has(name)) this.raw.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`);
+    };
+    addTo('questions', 'extra', "TEXT NOT NULL DEFAULT '{}'");
+    addTo('mock_exams', 'question_ids', 'TEXT');
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

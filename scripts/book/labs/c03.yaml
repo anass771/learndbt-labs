@@ -1,0 +1,104 @@
+labs:
+  - id: lab-c03-git
+    title: Git from first commit to merged pull request
+    difficulty: beginner
+    minutes: 70
+    skills: [git]
+    objectives: [CP0-GIT, "3.4"]
+    context: |
+      The four labs of Chapter 3, in one practice folder: put it under Git, branch and merge, solve a conflict, then
+      push and merge a "pull request". The data and `setup.sql` are already here, and `practice.duckdb` is built.
+    objective: Version the practice folder and go through the full Git workflow of a dbt project.
+    setup:
+      template: practice
+      init: ["duckdb practice.duckdb < setup.sql > /dev/null && rm -f README.md"]
+    steps:
+      - id: s1
+        title: Put your practice folder under Git
+        labbox: 1
+        platform: |
+          The `git config --global` commands are in Section 3.2 (`user.name`, `user.email`, `init.defaultBranch main`,
+          `pull.rebase false`). This lab folder is your `~/dbt-course/practice`: run `git init` here.
+        checks:
+          - { type: command, run: "git config user.name && git config user.email", label: "your name and email are configured" }
+          - { type: file_matches, path: .gitignore, pattern: "^\\*\\.duckdb\\s*$", label: ".gitignore ignores *.duckdb" }
+          - { type: command, run: "test -z \"$(git ls-files '*.duckdb')\"", label: "practice.duckdb is not committed" }
+          - { type: command, run: "git ls-files --error-unmatch setup.sql data/orders.csv .gitignore", label: "setup.sql, data/ and .gitignore are committed" }
+          - { type: git, check: clean, label: "nothing left to commit" }
+        hints:
+          - "`git config --global user.name \"Your Name\"` and `git config --global user.email you@example.com`."
+          - "Create `.gitignore` before `git add`, otherwise the database could be staged."
+          - "`git status` must end with *nothing to commit, working tree clean*."
+      - id: s2
+        title: Branch, change, merge
+        labbox: 2
+        intro: |
+          **Before the lab (Section 3.4):** create `queries/orders_by_status.sql` with the query of Section 3.4 and
+          commit it, then add `order by n_orders desc`, and commit again.
+        platform: |
+          The query of step 2 is in Section 3.5 (`queries/revenue_by_method.sql`). You can test a query with
+          `duckdb practice.duckdb < queries/revenue_by_method.sql`. For step 6, commit `README.md` on `main` while
+          `feature/customer-count` has its own commit, so that the merge creates a merge commit.
+        checks:
+          - { type: git, check: branch_exists, value: main, label: "branch main exists" }
+          - { type: command, run: "git branch --show-current", output_matches: "^main$", label: "you are back on main" }
+          - { type: sql, db: practice.duckdb, file: queries/orders_by_status.sql, expect: { columns: [status, n_orders], row_count: 5, first_row: { status: completed } }, label: "orders_by_status.sql works and is sorted by n_orders desc" }
+          - { type: sql, db: practice.duckdb, file: queries/revenue_by_method.sql, expect: { columns: [payment_method, revenue], min_rows: 1 }, label: "revenue_by_method.sql is on main and runs" }
+          - { type: command, run: "test -z \"$(git branch --list feature/revenue-query)\"", label: "feature/revenue-query was deleted" }
+          - { type: command, run: "git log --merges --format=%s", output_matches: "Merge branch 'feature/customer-count'", label: "feature/customer-count was merged with a merge commit" }
+          - { type: git, check: clean, label: "nothing left to commit" }
+        hints:
+          - "`git switch -c feature/revenue-query` creates the branch and switches to it."
+          - "After the fast-forward merge: `git branch -d feature/revenue-query`."
+          - "For the merge commit: commit on the branch, `git switch main`, commit README.md, then `git merge feature/customer-count`."
+      - id: s3
+        title: Create a conflict and fix it
+        labbox: 3
+        platform: |
+          The editor shows the conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`). Remove them and keep one valid
+          query with `where … and …`. Check it with `duckdb practice.duckdb < queries/orders_by_status.sql`.
+        checks:
+          - { type: file_absent_pattern, path: queries/orders_by_status.sql, pattern: "^(<<<<<<<|=======|>>>>>>>)", flags: "m", label: "no conflict markers left" }
+          - { type: file_matches, path: queries/orders_by_status.sql, pattern: "status\\s*<>\\s*'placed'", label: "the status filter of the branch is kept" }
+          - { type: file_matches, path: queries/orders_by_status.sql, pattern: "order_date\\s*>=\\s*'2025-07-01'", label: "the date filter of main is kept" }
+          - { type: file_absent_pattern, path: queries/orders_by_status.sql, pattern: "where[\\s\\S]*\\bwhere\\b", flags: "i", label: "only one where keyword" }
+          - { type: sql, db: practice.duckdb, file: queries/orders_by_status.sql, expect: { columns: [status, n_orders], min_rows: 1 }, label: "the merged query runs and returns rows" }
+          - { type: command, run: "git log --merges --format=%s", output_matches: "feature/status-filter", label: "the merge commit of feature/status-filter exists" }
+          - { type: git, check: clean, label: "conflict resolved and committed" }
+        hints:
+          - "After `git merge feature/status-filter` fails, edit the file, then `git add queries/orders_by_status.sql` and `git commit`."
+          - "The `where` clause must come before `group by`: `where status <> 'placed' and order_date >= '2025-07-01'`."
+      - id: s4
+        title: Push and merge a pull request
+        labbox: 4
+        platform: |
+          Your workspace cannot reach GitHub, so you use a **local remote**: a bare repository that plays GitHub's role.
+          The Git commands are exactly the same.
+
+          ```bash
+          git init --bare ~/remotes/dbt-course-practice.git
+          git remote add origin ~/remotes/dbt-course-practice.git
+          git push -u origin main
+          ```
+
+          Then do steps 3 and 4 of the book (branch `feature/top-customers`, `queries/top_customers.sql`, push the
+          branch). For steps 5 to 7 (the pull request on GitHub), merge locally the way GitHub does, with a merge
+          commit, and push:
+
+          ```bash
+          git switch main
+          git merge --no-ff feature/top-customers -m "Merge pull request #1 from feature/top-customers"
+          git push origin main
+          git push origin --delete feature/top-customers
+          git branch -d feature/top-customers
+          ```
+        checks:
+          - { type: command, run: "git remote get-url origin", output_matches: "dbt-course-practice", label: "the remote origin is configured" }
+          - { type: command, run: "git fetch -q origin && git ls-tree -r --name-only origin/main", output_matches: "queries/top_customers.sql", label: "top_customers.sql is on the remote main branch" }
+          - { type: command, run: "git log origin/main --merges --format=%s", output_matches: "Merge pull request", label: "the pull request was merged with a merge commit" }
+          - { type: command, run: "test -z \"$(git ls-remote --heads origin feature/top-customers)\" && test -z \"$(git branch --list feature/top-customers)\"", label: "the feature branch was deleted (remote and local)" }
+          - { type: sql, db: practice.duckdb, file: queries/top_customers.sql, expect: { columns: [user_id, n_orders], row_count: 10 }, label: "top_customers.sql returns the top 10 customers" }
+          - { type: command, run: "test \"$(git rev-parse main)\" = \"$(git rev-parse origin/main)\"", label: "local main is up to date with origin/main" }
+        hints:
+          - "`git push -u origin feature/top-customers` sends the branch to the remote."
+          - "If `git push origin main` is rejected, run `git pull` first."

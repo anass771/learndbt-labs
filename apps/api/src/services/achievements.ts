@@ -4,7 +4,7 @@
  * Each badge reads one metric of the learner and is earned when that metric reaches `min`.
  */
 import { Db, json } from '../db.js';
-import { activeSession, certification, moduleStates, trajectory } from './analytics.js';
+import { activeSession, certification, moduleStates, PHASE_GROUPS, trajectory } from './analytics.js';
 
 export type Tier = 'bronze' | 'silver' | 'gold';
 export type Category = 'journey' | 'practice' | 'mastery' | 'pace' | 'community';
@@ -24,10 +24,10 @@ const b = (id: string, category: Category, tier: Tier, icon: string, en: [string
 export const BADGES: Badge[] = [
   // Journey: the learning plan, phase by phase
   b('first-lesson', 'journey', 'bronze', 'play', ['First step', 'Complete your first lesson'], ['Premier pas', 'Terminer votre première leçon'], 'lessons', 1),
-  b('phase-1', 'journey', 'silver', 'book', ['Foundations laid', 'Complete phase 1 — Fundamentals'], ['Fondations posées', 'Terminer la phase 1 — Fondamentaux'], 'phase_1', 100),
-  b('phase-2', 'journey', 'silver', 'code', ['Builder', 'Complete phase 2 — Build with dbt'], ['Bâtisseur', 'Terminer la phase 2 — Construire avec dbt'], 'phase_2', 100),
-  b('phase-3', 'journey', 'silver', 'target', ['Engineer', 'Complete phase 3 — Advanced engineering'], ['Ingénieur', 'Terminer la phase 3 — Ingénierie avancée'], 'phase_3', 100),
-  b('phase-4', 'journey', 'gold', 'flag', ['Production ready', 'Complete phase 4 — Production & certification'], ['Prêt pour la prod', 'Terminer la phase 4 — Production & certification'], 'phase_4', 100),
+  b('phase-1', 'journey', 'silver', 'book', ['Foundations laid', 'Complete Part I — Foundations refresh'], ['Fondations posées', 'Terminer la partie I — Remise à niveau'], 'phase_1', 100),
+  b('phase-2', 'journey', 'silver', 'code', ['Builder', 'Complete Part II — Building with dbt'], ['Bâtisseur', 'Terminer la partie II — Construire avec dbt'], 'phase_2', 100),
+  b('phase-3', 'journey', 'silver', 'target', ['Engineer', 'Complete Parts III to VII — governance, tests, docs, debugging and CI'], ['Ingénieur', 'Terminer les parties III à VII — gouvernance, tests, docs, débogage et CI'], 'phase_3', 100),
+  b('phase-4', 'journey', 'gold', 'flag', ['Production ready', 'Complete Parts VIII and IX — capstone and exam mastery'], ['Prêt pour la prod', 'Terminer les parties VIII et IX — capstone et préparation à l’examen'], 'phase_4', 100),
   b('capstone', 'journey', 'gold', 'folder', ['Capstone architect', 'Finish the capstone project'], ['Architecte du capstone', 'Terminer le projet capstone'], 'capstone', 1),
   b('graduate', 'journey', 'gold', 'cert', ['Graduate', 'Finish your whole learning plan'], ['Diplômé·e', 'Terminer tout votre parcours'], 'plan_pct', 100),
   // Practice: labs
@@ -77,7 +77,12 @@ export function badgeMetrics(db: Db, uid: number): Record<Metric, number> {
   const n = (sql: string, ...p: any[]) => Number(db.get(sql, ...p)?.n ?? 0);
   const session = activeSession(db, uid);
   const states = session ? moduleStates(db, uid, session.module_ids) : [];
-  const phases = new Map(trajectory(states).map((p) => [p.phase, p.status === 'completed' ? 100 : p.pct]));
+  const traj = trajectory(states);
+  const groupPct = (g: number) => {
+    const ps = traj.filter((p) => PHASE_GROUPS[g].includes(p.phase));
+    if (!ps.length) return 0;
+    return ps.every((p) => p.status === 'completed') ? 100 : Math.round(ps.reduce((a, p) => a + p.pct, 0) / ps.length);
+  };
   const items = states.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
   const done = states.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
 
@@ -103,7 +108,7 @@ export function badgeMetrics(db: Db, uid: number): Record<Metric, number> {
     labs_first_try: labs.filter((l) => l.attempts <= steps(l.data)).length,
     capstone: labs.filter((l) => l.is_capstone).length,
     plan_pct: items ? Math.round((done / items) * 100) : 0,
-    phase_1: phases.get(1) ?? 0, phase_2: phases.get(2) ?? 0, phase_3: phases.get(3) ?? 0, phase_4: phases.get(4) ?? 0,
+    phase_1: groupPct(1), phase_2: groupPct(2), phase_3: groupPct(3), phase_4: groupPct(4),
     quiz_perfect: n('SELECT count(*) n FROM quiz_attempts WHERE user_id = ? AND score_pct = 100', uid),
     quiz_first_try: n('SELECT count(*) n FROM quiz_attempts a WHERE a.user_id = ? AND a.passed = 1 AND a.id = (SELECT min(id) FROM quiz_attempts b WHERE b.user_id = a.user_id AND b.quiz_id = a.quiz_id)', uid),
     errors_resolved: n('SELECT count(*) n FROM error_notebook WHERE user_id = ? AND resolved_at IS NOT NULL', uid),
@@ -140,7 +145,7 @@ export function badgesFor(db: Db, uid: number) {
   // Phase badges of phases that are not in the learner's plan cannot be earned: they are not listed.
   const session = activeSession(db, uid);
   const phases = new Set(session ? moduleStates(db, uid, session.module_ids).map((s) => s.phase) : []);
-  const reachable = (x: Badge) => !/^phase_\d$/.test(x.metric) || phases.has(Number(x.metric.slice(6))) || earned.has(x.id);
+  const reachable = (x: Badge) => !/^phase_\d$/.test(x.metric) || PHASE_GROUPS[Number(x.metric.slice(6))].some((p) => phases.has(p)) || earned.has(x.id);
   return BADGES.filter(reachable).map((x) => ({
     id: x.id, category: x.category, tier: x.tier, icon: x.icon, title: x.title, description: x.description,
     earned_at: earned.get(x.id) ?? null, value: Math.min(m[x.metric], x.min), min: x.min,

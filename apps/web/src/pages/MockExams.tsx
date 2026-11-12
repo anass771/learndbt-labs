@@ -20,7 +20,7 @@ export default function MockExams() {
   };
   return (
     <div className="page">
-      <PageHead eyebrow="Mock exams" title="Rehearse under real conditions." lede="Questions are drawn per exam domain, weighted like the real exam. Exam mode is timed with no feedback; practice mode shows explanations as you go." />
+      <PageHead eyebrow="Mock exams" title="Rehearse under real conditions." lede="The book's three full mock exams (65 questions, 120 minutes, every exam format) and a quick drill drawn from the whole question bank. Exam mode is timed with no feedback; practice mode shows the explanations as you go." />
       <div className="row" style={{ marginBottom: 24 }} role="radiogroup" aria-label="Mode">
         <button role="radio" aria-checked={mode === 'exam'} className={`chip ${mode === 'exam' ? 'on' : ''}`} onClick={() => setMode('exam')}><Icon name="clock" size={14} /> Exam mode — timed, no feedback</button>
         <button role="radio" aria-checked={mode === 'practice'} className={`chip ${mode === 'practice' ? 'on' : ''}`} onClick={() => setMode('practice')}><Icon name="bulb" size={14} /> Practice mode — instant feedback</button>

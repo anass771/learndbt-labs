@@ -1,49 +1,206 @@
-import { CodeBlock } from './Markdown';
+import { InlineMarkdown, Markdown } from './Markdown';
 import { Icon } from './ui';
 
-export interface Q { id: string; type: string; prompt: string; code: string | null; options: string[]; multiple: boolean; answer?: number[]; explanation?: string; given?: number[]; correct?: boolean }
+/** A learner's answer: option indexes / positional values, or typed text for fill-in-the-blank questions. */
+export type Given = (number | string)[];
 
-const TYPE_LABEL: Record<string, string> = { single: 'Single choice', multiple: 'Multiple choice', true_false: 'True / False', scenario: 'Scenario', code: 'Code' };
+export interface Q {
+  id: string; type: string; prompt: string; code: string | null; options: string[]; multiple: boolean;
+  extra?: { right?: string[]; blanks?: number; choose?: number };
+  answer?: number[]; blanks?: string[][]; explanation?: string; given?: Given; correct?: boolean;
+}
+
+/** Labels follow the formats of the real dbt certification exam. */
+const TYPE_LABEL: Record<string, string> = {
+  single: 'Multiple choice', multiple: 'Multiple select', true_false: 'True / False', scenario: 'Scenario', code: 'Code',
+  domc: 'DOMC — judge each option YES / NO', hotspot: 'Hotspot — which line', ordering: 'Build list — put in order',
+  matching: 'Matching', fill: 'Fill in the blank',
+};
+const L = (i: number) => String.fromCharCode(65 + i);
+
+/** True when the learner gave a complete answer for this question type. */
+export function isAnswered(q: Q, v: Given | undefined): boolean {
+  if (!v?.length) return false;
+  if (q.type === 'domc') return v.length === q.options.length && v.every((x) => x === 0 || x === 1);
+  if (q.type === 'matching') return v.length === q.options.length && v.every((x) => typeof x === 'number' && x >= 0);
+  if (q.type === 'fill') return v.some((x) => String(x).trim() !== '');
+  return true;
+}
 
 /** Renders a question. With `review`, shows the correct answer, the learner's answer and the explanation. */
 export function Question({ q, index, value, onChange, review, disabled }: {
-  q: Q; index: number; value: number[]; onChange?: (v: number[]) => void; review?: boolean; disabled?: boolean;
+  q: Q; index: number; value: Given; onChange?: (v: Given) => void; review?: boolean; disabled?: boolean;
 }) {
-  const toggle = (i: number) => {
-    if (!onChange || disabled) return;
-    if (q.multiple) onChange(value.includes(i) ? value.filter((x) => x !== i) : [...value, i].sort());
-    else onChange([i]);
-  };
+  const locked = disabled || review || !onChange;
+  const set = (v: Given) => { if (!locked) onChange!(v); };
   const name = `q-${q.id}`;
+  const chooseN = q.extra?.choose ?? (review ? q.answer?.length : undefined);
   return (
     <fieldset className="quiz-q" style={{ border: 0, margin: 0, minWidth: 0 }}>
       <legend className="sr-only">Question {index + 1}</legend>
-      <div className="row between">
+      <div className="row between wrap">
         <span className="q-num">QUESTION {String(index + 1).padStart(2, '0')}</span>
-        <span className="row" style={{ gap: 6 }}>
-          <span className="badge outline">{TYPE_LABEL[q.type] ?? q.type}</span>
-          {q.multiple && <span className="badge primary">Select all that apply</span>}
+        <span className="row wrap" style={{ gap: 6 }}>
+          <span className="badge outline">{TYPE_LABEL[q.type] ?? q.type}{q.type === 'multiple' && chooseN ? ` — choose ${chooseN}` : ''}</span>
           {review && (q.correct ? <span className="badge success"><Icon name="check" size={12} /> Correct</span> : <span className="badge error"><Icon name="x" size={12} /> Incorrect</span>)}
         </span>
       </div>
-      <div className="q-prompt">{q.prompt}</div>
-      {q.code && <div className="q-code"><CodeBlock code={q.code} lang={/^\s*(models|sources|version|snapshots|exposures)\s*:/m.test(q.code) ? 'yaml' : q.code.startsWith('dbt') ? 'bash' : 'sql'} /></div>}
-      <div className="stack" style={{ gap: 8 }}>
+      <Markdown source={q.prompt} className="prose q-prompt" />
+      {q.code && <Markdown source={'```' + (/^\s*(models|sources|version|snapshots|exposures)\s*:/m.test(q.code) ? 'yaml' : q.code.startsWith('dbt') ? 'bash' : 'sql') + '\n' + q.code + '\n```'} className="prose q-code" />}
+      <Body q={q} value={value} set={set} locked={!!locked} review={!!review} name={name} />
+      {review && <Solution q={q} />}
+      {review && q.explanation && <div className="explain"><strong>Why</strong><Markdown source={q.explanation} className="prose" /></div>}
+    </fieldset>
+  );
+}
+
+function Body({ q, value, set, locked, review, name }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean; name: string }) {
+  switch (q.type) {
+    case 'domc': return <Domc q={q} value={value} set={set} locked={locked} review={review} />;
+    case 'ordering': return <Ordering q={q} value={value} set={set} locked={locked} />;
+    case 'matching': return <Matching q={q} value={value} set={set} locked={locked} review={review} />;
+    case 'fill': return <Fill q={q} value={value} set={set} locked={locked} />;
+    default: return <Choices q={q} value={value} set={set} locked={locked} review={review} name={name} code={q.type === 'hotspot'} />;
+  }
+}
+
+/** Single / multiple choice and hotspot (one line of code). */
+function Choices({ q, value, set, locked, review, name, code }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean; name: string; code: boolean }) {
+  const multiple = q.type === 'multiple' || q.multiple;
+  const toggle = (i: number) => {
+    if (multiple) set(value.includes(i) ? value.filter((x) => x !== i) : [...value, i].sort());
+    else set([i]);
+  };
+  return (
+    <div className={`stack ${code ? 'hotspot' : ''}`} style={{ gap: code ? 2 : 8 }}>
+      {q.options.map((o, i) => {
+        const selected = value.includes(i);
+        const isAnswer = review && q.answer?.includes(i);
+        const cls = review ? (isAnswer ? 'correct' : selected ? 'wrong' : '') : selected ? 'selected' : '';
+        if (code && !o.replace(/^\s*\d+\|?\s*/, '').trim()) {
+          return <div key={i} className="hotspot-blank">{o}</div>;
+        }
+        return (
+          <label key={i} className={`choice ${code ? 'code-line' : ''} ${cls}`}>
+            <input type={multiple ? 'checkbox' : 'radio'} name={name} checked={selected} onChange={() => toggle(i)} disabled={locked} />
+            {!code && <span className="opt-letter">{L(i)}</span>}
+            <span className="grow">{code ? <code>{o}</code> : <InlineMarkdown source={o} />}</span>
+            {review && isAnswer && <span className="mark-ok" aria-label="Correct answer">✓</span>}
+            {review && selected && !isAnswer && <span className="mark-ko" aria-label="Your answer">✗</span>}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Discrete-option multiple choice: YES or NO for every option. */
+function Domc({ q, value, set, locked, review }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean }) {
+  const cur: number[] = q.options.map((_, i) => (value[i] === 0 || value[i] === 1 ? (value[i] as number) : -1));
+  const choose = (i: number, v: number) => { const next = [...cur]; next[i] = v; set(next); };
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      {q.options.map((o, i) => {
+        const right = review ? q.answer?.[i] : undefined;
+        const ok = review && cur[i] === right;
+        return (
+          <div key={i} className={`choice domc ${review ? (ok ? 'correct' : 'wrong') : ''}`} role="group" aria-label={`Option ${L(i)}`}>
+            <span className="opt-letter">{L(i)}</span>
+            <span className="grow"><InlineMarkdown source={o} /></span>
+            <span className="yesno">
+              {[1, 0].map((v) => (
+                <button key={v} type="button" className={`${cur[i] === v ? 'on' : ''} ${review && right === v ? 'is-answer' : ''}`} aria-pressed={cur[i] === v} disabled={locked} onClick={() => choose(i, v)}>
+                  {v ? 'YES' : 'NO'}
+                </button>
+              ))}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Build list: put the items in order with the arrow buttons. */
+function Ordering({ q, value, set, locked }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean }) {
+  const order = value.length === q.options.length ? (value as number[]) : q.options.map((_, i) => i);
+  const move = (pos: number, d: number) => {
+    const next = [...order];
+    const j = pos + d;
+    if (j < 0 || j >= next.length) return;
+    [next[pos], next[j]] = [next[j], next[pos]];
+    set(next);
+  };
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <ol className="order-list">
+        {order.map((item, pos) => (
+          <li key={item} className="choice">
+            <span className="opt-letter">{String.fromCharCode(97 + item)}</span>
+            <span className="grow"><InlineMarkdown source={q.options[item]} /></span>
+            {!locked && <span className="row" style={{ gap: 2 }}>
+              <button type="button" className="icon-btn" disabled={pos === 0} onClick={() => move(pos, -1)} aria-label={`Move ${String.fromCharCode(97 + item)} up`}>▲</button>
+              <button type="button" className="icon-btn" disabled={pos === order.length - 1} onClick={() => move(pos, 1)} aria-label={`Move ${String.fromCharCode(97 + item)} down`}>▼</button>
+            </span>}
+          </li>
+        ))}
+      </ol>
+      {!locked && value.length !== q.options.length && <button type="button" className="btn btn-neutral btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => set(order)}>Keep this order as my answer</button>}
+    </div>
+  );
+}
+
+/** Matching: one right-hand item (A, B, …) for every left-hand item (1, 2, …). */
+function Matching({ q, value, set, locked, review }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean }) {
+  const right = q.extra?.right ?? [];
+  const cur = q.options.map((_, i) => (typeof value[i] === 'number' ? (value[i] as number) : -1));
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="match-grid">
         {q.options.map((o, i) => {
-          const selected = value.includes(i);
-          const isAnswer = review && q.answer?.includes(i);
-          const cls = review ? (isAnswer ? 'correct' : selected ? 'wrong' : '') : selected ? 'selected' : '';
+          const ok = review && cur[i] === q.answer?.[i];
           return (
-            <label key={i} className={`choice ${cls}`}>
-              <input type={q.multiple ? 'checkbox' : 'radio'} name={name} checked={selected} onChange={() => toggle(i)} disabled={disabled || review} />
-              <span className="grow">{o}</span>
-              {review && isAnswer && <span className="mark-ok" aria-label="Correct answer">✓</span>}
-              {review && selected && !isAnswer && <span className="mark-ko" aria-label="Your answer">✗</span>}
-            </label>
+            <div key={i} className={`choice match-row ${review ? (ok ? 'correct' : 'wrong') : ''}`}>
+              <span className="opt-letter">{i + 1}</span>
+              <span className="grow"><InlineMarkdown source={o} /></span>
+              <select className="select" style={{ width: 'auto', minWidth: 90, height: 36 }} value={cur[i]} disabled={locked} aria-label={`Match for item ${i + 1}`}
+                onChange={(e) => { const next = [...cur]; next[i] = Number(e.target.value); set(next); }}>
+                <option value={-1}>—</option>
+                {right.map((_, j) => <option key={j} value={j}>{L(j)}</option>)}
+              </select>
+            </div>
           );
         })}
       </div>
-      {review && q.explanation && <div className="explain"><strong>Why: </strong>{q.explanation}</div>}
-    </fieldset>
+      <ul className="match-right">
+        {right.map((r, j) => <li key={j}><span className="opt-letter">{L(j)}</span><InlineMarkdown source={r} /></li>)}
+      </ul>
+    </div>
   );
+}
+
+/** Fill in the blank: one text field per blank. */
+function Fill({ q, value, set, locked }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean }) {
+  const n = q.extra?.blanks ?? q.blanks?.length ?? 1;
+  return (
+    <div className="row wrap" style={{ gap: 8 }}>
+      {Array.from({ length: n }, (_, i) => (
+        <input key={i} className="input mono" style={{ maxWidth: 320 }} value={String(value[i] ?? '')} disabled={locked} aria-label={n > 1 ? `Blank ${i + 1}` : 'Your answer'}
+          placeholder={n > 1 ? `Blank ${i + 1}` : 'Type your answer'} onChange={(e) => { const next = Array.from({ length: n }, (_, k) => String(value[k] ?? '')); next[i] = e.target.value; set(next); }} />
+      ))}
+    </div>
+  );
+}
+
+/** The expected answer, written out for formats where colours alone are not enough. */
+function Solution({ q }: { q: Q }) {
+  const a = q.answer ?? [];
+  let text = '';
+  if (q.type === 'domc') text = q.options.map((_, i) => `${L(i)}: ${a[i] ? 'YES' : 'NO'}`).join(' · ');
+  else if (q.type === 'ordering') text = a.map((i) => String.fromCharCode(97 + i)).join(', ');
+  else if (q.type === 'matching') text = a.map((r, i) => `${i + 1}-${L(r)}`).join(', ');
+  else if (q.type === 'fill') text = (q.blanks ?? []).map((b) => b.join(' / ')).join('  ·  ');
+  else if (q.type === 'hotspot') text = a.map((i) => `line ${(q.options[i]?.match(/^\s*(\d+)/)?.[1]) ?? i + 1}`).join(', ');
+  else text = a.map(L).join(', ');
+  return text ? <div className="solution"><strong>Correct answer:</strong> <code>{text}</code></div> : null;
 }

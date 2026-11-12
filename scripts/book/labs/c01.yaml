@@ -1,0 +1,114 @@
+labs:
+  - id: lab-c01-grain-dag
+    title: Grain, keys and your first DAG
+    difficulty: beginner
+    minutes: 35
+    skills: [data-foundations]
+    objectives: [CP0-DATA, "1.5"]
+    context: |
+      Before writing any SQL, an analytics engineer asks two questions: *what is one row of this table?* (the grain)
+      and *what must be built before what?* (the DAG). In the book you answer them in a notebook; here you answer in
+      two small YAML files so that the platform can check your answers.
+    objective: Classify the five practice tables, find their keys, and draw the DAG of the practice project as YAML.
+    setup:
+      template: practice
+      files:
+        grain.yml: |
+          # Chapter 1 lab — Find the grain of each table.
+          # type: fact or dimension · grain: "one row = …" · primary_key and foreign_keys: column names
+          customers:
+            type:
+            grain:
+            primary_key:
+            foreign_keys: []
+          orders:
+            type:
+            grain:
+            primary_key:
+            foreign_keys: []
+          order_items:
+            type:
+            grain:
+            primary_key:
+            foreign_keys: []
+          products:
+            type:
+            grain:
+            primary_key:
+            foreign_keys: []
+          payments:
+            type:
+            grain:
+            primary_key:
+            foreign_keys: []
+          # Step 4 of the book: the two columns that would identify an order_items row if `id` did not exist
+          order_items_surrogate_key: []
+        dag.yml: |
+          # Chapter 1 lab — Draw your first DAG (as YAML instead of paper).
+          # For every box, list the boxes it reads. Raw tables are written raw.<table>.
+          stg_customers: []
+          stg_orders: []
+          stg_order_items: []
+          stg_products: []
+          stg_payments: []
+          fct_orders: []
+          dim_customers: []
+          # Every model above, in an order in which dbt could build them (each one after what it reads)
+          build_order: []
+    steps:
+      - id: s1
+        title: Find the grain of each table
+        labbox: 1
+        platform: |
+          The CSV files are in `data/` (open them in the editor, or `head data/orders.csv` in the terminal).
+          Write your answers in **`grain.yml`**: `type` (`fact` or `dimension`), `grain`, `primary_key` and
+          `foreign_keys` for each table, then `order_items_surrogate_key`. The grain is free text; the other
+          answers are checked.
+        checks:
+          - { type: yaml, path: grain.yml, query: customers.type, equals: dimension, label: "customers: dimension" }
+          - { type: yaml, path: grain.yml, query: products.type, equals: dimension, label: "products: dimension" }
+          - { type: yaml, path: grain.yml, query: orders.type, equals: fact, label: "orders: fact" }
+          - { type: yaml, path: grain.yml, query: order_items.type, equals: fact, label: "order_items: fact" }
+          - { type: yaml, path: grain.yml, query: payments.type, equals: fact, label: "payments: fact (even failed payments are events)" }
+          - { type: yaml, path: grain.yml, query: orders.foreign_keys, contains: user_id, label: "orders → customers through user_id" }
+          - { type: yaml, path: grain.yml, query: order_items.foreign_keys, contains_all: [order_id, product_id], label: "order_items → orders and products" }
+          - { type: yaml, path: grain.yml, query: payments.foreign_keys, contains: orderid, label: "payments → orders through orderid" }
+          - { type: yaml, path: grain.yml, query: order_items_surrogate_key, contains_all: [order_id, product_id], label: "surrogate key: order_id + product_id" }
+        hints:
+          - "A dimension describes a thing (a customer, a product); a fact records an event (an order, a payment)."
+          - "Foreign keys are the columns that point to another table: look for `…_id` columns, and `orderid` in payments."
+          - "Lists in YAML: `foreign_keys: [order_id, product_id]`."
+      - id: s2
+        title: Draw your first DAG
+        labbox: 2
+        platform: |
+          Instead of paper, fill in **`dag.yml`**: for each model, the list of boxes it reads (for example
+          `stg_orders: [raw.orders]`), then `build_order`: every model, in an order where each one comes after
+          everything it reads. Several orders are correct.
+        checks:
+          - { type: yaml, path: dag.yml, query: stg_orders, contains: raw.orders, label: "stg_orders reads raw.orders" }
+          - { type: yaml, path: dag.yml, query: stg_payments, contains: raw.payments, label: "stg_payments reads raw.payments" }
+          - { type: yaml, path: dag.yml, query: stg_customers, contains: raw.customers, label: "stg_customers reads raw.customers" }
+          - { type: yaml, path: dag.yml, query: fct_orders, contains_all: [stg_orders, stg_payments], label: "fct_orders reads stg_orders and stg_payments" }
+          - { type: yaml, path: dag.yml, query: dim_customers, contains_all: [stg_customers, fct_orders], label: "dim_customers reads stg_customers and fct_orders" }
+          - type: command
+            label: build_order respects every arrow
+            run: |
+              python3 - <<'PY'
+              import sys, yaml
+              d = yaml.safe_load(open("dag.yml"))
+              order = d.get("build_order") or []
+              models = [k for k in d if k != "build_order" and not k.endswith("_key")]
+              missing = [m for m in models if m not in order]
+              if missing:
+                  sys.exit("build_order is missing: " + ", ".join(missing))
+              pos = {m: i for i, m in enumerate(order)}
+              for m in models:
+                  for parent in d[m] or []:
+                      if parent in pos and pos[parent] > pos[m]:
+                          sys.exit(f"{m} is built before {parent}, which it reads")
+              print("ok")
+              PY
+        hints:
+          - "Staging models only read raw tables, so they can come first, in any order."
+          - "`dim_customers` reads `fct_orders`: it must come after it."

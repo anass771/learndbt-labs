@@ -5,6 +5,7 @@ import { Db } from '../src/db.js';
 import { ensureSeeded } from '../src/seed.js';
 import { loadContent, shuffleOptions, validateContent } from '../src/content.js';
 import { config } from '../src/config.js';
+import { isCorrect } from '../src/services/quiz.js';
 
 // Unit tests never reach a real Workspace Service (port 9 = discard, nothing listens).
 config.workspaceInternalUrl = 'http://127.0.0.1:9';
@@ -20,6 +21,12 @@ async function login(email: string, password: string) {
     app.inject({ method: method as any, url, payload: payload as any, headers: { cookie, ...(payload !== undefined || method !== 'GET' ? { 'content-type': 'application/json' } : {}) } });
 }
 
+/** The correct response for any question type (fill: the first accepted value of every blank). */
+function rightAnswer(q: { type: string; answer: string; extra?: string }) {
+  if (q.type === 'fill') return (JSON.parse(q.extra || '{}').blanks as string[][]).map((b) => b[0]);
+  return JSON.parse(q.answer);
+}
+
 describe('content', () => {
   it('is referentially valid', () => {
     assert.deepEqual(validateContent(loadContent(config.contentDir)), []);
@@ -30,6 +37,28 @@ describe('content', () => {
     assert.deepEqual(s1, s2);
     assert.equal(s1.options[s1.answer[0]], 'b');
     assert.deepEqual(shuffleOptions({ ...q, type: 'true_false', options: ['True', 'False'] }).options, ['True', 'False']);
+  });
+
+  it('grades every exam format', () => {
+    assert.ok(isCorrect({ type: 'multiple', answer: [0, 2] }, [2, 0]), 'multiple: order does not matter');
+    assert.ok(isCorrect({ type: 'domc', answer: [1, 0, 1] }, [1, 0, 1]));
+    assert.ok(!isCorrect({ type: 'domc', answer: [1, 0, 1] }, [1, 1, 1]), 'domc: every judgment must be right');
+    assert.ok(isCorrect({ type: 'ordering', answer: [2, 0, 1] }, [2, 0, 1]));
+    assert.ok(!isCorrect({ type: 'ordering', answer: [2, 0, 1] }, [0, 1, 2]), 'ordering: position matters');
+    assert.ok(isCorrect({ type: 'matching', answer: [1, 0] }, [1, 0]));
+    assert.ok(isCorrect({ type: 'hotspot', answer: [3] }, [3]));
+    const fill = { type: 'fill', answer: [], extra: { blanks: [['having'], ['state', '--state']] } };
+    assert.ok(isCorrect(fill, [' HAVING ', '`state`']), 'fill: case, spaces and backticks are ignored');
+    assert.ok(!isCorrect(fill, ['having']), 'fill: every blank is required');
+    assert.ok(!isCorrect(fill, ['where', 'state']));
+  });
+
+  it('imports the whole book: one module per chapter, all questions, 3 fixed mock exams', () => {
+    const c = loadContent(config.contentDir);
+    assert.equal(c.modules.length, 28);
+    assert.ok(c.modules.reduce((a, m) => a + (m.quiz?.questions.length ?? 0), 0) >= 450);
+    const fixed = c.mock.exams.filter((e: any) => e.questions?.length);
+    assert.deepEqual(fixed.map((e: any) => e.questions.length), [65, 65, 65]);
   });
 });
 
@@ -65,41 +94,44 @@ describe('learning journey', () => {
   it('creates a session from a plan and a custom plan', async () => {
     let r = await as('POST', '/api/me/session', { plan_id: 'custom', module_ids: [] });
     assert.equal(r.statusCode, 400);
-    r = await as('POST', '/api/me/session', { plan_id: 'custom', module_ids: ['m16-testing', 'm07-models-sources-dag'] });
-    assert.deepEqual(r.json().session.module_ids, ['m07-models-sources-dag', 'm16-testing']);
+    r = await as('POST', '/api/me/session', { plan_id: 'custom', module_ids: ['c18-data-tests', 'c07-models-sources-dag'] });
+    assert.deepEqual(r.json().session.module_ids, ['c07-models-sources-dag', 'c18-data-tests']);
     r = await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', level: 'intermediate', known_skills: ['sql'], target_date: '2027-03-01' });
     assert.equal(r.statusCode, 200);
-    assert.equal(r.json().session.module_ids.length, 22);
+    assert.equal(r.json().session.module_ids.length, 28, 'one module per book chapter (0 to 27)');
   });
 
   it('builds the dashboard, plan and next step', async () => {
     const d = (await as('GET', '/api/me/dashboard')).json();
-    assert.equal(d.progress.modules_total, 22);
+    assert.equal(d.progress.modules_total, 28);
     assert.equal(d.next_step.type, 'lesson');
-    assert.equal(d.next_step.id, 'm01-l1');
+    assert.equal(d.next_step.id, 'c00-s00');
     const p = (await as('GET', '/api/me/plan')).json();
-    assert.equal(p.phases.length, 4);
-    assert.equal(p.phases[0].modules[2].status, 'locked', 'Git requires Unix first');
+    assert.equal(p.phases.length, 10, 'the book parts 0 to IX');
+    assert.equal(p.phases[1].modules[1].status, 'locked', 'Chapter 2 requires chapter 1 first');
   });
 
   it('completes lessons and moves the next step', async () => {
-    for (const l of ['m01-l1', 'm01-l2']) assert.equal((await as('POST', `/api/lessons/${l}/complete`)).statusCode, 200);
+    const lessons = db.all("SELECT id FROM lessons WHERE module_id = 'c00-start-here' ORDER BY ord").map((l) => l.id);
+    assert.ok(lessons.length >= 5);
+    for (const l of lessons) assert.equal((await as('POST', `/api/lessons/${l}/complete`)).statusCode, 200);
     const d = (await as('GET', '/api/me/dashboard')).json();
-    assert.equal(d.next_step.type, 'quiz');
+    assert.equal(d.next_step.type, 'lab', 'after the lessons of chapter 0 comes its lab');
     assert.ok(d.achievements.find((a: any) => a.id === 'first-lesson').earned_at);
   });
 
   it('grades a quiz, fills and resolves the Error Notebook', async () => {
-    const quiz = (await as('GET', '/api/quizzes/m01-quiz')).json();
-    assert.ok(quiz.questions.every((q: any) => !('answer' in q)), 'answers must not leak');
-    const all = db.all("SELECT id, answer FROM questions WHERE quiz_id = 'm01-quiz'");
-    const right = Object.fromEntries(all.map((q) => [q.id, JSON.parse(q.answer)]));
+    const quiz = (await as('GET', '/api/quizzes/c00-quiz')).json();
+    assert.ok(quiz.questions.every((q: any) => !('answer' in q) && !('blanks' in q)), 'answers must not leak');
+    const all = db.all("SELECT id, type, answer, extra FROM questions WHERE quiz_id = 'c00-quiz' ORDER BY ord");
+    const right = Object.fromEntries(all.map((q) => [q.id, rightAnswer(q)]));
+    assert.equal(all[0].type, 'single');
     const wrongOnFirst = { ...right, [all[0].id]: [(right[all[0].id][0] + 1) % 2] };
-    let r = await as('POST', '/api/quizzes/m01-quiz/attempts', { responses: wrongOnFirst, duration_s: 42 });
-    assert.equal(r.json().score_pct, 75);
+    let r = await as('POST', '/api/quizzes/c00-quiz/attempts', { responses: wrongOnFirst, duration_s: 42 });
+    assert.equal(r.json().score_pct, Math.round((100 * (all.length - 1)) / all.length));
     assert.equal(r.json().passed, true);
     const res = (await as('GET', `/api/quiz-attempts/${r.json().attempt_id}`)).json();
-    assert.equal(res.attempt.correct, 3);
+    assert.equal(res.attempt.correct, all.length - 1);
     assert.equal(res.questions.filter((q: any) => !q.correct).length, 1);
     let errors = (await as('GET', '/api/me/errors')).json();
     assert.equal(errors.entries.filter((e: any) => !e.resolved_at).length, 1);
@@ -109,7 +141,7 @@ describe('learning journey', () => {
     errors = (await as('GET', '/api/me/errors')).json();
     assert.equal(errors.entries.filter((e: any) => !e.resolved_at).length, 0);
     const d = (await as('GET', '/api/me/dashboard')).json();
-    assert.equal(d.progress.modules_completed, 1, 'm01 has 2 lessons + a passed quiz and no lab');
+    assert.equal(d.progress.modules_completed, 0, 'chapter 0 still has its lab to do');
     assert.ok(d.skills.find((s: any) => s.id === 'data-foundations').mastery !== null);
   });
 
@@ -122,7 +154,7 @@ describe('learning journey', () => {
     const first = a.questions[0];
     r = await as('POST', `/api/mock-attempts/${id}/check`, { question_id: first.id, given: [0] });
     assert.ok('correct' in r.json());
-    const answers = Object.fromEntries(db.all(`SELECT id, answer FROM questions WHERE id IN (${a.questions.map(() => '?').join(',')})`, ...a.questions.map((q: any) => q.id)).map((q) => [q.id, JSON.parse(q.answer)]));
+    const answers = Object.fromEntries(db.all(`SELECT id, type, answer, extra FROM questions WHERE id IN (${a.questions.map(() => '?').join(',')})`, ...a.questions.map((q: any) => q.id)).map((q) => [q.id, rightAnswer(q)]));
     assert.equal((await as('PUT', `/api/mock-attempts/${id}/responses`, { responses: answers, flagged: [first.id] })).statusCode, 200);
     r = await as('POST', `/api/mock-attempts/${id}/submit`, {});
     assert.equal(r.statusCode, 200);
@@ -133,6 +165,19 @@ describe('learning journey', () => {
     assert.ok(cert.score > 0);
     assert.equal(cert.domains.length, 8);
     assert.equal(cert.mocks.length, 1);
+  });
+
+  it('serves the book mock exams as fixed lists of 65 questions, in book order', async () => {
+    const exams = (await as('GET', '/api/mock-exams')).json().exams;
+    const m1 = exams.find((e: any) => e.id === 'mock-1');
+    assert.equal(m1.num_questions, 65);
+    assert.equal(m1.time_limit_minutes, 120);
+    assert.ok(!('question_ids' in m1), 'the fixed list is not sent with the catalogue');
+    const id = (await as('POST', '/api/mock-exams/mock-1/attempts', { mode: 'exam' })).json().attempt_id;
+    const a = (await as('GET', `/api/mock-attempts/${id}`)).json();
+    assert.equal(a.questions.length, 65);
+    assert.deepEqual(a.questions.slice(0, 3).map((q: any) => q.id), ['mock-1-q01', 'mock-1-q02', 'mock-1-q03']);
+    assert.ok(new Set(a.questions.map((q: any) => q.type)).size >= 5, 'several exam formats');
   });
 
   it('isolates users from each other', async () => {
@@ -151,22 +196,22 @@ describe('admin', () => {
   });
   it('edits content with versioning and restores a version', async () => {
     const as = await login('admin@learndbt.dev', 'admin1234');
-    const before = (await as('GET', '/api/admin/lessons/m01-l1')).json().item;
-    let r = await as('PUT', '/api/admin/lessons/m01-l1', { title: 'Edited title' });
+    const before = (await as('GET', '/api/admin/lessons/c01-s01')).json().item;
+    let r = await as('PUT', '/api/admin/lessons/c01-s01', { title: 'Edited title' });
     assert.equal(r.json().item.title, 'Edited title');
     assert.equal(r.json().item.version, before.version + 1);
-    const versions = (await as('GET', '/api/admin/lessons/m01-l1/versions')).json().versions;
+    const versions = (await as('GET', '/api/admin/lessons/c01-s01/versions')).json().versions;
     assert.equal(versions[0].snapshot.title, before.title);
-    r = await as('POST', `/api/admin/lessons/m01-l1/versions/${versions[0].id}/restore`);
+    r = await as('POST', `/api/admin/lessons/c01-s01/versions/${versions[0].id}/restore`);
     assert.equal(r.json().item.title, before.title);
     // Relations: module skills
-    r = await as('PUT', '/api/admin/modules/m02-unix', { skills: ['unix', 'git'] });
+    r = await as('PUT', '/api/admin/modules/c02-command-line', { skills: ['unix', 'git'] });
     assert.deepEqual(r.json().item.skills.sort(), ['git', 'unix']);
     // Create + delete a certification objective
-    r = await as('POST', '/api/admin/objectives', { id: 'd1.99', domain_id: 'd1', text: 'New objective from the 2026 guide', ord: 99 });
+    r = await as('POST', '/api/admin/objectives', { id: '1.99', domain_id: 't1', text: 'New objective from the next guide', ord: 99 });
     assert.equal(r.statusCode, 200);
-    assert.equal((await as('DELETE', '/api/admin/objectives/d1.99')).statusCode, 200);
-    assert.equal((await as('POST', '/api/admin/objectives', { id: '../bad', domain_id: 'd1', text: 'x' })).statusCode, 400);
+    assert.equal((await as('DELETE', '/api/admin/objectives/1.99')).statusCode, 200);
+    assert.equal((await as('POST', '/api/admin/objectives', { id: '../bad', domain_id: 't1', text: 'x' })).statusCode, 400);
   });
 });
 

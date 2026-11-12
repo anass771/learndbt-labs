@@ -28,8 +28,9 @@ RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources \
  && apt-get install -y --no-install-recommends git curl ca-certificates less nano vim-tiny tree bash-completion procps \
  && rm -rf /var/lib/apt/lists/*
 
-# Pile Data : dbt Core 1.x (version couverte par le guide de certification), DuckDB, pandas.
-RUN pip install "dbt-core>=1.10,<2" "dbt-duckdb>=1.10,<2" pandas
+# Pile Data alignée sur le livre (dbt-bible, chapitre 2) : dbt Core 1.11 (version de l'examen), DuckDB 1.5.6 —
+# bibliothèque Python ET outil en ligne de commande `duckdb`, à la même version —, pandas.
+RUN pip install "dbt-core~=1.11.0" "dbt-duckdb~=1.11.0" "duckdb==1.5.6" "duckdb-cli==1.5.6" pandas
 
 # VS Code dans le navigateur : release officielle autonome de code-server (embarque son propre Node.js).
 RUN arch="${TARGETARCH:-$(dpkg --print-architecture)}" \

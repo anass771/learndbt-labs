@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { BadgeMedal, toastBadges, tr, type BadgeData } from './Badge';
 
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+
 /** What the API returns when a learner finishes something (see apps/api/src/services/celebrations.ts). */
 export interface CelebrationData {
   kind: 'lesson' | 'lab' | 'capstone' | 'quiz' | 'mock' | 'module' | 'phase' | 'plan';
@@ -53,7 +55,7 @@ function message(c: CelebrationData, name: string, lc: Locale): Message {
       return { emoji: '🎉', headline: fr ? `Module terminé, bravo ${name}\u00a0!` : `Module complete — well done, ${name}!`, sub: c.title,
         chips: [fr ? `${s.lessons} leçons` : `${s.lessons} lessons`, s.labs ? `${s.labs} labs` : '', s.quiz !== null && s.quiz !== undefined ? `Quiz ${pct(s.quiz)}` : ''].filter(Boolean) };
     case 'phase':
-      return { emoji: '🏆', headline: fr ? `Phase ${s.phase} terminée\u00a0!` : `Phase ${s.phase} complete!`, sub: c.title,
+      return { emoji: '🏆', headline: fr ? `Partie ${ROMAN[s.phase] ?? s.phase} terminée\u00a0!` : `Part ${ROMAN[s.phase] ?? s.phase} complete!`, sub: c.title,
         extra: fr ? `${s.modules} modules maîtrisés. En route pour la suite\u00a0!` : `${s.modules} modules mastered. On to the next phase!`, chips: [] };
     case 'plan':
       return { emoji: '🏆', headline: fr ? `Félicitations ${name}, parcours terminé\u00a0!` : `Congratulations ${name}, you finished your learning plan!`, sub: c.title,
@@ -64,8 +66,8 @@ function message(c: CelebrationData, name: string, lc: Locale): Message {
 const secondary = (c: CelebrationData, lc: Locale) => {
   const fr = lc === 'fr';
   const label: Record<CelebrationData['kind'], string> = fr
-    ? { lesson: 'Leçon terminée', lab: 'Lab terminé', capstone: 'Capstone terminé', quiz: 'Quiz réussi', mock: 'Examen blanc réussi', module: 'Module terminé', phase: `Phase ${c.stats.phase} terminée`, plan: 'Parcours terminé' }
-    : { lesson: 'Lesson complete', lab: 'Lab complete', capstone: 'Capstone complete', quiz: 'Quiz passed', mock: 'Mock exam passed', module: 'Module complete', phase: `Phase ${c.stats.phase} complete`, plan: 'Learning plan complete' };
+    ? { lesson: 'Leçon terminée', lab: 'Lab terminé', capstone: 'Capstone terminé', quiz: 'Quiz réussi', mock: 'Examen blanc réussi', module: 'Module terminé', phase: `Partie ${ROMAN[c.stats.phase] ?? c.stats.phase} terminée`, plan: 'Parcours terminé' }
+    : { lesson: 'Lesson complete', lab: 'Lab complete', capstone: 'Capstone complete', quiz: 'Quiz passed', mock: 'Mock exam passed', module: 'Module complete', phase: `Part ${ROMAN[c.stats.phase] ?? c.stats.phase} complete`, plan: 'Learning plan complete' };
   return `${label[c.kind]}${fr ? ' : ' : ': '}${c.title}`;
 };
 

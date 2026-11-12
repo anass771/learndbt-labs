@@ -60,7 +60,6 @@ export function AppShell() {
           {link('/app', 'dashboard', 'Today')}
           {link('/app/plan', 'path', 'My learning plan')}
           {link('/app/labs', 'lab', 'Labs')}
-          {link('/app/sql', 'database', 'SQL practice')}
           {link('/app/workspace', 'code', 'Workspace')}
           <div className="nav-label">Certification</div>
           {link('/app/certification', 'cert', 'Certification Center')}

@@ -9,12 +9,12 @@ import YAML from 'yaml';
 import { config } from '../config.js';
 
 export interface SqlExercise {
-  id: string; group: number; title: string; prompt: string; hint?: string; explain?: string; starter?: string;
+  id: string; group: string; title: string; prompt: string; hint?: string; hints?: string[]; difficulty?: string; explain?: string; starter?: string;
   solution: string; check?: string; ordered?: boolean; names?: boolean;
   require?: { pattern: string; message: string }; forbid?: { pattern: string; message: string };
   expected: { columns: string[]; rows: (string | null)[][] };
 }
-export interface SqlGroup { id: number; lesson: string; title: string }
+export interface SqlGroup { id: string; lesson: string; title: string; concept: string; syntax?: string }
 
 let cache: { mtime: number; data: { groups: SqlGroup[]; exercises: SqlExercise[] } } | null = null;
 export function sqlPractice() {

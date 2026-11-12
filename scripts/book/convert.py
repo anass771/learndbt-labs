@@ -425,7 +425,7 @@ def postprocess(md: str, ch: Chapter, lab_links: dict[int, tuple[str, str]]) -> 
             out.append("> " * depth + "> " + head)
             depth += 1
             if kind == "LAB" and n and int(n) in lab_links and lab_links[int(n)][0] == "@sql":
-                out.append("> " * depth + f"**Do it on the platform:** the exercises of this lab are at the end of this lesson, with the practice database running in your browser (also on the [SQL practice](/app/sql?group={lab_links[int(n)][1]}) page). The instructions below are the book's.")
+                out.append("> " * depth + "**Do it on the platform:** the practice lab at the end of this lesson runs these queries on the practice database, in your browser. The instructions below are the book's.")
                 out.append("> " * depth)
             elif kind == "LAB" and n and int(n) in lab_links:
                 lab_id, step = lab_links[int(n)]
@@ -797,6 +797,11 @@ def convert_chapter(entry) -> dict:
         kind = "demo" if re.search(r"\blab\b", t, re.I) else "course"
         lessons.append({"id": f"{mid[:3]}-s{sec_no:02d}", "title": f"{num}.{sec_no} {t}" if not starred else t,
                         "kind": kind, "minutes": minutes(md), "body": md})
+    # Lessons that are not in the book (e.g. the synthesis labs of Chapter 4), placed after a given lesson.
+    for extra in overlay.get("extra_lessons") or []:
+        at = next((i for i, l in enumerate(lessons) if l["id"] == extra["after"]), len(lessons) - 1)
+        lessons.insert(at + 1, {"id": extra["id"], "title": extra["title"], "kind": extra.get("kind", "demo"),
+                                "minutes": extra.get("minutes", 30), "body": extra["body"].strip() + "\n"})
     if summary_tex:
         md = to_markdown(summary_tex, ch)
         lessons.append({"id": f"{mid[:3]}-sum", "title": "Chapter summary", "kind": "course", "minutes": 5, "body": md})

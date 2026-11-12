@@ -720,33 +720,6 @@ a:hover > .badge-medal svg, .badge-tile.earned:hover .badge-medal svg { transfor
 .sql-solution pre { margin: 8px 0 0; }
 .sql-reveal { margin: 8px 16px 12px; }
 .lesson-sql { margin: 28px 0; padding-top: 20px; border-top: 1px solid var(--border); }
-/* Wide: schema | exercise | list. Medium: exercise | schema above the list. Narrow: one column, exercise first.
-   Side panels that stay in view while scrolling never cover another panel. */
-.sql-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; grid-template-areas: "schema main list"; gap: var(--space-4); align-items: start; }
-.sql-schema { grid-area: schema; }
-.sql-main { grid-area: main; }
-.sql-list { grid-area: list; }
-.sql-schema, .sql-list { padding: 14px; position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow: auto; font-size: 14px; }
-@media (max-width: 1280px) {
-  .sql-grid { grid-template-columns: minmax(0, 1fr) 280px; grid-template-areas: "main schema" "main list"; }
-  .sql-schema { position: static; max-height: none; }
-  /* The list follows the scroll from below the schema (sticky only moves down: it never covers the schema). */
-  .sql-list { max-height: calc(100vh - var(--topbar-h) - 32px); }
-}
-@media (max-width: 860px) {
-  .sql-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "schema" "list"; }
-  .sql-list { position: static; max-height: none; }
-}
-.schema-list { list-style: none; margin: 0 0 12px; padding: 0; }
-.schema-table { display: flex; align-items: center; }
-.schema-toggle { all: unset; display: flex; align-items: center; gap: 6px; flex: 1; padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 13.5px; }
-.schema-toggle svg { color: var(--text-subtle); flex: none; }
-.schema-toggle:focus-visible, .schema-copy:focus-visible { outline: 2px solid var(--focus-ring); border-radius: 6px; }
-.schema-copy { all: unset; cursor: pointer; font-size: 11.5px; color: var(--brand-primary); padding: 2px 6px; border-radius: 6px; }
-.schema-copy:hover { background: var(--brand-primary-soft); }
-.schema-cols { list-style: none; margin: 0 0 6px; padding: 0 0 0 26px; font: 12.5px var(--font-mono); }
-.schema-cols li { display: flex; justify-content: space-between; padding: 2px 0; }
-.schema-cols i { color: var(--text-subtle); font-style: normal; }
 .sql-group { font-size: 11.5px; font-weight: 700; color: var(--text-subtle); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 4px; }
 .sql-list ul { list-style: none; margin: 0; padding: 0; }
 .sql-item { all: unset; box-sizing: border-box; display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 8px; border-radius: 10px; cursor: pointer; font-size: 14px; }
@@ -773,3 +746,35 @@ a:hover > .badge-medal svg, .badge-tile.earned:hover .badge-medal svg { transfor
 .prose pre.sql-read, pre.sql-read { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--code-bg); padding: 12px 16px; font: 14px/1.6 var(--font-mono); white-space: pre-wrap; cursor: text; }
 .sql-cell .sql-top { background: var(--bg-subtle); }
 mark.sql-blank { background: var(--warning-soft); color: var(--warning); border-radius: 4px; outline: 1px dashed var(--warning); }
+
+/* Chapter 4 practice labs (end of each section) and synthesis labs */
+.sql-lab { margin: 28px 0; border: 1.5px solid var(--brand-vivid); border-radius: var(--radius-lg); background: var(--surface); overflow: visible; box-shadow: var(--shadow-sm); }
+.sql-lab.synthesis { border-color: var(--brand-primary); }
+.sql-lab-head { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.sql-lab-head b { font-size: 16px; display: block; }
+.sql-lab-head small { color: var(--text-muted); font-size: 13px; }
+.sql-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; justify-content: flex-end; }
+.sql-steps button { all: unset; box-sizing: border-box; width: 30px; height: 30px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; background: var(--bg-subtle); color: var(--text-muted); cursor: pointer; }
+.sql-steps button.ok { background: var(--success-soft); color: var(--success); }
+.sql-steps button.on { background: var(--brand-primary); color: var(--on-brand); }
+.sql-steps button:focus-visible { outline: 2px solid var(--focus-ring); }
+.sql-lab-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
+@container (max-width: 820px) { .sql-lab-intro { grid-template-columns: 1fr; } }
+.sql-lab-intro p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.55; }
+.sql-lab-intro pre { margin: 6px 0 0; font-size: 13px; }
+.sql-q { padding: 14px 16px 10px; }
+.sql-q b { font-size: 15.5px; }
+.sql-ex-body .sql-top { border-top: 1px solid var(--border); }
+.sql-lab-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--border); }
+.sql-tables { position: absolute; top: calc(100% + 4px); left: 8px; z-index: 20; width: min(320px, calc(100% - 16px)); max-height: 360px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px 12px; font-size: 13px; color: var(--text); }
+.sql-tables ul { list-style: none; margin: 0; padding: 0; }
+.sql-tables-row { display: flex; align-items: center; gap: 2px; }
+.sql-tables-toggle, .sql-tables-name, .sql-tables-cols button { all: unset; box-sizing: border-box; cursor: pointer; border-radius: 6px; }
+.sql-tables-toggle { padding: 4px; color: var(--text-subtle); display: inline-flex; }
+.sql-tables-name { display: inline-flex; gap: 6px; align-items: center; padding: 4px 6px; font-weight: 600; flex: 1; }
+.sql-tables-name svg { color: var(--brand-primary); }
+.sql-tables-cols { padding-left: 26px !important; font: 12.5px var(--font-mono); }
+.sql-tables-cols button { display: flex; justify-content: space-between; width: 100%; padding: 2px 6px; }
+.sql-tables-cols i { color: var(--text-subtle); font-style: normal; }
+.sql-tables-name:hover, .sql-tables-cols button:hover { background: var(--brand-primary-soft); }
+.sql-tables button:focus-visible { outline: 2px solid var(--focus-ring); }

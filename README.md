@@ -101,14 +101,16 @@ python3 scripts/book/figures.py      # schémas TikZ → SVG (apps/web/public/bo
 python3 scripts/book/convert.py      # chapitres → content/modules/cNN-*.yaml, examens blancs → content/mock-exams.yaml
 python3 scripts/book/check.py        # contrôle de cohérence de toutes les questions
 python3 scripts/book/extras.py       # pièges, glossaire FR, fiches mémo → content/practice/*.yaml (après convert.py)
-npx tsx scripts/book/sql/expected.ts # exercices SQL du chapitre 4 → content/practice/sql.yaml (résultats attendus)
+npx tsx scripts/book/sql/expected.ts # labs SQL du chapitre 4 → content/practice/sql.yaml (résultats attendus)
 ```
 
 **SQL dans le navigateur (chapitre 4).** La base d'exercice du livre (`content/templates/practice`) tourne dans le
-navigateur avec **DuckDB-WASM** : les exemples SQL des leçons s'exécutent sur place (« Run this query »), et les dix
-labs du chapitre sont devenus 33 exercices (`scripts/book/sql/exercises.yaml`), affichés en fin de leçon (« Your turn »)
-et sur la page **SQL practice** (schéma de la base, liste des exercices). Le navigateur envoie le résultat de la requête
-(chaque valeur convertie en texte par DuckDB) ; l'API le compare au résultat attendu, calculé avec le même moteur.
+navigateur avec **DuckDB-WASM**. Chaque exemple SQL des leçons est un seul bloc : la requête et son résultat, exécutés
+sur place (bouton Edit pour la modifier). Chaque section se termine par un **lab de pratique** : le concept, sa
+syntaxe, puis des exercices où l'apprenant écrit la requête complète (49 exercices pour 17 sections) ; la leçon
+« 4.19 Synthesis labs » propose **3 labs de synthèse** difficiles. Les exercices sont dans
+`scripts/book/sql/exercises.yaml`. Le navigateur envoie le résultat de la requête (chaque valeur convertie en texte par
+DuckDB) ; l'API le compare au résultat attendu, calculé avec le même moteur.
 Plus de VS Code pour le SQL : les labs dans l'espace de travail commencent avec dbt (chapitre 6).
 
 Les **cartes mémoire** (pièges du chapitre 27, questions ratées, termes du glossaire) suivent une répétition espacée

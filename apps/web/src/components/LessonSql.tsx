@@ -1,25 +1,50 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useApi } from '../lib/hooks';
+import { highlight } from './Markdown';
+import { InlineMarkdown } from './Markdown';
 import { ResetDbButton, SqlExerciseCard, type SqlExercise } from './SqlRunner';
 import { Icon } from './ui';
 
-/** "Your turn": the SQL exercises of the book's lab for this lesson, run in the browser and checked. */
+interface Group { id: string; lesson: string; title: string; concept: string; syntax?: string }
+
+/**
+ * The practice lab at the end of a Chapter 4 section: a reminder of the concept, its syntax, then exercises where the
+ * learner writes the whole query (one at a time). The synthesis lesson holds the three hard synthesis labs.
+ */
 export default function LessonSql({ lessonId }: { lessonId: string }) {
-  const { data, reload } = useApi<{ groups: { id: number; lesson: string; title: string }[]; exercises: SqlExercise[] }>('/sql');
+  const { data, reload } = useApi<{ groups: Group[]; exercises: SqlExercise[] }>('/sql');
   const group = data?.groups.find((g) => g.lesson === lessonId);
-  if (!data || !group) return null;
-  const list = data.exercises.filter((e) => e.group === group.id);
+  const list = data && group ? data.exercises.filter((e) => e.group === group.id) : [];
+  const [i, setI] = useState<number | null>(null);
+  useEffect(() => { if (list.length && i === null) { const k = list.findIndex((e) => !e.solved); setI(k === -1 ? 0 : k); } }, [list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data || !group || !list.length) return null;
+  const cur = Math.min(i ?? 0, list.length - 1);
+  const ex = list[cur];
+  const synthesis = group.id === 'synthesis';
   const solved = list.filter((e) => e.solved).length;
   return (
-    <section className="lesson-sql" aria-label={`Your turn: ${group.title}`}>
-      <div className="row between wrap" style={{ gap: 8 }}>
-        <h2 className="title-md row" style={{ gap: 8, margin: 0 }}><Icon name="database" size={20} /> Your turn · Lab {group.id}: {group.title}</h2>
-        <div className="row" style={{ gap: 8 }}><span className="hint">{solved} of {list.length} solved</span><ResetDbButton /></div>
+    <section className={`sql-lab ${synthesis ? 'synthesis' : ''}`} aria-label={synthesis ? 'Synthesis labs' : `Practice lab ${group.id}`}>
+      <div className="sql-lab-head">
+        <span className="sql-ex-tile" aria-hidden="true"><Icon name={synthesis ? 'star' : 'lab'} size={17} /></span>
+        <div className="grow">
+          <b>{synthesis ? 'Synthesis labs · Chapter 4' : `Practice lab ${group.id} · ${group.title}`}</b>
+          <small>{list.length} {synthesis ? 'hard labs' : `exercise${list.length > 1 ? 's' : ''}`} · write the full query · checked automatically · {solved} solved</small>
+        </div>
+        <ol className="sql-steps" aria-label="Exercises">
+          {list.map((e, k) => (
+            <li key={e.id}><button type="button" className={`${k === cur ? 'on' : ''} ${e.solved ? 'ok' : ''}`} aria-current={k === cur ? 'step' : undefined} aria-label={`${e.title}${e.solved ? ', solved' : ''}`} title={e.title} onClick={() => setI(k)}>{e.solved && k !== cur ? <Icon name="check" size={13} /> : k + 1}</button></li>
+          ))}
+        </ol>
       </div>
-      <p className="hint" style={{ margin: '4px 0 12px' }}>The book's practice database runs in your browser: write your SQL, run it, then check it. Nothing to install. All the exercises are also on the <Link to={`/app/sql?group=${group.id}`}>SQL practice</Link> page.</p>
-      <div className="stack" style={{ gap: 16 }}>
-        {list.map((e, i) => <SqlExerciseCard key={e.id} ex={e} index={i} total={list.length} onSolved={reload} />)}
-      </div>
+      {!synthesis && (
+        <div className="sql-lab-intro">
+          <div><span className="eyebrow">Concept</span><p><InlineMarkdown source={group.concept} /></p></div>
+          {group.syntax && <div><span className="eyebrow">Syntax</span><pre data-lang="sql"><code dangerouslySetInnerHTML={{ __html: highlight(group.syntax, 'sql') }} /></pre></div>}
+        </div>
+      )}
+      <SqlExerciseCard key={ex.id} ex={ex} label={`${synthesis ? `Synthesis lab ${cur + 1}` : `Exercise ${cur + 1}`} · ${ex.title}`}
+        onSolved={reload} onNext={cur < list.length - 1 ? () => setI(cur + 1) : undefined} />
+      <div className="sql-lab-foot"><span className="hint">The practice database runs in your browser: nothing to install, nothing to break.</span><ResetDbButton /></div>
     </section>
   );
 }

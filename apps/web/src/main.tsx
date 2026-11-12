@@ -49,7 +49,6 @@ import { EntityEdit, EntityList } from './pages/admin/Entities';
 import { Celebrations } from './components/Celebration';
 const LabPage = lazy(() => import('./pages/Lab'));
 const WorkspacePage = lazy(() => import('./pages/Workspace'));
-const SqlPractice = lazy(() => import('./pages/SqlPractice'));
 
 function RequireAuth({ children, admin, session = true }: { children: ReactNode; admin?: boolean; session?: boolean }) {
   const { user, ready } = useAuth();
@@ -93,7 +92,6 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="badges" element={<BadgesPage />} />
-          <Route path="sql" element={<Suspense fallback={<Loading />}><SqlPractice /></Suspense>} />
           <Route path="practice" element={<Practice />} />
           <Route path="reference" element={<Reference />} />
           <Route path="feedback" element={<FeedbackPage />} />

@@ -224,8 +224,9 @@ describe('learning journey', () => {
   it('checks the SQL exercises of Chapter 4 (results computed in the browser)', async () => {
     const as = await login('demo@learndbt.dev', 'demo1234');
     const d = (await as('GET', '/api/sql')).json();
-    assert.equal(d.groups.length, 10);
-    assert.ok(d.exercises.length >= 30);
+    assert.equal(d.groups.length, 18, 'one practice lab per section of Chapter 4, plus the synthesis labs');
+    assert.ok(d.exercises.length >= 50);
+    assert.equal(d.exercises.filter((e: any) => e.group === 'synthesis').length, 3);
     assert.ok(d.exercises.every((e: any) => e.solution === undefined), 'no solution before solving');
     assert.match((await as('GET', '/api/practice-db/setup.sql')).body, /create schema if not exists jaffle_shop/);
     assert.match((await as('GET', '/api/practice-db/data/customers.csv')).body, /^id,first_name/);

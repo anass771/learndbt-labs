@@ -38,7 +38,7 @@ export function practiceRoutes(app: FastifyInstance, db: Db) {
   });
 
   const publicExercise = (e: any, row: any) => ({
-    id: e.id, group: e.group, title: e.title, prompt: e.prompt, hint: e.hint ?? null, starter: e.starter ?? null,
+    id: e.id, group: e.group, title: e.title, prompt: e.prompt, hint: e.hint ?? null, hints: e.hints ?? (e.hint ? [e.hint] : []), difficulty: e.difficulty ?? null, starter: e.starter ?? null,
     check: e.check ?? null, ordered: !!e.ordered, names: !!e.names, require: e.require?.message ?? null, forbid: e.forbid?.message ?? null,
     expected_columns: e.names ? e.expected.columns : null,
     solved: !!row?.solved_at, attempts: row?.attempts ?? 0, code: row?.code ?? null,

@@ -721,11 +721,23 @@ a:hover > .badge-medal svg, .badge-tile.earned:hover .badge-medal svg { transfor
 .sql-reveal { margin: 8px 16px 12px; }
 .sql-try { display: flex; justify-content: flex-end; margin: -6px 0 16px; }
 .lesson-sql { margin: 28px 0; padding-top: 20px; border-top: 1px solid var(--border); }
-.sql-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
-@media (max-width: 1280px) { .sql-grid { grid-template-columns: 240px minmax(0, 1fr); } .sql-list { grid-column: 1 / -1; } }
-@media (max-width: 860px) { .sql-grid { grid-template-columns: 1fr; } }
+/* Wide: schema | exercise | list. Medium: exercise | schema above the list. Narrow: one column, exercise first.
+   Side panels that stay in view while scrolling never cover another panel. */
+.sql-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; grid-template-areas: "schema main list"; gap: var(--space-4); align-items: start; }
+.sql-schema { grid-area: schema; }
+.sql-main { grid-area: main; }
+.sql-list { grid-area: list; }
 .sql-schema, .sql-list { padding: 14px; position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow: auto; font-size: 14px; }
-@media (max-width: 1280px) { .sql-list { position: static; max-height: none; } }
+@media (max-width: 1280px) {
+  .sql-grid { grid-template-columns: minmax(0, 1fr) 280px; grid-template-areas: "main schema" "main list"; }
+  .sql-schema { position: static; max-height: none; }
+  /* The list follows the scroll from below the schema (sticky only moves down: it never covers the schema). */
+  .sql-list { max-height: calc(100vh - var(--topbar-h) - 32px); }
+}
+@media (max-width: 860px) {
+  .sql-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "schema" "list"; }
+  .sql-list { position: static; max-height: none; }
+}
 .schema-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .schema-table { display: flex; align-items: center; }
 .schema-toggle { all: unset; display: flex; align-items: center; gap: 6px; flex: 1; padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 13.5px; }

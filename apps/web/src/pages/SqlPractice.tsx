@@ -68,7 +68,7 @@ export default function SqlPractice() {
       </header>
       <div className="sql-grid">
         <Schema />
-        <div className="stack" style={{ minWidth: 0, gap: 12 }}>
+        <div className="stack sql-main" style={{ minWidth: 0, gap: 12 }}>
           <div className="row between wrap hint" style={{ gap: 8 }}>
             <span>Lab {g.id} · {g.title} · exercise {inGroup.indexOf(ex) + 1} of {inGroup.length}</span>
             <Link to={`/app/lessons/${g.lesson}`}>Read the lesson</Link>

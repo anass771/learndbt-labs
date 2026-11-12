@@ -55,7 +55,7 @@ export function BrandMark({ size = 30 }: { size?: number }) {
     <span className="brand-mark" style={{ width: size, height: size }}>
       <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 32 32" aria-hidden="true">
         <path d="M6 23.5 16 6l10 17.5" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="16" cy="23.5" r="3.6" fill="#ff6a3d" />
+        <circle cx="16" cy="23.5" r="3.6" fill="#fff" />
       </svg>
     </span>
   );

@@ -26,14 +26,14 @@ export default function Certification() {
         <section className="card ink" style={{ padding: 32 }}>
           <span className="eyebrow">DBT Analytics Engineer · Certification readiness</span>
           <div className="row" style={{ gap: 36, marginTop: 20, alignItems: 'center' }}>
-            <div className="metric xl" style={{ color: '#fff' }}>{d.score}<small style={{ color: 'rgba(255,255,255,.6)' }}>%</small></div>
+            <div className="metric xl">{d.score}<small>%</small></div>
             <div className="stack grow" style={{ gap: 10 }}>
               <strong style={{ fontSize: 22 }}>{d.status}</strong>
-              <div className="row" style={{ gap: 4 }}>{STATUSES.map((s) => <span key={s} style={{ flex: 1, height: 6, borderRadius: 3, background: STATUSES.indexOf(s) <= STATUSES.indexOf(d.status) ? '#fff' : 'rgba(255,255,255,.18)' }} title={s} />)}</div>
+              <div className="row" style={{ gap: 4 }}>{STATUSES.map((s) => <span key={s} style={{ flex: 1, height: 6, borderRadius: 3, background: STATUSES.indexOf(s) <= STATUSES.indexOf(d.status) ? 'var(--hero-text)' : 'var(--hero-track)' }} title={s} />)}</div>
               <div className="row between muted" style={{ fontSize: 11 }}>{STATUSES.map((s) => <span key={s}>{s}</span>)}</div>
             </div>
           </div>
-          <p className="muted" style={{ margin: '24px 0 0', fontSize: 15, color: 'rgba(255,255,255,.82)' }}>{d.recommendations.summary}</p>
+          <p className="muted" style={{ margin: '24px 0 0', fontSize: 15 }}>{d.recommendations.summary}</p>
         </section>
         <section className="card stack">
           <div className="card-head" style={{ marginBottom: 0 }}><Eyebrow>Target date</Eyebrow>{!editing && <button className="btn btn-ghost btn-sm" onClick={() => { setDate(d.target_date ?? ''); setEditing(true); }}>Edit</button>}</div>

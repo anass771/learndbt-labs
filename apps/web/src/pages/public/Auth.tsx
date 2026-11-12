@@ -6,17 +6,17 @@ import { BrandMark, Eyebrow } from '../../components/ui';
 function AuthSide() {
   return (
     <div className="auth-side">
-      <Link to="/" className="row" style={{ color: '#fff', fontWeight: 700, textDecoration: 'none' }}><BrandMark /> LearnDBT Labs</Link>
+      <Link to="/" className="row" style={{ color: 'var(--hero-text)', fontWeight: 700, textDecoration: 'none' }}><BrandMark /> LearnDBT Labs</Link>
       <div className="stack-lg">
-        <span className="eyebrow" style={{ color: 'rgba(255,255,255,.65)' }}>Your learning journey</span>
+        <span className="eyebrow" style={{ color: 'var(--hero-muted)' }}>Your learning journey</span>
         <h2>Learn dbt by doing — in a real workspace, with real feedback.</h2>
-        <ul className="check-list" style={{ color: 'rgba(255,255,255,.85)' }}>
+        <ul className="check-list" style={{ color: 'var(--hero-text)' }}>
           <li><span>✓</span>Your own VS Code environment, saved automatically</li>
           <li><span>✓</span>Labs validated against your actual code and data</li>
           <li><span>✓</span>A readiness score for the certification</li>
         </ul>
       </div>
-      <span style={{ color: 'rgba(255,255,255,.55)', fontSize: 13 }}>Access is reviewed by our team — you will receive an email once your request is approved.</span>
+      <span style={{ color: 'var(--hero-muted)', fontSize: 13 }}>Access is reviewed by our team — you will receive an email once your request is approved.</span>
     </div>
   );
 }

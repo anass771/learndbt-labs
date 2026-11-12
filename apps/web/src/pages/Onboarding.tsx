@@ -120,7 +120,7 @@ export default function Onboarding() {
 
           <aside className="card ink stack-lg" style={{ position: 'sticky', top: 90 }}>
             <div className="stack" style={{ gap: 4 }}><span className="eyebrow">Your starting point</span><h2 className="title-md">Here is your plan.</h2></div>
-            <dl className="kv" style={{ color: '#fff' }}>
+            <dl className="kv" style={{ color: 'var(--hero-text)' }}>
               <dt className="muted">Current level</dt><dd>{LEVELS.find((l) => l.id === level)?.label}</dd>
               <dt className="muted">Skills acquired</dt><dd>{known.length ? KNOWN.filter(([id]) => known.includes(id)).map(([, l]) => l).join(', ') : '—'}</dd>
               <dt className="muted">Training plan</dt><dd>{plan?.name}</dd>

@@ -39,7 +39,7 @@ export default function Dashboard() {
           </div>
           <div className="stack" style={{ gap: 6 }}>
             <span className="eyebrow">Certification readiness</span>
-            <div className="metric" style={{ color: '#fff' }}>{d.readiness.score}<small style={{ color: 'rgba(255,255,255,.6)' }}>%</small></div>
+            <div className="metric">{d.readiness.score}<small>%</small></div>
             <span className="muted" style={{ fontSize: 13 }}>{d.readiness.status}</span>
           </div>
         </div>

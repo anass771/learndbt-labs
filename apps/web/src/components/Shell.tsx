@@ -40,18 +40,21 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
+  // The sidebar can be folded into an icon rail to give the content more room (remembered per browser).
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('ldl-sidebar') === 'collapsed'; } catch { return false; } });
+  const toggleSidebar = () => setCollapsed((c) => { try { localStorage.setItem('ldl-sidebar', c ? 'open' : 'collapsed'); } catch { /* private mode */ } return !c; });
   const summary = useSummary();
   const link = (to: string, icon: string, label: string, extra?: ReactNode) => (
-    <NavLink to={to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end={to === '/app'}>
-      <Icon name={icon} />{label}{extra}
+    <NavLink to={to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end={to === '/app'} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}>
+      <Icon name={icon} /><span className="nav-text">{label}</span>{extra}
     </NavLink>
   );
   return (
     <CrumbCtx.Provider value={setCrumbs}>
       <a href="#main" className="skip-link">Skip to content</a>
-      <div className="shell">
+      <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
         <aside className="sidebar" aria-label="Main navigation">
-          <Link to="/app" className="brand"><BrandMark /><span>LearnDBT Labs<small>Analytics Engineering</small></span></Link>
+          <Link to="/app" className="brand" aria-label="LearnDBT Labs"><BrandMark /><span className="nav-text">LearnDBT Labs<small>Analytics Engineering</small></span></Link>
           <div className="nav-label">Learn</div>
           {link('/app', 'dashboard', 'Dashboard')}
           {link('/app/plan', 'path', 'My learning plan')}
@@ -76,6 +79,7 @@ export function AppShell() {
         </aside>
         <div className="main">
           <header className="topbar">
+            <button className="icon-btn" onClick={toggleSidebar} aria-label={collapsed ? 'Show the menu' : 'Hide the menu'} aria-pressed={collapsed} title={collapsed ? 'Show the menu' : 'Hide the menu'}><Icon name="sidebar" /></button>
             <nav className="crumbs grow" aria-label="Breadcrumb">
               {crumbs.map((c, i) => (
                 <span key={i} className="row" style={{ gap: 8 }}>

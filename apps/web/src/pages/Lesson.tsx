@@ -12,6 +12,7 @@ export default function LessonPage() {
   const { id } = useParams();
   const nav = useNavigate();
   const [d, setD] = useState<any>(null);
+  const [tocOpen, setTocOpen] = useState(false);
   const [mod, setMod] = useState<any>(null);
   const [error, setError] = useState<any>(null);
   const [note, setNote] = useState('');
@@ -45,11 +46,15 @@ export default function LessonPage() {
   const done = d.siblings.filter((s: any) => s.status === 'completed').length;
 
   return (
+    <div className="lesson-wrap">
     <div className="lesson-layout">
-      <nav className="lesson-nav stack" aria-label="Module content">
+      <nav className={`lesson-nav stack ${tocOpen ? 'open' : ''}`} aria-label="Module content">
         <Link to={`/app/modules/${d.module.id}`} className="eyebrow" style={{ textDecoration: 'none' }}><Icon name="back" size={13} /> {d.module.title}</Link>
         <div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={(done / d.siblings.length) * 100} size="thin" /></div><span className="num subtle" style={{ fontSize: 12 }}>{done}/{d.siblings.length}</span></div>
-        <div className="stack" style={{ gap: 2 }}>
+        <button type="button" className="toc-toggle btn btn-neutral btn-sm" aria-expanded={tocOpen} onClick={() => setTocOpen(!tocOpen)}>
+          {tocOpen ? 'Hide' : 'Show'} the chapter contents ({d.siblings.length} lessons)
+        </button>
+        <div className="stack toc-body" style={{ gap: 2 }}>
           <span className="nav-label" style={{ padding: '8px 10px 4px' }}>Lessons</span>
           {d.siblings.map((s: any) => (
             <Link key={s.id} to={`/app/lessons/${s.id}`} className={`toc-item ${s.id === id ? 'active' : ''}`}>
@@ -107,6 +112,7 @@ export default function LessonPage() {
           <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
         </section>
       </aside>
+    </div>
     </div>
   );
 }

@@ -1,5 +1,9 @@
 import { Marked, type Tokens } from 'marked';
-import { useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+// The SQL runner (and DuckDB-WASM) is loaded only on pages that have runnable SQL.
+const SqlCell = lazy(() => import('./SqlRunner').then((m) => ({ default: m.SqlCell })));
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -92,9 +96,39 @@ export function InlineMarkdown({ source }: { source: string }) {
   return <span className="md-inline" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function Markdown({ source, className = 'prose' }: { source: string; className?: string }) {
+/** SQL examples that read the book's practice database can be run in the page (DuckDB in the browser). */
+const PRACTICE_SQL = /\b(jaffle_shop|stripe|sandbox|scratch)\.\w/i;
+const runnableSql = (code: string) => PRACTICE_SQL.test(code) && !/\{\{|\{%|\bref\(|\bsource\(/.test(code) && !/^\s*(\$|duckdb\b|\.\w)/m.test(code);
+
+export function Markdown({ source, className = 'prose', runnable = false }: { source: string; className?: string; runnable?: boolean }) {
   const html = useMemo(() => md.parse(source ?? '') as string, [source]);
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!runnable || !ref.current) return;
+    const roots: Root[] = [];
+    for (const pre of Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]'))) {
+      const code = pre.querySelector('code')?.textContent ?? '';
+      if (!runnableSql(code)) continue;
+      const bar = document.createElement('div');
+      bar.className = 'sql-try';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-secondary btn-sm';
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg> Run this query';
+      bar.appendChild(btn);
+      pre.after(bar);
+      btn.addEventListener('click', () => {
+        const host = document.createElement('div');
+        pre.replaceWith(host);
+        bar.remove();
+        const root = createRoot(host);
+        roots.push(root);
+        root.render(<Suspense fallback={<div className="sql-meta">Loading the SQL runner…</div>}><SqlCell initial={code.replace(/;\s*$/, '')} /></Suspense>);
+      }, { once: true });
+    }
+    return () => { const rs = roots.splice(0); setTimeout(() => rs.forEach((r) => r.unmount()), 0); };
+  }, [html, runnable]);
+  return <div ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function CodeBlock({ code, lang = 'sql' }: { code: string; lang?: string }) {

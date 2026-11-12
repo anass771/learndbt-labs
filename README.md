@@ -88,7 +88,7 @@ WORKSPACE_LOCAL_PATH=$PWD/.venv/bin npm run test:e2e -w services/workspace
 npm run typecheck
 ```
 
-- `npm test` : API (51 tests : contenu du livre, notation des 7 formats de questions, auth, CSRF, sessions, progression, Error Notebook, examens blancs fixes, pièges, glossaire, cartes mémoire, isolation des utilisateurs, admin versionné, badges, discussions…) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
+- `npm test` : API (53 tests : contenu du livre, notation des 7 formats de questions, auth, CSRF, sessions, progression, Error Notebook, examens blancs fixes, pièges, glossaire, cartes mémoire, exercices SQL — chaque solution exécutée avec DuckDB-WASM, isolation des utilisateurs, admin versionné, badges, discussions…) et Workspace Service (10 tests : confinement des chemins, historique, jetons, validateur).
 - `test:e2e` : provisionne **chaque lab**, vérifie qu'il échoue avant tout travail, applique une solution de référence et vérifie que toutes les étapes passent avec un vrai dbt 1.11 + DuckDB 1.5 (**24/24**).
 - `test:reference` : chaque instantané du projet de référence (jaffle ch06–ch25, ShopFlow m00–m14) se construit (**35/35**).
 
@@ -101,7 +101,15 @@ python3 scripts/book/figures.py      # schémas TikZ → SVG (apps/web/public/bo
 python3 scripts/book/convert.py      # chapitres → content/modules/cNN-*.yaml, examens blancs → content/mock-exams.yaml
 python3 scripts/book/check.py        # contrôle de cohérence de toutes les questions
 python3 scripts/book/extras.py       # pièges, glossaire FR, fiches mémo → content/practice/*.yaml (après convert.py)
+npx tsx scripts/book/sql/expected.ts # exercices SQL du chapitre 4 → content/practice/sql.yaml (résultats attendus)
 ```
+
+**SQL dans le navigateur (chapitre 4).** La base d'exercice du livre (`content/templates/practice`) tourne dans le
+navigateur avec **DuckDB-WASM** : les exemples SQL des leçons s'exécutent sur place (« Run this query »), et les dix
+labs du chapitre sont devenus 33 exercices (`scripts/book/sql/exercises.yaml`), affichés en fin de leçon (« Your turn »)
+et sur la page **SQL practice** (schéma de la base, liste des exercices). Le navigateur envoie le résultat de la requête
+(chaque valeur convertie en texte par DuckDB) ; l'API le compare au résultat attendu, calculé avec le même moteur.
+Plus de VS Code pour le SQL : les labs dans l'espace de travail commencent avec dbt (chapitre 6).
 
 Les **cartes mémoire** (pièges du chapitre 27, questions ratées, termes du glossaire) suivent une répétition espacée
 en 5 boîtes (révision après 1, 3, 7, 21 et 60 jours, 15 nouvelles cartes par jour). Les questions **DOMC** suivent les

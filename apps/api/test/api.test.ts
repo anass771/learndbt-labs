@@ -221,6 +221,34 @@ describe('learning journey', () => {
     assert.ok(terms.cards[0].front && terms.cards[0].back);
   });
 
+  it('checks the SQL exercises of Chapter 4 (results computed in the browser)', async () => {
+    const as = await login('demo@learndbt.dev', 'demo1234');
+    const d = (await as('GET', '/api/sql')).json();
+    assert.equal(d.groups.length, 10);
+    assert.ok(d.exercises.length >= 30);
+    assert.ok(d.exercises.every((e: any) => e.solution === undefined), 'no solution before solving');
+    assert.match((await as('GET', '/api/practice-db/setup.sql')).body, /create schema if not exists jaffle_shop/);
+    assert.match((await as('GET', '/api/practice-db/data/customers.csv')).body, /^id,first_name/);
+    assert.equal((await as('GET', '/api/practice-db/../../../etc/passwd')).statusCode, 404);
+    const sql = (id: string, code: string, columns: string[], rows: unknown[][]) => as('POST', `/api/sql/${id}/check`, { code, columns, rows });
+    let r = (await sql('countries', 'select ...', ['country', 'n_customers'], [['France', '24'], ['Morocco', '31'], ['Spain', '20']])).json();
+    assert.equal(r.ok, false);
+    assert.match(r.message, /order/);
+    assert.equal((await as('POST', '/api/sql/countries/solution')).statusCode, 403, 'solution only after two attempts');
+    r = (await sql('countries', 'select ...', ['country', 'n'], [['Morocco', '31'], ['France', '24'], ['Spain', '20']])).json();
+    assert.match(r.message, /column names/);
+    assert.equal((await as('POST', '/api/sql/countries/solution')).statusCode, 200);
+    r = (await sql('countries', 'select ...', ['country', 'n_customers'], [['Morocco', '31'], ['France', '24'], ['Spain', '20']])).json();
+    assert.equal(r.ok, true);
+    assert.match(r.solution, /having count/);
+    r = (await sql('running-total', 'select', ['month', 'revenue', 'running_total'], [])).json();
+    assert.match(r.message, /0 rows; 12 are expected/);
+    r = (await sql('q4-between', "select count(*) from jaffle_shop.orders where order_date >= '2025-10-01' and order_date < '2026-01-01'", ['count_star()'], [['93']])).json();
+    assert.match(r.message, /between/, 'the technique asked by the book is required');
+    const after = (await as('GET', '/api/sql')).json().exercises.find((e: any) => e.id === 'countries');
+    assert.ok(after.solved && after.solution);
+  });
+
   it('isolates users from each other', async () => {
     const other = await login('admin@learndbt.dev', 'admin1234');
     const mine = db.get('SELECT id FROM mock_attempts ORDER BY id DESC LIMIT 1')!.id;

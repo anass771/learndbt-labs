@@ -424,7 +424,10 @@ def postprocess(md: str, ch: Chapter, lab_links: dict[int, tuple[str, str]]) -> 
                 head = f"[!{kind}]"
             out.append("> " * depth + "> " + head)
             depth += 1
-            if kind == "LAB" and n and int(n) in lab_links:
+            if kind == "LAB" and n and int(n) in lab_links and lab_links[int(n)][0] == "@sql":
+                out.append("> " * depth + f"**Do it on the platform:** the exercises of this lab are at the end of this lesson, with the practice database running in your browser (also on the [SQL practice](/app/sql?group={lab_links[int(n)][1]}) page). The instructions below are the book's.")
+                out.append("> " * depth)
+            elif kind == "LAB" and n and int(n) in lab_links:
                 lab_id, step = lab_links[int(n)]
                 out.append("> " * depth + f"**Do it on the platform:** [open the lab]({'/app/labs/' + lab_id}){f' — {step}' if step else ''}. The instructions below are the book's.")
                 out.append("> " * depth)
@@ -766,6 +769,10 @@ def convert_chapter(entry) -> dict:
         for st in lab.get("steps", []):
             for b in ([st["labbox"]] if isinstance(st.get("labbox"), int) else st.get("labbox", [])):
                 lab_links[b] = (lab["id"], f"step “{st['title']}”" if len(lab["steps"]) > 1 else "")
+
+    # Chapters whose lab boxes are practised in the browser (SQL practice, DuckDB-WASM) instead of a workspace lab
+    for b in overlay.get("sql_practice") or []:
+        lab_links[b] = ("@sql", str(b))
 
     tex = mark_boxes(tex, ch)
 

@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { post } from '../lib/api';
 import { Markdown } from './Markdown';
 import { isAnswered, Question, type Given, type Q } from './Question';
 import { Icon } from './ui';
+
+const LessonSql = lazy(() => import('./LessonSql'));
 
 /**
  * Splits a lesson (one book section) into steps at its `## ` sub-headings, outside code blocks.
@@ -58,12 +60,15 @@ export function LessonSteps({ lessonId, body, checkpoints, finish }: {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const cps = checkpoints.length > 0 && <Checkpoints lessonId={lessonId} questions={checkpoints} />;
+  const cps = <>
+    {/^c04-/.test(lessonId) && <Suspense fallback={null}><LessonSql lessonId={lessonId} /></Suspense>}
+    {checkpoints.length > 0 && <Checkpoints lessonId={lessonId} questions={checkpoints} />}
+  </>;
   if (whole || steps.length === 1) {
     return (
       <>
         {steps.length > 1 && <div className="step-bar"><span className="hint">Whole lesson on one page</span><button type="button" className="link-btn" onClick={toggleMode}>Read step by step</button></div>}
-        <Markdown source={body} />
+        <Markdown source={body} runnable />
         {cps}
         {finish}
       </>
@@ -80,7 +85,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish }: {
         <span className="hint num">Step {step + 1} of {steps.length}</span>
         <button type="button" className="link-btn" style={{ marginLeft: 'auto' }} onClick={toggleMode}>Show the whole lesson</button>
       </div>
-      <Markdown source={steps[step]} />
+      <Markdown source={steps[step]} runnable />
       {last && cps}
       {!last ? (
         <div className="row step-nav">

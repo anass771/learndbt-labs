@@ -678,3 +678,70 @@ a:hover > .badge-medal svg, .badge-tile.earned:hover .badge-medal svg { transfor
 .choice.domc.answered { opacity: 0.7; }
 .domc-lock { display: inline-flex; color: var(--text-subtle); }
 .domc-hidden { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-muted); font-size: 14px; }
+
+/* ── SQL in the browser (DuckDB-WASM) ─────────────────────────── */
+.sql-cell, .sql-ex { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; margin: 16px 0; box-shadow: var(--shadow-sm); }
+.sql-ex { border: 1.5px solid var(--brand-vivid); margin: 0; }
+.sql-ex.solved { border-color: var(--success); }
+.sql-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.sql-top > svg { color: var(--brand-primary); }
+.kbd-on-brand { margin-left: 6px; font: 600 10.5px var(--font-mono); background: rgba(255, 255, 255, 0.22); border-radius: 5px; padding: 1px 5px; }
+.sql-editor { position: relative; font: 14px/1.6 var(--font-mono); background: var(--code-bg); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.sql-editor pre, .sql-editor textarea { margin: 0; padding: 12px 16px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; border: 0; tab-size: 4; letter-spacing: 0; word-spacing: 0; box-sizing: border-box; }
+.prose .sql-editor pre, .sql-editor pre { position: relative; min-height: 90px; pointer-events: none; color: var(--code-text); background: transparent; border-radius: 0; box-shadow: none; }
+.sql-editor pre code { font: inherit; background: none; padding: 0; border: 0; color: inherit; white-space: inherit; }
+.sql-editor textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; background: transparent; color: transparent; caret-color: var(--text); outline: none; overflow: hidden; }
+.sql-editor:focus-within { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.sql-editor textarea::selection { background: rgba(255, 105, 74, 0.25); color: transparent; }
+.prose .sql-table { display: table; width: 100%; margin: 0; font-size: 13px; border: 0; border-radius: 0; }
+.prose .sql-table th { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
+.prose .sql-table td, .prose .sql-table th { border-left: 0; border-right: 0; }
+.sql-result { border-top: 1px solid var(--border); }
+.sql-table-wrap { max-height: 360px; overflow: auto; }
+.sql-table { border-collapse: collapse; width: 100%; font: 13px var(--font-mono); }
+.sql-table th { position: sticky; top: 0; background: var(--bg-subtle); text-align: left; padding: 6px 12px; font-weight: 600; white-space: nowrap; }
+.sql-table td { padding: 6px 12px; border-top: 1px solid var(--border); white-space: nowrap; }
+.sql-table td.num { text-align: right; }
+.sql-table td.null { color: var(--text-subtle); font-style: italic; }
+.sql-meta { display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--border); }
+.sql-error { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; background: var(--error-soft); color: var(--error); border-top: 1px solid var(--border); }
+.sql-error pre { margin: 0; font: 13px/1.5 var(--font-mono); white-space: pre-wrap; color: inherit; background: none; border: 0; padding: 0; }
+.sql-ex-head { display: flex; gap: 12px; padding: 14px 16px 10px; }
+.sql-ex-head b { font-size: 15.5px; }
+.sql-ex-tile { width: 30px; height: 30px; border-radius: 9px; background: var(--brand-vivid); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sql-ex.solved .sql-ex-tile { background: var(--success); }
+.sql-ex-prompt { font-size: 15px; margin-top: 4px; }
+.sql-ex-prompt p { margin: 0 0 6px; }
+.sql-hint { display: flex; gap: 8px; align-items: flex-start; padding: 10px 16px; background: var(--warning-soft); font-size: 14px; border-bottom: 1px solid var(--border); }
+.sql-verdict { display: flex; gap: 8px; align-items: center; padding: 10px 16px; font-weight: 600; font-size: 14px; background: var(--error-soft); color: var(--text); border-top: 1px solid var(--border); }
+.sql-verdict.ok { background: var(--success-soft); color: var(--success); }
+.sql-solution { padding: 10px 16px; border-top: 1px solid var(--border); font-size: 14px; }
+.sql-solution summary { cursor: pointer; font-weight: 600; }
+.sql-solution pre { margin: 8px 0 0; }
+.sql-reveal { margin: 8px 16px 12px; }
+.sql-try { display: flex; justify-content: flex-end; margin: -6px 0 16px; }
+.lesson-sql { margin: 28px 0; padding-top: 20px; border-top: 1px solid var(--border); }
+.sql-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+@media (max-width: 1280px) { .sql-grid { grid-template-columns: 240px minmax(0, 1fr); } .sql-list { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .sql-grid { grid-template-columns: 1fr; } }
+.sql-schema, .sql-list { padding: 14px; position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow: auto; font-size: 14px; }
+@media (max-width: 1280px) { .sql-list { position: static; max-height: none; } }
+.schema-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.schema-table { display: flex; align-items: center; }
+.schema-toggle { all: unset; display: flex; align-items: center; gap: 6px; flex: 1; padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.schema-toggle svg { color: var(--text-subtle); flex: none; }
+.schema-toggle:focus-visible, .schema-copy:focus-visible { outline: 2px solid var(--focus-ring); border-radius: 6px; }
+.schema-copy { all: unset; cursor: pointer; font-size: 11.5px; color: var(--brand-primary); padding: 2px 6px; border-radius: 6px; }
+.schema-copy:hover { background: var(--brand-primary-soft); }
+.schema-cols { list-style: none; margin: 0 0 6px; padding: 0 0 0 26px; font: 12.5px var(--font-mono); }
+.schema-cols li { display: flex; justify-content: space-between; padding: 2px 0; }
+.schema-cols i { color: var(--text-subtle); font-style: normal; }
+.sql-group { font-size: 11.5px; font-weight: 700; color: var(--text-subtle); text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 4px; }
+.sql-list ul { list-style: none; margin: 0; padding: 0; }
+.sql-item { all: unset; box-sizing: border-box; display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 8px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.sql-item:hover { background: var(--bg-subtle); }
+.sql-item.on { background: var(--brand-primary-soft); font-weight: 600; }
+.sql-item:focus-visible { outline: 2px solid var(--focus-ring); }
+.sql-mark { display: inline-flex; width: 18px; justify-content: center; color: var(--text-subtle); flex: none; }
+.sql-item.solved .sql-mark { color: var(--success); }
+.sql-item.on .sql-mark { color: var(--brand-primary); }

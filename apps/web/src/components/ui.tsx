@@ -5,7 +5,7 @@ import {
   Eye, FileCheck2, FileText, FlagTriangleRight, FlaskConical, Folder, History, Image as ImageIcon, LayoutGrid, Lightbulb,
   Lock, LogOut, MessageCircle, Moon, NotebookPen, PanelLeft, Pin, Play, Plus, RefreshCw, Reply, Route, Settings,
   ShieldCheck, Sparkles, Star, Sun, Target, Terminal, Trash2, TriangleAlert, UsersRound, Volume2, VolumeX, X,
-  Layers, Library, Repeat, ChevronRight, Languages, Printer,
+  Layers, Library, Repeat, ChevronRight, Languages, Printer, Database, Table2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,7 +21,7 @@ const ICONS: Record<string, LucideIcon> = {
   pin: Pin, eye: Eye, users: UsersRound, star: Star, ok: CircleCheck, ko: CircleX, warn: TriangleAlert, info: CircleAlert,
   sound: Volume2, mute: VolumeX, up: ChevronUp, down: ChevronDown, dot: Circle,
   flame: Flame, search: Search, inbox: Inbox, mail: Mail, question: CircleHelp, checklist: ListChecks, gauge: Gauge, party: PartyPopper, group: Group,
-  layers: Layers, library: Library, repeat: Repeat, next: ChevronRight, lang: Languages, print: Printer,
+  layers: Layers, library: Library, repeat: Repeat, next: ChevronRight, lang: Languages, print: Printer, database: Database, table: Table2,
 };
 
 export function Icon({ name, size = 18, className, fill }: { name: string; size?: number; className?: string; fill?: boolean }) {

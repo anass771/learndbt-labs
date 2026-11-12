@@ -446,3 +446,14 @@ CREATE TABLE IF NOT EXISTS flashcards (
   PRIMARY KEY (user_id, card_id)
 );
 CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(user_id, due_on);
+
+-- SQL practice (Chapter 4): exercises run in the browser (DuckDB-WASM), checked by the API.
+CREATE TABLE IF NOT EXISTS sql_progress (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL,
+  code        TEXT NOT NULL,
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  revealed    INTEGER NOT NULL DEFAULT 0,      -- 1 when the learner asked to see the solution
+  solved_at   TEXT,
+  PRIMARY KEY (user_id, exercise_id)
+);

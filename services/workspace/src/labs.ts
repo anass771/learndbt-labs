@@ -59,7 +59,7 @@ shopflow:
 const TAG = /^[a-z0-9_-]+$/;
 
 /** Writes the reference project at `tag` (and its data, profile and packages) into the lab folder. */
-function writeProject(dir: string, project: NonNullable<LabSetup['project']>) {
+export function writeProject(dir: string, project: NonNullable<LabSetup['project']>) {
   const cfg = PROJECTS[project.repo];
   if (!cfg || !TAG.test(project.tag)) throw new Error('Invalid reference project');
   const snap = JSON.parse(fs.readFileSync(path.join(config.contentDir, 'reference', project.repo, `${project.tag}.json`), 'utf8')) as { files: Record<string, string> };

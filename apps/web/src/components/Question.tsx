@@ -94,29 +94,43 @@ function Choices({ q, value, set, locked, review, name, code }: { q: Q; value: G
   );
 }
 
-/** Discrete-option multiple choice: YES or NO for every option. */
+/**
+ * Discrete-option multiple choice, with the rules of the real exam: the options appear one at a time, the learner
+ * answers YES or NO, and an answered option cannot be changed. In review, every option is shown with the answer.
+ */
 function Domc({ q, value, set, locked, review }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean }) {
   const cur: number[] = q.options.map((_, i) => (value[i] === 0 || value[i] === 1 ? (value[i] as number) : -1));
-  const choose = (i: number, v: number) => { const next = [...cur]; next[i] = v; set(next); };
+  // The current option is the first one not yet answered (answers are given in order).
+  const next = cur.findIndex((v) => v === -1);
+  const shown = review || locked ? q.options.length : next === -1 ? q.options.length : next + 1;
+  const choose = (i: number, v: number) => { if (i !== next) return; const n = [...cur]; n[i] = v; set(n.slice(0, i + 1)); };
   return (
     <div className="stack" style={{ gap: 8 }}>
-      {q.options.map((o, i) => {
+      {!review && !locked && <p className="hint" style={{ margin: 0 }}>Exam rules: one option at a time, YES or NO, and you cannot go back.</p>}
+      {q.options.slice(0, shown).map((o, i) => {
         const right = review ? q.answer?.[i] : undefined;
         const ok = review && cur[i] === right;
+        const done = cur[i] !== -1 && !review;
+        const active = !review && !locked && i === next;
         return (
-          <div key={i} className={`choice domc ${review ? (ok ? 'correct' : 'wrong') : ''}`} role="group" aria-label={`Option ${L(i)}`}>
+          <div key={i} className={`choice domc ${review ? (ok ? 'correct' : 'wrong') : ''} ${done ? 'answered' : ''} ${active ? 'current' : ''}`} role="group" aria-label={`Option ${L(i)}`}>
             <span className="opt-letter">{L(i)}</span>
             <span className="grow"><InlineMarkdown source={o} /></span>
             <span className="yesno">
-              {[1, 0].map((v) => (
-                <button key={v} type="button" className={`${cur[i] === v ? 'on' : ''} ${review && right === v ? 'is-answer' : ''}`} aria-pressed={cur[i] === v} disabled={locked} onClick={() => choose(i, v)}>
+              {[1, 0].map((v) => (done && cur[i] !== v ? null : (
+                <button key={v} type="button" className={`${cur[i] === v ? 'on' : ''} ${review && right === v ? 'is-answer' : ''}`} aria-pressed={cur[i] === v} disabled={!active} onClick={() => choose(i, v)}>
                   {v ? 'YES' : 'NO'}
                 </button>
-              ))}
+              )))}
             </span>
+            {done && <span className="domc-lock" role="img" aria-label="Answer locked"><Icon name="lock" size={15} /></span>}
           </div>
         );
       })}
+      {!review && !locked && shown < q.options.length && (
+        <div className="domc-hidden" aria-live="polite"><Icon name="eye" size={15} /> {q.options.length - shown} more option{q.options.length - shown > 1 ? 's' : ''}: the next one appears after you answer option {L(shown - 1)}.</div>
+      )}
+      {!review && !locked && next === -1 && <p className="hint" style={{ margin: 0 }}><Icon name="check" size={13} /> All {q.options.length} options answered.</p>}
     </div>
   );
 }
@@ -193,7 +207,7 @@ function Fill({ q, value, set, locked }: { q: Q; value: Given; set: (v: Given) =
 }
 
 /** The expected answer, written out for formats where colours alone are not enough. */
-function Solution({ q }: { q: Q }) {
+export function Solution({ q }: { q: Q }) {
   const a = q.answer ?? [];
   let text = '';
   if (q.type === 'domc') text = q.options.map((_, i) => `${L(i)}: ${a[i] ? 'YES' : 'NO'}`).join(' · ');

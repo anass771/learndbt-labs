@@ -63,5 +63,9 @@ export const workspace = {
     call<{ path: string }>('POST', `/internal/workspaces/${ws}/labs/${labId}/reset`, { setup }, 300_000),
   validate: (ws: string, labId: string, checks: unknown[]) =>
     call<{ results: { ok: boolean; label: string; message: string }[] }>('POST', `/internal/workspaces/${ws}/labs/${labId}/validate`, { checks }, 600_000),
+  playgroundGraph: (ws: string, setup: unknown) =>
+    call<{ tag: string; state_dir: string | null; nodes: { id: string; name: string; type: string; path: string; parents: string[] }[] }>('POST', `/internal/workspaces/${ws}/playground/graph`, { setup }, 300_000),
+  playgroundLs: (ws: string, setup: unknown, selection: string) =>
+    call<{ command: string; ids: string[]; messages: { level: string; text: string }[]; error: string | null }>('POST', `/internal/workspaces/${ws}/playground/ls`, { setup, selection }, 180_000),
   health: () => call<{ ok: boolean; driver: string }>('GET', '/health', undefined, 3000),
 };

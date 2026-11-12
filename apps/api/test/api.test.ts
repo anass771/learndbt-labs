@@ -196,6 +196,37 @@ describe('learning journey', () => {
     assert.ok(new Set(a.questions.map((q: any) => q.type)).size >= 5, 'several exam formats');
   });
 
+  it('serves the traps, glossary, cheat sheets and flashcards from the book', async () => {
+    const as = await login('demo@learndbt.dev', 'demo1234');
+    const t = (await as('GET', '/api/traps')).json();
+    assert.equal(t.traps.filter((x: any) => x.kind === 'top').length, 145);
+    assert.ok(t.traps.length > 300 && t.topics.length === 8);
+    assert.ok((await as('GET', '/api/glossary')).json().terms.length > 300);
+    assert.equal((await as('GET', '/api/cheatsheets')).json().sheets.length, 15);
+    // Spaced repetition: new cards first, a known card moves up a box, a missed card goes back to box 1.
+    let s = (await as('GET', '/api/flashcards?decks=traps')).json();
+    assert.equal(s.cards.length, 15);
+    assert.equal(s.counts.due, 0);
+    const card = s.cards[0].id;
+    let r = (await as('POST', '/api/flashcards/review', { card_id: card, knew: true })).json();
+    assert.deepEqual([r.box, r.days], [2, 3]);
+    r = (await as('POST', '/api/flashcards/review', { card_id: card, knew: false })).json();
+    assert.deepEqual([r.box, r.days], [1, 1]);
+    s = (await as('GET', '/api/flashcards?decks=traps')).json();
+    assert.equal(s.counts.seen, 1);
+    assert.ok(!s.cards.some((c: any) => c.id === card), 'a reviewed card is not due again today');
+    assert.equal(s.cards.length, 14, 'at most 15 new cards a day');
+    assert.equal((await as('POST', '/api/flashcards/review', { card_id: 'x', knew: true })).statusCode, 400);
+    const terms = (await as('GET', '/api/flashcards?decks=terms')).json();
+    assert.ok(terms.cards[0].front && terms.cards[0].back);
+    // Playground: challenges without their answers until solved; dbt runs in the workspace (not reachable here).
+    const pg = (await as('GET', '/api/playground')).json();
+    assert.equal(pg.challenges.length, 19);
+    assert.ok(pg.challenges.every((c: any) => c.answer === undefined));
+    assert.equal((await as('POST', '/api/playground/ch16/ls', { selection: '+fct_orders' })).statusCode, 503);
+    assert.equal((await as('GET', '/api/playground/ch99/graph')).statusCode, 404);
+  });
+
   it('isolates users from each other', async () => {
     const other = await login('admin@learndbt.dev', 'admin1234');
     const mine = db.get('SELECT id FROM mock_attempts ORDER BY id DESC LIMIT 1')!.id;

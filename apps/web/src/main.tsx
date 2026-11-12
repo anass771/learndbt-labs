@@ -30,6 +30,9 @@ import LabsPage from './pages/Labs';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import BadgesPage from './pages/Badges';
+import Playground from './pages/Playground';
+import Practice from './pages/Practice';
+import Reference from './pages/Reference';
 import FeedbackPage from './components/Feedback';
 import AdminFeedback from './pages/admin/Feedback';
 import AdminLayout, { AdminDashboard, LegacyUsersRedirect } from './pages/admin/AdminLayout';
@@ -90,6 +93,9 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="badges" element={<BadgesPage />} />
+          <Route path="playground" element={<Playground />} />
+          <Route path="practice" element={<Practice />} />
+          <Route path="reference" element={<Reference />} />
           <Route path="feedback" element={<FeedbackPage />} />
         </Route>
         <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>

@@ -61,10 +61,13 @@ export function AppShell() {
           {link('/app/plan', 'path', 'My learning plan')}
           {link('/app/labs', 'lab', 'Labs')}
           {link('/app/workspace', 'code', 'Workspace')}
+          {link('/app/playground', 'selector', 'Selection playground')}
           <div className="nav-label">Certification</div>
           {link('/app/certification', 'cert', 'Certification Center')}
           {link('/app/mock-exams', 'exam', 'Mock exams')}
           {link('/app/errors', 'notebook', 'Error Notebook', summary?.errors ? <span className="count">{summary.errors}</span> : null)}
+          {link('/app/practice', 'layers', 'Traps & flashcards')}
+          {link('/app/reference', 'library', 'Glossary & cheat sheets')}
           <div className="nav-label">Account</div>
           {link('/app/profile', 'user', 'Profile')}
           {link('/app/badges', 'spark', 'Badges')}

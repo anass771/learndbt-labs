@@ -432,3 +432,27 @@ CREATE TABLE IF NOT EXISTS discussion_images (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_discussion_images_user ON discussion_images(user_id, created_at);
+
+-- Spaced repetition (Leitner boxes): one row per card the learner has seen. Cards: trap:T12, term:<english>, q:<question id>.
+CREATE TABLE IF NOT EXISTS flashcards (
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id          TEXT NOT NULL,
+  box              INTEGER NOT NULL DEFAULT 1,    -- 1..5
+  due_on           TEXT NOT NULL,                 -- YYYY-MM-DD
+  reviews          INTEGER NOT NULL DEFAULT 0,
+  lapses           INTEGER NOT NULL DEFAULT 0,
+  first_seen_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_reviewed_at TEXT,
+  PRIMARY KEY (user_id, card_id)
+);
+CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(user_id, due_on);
+
+-- Selection playground: challenges solved with a real `dbt ls`.
+CREATE TABLE IF NOT EXISTS playground_progress (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  challenge_id TEXT NOT NULL,
+  selection    TEXT NOT NULL,
+  attempts     INTEGER NOT NULL DEFAULT 0,
+  solved_at    TEXT,
+  PRIMARY KEY (user_id, challenge_id)
+);

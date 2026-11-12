@@ -22,6 +22,8 @@ export function exportUserData(db: Db, uid: number) {
     mock_exam_attempts: q('SELECT mock_exam_id, mode, score_pct, correct, passed, started_at, submitted_at, domain_scores FROM mock_attempts WHERE user_id = ?'),
     answers: q('SELECT source, question_id, given, is_correct, answered_at FROM answers WHERE user_id = ?'),
     error_notebook: q('SELECT question_id, occurrences, first_seen_at, last_seen_at, resolved_at, note FROM error_notebook WHERE user_id = ?'),
+    flashcards: q('SELECT card_id, box, due_on, reviews, lapses, first_seen_at, last_reviewed_at FROM flashcards WHERE user_id = ?'),
+    playground: q('SELECT challenge_id, selection, attempts, solved_at FROM playground_progress WHERE user_id = ?'),
     notes: q('SELECT ref_type, ref_id, body, updated_at FROM notes WHERE user_id = ?'),
     achievements: q('SELECT achievement_id, earned_at FROM user_achievements WHERE user_id = ?'),
     celebrations: q('SELECT key, created_at FROM celebrations WHERE user_id = ?'),

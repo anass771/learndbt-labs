@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth';
 import { api, fmtDate } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { ThemeToggle } from '../../components/Shell';
-import { BrandMark, Eyebrow, Icon, IconTile, Loading, Metric, PageHead, Progress } from '../../components/ui';
+import { BrandMark, Eyebrow, Icon, Loading, Metric, PageHead, Progress } from '../../components/ui';
 
 type NavItem = [to: string, icon: string, label: string, roles: ('admin' | 'trainer')[]];
 const PEOPLE: NavItem[] = [
@@ -35,7 +35,7 @@ export default function AdminLayout() {
   const [reported, setReported] = useState(0);
   useEffect(() => { api('/admin/overview').then((o) => { setPending(o.pending); setReported(o.discussions?.reported ?? 0); }).catch(() => {}); }, [loc.pathname]);
   const item = ([to, icon, label]: NavItem, extra?: ReactNode) => (
-    <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><IconTile name={icon} /><span className="nav-text">{label}</span>{extra}</NavLink>
+    <NavLink key={to} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon name={icon} /><span className="nav-text">{label}</span>{extra}</NavLink>
   );
   return (
     <div className="shell">

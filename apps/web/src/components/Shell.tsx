@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import { useTheme } from '../lib/hooks';
-import { BrandMark, Icon, IconTile, Progress } from './ui';
+import { BrandMark, Icon, Progress } from './ui';
 
 interface Crumb { label: string; to?: string }
 const CrumbCtx = createContext<(c: Crumb[]) => void>(() => {});
@@ -46,7 +46,7 @@ export function AppShell() {
   const summary = useSummary();
   const link = (to: string, icon: string, label: string, extra?: ReactNode) => (
     <NavLink to={to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end={to === '/app'} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}>
-      <IconTile name={icon} /><span className="nav-text">{label}</span>{extra}
+      <Icon name={icon} /><span className="nav-text">{label}</span>{extra}
     </NavLink>
   );
   return (

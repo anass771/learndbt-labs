@@ -122,7 +122,7 @@ function TablesPanel({ onInsert, onClose }: { onInsert: InsertFn; onClose: () =>
   return (
     <div className="sql-tables" role="dialog" aria-label="Tables of the practice database">
       <div className="row between"><b>Tables</b><button type="button" className="icon-btn" onClick={onClose} aria-label="Close the tables"><Icon name="x" size={15} /></button></div>
-      <p className="hint" style={{ margin: '2px 0 6px' }}>Click a name to insert it at the cursor. Prices and amounts are in cents.</p>
+      <p className="hint" style={{ margin: '2px 0 6px' }}>Click a name to insert it at the cursor.{/\/lessons\/sb/.test(window.location.pathname) ? '' : ' Prices and amounts are in cents.'}</p>
       {!tables ? <span className="spinner" aria-hidden="true" /> : (
         <ul>
           {tables.map((t) => (

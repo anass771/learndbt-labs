@@ -25,3 +25,27 @@ describe('SQL practice', () => {
     assert.equal(compareResult(exercises.find((e) => e.id === 'france')!, 'x', wrong).ok, false);
   });
 });
+
+it('a wrong result comes with a diff that says what differs', () => {
+  const ex = { id: 'x', group: 'g', title: 't', prompt: 'p', solution: 's', ordered: true, names: true,
+    expected: { columns: ['id', 'total'], rows: [['3', '65'], ['9', '65'], ['1', '33'], ['2', '23']] } } as any;
+  const run = (rows: string[][], columns = ['id', 'total']) => compareResult(ex, 's', { columns, rows });
+  assert.equal(run(ex.expected.rows).ok, true);
+  const order = run([['3', '65'], ['2', '23'], ['9', '65'], ['1', '33']]);
+  assert.equal(order.diff?.kind, 'order');
+  assert.deepEqual((order.diff as any).yours.filter((r: any) => r.mark).map((r: any) => r.tag), ['expected at row 4', 'expected at row 2', 'expected at row 3']);
+  const values = run([['3', '65'], ['9', '81'], ['1', '33'], ['2', '46']]);
+  assert.equal(values.diff?.kind, 'values');
+  assert.match(values.message, /column total is different in 2 rows/);
+  assert.deepEqual((values.diff as any).expected.filter((r: any) => r.bad).map((r: any) => r.cells), [['9', '65'], ['2', '23']]);
+  const rows = run([['3', '65'], ['9', '65'], ['7', '0'], ['2', '23']].map((r) => [r[0]]), ['id']);
+  assert.equal(rows.diff?.kind, 'columns');
+  const one = { ...ex, expected: { columns: ['id'], rows: [['1'], ['2'], ['3']] } };
+  const r1 = compareResult(one, 's', { columns: ['id'], rows: [['1'], ['7'], ['3']] });
+  assert.equal(r1.diff?.kind, 'rows');
+  assert.match(r1.message, /1 row should not be there and 1 row is missing/);
+  const many = compareResult({ ...one, ordered: false }, 's', { columns: ['id'], rows: [['1']] });
+  assert.equal((many.diff as any).expected.filter((r: any) => r.mark === 'missing').length, 2);
+  const cols = run(ex.expected.rows.map((r: string[]) => [...r, 'x']), ['id', 'email', 'sum(amount)']);
+  assert.deepEqual((cols.diff as any).yours.map((c: any) => c.mark), [undefined, 'extra', 'extra']);
+});

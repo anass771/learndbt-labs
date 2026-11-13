@@ -139,12 +139,69 @@ function TablesPanel({ onInsert, onClose }: { onInsert: InsertFn; onClose: () =>
   );
 }
 
+/** What differs between the learner's result and the expected one (computed by the API). */
+interface DiffRow { n?: number; cells?: (string | null)[]; mark?: 'extra' | 'missing' | 'moved'; tag?: string; bad?: number[]; gap?: boolean }
+type SqlDiff =
+  | { kind: 'columns'; hint: string; yours: { name: string; mark?: 'extra' }[]; expected: { name: string; mark?: 'missing' }[] }
+  | { kind: 'rows' | 'values' | 'order'; hint: string; columns: { yours: string[]; expected: string[] }; yours: DiffRow[]; expected: DiffRow[]; total: { yours: number; expected: number }; matching: number };
+
+function DiffTable({ title, columns, rows, total, side }: { title: string; columns: string[]; rows: DiffRow[]; total: number; side: 'yours' | 'expected' }) {
+  return (
+    <div className="sql-diff-side">
+      <div className="sql-diff-title"><span>{title}</span><span>{total} row{total === 1 ? '' : 's'}</span></div>
+      <div className="sql-diff-scroll">
+        <table className="sql-table sql-diff-table">
+          <thead><tr><th aria-label="Row" />{columns.map((c, i) => <th key={i}>{c}</th>)}<th /></tr></thead>
+          <tbody>
+            {!rows.length && <tr><td className="null" colSpan={columns.length + 2}>No rows</td></tr>}
+            {rows.map((r, k) => r.gap
+              ? <tr key={k} className="gap"><td colSpan={columns.length + 2}>…</td></tr>
+              : (
+                <tr key={k} className={r.mark ?? ''}>
+                  <td className="n">{r.n}</td>
+                  {r.cells!.map((v, c) => <td key={c} className={`${v === null ? 'null ' : ''}${r.bad?.includes(c) ? (side === 'yours' ? 'bad' : 'good') : ''}`}>{v === null ? 'NULL' : v}</td>)}
+                  <td className="t">{r.tag && <span className={`sql-diff-tag ${r.mark}`}>{r.tag}</span>}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SqlDiffPanel({ d, tables }: { d: SqlDiff; tables: boolean }) {
+  const yours = tables ? 'What your tables contain' : 'Your result';
+  return (
+    <div className="sql-diff">
+      <div className="sql-diff-why"><Icon name="bulb" size={15} /><span><b>Where to look:</b> {d.hint}</span></div>
+      {d.kind === 'columns' ? (
+        <>
+          <div className="sql-diff-title"><span>{tables ? 'Columns of your table' : 'Your columns'}</span></div>
+          <div className="sql-diff-chips">{d.yours.map((c, i) => <span key={i} className={`sql-diff-chip ${c.mark ?? ''}`}>{c.name}</span>)}</div>
+          <div className="sql-diff-title"><span>Expected columns</span></div>
+          <div className="sql-diff-chips">{d.expected.map((c, i) => <span key={i} className={`sql-diff-chip ${c.mark ?? ''}`}>{c.name}</span>)}</div>
+          <p className="sql-diff-foot">The rows are compared once the columns match.</p>
+        </>
+      ) : (
+        <>
+          <div className="sql-diff-cols">
+            <DiffTable title={yours} columns={d.columns.yours} rows={d.yours} total={d.total.yours} side="yours" />
+            <DiffTable title="Expected result" columns={d.columns.expected} rows={d.expected} total={d.total.expected} side="expected" />
+          </div>
+          <p className="sql-diff-foot">Showing the differences and the rows around them · {d.matching} matching row{d.matching === 1 ? '' : 's'} · Run shows your whole result</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** An exercise: the learner writes the whole query, runs it and checks it (the API compares the result). */
 export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExercise; label?: string; onSolved?: (id: string) => void; onNext?: () => void }) {
   const initial = ex.code ?? ex.starter ?? '';
   const [code, setCode] = useState(initial);
   const [result, setResult] = useState<RunResult | null>(null);
-  const [verdict, setVerdict] = useState<{ ok: boolean; message: string } | null>(null);
+  const [verdict, setVerdict] = useState<{ ok: boolean; message: string; diff?: SqlDiff } | null>(null);
   const [solution, setSolution] = useState<{ solution: string; explain: string | null } | null>(ex.solution ? { solution: ex.solution, explain: ex.explain ?? null } : null);
   const [solved, setSolved] = useState(ex.solved);
   const [attempts, setAttempts] = useState(ex.attempts);
@@ -169,7 +226,7 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
     setResult({ ...r, ms: Math.round(performance.now() - t0), truncated: false, statement: r.columns.length ? 'query' : 'command', statements: 1 });
     if (r.error) { setVerdict({ ok: false, message: r.error }); setBusy(''); return; }
     try {
-      const v = await post<{ ok: boolean; message: string; solution?: string; explain?: string | null }>(`/sql/${ex.id}/check`, { code, columns: r.columns, rows: r.rows });
+      const v = await post<{ ok: boolean; message: string; diff?: SqlDiff; solution?: string; explain?: string | null }>(`/sql/${ex.id}/check`, { code, columns: r.columns, rows: r.rows });
       setVerdict(v); setAttempts((a) => a + 1);
       if (v.ok) { setSolved(true); if (v.solution) setSolution({ solution: v.solution, explain: v.explain ?? null }); onSolved?.(ex.id); }
     } catch (e: any) { setVerdict({ ok: false, message: e.message }); }
@@ -205,8 +262,9 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
       </div>
       <SqlEditor value={code} onChange={setCode} onRun={run} label={`Your SQL for: ${ex.title}`} insertRef={insert} placeholder="Write your query here…" />
       {status === 'loading' && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Loading the practice database…</div>}
-      {result && <ResultTable r={result} />}
+      {result && !verdict?.diff && <ResultTable r={result} />}
       {verdict && <div className={`sql-verdict ${verdict.ok ? 'ok' : 'ko'}`} role="status"><Icon name={verdict.ok ? 'ok' : 'info'} size={16} /> {verdict.message}{verdict.ok && onNext && <button type="button" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={onNext}>Next exercise <Icon name="arrow" size={14} /></button>}</div>}
+      {verdict?.diff && <SqlDiffPanel d={verdict.diff} tables={!!ex.check} />}
       {solution ? (
         <details className="sql-solution" open={!solved}>
           <summary>{solved ? 'A model answer' : 'Solution'}</summary>

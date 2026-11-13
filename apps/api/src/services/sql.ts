@@ -37,29 +37,128 @@ export function normValue(v: unknown): string | null {
 const rowKey = (r: (string | null)[]) => JSON.stringify(r);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-export function compareResult(ex: SqlExercise, code: string, got: { columns: string[]; rows: unknown[][] }): { ok: boolean; message: string } {
-  const want = ex.expected;
-  if (got.columns.length !== want.columns.length) {
-    return { ok: false, message: `Your result has ${plural(got.columns.length, 'column')}; ${want.columns.length} ${want.columns.length === 1 ? 'is' : 'are'} expected${ex.names ? ` (${want.columns.join(', ')})` : ''}.` };
+/** What the learner sees when the result is wrong: their result next to the expected one, with the differences marked. */
+export interface DiffRow { n?: number; cells?: (string | null)[]; mark?: 'extra' | 'missing' | 'moved'; tag?: string; bad?: number[]; gap?: boolean }
+export type SqlDiff =
+  | { kind: 'columns'; hint: string; yours: { name: string; mark?: 'extra' }[]; expected: { name: string; mark?: 'missing' }[] }
+  | { kind: 'rows' | 'values' | 'order'; hint: string; columns: { yours: string[]; expected: string[] }; yours: DiffRow[]; expected: DiffRow[]; total: { yours: number; expected: number }; matching: number };
+export interface Verdict { ok: boolean; message: string; diff?: SqlDiff }
+
+const MAX_SHOWN = 8;
+/** The rows to show: the marked ones and their neighbours (the first rows when nothing is marked). */
+function pick(marked: number[], total: number): number[] {
+  const set = new Set<number>(marked.slice(0, MAX_SHOWN - 2));
+  if (!set.size) for (let i = 0; i < Math.min(4, total); i++) set.add(i);
+  else for (const i of [...set]) for (const j of [i - 1, i + 1]) if (j >= 0 && j < total && set.size < MAX_SHOWN) set.add(j);
+  return [...set].sort((a, b) => a - b);
+}
+/** Adds a "…" row wherever rows are skipped. */
+function withGaps(idx: number[], total: number, row: (i: number) => DiffRow): DiffRow[] {
+  const out: DiffRow[] = [];
+  idx.forEach((i, k) => { if (k === 0 ? i > 0 : i > idx[k - 1] + 1) out.push({ gap: true }); out.push({ n: i + 1, ...row(i) }); });
+  if (idx.length && idx[idx.length - 1] < total - 1) out.push({ gap: true });
+  return out;
+}
+
+type Rows = (string | null)[][];
+function rowsDiff(ex: SqlExercise, code: string, cols: { yours: string[]; expected: string[] }, g: Rows, w: Rows): { message: string; diff: SqlDiff } | null {
+  const base = { columns: cols, total: { yours: g.length, expected: w.length } };
+  // Rows of the learner that are not expected, and expected rows the learner does not have (duplicates count).
+  const left = new Map<string, number>();
+  for (const r of w) left.set(rowKey(r), (left.get(rowKey(r)) ?? 0) + 1);
+  const extra: number[] = [];
+  g.forEach((r, i) => { const k = rowKey(r); const c = left.get(k) ?? 0; if (c > 0) left.set(k, c - 1); else extra.push(i); });
+  const missing: number[] = [];
+  w.forEach((r, i) => { const k = rowKey(r); const c = left.get(k) ?? 0; if (c > 0) { missing.push(i); left.set(k, c - 1); } });
+  const matching = g.length - extra.length;
+
+  if (!extra.length && !missing.length) {
+    if (!ex.ordered) return null;
+    const off = g.map((r, i) => i).filter((i) => rowKey(g[i]) !== rowKey(w[i]));
+    if (!off.length) return null;
+    const where = new Map<string, number[]>();
+    for (const i of off) { const k = rowKey(w[i]); where.set(k, [...(where.get(k) ?? []), i]); }
+    const first = Math.max(0, off[0] - 1);
+    const idx = g.map((_, i) => i).slice(first, first + MAX_SHOWN);
+    const isOff = new Set(off);
+    return {
+      message: 'The rows are right, but not in the expected order.',
+      diff: { ...base, kind: 'order', matching: g.length - off.length,
+        hint: `The first difference is at row ${off[0] + 1}: check your ORDER BY (the column, asc or desc, and how ties are ordered).`,
+        yours: withGaps(idx, g.length, (i) => (isOff.has(i) ? { cells: g[i], mark: 'moved', tag: `expected at row ${where.get(rowKey(g[i]))!.shift()! + 1}` } : { cells: g[i] })),
+        expected: withGaps(idx, w.length, (i) => ({ cells: w[i] })) },
+    };
   }
-  if (ex.names) {
-    const bad = want.columns.filter((c, i) => c.toLowerCase() !== String(got.columns[i]).toLowerCase());
-    if (bad.length) return { ok: false, message: `Check the column names and their order: expected ${want.columns.join(', ')}.` };
-  }
-  const g = got.rows.map((r) => r.map(normValue));
-  const w = want.rows.map((r) => r.map(normValue));
-  if (g.length !== w.length) return { ok: false, message: `Your query returns ${plural(g.length, 'row')}; ${w.length} ${w.length === 1 ? 'is' : 'are'} expected.` };
-  if (ex.ordered) {
-    const i = g.findIndex((r, k) => rowKey(r) !== rowKey(w[k]));
-    if (i !== -1) {
-      const sameSet = [...g].map(rowKey).sort().join() === [...w].map(rowKey).sort().join();
-      return { ok: false, message: sameSet ? 'The rows are right, but not in the expected order.' : `Row ${i + 1} is not the expected one.` };
+
+  // Same rows with a few different values? Pair each unexpected row with the closest missing row.
+  const ncols = cols.expected.length;
+  if (extra.length === missing.length && extra.length <= 400 && ncols >= 2) {
+    const free = new Set(missing);
+    const pair = new Map<number, { j: number; bad: number[] }>();
+    for (const i of extra) {
+      let best: { j: number; bad: number[] } | null = null;
+      for (const j of free) {
+        const bad = g[i].map((v, c) => c).filter((c) => g[i][c] !== w[j][c]);
+        if (!best || bad.length < best.bad.length) best = { j, bad };
+      }
+      if (!best || best.bad.length > Math.ceil(ncols / 2)) break;
+      pair.set(i, best); free.delete(best.j);
     }
-  } else {
-    const a = g.map(rowKey).sort(); const b = w.map(rowKey).sort();
-    const wrong = a.filter((x, k) => x !== b[k]).length;
-    if (wrong) return { ok: false, message: `The right number of rows, but ${plural(wrong, 'row')} ${wrong === 1 ? 'has' : 'have'} different values.` };
+    if (pair.size === extra.length) {
+      const badCols = [...new Set([...pair.values()].flatMap((p) => p.bad))];
+      const name = (c: number) => (ex.names ? cols.expected[c] : cols.yours[c]);
+      const idx = pick(extra, g.length);
+      return {
+        message: badCols.length === 1 ? `The column ${name(badCols[0])} is different in ${plural(extra.length, 'row')}.` : `${plural(extra.length, 'row')} ${extra.length === 1 ? 'has' : 'have'} different values.`,
+        diff: { ...base, kind: 'values', matching,
+          hint: badCols.length === 1
+            ? `The rows are the right ones, only ${name(badCols[0])} differs: check how you compute it (the aggregate, a filter, the unit, the rounding).`
+            : `The rows are the right ones, but some values differ (${badCols.map(name).join(', ')}): check how you compute these columns.`,
+          yours: withGaps(idx, g.length, (i) => ({ cells: g[i], bad: pair.get(i)?.bad })),
+          expected: withGaps(idx, g.length, (i) => (pair.has(i) ? { cells: w[pair.get(i)!.j], bad: pair.get(i)!.bad } : { cells: g[i] })) },
+      };
+    }
   }
+
+  const said = [extra.length && `${plural(extra.length, 'row')} should not be there`, missing.length && `${plural(missing.length, 'row')} ${missing.length === 1 ? 'is' : 'are'} missing`].filter(Boolean).join(' and ');
+  return {
+    message: g.length !== w.length ? `Your query returns ${plural(g.length, 'row')}; ${w.length} ${w.length === 1 ? 'is' : 'are'} expected.` : `${said[0].toUpperCase()}${said.slice(1)}.`,
+    diff: { ...base, kind: 'rows', matching,
+      hint: !missing.length ? 'Your query keeps rows it should not: check your WHERE filter, the join (duplicated rows?) or a missing DISTINCT or GROUP BY.'
+        : !extra.length ? 'Rows are lost on the way: check a WHERE that is too strict, an inner join that drops rows, or a LIMIT.'
+        : /\blimit\b/i.test(code) ? 'Other rows than the expected ones: check your WHERE filter and the ORDER BY that decides which rows the LIMIT keeps.'
+        : 'Rows appear and disappear: check your WHERE filter and the type of join.',
+      yours: withGaps(pick(extra, g.length), g.length, (i) => (extra.includes(i) ? { cells: g[i], mark: 'extra', tag: 'not expected' } : { cells: g[i] })),
+      expected: withGaps(pick(missing, w.length), w.length, (i) => (missing.includes(i) ? { cells: w[i], mark: 'missing', tag: 'missing' } : { cells: w[i] })) },
+  };
+}
+
+export function compareResult(ex: SqlExercise, code: string, got: { columns: string[]; rows: unknown[][] }): Verdict {
+  const want = ex.expected;
+  const yours = got.columns.map(String);
+  const low = (xs: string[]) => new Set(xs.map((c) => c.toLowerCase()));
+  const columnsDiff = (positional: boolean): SqlDiff => {
+    const [y, e] = [low(yours), low(want.columns)];
+    const same = (i: number) => yours[i]?.toLowerCase() === want.columns[i]?.toLowerCase();
+    return {
+      kind: 'columns',
+      hint: yours.length !== want.columns.length
+        ? `Look at your SELECT list: it must return exactly ${plural(want.columns.length, 'column')}.`
+        : 'Look at your SELECT list: the columns must have these names (use AS) and come in this order.',
+      yours: yours.map((name, i) => ((positional ? same(i) : e.has(name.toLowerCase())) ? { name } : { name, mark: 'extra' })),
+      expected: want.columns.map((name, i) => ((positional ? same(i) : y.has(name.toLowerCase())) ? { name } : { name, mark: 'missing' })),
+    };
+  };
+  if (yours.length !== want.columns.length) {
+    return { ok: false, diff: columnsDiff(false), message: `Your result has ${plural(yours.length, 'column')}; ${want.columns.length} ${want.columns.length === 1 ? 'is' : 'are'} expected${ex.names ? ` (${want.columns.join(', ')})` : ''}.` };
+  }
+  if (ex.names && want.columns.some((c, i) => c.toLowerCase() !== yours[i].toLowerCase())) {
+    return { ok: false, diff: columnsDiff(true), message: `Check the column names and their order: expected ${want.columns.join(', ')}.` };
+  }
+  const g = got.rows.map((r) => want.columns.map((_, c) => normValue(r[c])));
+  const w = want.rows.map((r) => r.map(normValue));
+  const d = rowsDiff(ex, code, { yours, expected: want.columns }, g, w);
+  if (d) return { ok: false, ...d };
   if (ex.require && !new RegExp(ex.require.pattern, 'im').test(code)) return { ok: false, message: `The result is right, but the exercise asks you to ${ex.require.message}.` };
   if (ex.forbid && new RegExp(ex.forbid.pattern, 'im').test(code)) return { ok: false, message: `The result is right, but ${ex.forbid.message}.` };
   return { ok: true, message: 'Correct: your result matches the expected one.' };

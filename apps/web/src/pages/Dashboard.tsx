@@ -13,6 +13,59 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const linkFor = (ns: any) => (ns ? (ns.type === 'lesson' ? `/app/lessons/${ns.id}` : ns.type === 'lab' ? `/app/labs/${ns.id}` : `/app/quiz/${ns.id}`) : '/app/certification');
 
+/** The course as a line of parts; the part in progress (or the one clicked) is detailed below with its chapters. */
+function Journey({ parts, pct, continueTo, currentModule }: { parts: any[]; pct: number; continueTo: string; currentModule?: string }) {
+  // The part being studied: the one of the current chapter (a learner may have skipped a part), else the first unfinished one.
+  const byModule = parts.findIndex((p) => p.chapters.some((c: any) => c.id === currentModule));
+  const current = byModule >= 0 ? byModule : Math.max(0, parts.findIndex((p) => p.status !== 'completed'));
+  const allDone = parts.every((p) => p.status === 'completed');
+  const [sel, setSel] = useState<number | null>(null);
+  const i = sel ?? (allDone ? parts.length - 1 : current);
+  const p = parts[i];
+  if (!p) return null;
+  const done = p.chapters.filter((c: any) => c.status === 'completed').length;
+  const left = p.chapters.reduce((a: number, c: any) => a + c.minutes * (1 - c.pct / 100), 0);
+  const next = p.chapters.find((c: any) => c.status !== 'completed');
+  const reached = allDone ? parts.length - 1 : current;
+  const num = (id: string) => String(Number(id.match(/^c(\d+)/)?.[1] ?? NaN) || '').trim();
+  return (
+    <section className="card journey" aria-label="Your journey">
+      <div className="row between wrap"><h2 className="title-md">Your journey <span className="hint" style={{ fontWeight: 400, marginLeft: 6 }}>{allDone ? 'Every part is done' : `Part ${ROMAN[parts[current].phase]} of ${ROMAN[parts[parts.length - 1].phase]}`}</span></h2><span className="hint num">{pct}% of the course</span></div>
+      <ol className="journey-rail" style={{ ['--n' as any]: parts.length, ['--reached' as any]: reached }}>
+        {parts.map((x, k) => {
+          const state = x.status === 'completed' ? 'done' : k === current && !allDone ? 'current' : '';
+          return (
+            <li key={x.phase} className={`${state} ${k === i ? 'sel' : ''}`}>
+              <button type="button" onClick={() => setSel(k)} aria-pressed={k === i} aria-label={`Part ${ROMAN[x.phase]}: ${x.title}, ${x.pct}%`}>
+                <i>{x.status === 'completed' ? <Icon name="check" size={15} /> : ROMAN[x.phase]}</i>
+                <b>{x.title}</b>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className={`journey-focus ${p.status === 'completed' ? 'done' : ''}`}>
+        <span className="journey-ring" style={{ ['--p' as any]: `${p.pct}%` }} role="img" aria-label={`${p.pct}%`}><i>{p.pct}%</i></span>
+        <div className="grow">
+          <h3>Part {ROMAN[p.phase]} · {p.title}</h3>
+          <p>{done} of {p.chapters.length} chapter{p.chapters.length === 1 ? '' : 's'} done{p.status !== 'completed' && left >= 1 ? ` · about ${fmtMinutes(Math.round(left))} left` : ''}</p>
+          <div className="journey-chips">
+            {p.chapters.map((c: any) => (
+              <Link key={c.id} to={`/app/modules/${c.id}`} className={c.status === 'completed' ? 'done' : c.id === currentModule || (i !== current && c === next) ? 'current' : ''} title={`${c.title} · ${c.pct}%`}>
+                {num(c.id) && <span className="num">{num(c.id)}</span>}{c.title}
+              </Link>
+            ))}
+          </div>
+        </div>
+        {i === current && !allDone
+          ? <Link to={continueTo} className="btn btn-primary">Continue <Icon name="arrow" size={16} /></Link>
+          : next ? <Link to={`/app/modules/${next.id}`} className="btn btn-secondary">{p.pct ? 'Open' : 'Preview'} <Icon name="arrow" size={16} /></Link>
+          : <Link to="/app/plan" className="btn btn-secondary">Review</Link>}
+      </div>
+    </section>
+  );
+}
+
 /** One exam objective: the learner's score, a 10-question training, what to re-read and the traps on the topic. */
 function ObjectiveCard({ id, weakest }: { id: string; weakest: boolean }) {
   const { data: o } = useApi<any>(`/objectives/${encodeURIComponent(id)}`);
@@ -78,21 +131,7 @@ export default function Today() {
 
       {d.feedback?.eligible && !d.feedback.feedback && <div style={{ marginBottom: 20 }}><FeedbackForm compact /></div>}
 
-      <section className="card today-dag" aria-label="Your course, as a DAG">
-        <div className="row between wrap"><h2 className="title-md">Your course, as a DAG</h2><span className="hint">Each part depends on the ones before it, like models in a project.</span></div>
-        <ol className="dag-row">
-          {d.trajectory.map((p: any, i: number) => (
-            <li key={p.phase} className="row" style={{ gap: 6 }}>
-              {i > 0 && <span className="dag-arrow" aria-hidden="true"><Icon name="arrow" size={14} /></span>}
-              <Link to="/app/plan" className={`dag-node ${p.status}`} aria-label={`Part ${ROMAN[p.phase]}: ${p.title}, ${p.pct}%`}>
-                <span>Part {ROMAN[p.phase]}{p.status === 'in_progress' ? ` · ${p.pct}%` : p.status === 'completed' ? ' · done' : ''}</span>
-                <b>{p.title}</b>
-                <i style={{ width: `${p.pct}%` }} />
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Journey parts={d.trajectory} pct={d.progress.pct} continueTo={linkFor(ns)} currentModule={d.current_module?.id} />
 
       <div className="today-grid">
         <section className="card today-mission" aria-label="Today's mission">

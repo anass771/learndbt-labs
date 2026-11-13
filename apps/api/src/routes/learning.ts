@@ -98,7 +98,8 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       stats: learningStats(db, uid),
       skills,
       recommendations: recommendations(db, uid, states, skills),
-      trajectory: trajectory(states).map((p) => ({ phase: p.phase, code: p.code, title: p.title, pct: p.pct, status: p.status })),
+      trajectory: trajectory(states).map((p) => ({ phase: p.phase, code: p.code, title: p.title, pct: p.pct, status: p.status,
+        chapters: p.modules.map((m) => ({ id: m.id, title: m.title, pct: m.pct, status: m.status, minutes: m.minutes })) })),
       // Pace badges (streaks, marathon…) can be earned without finishing anything: checked on each visit.
       new_badges: evaluateAchievements(db, uid),
       achievements: badgesFor(db, uid),

@@ -114,6 +114,7 @@ export function Markdown({ source, className = 'prose', runnable = false }: { so
       const out = label?.nextElementSibling;
       if (label?.tagName === 'P' && /^\s*Result\s*$/.test(label.textContent ?? '') && out?.tagName === 'PRE' && !out.getAttribute('data-lang')) { label.remove(); out.remove(); }
       const host = document.createElement('div');
+      host.className = 'md-island';   // rendered by React: the highlighter leaves it alone
       pre.replaceWith(host);
       const root = createRoot(host);
       roots.push(root);

@@ -3,6 +3,7 @@ import { post } from '../lib/api';
 import { Markdown } from './Markdown';
 import { isAnswered, Question, type Given, type Q } from './Question';
 import { Icon } from './ui';
+import { Highlights } from './Highlights';
 
 const LessonSql = lazy(() => import('./LessonSql'));
 
@@ -29,11 +30,16 @@ const key = (lesson: string) => `ldl-steps:${lesson}`;
 const MODE = 'ldl-lesson-mode';
 
 /** Lesson player: one step at a time ("I understood this"), the section's checkpoints at the end. */
-export function LessonSteps({ lessonId, body, checkpoints, finish }: {
+export function LessonSteps({ lessonId, body, checkpoints, finish, open, focus }: {
   lessonId: string; body: string; checkpoints: Q[]; finish: React.ReactNode;
+  /** Opened from a link to a passage or to the practice lab: the whole lesson is shown. */
+  open?: boolean; focus?: number | null;
 }) {
   const steps = useMemo(() => splitSteps(body), [body]);
-  const [whole, setWhole] = useState(() => { try { return localStorage.getItem(MODE) === 'page'; } catch { return false; } });
+  const [saved, setWhole] = useState(() => { try { return localStorage.getItem(MODE) === 'page'; } catch { return false; } });
+  const [forced, setForced] = useState(!!open);
+  useEffect(() => setForced(!!open), [open, lessonId]);
+  const whole = saved || forced;
   const [state, setState] = useState<{ step: number; understood: number[] }>(() => {
     try { return JSON.parse(localStorage.getItem(key(lessonId)) ?? '') ?? { step: 0, understood: [] }; } catch { return { step: 0, understood: [] }; }
   });
@@ -45,7 +51,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish }: {
   const last = step === steps.length - 1;
   const go = (i: number) => { save({ ...state, step: Math.max(0, Math.min(steps.length - 1, i)) }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const understood = () => { save({ step: Math.min(steps.length - 1, step + 1), understood: [...new Set([...state.understood, step])] }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const toggleMode = () => { const w = !whole; setWhole(w); try { localStorage.setItem(MODE, w ? 'page' : 'steps'); } catch { /* ignore */ } };
+  const toggleMode = () => { const w = !whole; setWhole(w); setForced(false); try { localStorage.setItem(MODE, w ? 'page' : 'steps'); } catch { /* ignore */ } };
 
   // ← / → move between steps (not while typing).
   useEffect(() => {
@@ -68,7 +74,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish }: {
     return (
       <>
         {steps.length > 1 && <div className="step-bar"><span className="hint">Whole lesson on one page</span><button type="button" className="link-btn" onClick={toggleMode}>Read step by step</button></div>}
-        <Markdown source={body} runnable />
+        <Highlights lessonId={lessonId} focus={focus}><Markdown source={body} runnable /></Highlights>
         {cps}
         {finish}
       </>
@@ -85,7 +91,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish }: {
         <span className="hint num">Step {step + 1} of {steps.length}</span>
         <button type="button" className="link-btn" style={{ marginLeft: 'auto' }} onClick={toggleMode}>Show the whole lesson</button>
       </div>
-      <Markdown source={steps[step]} runnable />
+      <Highlights lessonId={lessonId}><Markdown source={steps[step]} runnable /></Highlights>
       {last && cps}
       {!last ? (
         <div className="row step-nav">

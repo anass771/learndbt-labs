@@ -5,6 +5,8 @@
 import { Db, json } from '../db.js';
 import type { ModuleState } from './analytics.js';
 import { nextStep } from './analytics.js';
+import { DECKS, flashcardSession, traps } from './practice.js';
+import { sqlPractice } from './sql.js';
 
 const DAY = 86_400_000;
 
@@ -15,29 +17,7 @@ export function todayView(db: Db, uid: number, session: { started_at: string; we
   const week = Math.min(weeks, Math.floor(days / 7) + 1);
   const minutesToday = Math.round(((session.weekly_hours || 6) * 60) / 6);
 
-  // Mission: review mistakes first (spaced review), then the next lessons, the lab, the quiz.
-  const mission: { type: string; title: string; detail: string; minutes: number; link: string; done?: boolean; badge?: string }[] = [];
-  const due = Number(db.get('SELECT count(*) n FROM error_notebook WHERE user_id = ? AND resolved_at IS NULL', uid)?.n ?? 0);
-  if (due) mission.push({ type: 'review', title: 'Spaced review', badge: `${Math.min(due, 6)} card${due > 1 ? 's' : ''}`, detail: 'Retry the questions you missed: the Error Notebook keeps them until you get them right.', minutes: Math.min(due, 6) * 2, link: '/app/errors' });
-  const current = states.find((s) => s.status === 'in_progress') ?? states.find((s) => s.status !== 'completed');
-  if (current) {
-    const lessons = db.all(
-      `SELECT l.id, l.title, l.minutes FROM lessons l
-       LEFT JOIN user_progress p ON p.item_type = 'lesson' AND p.item_id = l.id AND p.user_id = ?
-       WHERE l.module_id = ? AND (p.status IS NULL OR p.status <> 'completed') ORDER BY l.ord LIMIT 3`, uid, current.id);
-    for (const l of lessons) mission.push({ type: 'lesson', title: `Read ${l.title}`, detail: current.title, minutes: l.minutes, link: `/app/lessons/${l.id}` });
-    const lab = db.get(
-      `SELECT l.id, l.title, l.minutes FROM labs l LEFT JOIN lab_sessions s ON s.lab_id = l.id AND s.user_id = ?
-       WHERE l.module_id = ? AND (s.status IS NULL OR s.status <> 'completed') ORDER BY l.ord LIMIT 1`, uid, current.id);
-    if (lab) mission.push({ type: 'lab', title: `Lab: ${lab.title}`, badge: 'auto-checked', detail: 'Your results are checked against the book.', minutes: lab.minutes, link: `/app/labs/${lab.id}` });
-    if (current.quiz && !current.quiz.passed) {
-      const n = Number(db.get('SELECT count(*) n FROM questions WHERE quiz_id = ?', current.quiz.id)?.n ?? 0);
-      mission.push({ type: 'quiz', title: `Check yourself — ${current.title}`, badge: `${n} questions`, detail: 'Wrong answers go to your Error Notebook.', minutes: Math.max(10, Math.round(n * 1.2)), link: `/app/quiz/${current.quiz.id}` });
-    }
-  }
-  // Keep the mission within today's study time (the first item always stays).
-  let total = 0;
-  const plan = mission.filter((m, i) => { total += m.minutes; return i === 0 || total <= minutesToday + 15; });
+  const mission = missionOfTheDay(db, uid, states, minutesToday);
 
   // The book's four conditions to book the exam (Chapter 0).
   const quizzes = states.filter((s) => s.quiz);
@@ -73,13 +53,118 @@ export function todayView(db: Db, uid: number, session: { started_at: string; we
      GROUP BY o.id ORDER BY (SELECT ord FROM cert_domains d WHERE d.id = o.domain_id), o.ord`, uid);
   const objectives = rows.map((r) => {
     const pct = r.answered ? Math.round((Number(r.correct) / Number(r.answered)) * 100) : null;
-    return { id: r.id as string, pct, level: pct === null ? 'none' : pct >= 80 ? 'mastered' : 'learning' };
+    return { id: r.id as string, pct, level: pct === null ? 'none' : pct >= 80 ? 'mastered' : 'learning', answered: Number(r.answered), correct: Number(r.correct ?? 0) };
   });
+  // The weakest objective: the lowest score among those with enough answers to mean something.
+  const weakest = [...objectives].filter((o) => o.pct !== null && o.pct < 80 && o.answered >= 3).sort((a, b) => a.pct! - b.pct! || b.answered - a.answered)[0]?.id ?? null;
 
   return {
     week, weeks, minutes_today: minutesToday, continue: nextStep(db, uid, states),
-    mission: plan, minutes_planned: plan.reduce((a, m) => a + m.minutes, 0),
-    conditions, streak, last7, objectives,
+    mission, minutes_planned: mission.reduce((a, m) => a + m.minutes, 0), minutes_left: mission.filter((m) => !m.done).reduce((a, m) => a + m.minutes, 0),
+    conditions, streak, last7, objectives, weakest,
     exam_in_days: session.target_date ? Math.ceil((Date.parse(session.target_date) - Date.now()) / DAY) : null,
+  };
+}
+
+// ── Today's mission ────────────────────────────────────────────────
+interface MissionItem { type: 'review' | 'flashcards' | 'lesson' | 'sql' | 'lab' | 'quiz'; ref?: string; title: string; detail: string; minutes: number; link: string; badge?: string; done?: boolean }
+
+/** What to do today: review first (missed questions, flashcards), then the next lessons with their SQL practice, the lab, the quiz. */
+function buildMission(db: Db, uid: number, states: ModuleState[], minutesToday: number): MissionItem[] {
+  const mission: MissionItem[] = [];
+  const due = Number(db.get('SELECT count(*) n FROM error_notebook WHERE user_id = ? AND resolved_at IS NULL', uid)?.n ?? 0);
+  if (due) mission.push({ type: 'review', title: 'Spaced review', badge: `${Math.min(due, 6)} question${due > 1 ? 's' : ''}`, detail: 'Retry the questions you missed: the Error Notebook keeps them until you get them right.', minutes: Math.min(due, 6) * 2, link: '/app/errors' });
+  const cards = flashcardSession(db, uid, DECKS).counts.due;
+  if (cards) mission.push({ type: 'flashcards', title: 'Flashcards', badge: `${cards} card${cards > 1 ? 's' : ''} due`, detail: 'The exam traps and terms you are due to see again today.', minutes: Math.max(3, Math.round(cards * 0.4)), link: '/app/practice' });
+  const current = states.find((s) => s.status === 'in_progress') ?? states.find((s) => s.status !== 'completed');
+  if (current) {
+    // SQL practice of a lesson: its exercises that are not solved yet.
+    const { groups, exercises } = sqlPractice();
+    const solved = new Set(db.all('SELECT exercise_id FROM sql_progress WHERE user_id = ? AND solved_at IS NOT NULL', uid).map((r) => r.exercise_id as string));
+    const sqlFor = (lessonId: string): MissionItem | null => {
+      const g = groups.find((x) => x.lesson === lessonId);
+      const left = g ? exercises.filter((e) => e.group === g.id && !solved.has(e.id)).length : 0;
+      return g && left ? { type: 'sql', ref: g.id, title: g.id === 'synthesis' ? 'Synthesis labs' : `Practice lab ${g.id}`, badge: `${left} SQL exercise${left > 1 ? 's' : ''}`, detail: 'Write the queries of the lesson: they run in your browser and are checked.', minutes: left * 5, link: `/app/lessons/${lessonId}?practice=1` } : null;
+    };
+    const all = db.all(
+      `SELECT l.id, l.title, l.minutes, coalesce(p.status, '') status FROM lessons l
+       LEFT JOIN user_progress p ON p.item_type = 'lesson' AND p.item_id = l.id AND p.user_id = ? WHERE l.module_id = ? ORDER BY l.ord`, uid, current.id);
+    // Practice left behind in a lesson already read comes first.
+    const behind = all.filter((l) => l.status === 'completed').map((l) => sqlFor(l.id)).find(Boolean);
+    if (behind) mission.push(behind);
+    for (const l of all.filter((x) => x.status !== 'completed').slice(0, 3)) {
+      mission.push({ type: 'lesson', ref: l.id, title: `Read ${l.title}`, detail: current.title, minutes: l.minutes, link: `/app/lessons/${l.id}` });
+      const sql = sqlFor(l.id);
+      if (sql) mission.push(sql);
+    }
+    const lab = db.get(
+      `SELECT l.id, l.title, l.minutes FROM labs l LEFT JOIN lab_sessions s ON s.lab_id = l.id AND s.user_id = ?
+       WHERE l.module_id = ? AND (s.status IS NULL OR s.status <> 'completed') ORDER BY l.ord LIMIT 1`, uid, current.id);
+    if (lab) mission.push({ type: 'lab', ref: lab.id, title: `Lab: ${lab.title}`, badge: 'auto-checked', detail: 'Your results are checked against the book.', minutes: lab.minutes, link: `/app/labs/${lab.id}` });
+    if (current.quiz && !current.quiz.passed) {
+      const n = Number(db.get('SELECT count(*) n FROM questions WHERE quiz_id = ?', current.quiz.id)?.n ?? 0);
+      mission.push({ type: 'quiz', ref: current.quiz.id, title: `Check yourself — ${current.title}`, badge: `${n} questions`, detail: 'Wrong answers go to your Error Notebook.', minutes: Math.max(10, Math.round(n * 1.2)), link: `/app/quiz/${current.quiz.id}` });
+    }
+  }
+  // Keep the mission within today's study time (the first item always stays).
+  let total = 0;
+  return mission.filter((m, i) => { total += m.minutes; return i === 0 || total <= minutesToday + 15; });
+}
+
+/** Is this item of the mission done? Read from the learner's real progress, never stored. */
+function missionDone(db: Db, uid: number, m: MissionItem): boolean {
+  const n = (sql: string, ...args: (string | number)[]) => Number(db.get(sql, ...args)?.n ?? 0);
+  switch (m.type) {
+    case 'lesson': return n("SELECT count(*) n FROM user_progress WHERE user_id = ? AND item_type = 'lesson' AND item_id = ? AND status = 'completed'", uid, m.ref ?? '') > 0;
+    case 'lab': return n("SELECT count(*) n FROM lab_sessions WHERE user_id = ? AND lab_id = ? AND status = 'completed'", uid, m.ref ?? '') > 0;
+    case 'quiz': return n("SELECT count(*) n FROM quiz_attempts WHERE user_id = ? AND quiz_id = ? AND (passed = 1 OR date(submitted_at) = date('now'))", uid, m.ref ?? '') > 0;
+    case 'sql': {
+      const ids = sqlPractice().exercises.filter((e) => e.group === m.ref).map((e) => e.id);
+      return ids.length > 0 && n(`SELECT count(*) n FROM sql_progress WHERE user_id = ? AND solved_at IS NOT NULL AND exercise_id IN (${ids.map(() => '?').join(',')})`, uid, ...ids) >= ids.length;
+    }
+    case 'flashcards': return n("SELECT count(*) n FROM flashcards WHERE user_id = ? AND date(last_reviewed_at) = date('now')", uid) > 0 && flashcardSession(db, uid, DECKS).counts.due === 0;
+    case 'review': {
+      const open = n('SELECT count(*) n FROM error_notebook WHERE user_id = ? AND resolved_at IS NULL', uid);
+      const today = n("SELECT count(*) n FROM error_notebook WHERE user_id = ? AND date(resolved_at) = date('now')", uid);
+      return open === 0 || today >= Math.min(3, parseInt(m.badge ?? '1', 10) || 1);
+    }
+    default: return false;
+  }
+}
+
+/** The mission is decided on the first visit of the day and kept: what the learner finishes stays on the list, ticked. */
+export function missionOfTheDay(db: Db, uid: number, states: ModuleState[], minutesToday: number): MissionItem[] {
+  const day = new Date().toISOString().slice(0, 10);
+  const row = db.get('SELECT items FROM daily_missions WHERE user_id = ? AND day = ?', uid, day);
+  let items = row ? json.parse<MissionItem[]>(row.items, []) : [];
+  if (!items.length) {
+    items = buildMission(db, uid, states, minutesToday);
+    if (items.length) {
+      db.run('INSERT INTO daily_missions (user_id, day, items) VALUES (?,?,?) ON CONFLICT (user_id, day) DO UPDATE SET items = excluded.items', uid, day, json.str(items));
+      db.run("DELETE FROM daily_missions WHERE user_id = ? AND day < date('now', '-30 days')", uid);
+    }
+  }
+  return items.map((m) => ({ ...m, done: missionDone(db, uid, m) }));
+}
+
+/** One exam objective for the learner: score, what to re-read, the traps on the topic. */
+export function objectiveView(db: Db, uid: number, id: string) {
+  const o = db.get('SELECT o.id, o.text, d.name domain FROM cert_objectives o JOIN cert_domains d ON d.id = o.domain_id WHERE o.id = ?', id);
+  if (!o) return null;
+  const s = db.get(
+    `SELECT count(DISTINCT qo.question_id) questions, count(a.question_id) answered, coalesce(sum(a.is_correct), 0) correct FROM question_objectives qo
+     LEFT JOIN answers a ON a.question_id = qo.question_id AND a.user_id = ?
+       AND a.id = (SELECT max(id) FROM answers b WHERE b.user_id = a.user_id AND b.question_id = a.question_id)
+     WHERE qo.objective_id = ?`, uid, id)!;
+  const notebook = Number(db.get(
+    `SELECT count(*) n FROM error_notebook e JOIN question_objectives qo ON qo.question_id = e.question_id
+     WHERE e.user_id = ? AND e.resolved_at IS NULL AND qo.objective_id = ?`, uid, id)?.n ?? 0);
+  const modules = db.all('SELECT m.id, m.title FROM module_objectives mo JOIN modules m ON m.id = mo.module_id WHERE mo.objective_id = ? ORDER BY m.phase, m.ord', id);
+  const ids = new Set(modules.map((m) => m.id as string));
+  const answered = Number(s.answered);
+  return {
+    id: o.id as string, text: o.text as string, domain: o.domain as string,
+    questions: Number(s.questions), answered, correct: Number(s.correct), pct: answered ? Math.round((Number(s.correct) / answered) * 100) : null,
+    notebook, modules, traps: traps().traps.filter((t) => t.kind === 'top' && ids.has(t.module)).length,
   };
 }

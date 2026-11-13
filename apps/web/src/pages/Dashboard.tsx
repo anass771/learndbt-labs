@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeMedal, toastBadges, tr, useLocale } from '../components/Badge';
 import { FeedbackForm } from '../components/Feedback';
@@ -13,12 +13,41 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const linkFor = (ns: any) => (ns ? (ns.type === 'lesson' ? `/app/lessons/${ns.id}` : ns.type === 'lab' ? `/app/labs/${ns.id}` : `/app/quiz/${ns.id}`) : '/app/certification');
 
+/** One exam objective: the learner's score, a 10-question training, what to re-read and the traps on the topic. */
+function ObjectiveCard({ id, weakest }: { id: string; weakest: boolean }) {
+  const { data: o } = useApi<any>(`/objectives/${encodeURIComponent(id)}`);
+  if (!o || o.id !== id) return <div className="obj-card" aria-busy="true"><span className="hint">Loading…</span></div>;
+  const m = o.modules[0];
+  return (
+    <div className={`obj-card ${weakest ? 'weak' : ''}`}>
+      <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
+        <div className="grow">
+          <div className="obj-card-label">{weakest ? 'Your weakest objective' : o.domain}</div>
+          <strong>{o.id.replace('CP0-', '')} · {o.text}</strong>
+        </div>
+        <b className="num obj-card-pct">{o.pct === null ? '–' : `${o.pct}%`}</b>
+      </div>
+      <div className="obj-card-bar"><i style={{ width: `${o.pct ?? 0}%` }} /></div>
+      <p className="hint" style={{ margin: '0 0 10px' }}>
+        {o.answered ? `${o.correct} right out of ${o.answered} answered` : 'No answer yet'} · {o.questions} question{o.questions === 1 ? '' : 's'} in the course
+        {o.notebook > 0 && ` · ${o.notebook} in your Error Notebook`} · mastered at 80%
+      </p>
+      <div className="stack" style={{ gap: 6 }}>
+        {o.questions > 0 && <Link to={`/app/train/${encodeURIComponent(o.id)}`} className="btn btn-primary btn-sm btn-block">Train: {Math.min(10, o.questions)} question{o.questions === 1 ? '' : 's'} on {o.id.replace('CP0-', '')}</Link>}
+        {m && <Link to={`/app/modules/${m.id}`} className="btn btn-secondary btn-sm btn-block obj-card-link"><span>Re-read: {m.title}</span></Link>}
+        {m && o.traps > 0 && <Link to={`/app/practice?module=${m.id}`} className="btn btn-secondary btn-sm btn-block">{o.traps} exam trap{o.traps === 1 ? '' : 's'} on this topic</Link>}
+      </div>
+    </div>
+  );
+}
+
 /** Today: the day's mission from the book's study plan, the course as a DAG, and how close you are to the exam. */
 export default function Today() {
   useCrumbs([{ label: 'Today' }]);
   const { user } = useAuth();
   const { data: d, error, reload } = useApi<any>('/me/dashboard');
   const lc = useLocale();
+  const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => { if (d?.new_badges?.length) toastBadges(d.new_badges, lc); }, [d, lc]);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!d) return <Loading />;
@@ -26,6 +55,9 @@ export default function Today() {
   const ns = t.continue;
   const first = (user?.name ?? '').trim().split(/\s+/)[0];
   const earned = d.achievements.filter((a: any) => a.earned_at);
+  const missionDone = t.mission.filter((m: any) => m.done).length;
+  const missionCurrent = t.mission.findIndex((m: any) => !m.done);
+  const objId = picked ?? t.weakest ?? '';
 
   return (
     <div className="page today">
@@ -64,17 +96,23 @@ export default function Today() {
 
       <div className="today-grid">
         <section className="card today-mission" aria-label="Today's mission">
-          <div className="row between wrap" style={{ marginBottom: 4 }}><h2 className="title-md">Today's mission</h2><span className="hint">{fmtMinutes(t.minutes_planned)} · the book's daily study session</span></div>
+          <div className="row" style={{ gap: 14, marginBottom: 4 }}>
+            {t.mission.length > 0 && <span className={`mission-ring ${missionDone === t.mission.length ? 'full' : ''}`} style={{ ['--p' as any]: `${(missionDone / t.mission.length) * 100}%` }} role="img" aria-label={`${missionDone} of ${t.mission.length} done`}><i>{missionDone === t.mission.length ? <Icon name="check" size={18} /> : `${missionDone}/${t.mission.length}`}</i></span>}
+            <div className="grow">
+              <h2 className="title-md">Today's mission</h2>
+              <span className="hint">{!t.mission.length ? "The book's daily study session" : missionDone === t.mission.length ? 'Mission complete. Come back tomorrow, or keep going with “Continue”.' : `${missionDone} of ${t.mission.length} done · about ${fmtMinutes(t.minutes_left)} left`}</span>
+            </div>
+          </div>
           {t.mission.length ? (
             <ol className="mission">
               {t.mission.map((m: any, i: number) => (
-                <li key={m.link + i}>
-                  <span className={`mission-num ${i === 0 ? 'current' : ''}`}>{i + 1}</span>
+                <li key={m.link + i} className={m.done ? 'done' : ''}>
+                  <span className={`mission-num ${m.done ? 'done' : i === missionCurrent ? 'current' : ''}`}>{m.done ? <Icon name="check" size={14} /> : i + 1}</span>
                   <Link to={m.link} className="mission-body">
                     <b><InlineMarkdown source={m.title} />{m.badge && <span className={`badge ${m.type === 'lab' ? 'success' : 'accent'}`} style={{ marginLeft: 8 }}>{m.badge}</span>}</b>
-                    <span className="muted">{m.detail}</span>
+                    {!m.done && <span className="muted">{m.detail}</span>}
                   </Link>
-                  <span className="hint num">{fmtMinutes(m.minutes)}</span>
+                  <span className="hint num">{m.done ? 'done' : fmtMinutes(m.minutes)}</span>
                 </li>
               ))}
             </ol>
@@ -102,9 +140,10 @@ export default function Today() {
             </div>
             <div className="row between" style={{ marginTop: 16 }}><strong style={{ fontSize: 14 }}>Mastery of the exam objectives</strong><Link to="/app/certification" className="hint">Details</Link></div>
             <div className="obj-grid">
-              {t.objectives.map((o: any) => <span key={o.id} className={`obj ${o.level}`} title={o.pct === null ? `${o.id}: not started` : `${o.id}: ${o.pct}%`}>{o.id.replace('CP0-', '')}</span>)}
+              {t.objectives.map((o: any) => <button type="button" key={o.id} className={`obj ${o.level} ${o.id === objId ? 'sel' : ''}`} aria-pressed={o.id === objId} onClick={() => setPicked(o.id === objId ? '' : o.id)} title={o.pct === null ? `${o.id}: not started` : `${o.id}: ${o.pct}%`}>{o.id.replace('CP0-', '')}</button>)}
             </div>
             <div className="row between hint" style={{ marginTop: 8 }}><span>Not started</span><span>Learning</span><span>Mastered (80%+)</span></div>
+            {objId ? <ObjectiveCard id={objId} weakest={objId === t.weakest} /> : <p className="hint" style={{ margin: '10px 0 0' }}>Click an objective to train on it.</p>}
           </section>
         </div>
       </div>

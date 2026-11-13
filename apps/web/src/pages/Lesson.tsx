@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
@@ -12,6 +12,9 @@ import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../compo
 export default function LessonPage() {
   const { id } = useParams();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const focus = Number(params.get('hl')) || null;
+  const toPractice = params.get('practice') === '1';
   const [d, setD] = useState<any>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [mod, setMod] = useState<any>(null);
@@ -25,6 +28,16 @@ export default function LessonPage() {
     api(`/lessons/${id}`).then((r) => { setD(r); setNote(r.note?.body ?? ''); return api(`/modules/${r.lesson.module_id}`); }).then(setMod).catch(setError);
     window.scrollTo(0, 0);
   }, [id]);
+  // Opened on the practice lab of the lesson: wait for it (it loads after the text), then scroll to it.
+  useEffect(() => {
+    if (!toPractice || !d) return;
+    let tries = 0;
+    const t = window.setInterval(() => {
+      const lab = document.querySelector('.sql-lab');
+      if (lab || ++tries > 40) { window.clearInterval(t); lab?.scrollIntoView({ block: 'start' }); }
+    }, 150);
+    return () => window.clearInterval(t);
+  }, [toPractice, d]);
   useCrumbs([{ label: 'My learning plan', to: '/app/plan' }, { label: d?.module.title ?? '…', to: d ? `/app/modules/${d.module.id}` : undefined }, { label: d?.lesson.title ?? '…' }]);
   if (error) return <ErrorBox error={error} />;
   if (!d) return <Loading />;
@@ -35,9 +48,7 @@ export default function LessonPage() {
     const r = await post(`/lessons/${id}/complete`);
     celebrate(r.celebrations, r.achievements);
     if (next) nav(`/app/lessons/${next.id}`);
-    else if (mod?.labs?.[0]) nav(`/app/labs/${mod.labs[0].id}`);
-    else if (mod?.quiz) nav(`/app/quiz/${mod.quiz.id}`);
-    else nav(`/app/modules/${d.module.id}`);
+    else nav(`/app/modules/${d.module.id}/review`);
   };
   const onNote = (v: string) => {
     setNote(v); setNoteState('saving');
@@ -73,12 +84,12 @@ export default function LessonPage() {
           <Eyebrow tone="primary">{d.lesson.kind === 'demo' ? 'Demonstration' : 'Lesson'} · {d.lesson.minutes} min</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
-        <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} finish={
+        <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} open={!!focus || toPractice} focus={focus} finish={
           <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
             {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> Previous lesson</Link>}
             <div className="grow" />
             <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
-              {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : mod?.labs?.length ? '& open the lab' : mod?.quiz ? '& take the quiz' : ''} <Icon name="arrow" size={16} />
+              {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : '& review the chapter'} <Icon name="arrow" size={16} />
             </button>
           </div>
         } />

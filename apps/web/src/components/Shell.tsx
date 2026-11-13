@@ -67,6 +67,7 @@ export function AppShell() {
           {link('/app/errors', 'notebook', 'Error Notebook', summary?.errors ? <span className="count">{summary.errors}</span> : null)}
           {link('/app/practice', 'layers', 'Traps & flashcards')}
           {link('/app/reference', 'library', 'Glossary & cheat sheets')}
+          {link('/app/notes', 'pencil', 'My notes')}
           <div className="nav-label">Account</div>
           {link('/app/profile', 'user', 'Profile')}
           {link('/app/badges', 'spark', 'Badges')}

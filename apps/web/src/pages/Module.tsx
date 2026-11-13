@@ -12,6 +12,7 @@ export default function ModulePage() {
   const { id } = useParams();
   const { data: d, error, reload } = useApi<any>(`/modules/${id}`);
   useCrumbs([{ label: 'My learning plan', to: '/app/plan' }, { label: d?.module.title ?? '…' }]);
+  const { data: review } = useApi<any>(`/modules/${id}/review`);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!d) return <Loading />;
   const m = d.module;
@@ -68,7 +69,13 @@ export default function ModulePage() {
                 <div className="grow"><div style={{ fontWeight: 600 }}>{l.title}</div><div className="muted" style={{ fontSize: 12 }}>{levelLabel(l.difficulty)} · {fmtMinutes(l.minutes)}{l.is_capstone ? ' · 13 milestones' : ''}</div></div>
                 <span className="btn btn-sm btn-secondary">{l.status === 'completed' ? 'Review' : l.status === 'in_progress' ? 'Continue' : 'Start lab'}</span>
               </Link>
-            )) : <p className="muted" style={{ padding: '8px 24px 20px', margin: 0 }}>This module has no lab.</p>}
+            )) : review?.sql ? (
+              <Link to={review.sql.next_lesson ? `/app/lessons/${review.sql.next_lesson}?practice=1` : `/app/lessons/${d.lessons[0]?.id}`} className="row" style={{ padding: '14px 24px', borderTop: '1px solid var(--border)', color: 'inherit', textDecoration: 'none' }}>
+                <StatusIcon status={review.sql.solved === review.sql.total ? 'completed' : review.sql.solved ? 'in_progress' : 'available'} small />
+                <div className="grow"><div style={{ fontWeight: 600 }}>{review.sql.total} SQL exercises, inside the lessons</div><div className="muted" style={{ fontSize: 12 }}>{review.sql.solved} solved · a practice lab at the end of every section, run in your browser</div></div>
+                <span className="btn btn-sm btn-secondary">{review.sql.solved === review.sql.total ? 'Review' : review.sql.solved ? 'Continue' : 'Start'}</span>
+              </Link>
+            ) : <p className="muted" style={{ padding: '8px 24px 20px', margin: 0 }}>This module has no lab.</p>}
           </section>
 
           <section className="card">
@@ -79,6 +86,10 @@ export default function ModulePage() {
                 <LinkButton to={`/app/quiz/${d.quiz.id}`} variant={d.quiz.passed ? 'secondary' : 'primary'}>{d.quiz.best != null ? 'Retake quiz' : 'Take the quiz'}</LinkButton>
               </div>
             ) : <p className="muted" style={{ margin: 0 }}>The capstone is validated through its milestones.</p>}
+            <div className="row between" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+              <div><strong>Chapter review</strong><div className="muted" style={{ fontSize: 13 }}>Key points, the traps of the chapter and what is left to do.</div></div>
+              <LinkButton to={`/app/modules/${m.id}/review`} variant="secondary">Open the review</LinkButton>
+            </div>
           </section>
         </div>
 

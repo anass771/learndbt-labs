@@ -31,6 +31,9 @@ import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import BadgesPage from './pages/Badges';
 import Practice from './pages/Practice';
+import Train from './pages/Train';
+import ChapterReview from './pages/ChapterReview';
+import Notes from './pages/Notes';
 import Reference from './pages/Reference';
 import FeedbackPage from './components/Feedback';
 import AdminFeedback from './pages/admin/Feedback';
@@ -81,6 +84,9 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="plan" element={<Plan />} />
           <Route path="modules/:id" element={<ModulePage />} />
+          <Route path="modules/:id/review" element={<ChapterReview />} />
+          <Route path="train/:id" element={<Train />} />
+          <Route path="notes" element={<Notes />} />
           <Route path="lessons/:id" element={<LessonPage />} />
           <Route path="labs" element={<LabsPage />} />
           <Route path="quiz/:id" element={<QuizPage />} />

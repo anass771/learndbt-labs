@@ -23,6 +23,7 @@ export function exportUserData(db: Db, uid: number) {
     answers: q('SELECT source, question_id, given, is_correct, answered_at FROM answers WHERE user_id = ?'),
     error_notebook: q('SELECT question_id, occurrences, first_seen_at, last_seen_at, resolved_at, note FROM error_notebook WHERE user_id = ?'),
     flashcards: q('SELECT card_id, box, due_on, reviews, lapses, first_seen_at, last_reviewed_at FROM flashcards WHERE user_id = ?'),
+    highlights: q('SELECT lesson_id, quote, color, note, created_at FROM highlights WHERE user_id = ?'),
     sql_practice: q('SELECT exercise_id, code, attempts, revealed, solved_at FROM sql_progress WHERE user_id = ?'),
     notes: q('SELECT ref_type, ref_id, body, updated_at FROM notes WHERE user_id = ?'),
     achievements: q('SELECT achievement_id, earned_at FROM user_achievements WHERE user_id = ?'),

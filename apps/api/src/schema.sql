@@ -457,3 +457,26 @@ CREATE TABLE IF NOT EXISTS sql_progress (
   solved_at   TEXT,
   PRIMARY KEY (user_id, exercise_id)
 );
+
+-- Today's mission, frozen on the first visit of the day so that finished items stay visible (ticked) all day.
+CREATE TABLE IF NOT EXISTS daily_missions (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     TEXT NOT NULL,                          -- YYYY-MM-DD (UTC)
+  items   TEXT NOT NULL,                          -- JSON array
+  PRIMARY KEY (user_id, day)
+);
+
+-- Passages the learner highlighted in a lesson, with an optional note. A passage is found again by its text and
+-- the text just before and after it.
+CREATE TABLE IF NOT EXISTS highlights (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lesson_id  TEXT NOT NULL,
+  quote      TEXT NOT NULL,
+  prefix     TEXT NOT NULL DEFAULT '',
+  suffix     TEXT NOT NULL DEFAULT '',
+  color      TEXT NOT NULL DEFAULT 'yellow',      -- yellow | red | green
+  note       TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_highlights_user ON highlights(user_id, lesson_id);

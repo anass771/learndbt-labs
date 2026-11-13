@@ -10,6 +10,8 @@ import { feedbackState } from './feedback.js';
 import { celebrate } from '../services/celebrations.js';
 import { cleanGiven, isCorrect, loadQuestions, solution, toPublic } from '../services/quiz.js';
 import { todayView } from '../services/today.js';
+import { traps } from '../services/practice.js';
+import { sqlPractice } from '../services/sql.js';
 import { search } from '../services/search.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
@@ -150,6 +152,75 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       quiz: quiz ? { ...quiz, questions: quizCount, best: state?.quiz?.best ?? null, passed: state?.quiz?.passed ?? false } : null,
       in_plan: !!session?.module_ids.includes(id),
     };
+  });
+
+  /** The review of a chapter: the learner's numbers, the key points, the traps, what is left to do. */
+  app.get('/api/modules/:id/review', { preHandler: requireUser }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const m = db.get('SELECT id, title, phase, ord FROM modules WHERE id = ?', id);
+    if (!m) return reply.code(404).send({ error: 'Module not found' });
+    const uid = req.user!.id;
+    const count = (sql: string, ...a: (string | number)[]) => Number(db.get(sql, ...a)?.n ?? 0);
+    const lessons = db.all(
+      `SELECT l.id, l.title, l.body_md, coalesce(p.status, '') status FROM lessons l
+       LEFT JOIN user_progress p ON p.item_type = 'lesson' AND p.item_id = l.id AND p.user_id = ? WHERE l.module_id = ? ORDER BY l.ord`, uid, id);
+    const summary = lessons.find((l) => /-sum$/.test(l.id)) ?? lessons.find((l) => /summary/i.test(l.title));
+    const keyPoints = summary ? String(summary.body_md).split(/\n(?=- )/).filter((b) => b.startsWith('- ')).map((b) => b.slice(2).split(/\n\s*\n(?!\s)/)[0].replace(/\s*\n\s*/g, ' ').trim()) : [];
+    const { groups, exercises } = sqlPractice();
+    const lessonIds = new Set(lessons.map((l) => l.id as string));
+    const mine = exercises.filter((e) => lessonIds.has(groups.find((g) => g.id === e.group)?.lesson ?? ''));
+    const solved = new Set(db.all('SELECT exercise_id FROM sql_progress WHERE user_id = ? AND solved_at IS NOT NULL', uid).map((r) => r.exercise_id as string));
+    const firstOpen = mine.find((e) => !solved.has(e.id));
+    const quiz = db.get('SELECT id, title, pass_score FROM quizzes WHERE module_id = ?', id);
+    const best = quiz ? db.get('SELECT max(score_pct) best, max(passed) passed FROM quiz_attempts WHERE user_id = ? AND quiz_id = ?', uid, quiz.id) : null;
+    const session = activeSession(db, uid);
+    const order = session?.module_ids ?? [];
+    const nextId = order[order.indexOf(id) + 1] ?? db.get('SELECT id FROM modules WHERE (phase, ord) > (?, ?) ORDER BY phase, ord LIMIT 1', m.phase, m.ord)?.id;
+    const next = nextId ? db.get('SELECT id, title FROM modules WHERE id = ?', nextId) : null;
+    const all = traps().traps.filter((t) => t.module === id);
+    return {
+      module: { id: m.id, title: m.title },
+      lessons: { done: lessons.filter((l) => l.status === 'completed').length, total: lessons.length },
+      labs: { done: count("SELECT count(*) n FROM labs l JOIN lab_sessions s ON s.lab_id = l.id AND s.user_id = ? WHERE l.module_id = ? AND s.status = 'completed'", uid, id), total: count('SELECT count(*) n FROM labs WHERE module_id = ?', id) },
+      sql: mine.length ? { solved: mine.filter((e) => solved.has(e.id)).length, total: mine.length, next_lesson: firstOpen ? groups.find((g) => g.id === firstOpen.group)!.lesson : null } : null,
+      key_points: keyPoints.slice(0, 12),
+      traps: all.map((t) => ({ id: t.id, kind: t.kind, title: t.title, body: t.body, lesson: t.lesson ?? null })),
+      quiz: quiz ? { id: quiz.id, title: quiz.title, pass_score: quiz.pass_score, questions: count('SELECT count(*) n FROM questions WHERE quiz_id = ?', quiz.id), best: best?.best ?? null, passed: !!best?.passed } : null,
+      next,
+    };
+  });
+
+  // ── Highlights: passages marked in a lesson, with an optional note ──
+  const COLORS = ['yellow', 'red', 'green'];
+  app.get('/api/me/highlights', { preHandler: requireUser }, async (req) => {
+    const lesson = (req.query as any)?.lesson;
+    const rows = db.all(
+      `SELECT h.id, h.lesson_id, h.quote, h.prefix, h.suffix, h.color, h.note, h.created_at, l.title lesson_title, m.id module_id, m.title module_title
+       FROM highlights h LEFT JOIN lessons l ON l.id = h.lesson_id LEFT JOIN modules m ON m.id = l.module_id
+       WHERE h.user_id = ? ${lesson ? 'AND h.lesson_id = ?' : ''} ORDER BY m.phase, m.ord, l.ord, h.id`, ...(lesson ? [req.user!.id, String(lesson)] : [req.user!.id]));
+    return { highlights: rows };
+  });
+  app.post('/api/me/highlights', { preHandler: requireUser }, async (req, reply) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const quote = String(b.quote ?? '');
+    if (!quote.trim() || quote.length > 2000) return reply.code(400).send({ error: 'Select a passage of at most 2000 characters.' });
+    if (!db.get('SELECT 1 FROM lessons WHERE id = ?', String(b.lesson_id ?? ''))) return reply.code(404).send({ error: 'Lesson not found' });
+    if (Number(db.get('SELECT count(*) n FROM highlights WHERE user_id = ?', req.user!.id)!.n) >= 5000) return reply.code(400).send({ error: 'Too many highlights.' });
+    const r = db.run('INSERT INTO highlights (user_id, lesson_id, quote, prefix, suffix, color, note) VALUES (?,?,?,?,?,?,?)', req.user!.id, String(b.lesson_id), quote,
+      String(b.prefix ?? '').slice(-60), String(b.suffix ?? '').slice(0, 60), COLORS.includes(String(b.color)) ? String(b.color) : 'yellow', b.note ? String(b.note).slice(0, 2000) : null);
+    return { highlight: db.get('SELECT id, lesson_id, quote, prefix, suffix, color, note, created_at FROM highlights WHERE id = ?', Number(r.lastInsertRowid)) };
+  });
+  app.patch('/api/me/highlights/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = Number((req.params as any).id);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    if (!db.get('SELECT 1 FROM highlights WHERE id = ? AND user_id = ?', id, req.user!.id)) return reply.code(404).send({ error: 'Highlight not found' });
+    if (COLORS.includes(String(b.color))) db.run('UPDATE highlights SET color = ? WHERE id = ?', String(b.color), id);
+    if (b.note !== undefined) db.run('UPDATE highlights SET note = ? WHERE id = ?', String(b.note ?? '').trim() ? String(b.note).slice(0, 2000) : null, id);
+    return { highlight: db.get('SELECT id, lesson_id, quote, prefix, suffix, color, note, created_at FROM highlights WHERE id = ?', id) };
+  });
+  app.delete('/api/me/highlights/:id', { preHandler: requireUser }, async (req) => {
+    db.run('DELETE FROM highlights WHERE id = ? AND user_id = ?', Number((req.params as any).id), req.user!.id);
+    return { ok: true };
   });
 
   app.get('/api/lessons/:id', { preHandler: requireUser }, async (req, reply) => {

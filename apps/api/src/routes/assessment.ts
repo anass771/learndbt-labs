@@ -17,6 +17,8 @@ function verdict(pct: number) {
   return 'Needs Review';
 }
 
+import { objectiveView } from '../services/today.js';
+
 export function assessmentRoutes(app: FastifyInstance, db: Db) {
   const quizQuestionIds = (quizId: string) => db.all('SELECT id FROM questions WHERE quiz_id = ? ORDER BY ord', quizId).map((r) => r.id);
 
@@ -127,6 +129,37 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     if (correct) db.run("UPDATE error_notebook SET resolved_at = datetime('now') WHERE id = ?", id);
     else db.run("UPDATE error_notebook SET occurrences = occurrences + 1, last_given = ?, last_seen_at = datetime('now') WHERE id = ?", json.str(given), id);
     return { correct, ...solution(q), explanation: q.explanation };
+  });
+
+  // ── Training on one exam objective ────────────────────────────
+  app.get('/api/objectives/:id', { preHandler: requireUser }, async (req, reply) => {
+    const o = objectiveView(db, req.user!.id, (req.params as any).id);
+    return o ?? reply.code(404).send({ error: 'Objective not found' });
+  });
+
+  /** Ten questions on the objective: the ones last answered wrong first, then the new ones, then the others. */
+  app.get('/api/objectives/:id/train', { preHandler: requireUser }, async (req, reply) => {
+    const uid = req.user!.id;
+    const objective = objectiveView(db, uid, (req.params as any).id);
+    if (!objective) return reply.code(404).send({ error: 'Objective not found' });
+    const rows = db.all(
+      `SELECT qo.question_id id, (SELECT is_correct FROM answers a WHERE a.user_id = ? AND a.question_id = qo.question_id ORDER BY a.id DESC LIMIT 1) last
+       FROM question_objectives qo WHERE qo.objective_id = ?`, uid, objective.id);
+    const rank = (r: any) => (r.last === 0 ? 0 : r.last === null ? 1 : 2);
+    const ids = rows.map((r) => ({ r, k: Math.random() })).sort((a, b) => rank(a.r) - rank(b.r) || a.k - b.k).slice(0, 10).map((x) => x.r.id as string);
+    const byId = new Map(loadQuestions(db, ids).map((q) => [q.id, q]));
+    return { objective, questions: ids.filter((i) => byId.has(i)).map((i) => toPublic(byId.get(i))) };
+  });
+
+  /** One training answer: graded at once, counted in the mastery, and kept in the Error Notebook when wrong. */
+  app.post('/api/train/answer', { preHandler: requireUser }, async (req, reply) => {
+    const { question_id, given } = (req.body ?? {}) as { question_id?: string; given?: unknown };
+    const [q] = loadQuestions(db, [String(question_id ?? '')]);
+    if (!q) return reply.code(404).send({ error: 'Question not found' });
+    const uid = req.user!.id;
+    const g = db.tx(() => gradeAndRecord(db, uid, 'quiz', 0, [q], { [q.id]: given }));
+    logActivity(db, uid, 'train', q.id, null);
+    return { correct: g.correct === 1, ...solution(q), explanation: q.explanation };
   });
 
   // ── Certification center ──────────────────────────────────────

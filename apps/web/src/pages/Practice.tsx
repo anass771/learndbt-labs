@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, post } from '../lib/api';
 import { useApi } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
@@ -33,6 +33,8 @@ export default function Practice() {
 
 function Traps() {
   const { data, error, reload } = useApi<{ topics: { id: string; label: string }[]; traps: Trap[] }>('/traps');
+  const [params, setParams] = useSearchParams();
+  const mod = params.get('module');
   const [kind, setKind] = useState<'top' | 'chapter'>('top');
   const [topic, setTopic] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -41,9 +43,9 @@ function Traps() {
   useEffect(() => setLimit(PAGE), [kind, topic, q]);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return (data?.traps ?? []).filter((t) => t.kind === kind && (!topic || t.topic === topic)
+    return (data?.traps ?? []).filter((t) => (mod ? t.module === mod : t.kind === kind) && (!topic || t.topic === topic)
       && words.every((w) => `${t.title} ${t.body}`.toLowerCase().includes(w)));
-  }, [data, kind, topic, q]);
+  }, [data, kind, topic, q, mod]);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   const count = (k: string) => data.traps.filter((t) => t.kind === k).length;
@@ -64,6 +66,7 @@ function Traps() {
         <button type="button" className={`chip ${!topic ? 'on' : ''}`} onClick={() => setTopic(null)}>All</button>
         {data.topics.map((t) => <button key={t.id} type="button" className={`chip ${topic === t.id ? 'on' : ''}`} onClick={() => setTopic(topic === t.id ? null : t.id)}>{t.label}</button>)}
       </div>
+      {mod && <p className="trap-filter"><span>Only the traps of chapter {data.traps.find((t) => t.module === mod)?.chapter ?? ''} (both lists)</span><button type="button" className="link-btn" onClick={() => setParams({})}>Show all</button></p>}
       <label className="search-field"><Icon name="search" size={16} /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter the traps…" aria-label="Filter the traps" /></label>
       <p className="hint" style={{ margin: '8px 0 0' }}>{list.length} trap{list.length === 1 ? '' : 's'}</p>
       <ul className="trap-list">

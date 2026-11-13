@@ -183,6 +183,49 @@ describe('learning journey', () => {
     assert.ok(res.length > 0 && res.some((x: any) => x.kind === 'lesson' && /incremental/i.test(x.title)));
   });
 
+  it('keeps the mission of the day, trains on one objective, reviews a chapter and stores highlights', async () => {
+    // The mission is frozen for the day: a finished item stays on the list, ticked.
+    db.run('DELETE FROM daily_missions');   // the earlier tests already finished this morning's mission
+    db.run("DELETE FROM user_progress WHERE item_type = 'lesson' AND rowid = (SELECT max(rowid) FROM user_progress WHERE item_type = 'lesson' AND status = 'completed')");
+    const m1 = (await as('GET', '/api/me/dashboard')).json().today.mission;
+    const lesson = m1.find((m: any) => m.type === 'lesson' && !m.done);
+    assert.ok(lesson, 'a lesson to read today');
+    await as('POST', `/api/lessons/${lesson.ref}/complete`);
+    const t = (await as('GET', '/api/me/dashboard')).json().today;
+    assert.deepEqual(t.mission.map((m: any) => m.title), m1.map((m: any) => m.title));
+    assert.equal(t.mission.find((m: any) => m.ref === lesson.ref).done, true);
+    assert.ok(t.minutes_left < t.minutes_planned);
+    // Training: ten questions of the objective, graded one by one, counted in the mastery.
+    const tr = (await as('GET', '/api/objectives/1.4/train')).json();
+    assert.ok(tr.questions.length > 0 && tr.questions.length <= 10 && tr.questions.every((q: any) => !('answer' in q)));
+    assert.ok(tr.objective.text && tr.objective.modules.length > 0);
+    const q = db.get('SELECT id, type, answer, extra FROM questions WHERE id = ?', tr.questions[0].id)!;
+    const before = (await as('GET', '/api/objectives/1.4')).json();
+    const r = (await as('POST', '/api/train/answer', { question_id: q.id, given: rightAnswer(q as any) })).json();
+    assert.equal(r.correct, true);
+    assert.ok(r.explanation !== undefined && r.answer);
+    const after = (await as('GET', '/api/objectives/1.4')).json();
+    assert.ok(after.answered >= before.answered && after.correct >= before.correct && after.pct !== null);
+    assert.equal((await as('GET', '/api/objectives/nope/train')).statusCode, 404);
+    // Chapter review.
+    const rv = (await as('GET', '/api/modules/c04-sql/review')).json();
+    assert.equal(rv.lessons.total, 20);
+    assert.ok(rv.sql.total >= 50 && rv.sql.next_lesson);
+    assert.ok(rv.key_points.length >= 5 && rv.key_points.every((k: string) => !k.startsWith('-')));
+    assert.ok(rv.traps.length > 0 && rv.quiz.questions > 0 && rv.next.id);
+    // Highlights.
+    const h = (await as('POST', '/api/me/highlights', { lesson_id: 'c04-s05', quote: 'no natural order', prefix: 'A table has ', suffix: '. If', color: 'red' })).json().highlight;
+    assert.equal(h.color, 'red');
+    assert.equal((await as('PATCH', `/api/me/highlights/${h.id}`, { note: 'exam trap', color: 'green' })).json().highlight.note, 'exam trap');
+    const list = (await as('GET', '/api/me/highlights?lesson=c04-s05')).json().highlights;
+    assert.ok(list.some((x: any) => x.id === h.id && x.color === 'green' && x.module_id === 'c04-sql'));
+    assert.equal((await as('POST', '/api/me/highlights', { lesson_id: 'nope', quote: 'x' })).statusCode, 404);
+    const other = await login('admin@learndbt.dev', 'admin1234').catch(() => null);
+    if (other) assert.equal((await other('PATCH', `/api/me/highlights/${h.id}`, { note: 'x' })).statusCode, 404, 'highlights are private');
+    await as('DELETE', `/api/me/highlights/${h.id}`);
+    assert.equal((await as('GET', '/api/me/highlights')).json().highlights.length, 0);
+  });
+
   it('serves the book mock exams as fixed lists of 65 questions, in book order', async () => {
     const exams = (await as('GET', '/api/mock-exams')).json().exams;
     const m1 = exams.find((e: any) => e.id === 'mock-1');

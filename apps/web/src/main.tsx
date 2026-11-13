@@ -34,6 +34,7 @@ import Practice from './pages/Practice';
 import Train from './pages/Train';
 import ChapterReview from './pages/ChapterReview';
 import Notes from './pages/Notes';
+import Bootcamp from './pages/Bootcamp';
 import Reference from './pages/Reference';
 import FeedbackPage from './components/Feedback';
 import AdminFeedback from './pages/admin/Feedback';
@@ -87,6 +88,7 @@ function App() {
           <Route path="modules/:id/review" element={<ChapterReview />} />
           <Route path="train/:id" element={<Train />} />
           <Route path="notes" element={<Notes />} />
+          <Route path="bootcamp" element={<Bootcamp />} />
           <Route path="lessons/:id" element={<LessonPage />} />
           <Route path="labs" element={<LabsPage />} />
           <Route path="quiz/:id" element={<QuizPage />} />

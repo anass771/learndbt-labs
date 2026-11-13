@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import { useCrumbs } from '../components/Shell';
 import { ErrorBox, Icon, Loading } from '../components/ui';
 
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'SQL 1', 'SQL 2', 'SQL 3', 'SQL P'];
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const linkFor = (ns: any) => (ns ? (ns.type === 'lesson' ? `/app/lessons/${ns.id}` : ns.type === 'lab' ? `/app/labs/${ns.id}` : `/app/quiz/${ns.id}`) : '/app/certification');
 

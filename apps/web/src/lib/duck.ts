@@ -25,6 +25,7 @@ async function boot(): Promise<Engine> {
   await Promise.all(files.map(async (f) => db.registerFileText(f, await get(f))));
   const conn = await db.connect();
   for (const s of splitStatements(setup)) await conn.query(s);
+  for (const s of splitStatements(await get('bootcamp.sql'))) await conn.query(s);   // the SQL Bootcamp tables (MyDatabase, SalesDB)
   return { db, conn, worker };
 }
 
@@ -100,10 +101,11 @@ export function runForCheck(code: string, check?: string | null): Promise<SqlRes
 }
 
 /** Tables and columns of the practice database (for the schema explorer). */
-export function schema(): Promise<{ table: string; columns: { name: string; type: string }[] }[]> {
+/** `bootcamp`: the tables of the SQL Bootcamp (MyDatabase and SalesDB) instead of the dbt book's practice database. */
+export function schema(bootcamp = false): Promise<{ table: string; columns: { name: string; type: string }[] }[]> {
   return serial(async (conn) => {
-    const t = toResult(await conn.query(`select table_schema || '.' || table_name as t, column_name, data_type from information_schema.columns
-      where table_schema not in ('information_schema', 'pg_catalog') order by table_schema <> 'jaffle_shop', table_schema, table_name, ordinal_position`));
+    const t = toResult(await conn.query(`select case when table_schema = 'main' then table_name else table_schema || '.' || table_name end as t, column_name, data_type from information_schema.columns
+      where table_schema not in ('information_schema', 'pg_catalog') and (lower(table_schema) in ('main', 'sales')) = ${bootcamp} order by table_schema <> 'jaffle_shop', table_schema, table_name, ordinal_position`));
     const out = new Map<string, { name: string; type: string }[]>();
     for (const [table, name, type] of t.rows) {
       if (!out.has(table!)) out.set(table!, []);

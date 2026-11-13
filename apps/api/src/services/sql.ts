@@ -14,14 +14,18 @@ export interface SqlExercise {
   require?: { pattern: string; message: string }; forbid?: { pattern: string; message: string };
   expected: { columns: string[]; rows: (string | null)[][] };
 }
-export interface SqlGroup { id: string; lesson: string; title: string; concept: string; syntax?: string }
+export interface SqlGroup { id: string; lesson: string; title: string; concept: string; syntax?: string; label?: string }
 
-let cache: { mtime: number; data: { groups: SqlGroup[]; exercises: SqlExercise[] } } | null = null;
+/** Chapter 4 of the dbt book (sql.yaml) and the SQL Bootcamp (sql-bootcamp.yaml), as one list. */
+const FILES = ['sql.yaml', 'sql-bootcamp.yaml'];
+let cache: { key: string; data: { groups: SqlGroup[]; exercises: SqlExercise[] } } | null = null;
 export function sqlPractice() {
-  const file = path.join(config.contentDir, 'practice', 'sql.yaml');
-  let mtime = 0;
-  try { mtime = fs.statSync(file).mtimeMs; } catch { return { groups: [], exercises: [] }; }
-  if (!cache || cache.mtime !== mtime) cache = { mtime, data: YAML.parse(fs.readFileSync(file, 'utf8')) };
+  const files = FILES.map((f) => path.join(config.contentDir, 'practice', f)).filter((f) => fs.existsSync(f));
+  const key = files.map((f) => `${f}:${fs.statSync(f).mtimeMs}`).join('|');
+  if (!cache || cache.key !== key) {
+    const parts = files.map((f) => YAML.parse(fs.readFileSync(f, 'utf8')) ?? {});
+    cache = { key, data: { groups: parts.flatMap((p) => p.groups ?? []), exercises: parts.flatMap((p) => p.exercises ?? []) } };
+  }
   return cache.data;
 }
 

@@ -108,6 +108,41 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     };
   });
 
+  /** A course outside the dbt book (the SQL Bootcamp): its chapters by level with the learner's progress, whatever their plan. */
+  app.get('/api/tracks/:id', { preHandler: requireUser }, async (req, reply) => {
+    const track = String((req.params as any).id);
+    const ids = db.all("SELECT id, data FROM modules WHERE status = 'published' ORDER BY phase, ord").filter((m) => json.parse<any>(m.data, {}).track === track).map((m) => m.id as string);
+    if (!ids.length) return reply.code(404).send({ error: 'Track not found' });
+    const uid = req.user!.id;
+    const states = moduleStates(db, uid, ids);
+    const { groups, exercises } = sqlPractice();
+    const solved = new Set(db.all('SELECT exercise_id FROM sql_progress WHERE user_id = ? AND solved_at IS NOT NULL', uid).map((r) => r.exercise_id as string));
+    const lessonModule = new Map(db.all(`SELECT id, module_id FROM lessons WHERE module_id IN (${ids.map(() => '?').join(',')})`, ...ids).map((r) => [r.id as string, r.module_id as string]));
+    const sql = new Map<string, { total: number; solved: number }>();
+    for (const e of exercises) {
+      const mod = lessonModule.get(groups.find((g) => g.id === e.group)?.lesson ?? '');
+      if (!mod) continue;
+      const s = sql.get(mod) ?? { total: 0, solved: 0 };
+      s.total++; if (solved.has(e.id)) s.solved++;
+      sql.set(mod, s);
+    }
+    const first = states.find((s) => s.status !== 'completed');
+    const next = first ? db.get(
+      `SELECT l.id, l.title FROM lessons l LEFT JOIN user_progress p ON p.item_type = 'lesson' AND p.item_id = l.id AND p.user_id = ?
+       WHERE l.module_id = ? AND (p.status IS NULL OR p.status <> 'completed') ORDER BY l.ord LIMIT 1`, uid, first.id) : null;
+    const lessons = states.reduce((a, s) => a + s.lessons.total, 0);
+    const done = states.reduce((a, s) => a + s.lessons.completed, 0);
+    return {
+      track, lessons: { total: lessons, done }, exercises: { total: [...sql.values()].reduce((a, s) => a + s.total, 0), solved: [...sql.values()].reduce((a, s) => a + s.solved, 0) },
+      continue: next ? { lesson: next.id, title: next.title, module: first!.title } : null,
+      levels: PHASES.filter((p) => states.some((s) => s.phase === p.phase)).map((p) => ({
+        phase: p.phase, title: p.title.replace(/^SQL Bootcamp · /, ''), description: p.description,
+        chapters: states.filter((s) => s.phase === p.phase).map((s) => ({ id: s.id, number: s.ord - 100, title: s.title, summary: s.summary, minutes: s.minutes,
+          lessons: s.lessons, pct: s.lessons.total ? Math.round((s.lessons.completed / s.lessons.total) * 100) : 0, sql: sql.get(s.id) ?? null })),
+      })),
+    };
+  });
+
   // ── My learning plan / trajectory ─────────────────────────────
   app.get('/api/me/plan', { preHandler: requireUser }, async (req, reply) => {
     const session = activeSession(db, req.user!.id);

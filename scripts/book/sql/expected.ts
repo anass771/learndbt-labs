@@ -28,6 +28,7 @@ export async function practiceDb() {
   for (const f of fs.readdirSync(path.join(dir, 'data'))) db.registerFileText(`data/${f}`, fs.readFileSync(path.join(dir, 'data', f), 'utf8'));
   const conn = db.connect();
   conn.query(fs.readFileSync(path.join(dir, 'setup.sql'), 'utf8'));
+  conn.query(fs.readFileSync(path.join(dir, 'bootcamp.sql'), 'utf8'));   // the SQL Bootcamp tables (MyDatabase, SalesDB)
   return conn;
 }
 

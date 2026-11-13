@@ -38,6 +38,8 @@ export function questionProblems(q: QuestionDef): string[] {
 }
 export interface ModuleDef {
   id: string; phase: number; order: number; title: string; summary: string; level: string; minutes: number;
+  /** A course outside the dbt book (for example `sql-bootcamp`): not part of the plans that take "all" the chapters. */
+  track?: string;
   skills: string[]; objectives: string[]; pdf_chapters?: string[]; capstone?: boolean;
   intro: { objectives: string[]; prerequisites: string[] };
   lessons: { id: string; title: string; kind: string; minutes: number; body: string; checkpoints?: string[] }[];
@@ -145,7 +147,7 @@ export function importContent(db: Db, c: Content) {
     for (const m of c.modules) {
       db.run(`INSERT INTO modules (id, phase, ord, title, summary, level, minutes, is_capstone, data) VALUES (?,?,?,?,?,?,?,?,?)`,
         m.id, m.phase, m.order, m.title, m.summary, m.level, m.minutes, m.capstone ? 1 : 0,
-        json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [] }));
+        json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [], track: m.track ?? null }));
       for (const s of new Set(m.skills)) db.run('INSERT INTO module_skills VALUES (?,?)', m.id, s);
       for (const o of new Set(m.objectives)) db.run('INSERT INTO module_objectives VALUES (?,?)', m.id, o);
       m.lessons.forEach((l, i) => db.run(`INSERT INTO lessons (id, module_id, ord, kind, title, minutes, body_md, checkpoints) VALUES (?,?,?,?,?,?,?,?)`,
@@ -167,11 +169,12 @@ export function importContent(db: Db, c: Content) {
       db.run('INSERT INTO mock_exams (id, title, description, num_questions, time_limit_minutes, pass_score, seed, question_ids) VALUES (?,?,?,?,?,?,?,?)',
         e.id, e.title, e.description, e.questions?.length || e.num_questions, e.time_limit_minutes, e.pass_score, e.seed, e.questions?.length ? json.str(e.questions) : null);
     }
-    const allModules = c.modules.map((m) => m.id);
+    const allModules = c.modules.filter((m) => !m.track).map((m) => m.id);
+    const trackOf = (v: unknown) => (typeof v === 'string' && v.startsWith('track:') ? c.modules.filter((m) => m.track === v.slice(6)).map((m) => m.id) : null);
     c.plans.forEach((p, i) => {
       db.run('INSERT INTO training_plans VALUES (?,?,?,?,?,?,?,?,?)', p.id, p.name, p.tagline, p.description, p.pace, p.weekly_hours,
         p.certification ? 1 : 0, p.modules === 'custom' ? 1 : 0, i);
-      const ids: string[] = p.modules === 'all' ? allModules : Array.isArray(p.modules) ? p.modules : [];
+      const ids: string[] = p.modules === 'all' ? allModules : trackOf(p.modules) ?? (Array.isArray(p.modules) ? p.modules : []);
       ids.forEach((mid, j) => db.run('INSERT INTO plan_modules VALUES (?,?,?)', p.id, mid, j));
     });
     // Learning sessions built on modules that no longer exist (previous edition of the catalogue) are archived:

@@ -28,7 +28,7 @@ export function practiceRoutes(app: FastifyInstance, db: Db) {
 
   // ── SQL practice (Chapter 4, DuckDB-WASM in the browser) ─────────
   // The practice database of the book: setup.sql and its CSV files, loaded by the browser.
-  const PRACTICE_FILES = /^(setup\.sql|data\/[a-z_]+\.csv)$/;
+  const PRACTICE_FILES = /^(setup\.sql|bootcamp\.sql|data\/[a-z_]+\.csv)$/;
   app.get('/api/practice-db/*', { preHandler: requireUser }, async (req, reply) => {
     const rel = String((req.params as any)['*'] ?? '');
     if (!PRACTICE_FILES.test(rel)) return reply.code(404).send({ error: 'Not found' });
@@ -46,8 +46,12 @@ export function practiceRoutes(app: FastifyInstance, db: Db) {
   });
   app.get('/api/sql', { preHandler: requireUser }, async (req) => {
     const rows = new Map(db.all('SELECT * FROM sql_progress WHERE user_id = ?', req.user!.id).map((r) => [r.exercise_id, r]));
-    const { groups, exercises } = sqlPractice();
-    return { groups, exercises: exercises.map((e) => publicExercise(e, rows.get(e.id))) };
+    const all = sqlPractice();
+    // `?lesson=` returns only the practice lab of that lesson (what a lesson page needs).
+    const lesson = (req.query as any)?.lesson;
+    const groups = lesson ? all.groups.filter((g) => g.lesson === String(lesson)) : all.groups;
+    const ids = new Set(groups.map((g) => g.id));
+    return { groups, exercises: all.exercises.filter((e) => ids.has(e.group)).map((e) => publicExercise(e, rows.get(e.id))) };
   });
 
   const progress = (uid: number, id: string, code: string, solved: boolean) => db.run(

@@ -140,6 +140,23 @@ npm run matrix
 
 régénère la matrice de couverture `docs/06-matrice-modules.md`.
 
+### SQL Bootcamp (cours SQL en français)
+
+Un second parcours, indépendant du livre dbt, généré à partir des quatre PDF de `reference/sql-bootcamp/` (résumé en français du cours « SQL Full Course » de Data with Baraa) :
+
+- **38 modules** `content/modules/sb*.yaml` : 34 chapitres en trois niveaux (débutant, intermédiaire, avancé) et 4 parties de projets guidés (data warehouse, analyse exploratoire, analytique avancée). Page « SQL Bootcamp » du menu, et plan de formation « SQL Bootcamp ».
+- **Exemples exécutables** : les requêtes du cours qui tournent sur les bases d'exercice deviennent des blocs « Run » (DuckDB dans le navigateur). Le cours est écrit pour SQL Server : la syntaxe est adaptée quand il le faut (`TOP` → `LIMIT`, `GETDATE`, `ISNULL`, `DATEADD`…), et la version d'origine reste affichée.
+- **Labs** : les énoncés du cours (« Tâche », « Énoncé », « Écris la requête… ») deviennent les exercices d'un lab à la fin de leur section, avec la requête complète à écrire et la vérification automatique (`content/practice/sql-bootcamp.yaml`).
+- **Bases d'exercice** : `MyDatabase` (`customers`, `orders`) et `SalesDB` (schéma `Sales`), reconstituées à partir des tableaux du cours dans `content/templates/practice/bootcamp.sql`.
+- **Non exécutable dans le navigateur** : procédures stockées, triggers, index, plans d'exécution, partitions, et le projet data warehouse (ses 6 fichiers CSV ne sont pas dans les PDF). Ces chapitres sont des leçons à lire et à pratiquer sur SQL Server.
+
+Régénération (dans cet ordre) :
+
+```bash
+python3 scripts/bootcamp/convert.py     # PDF → modules, leçons et schémas (apps/web/public/bootcamp/figs)
+npx tsx scripts/bootcamp/labs.ts        # exemples exécutables + labs avec résultats attendus
+```
+
 ## Déploiement sur un VPS (gratuit)
 
 Une commande installe tout sur une VM Ubuntu (Oracle Cloud Always Free ARM, GCP, tout VPS) : Docker, image VS Code + dbt,

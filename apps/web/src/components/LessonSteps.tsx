@@ -67,7 +67,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish, open, focus }
   });
 
   const cps = <>
-    {/^c04-/.test(lessonId) && <Suspense fallback={null}><LessonSql lessonId={lessonId} /></Suspense>}
+    {/^(c04-|sb)/.test(lessonId) && <Suspense fallback={null}><LessonSql lessonId={lessonId} /></Suspense>}
     {checkpoints.length > 0 && <Checkpoints lessonId={lessonId} questions={checkpoints} />}
   </>;
   if (whole || steps.length === 1) {

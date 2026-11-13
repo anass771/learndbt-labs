@@ -85,7 +85,7 @@ function useEngineStatus() {
  * A lesson example (one block): the book's query and its result, run live on the practice database.
  * "Edit" lets the learner change the query and run it again; "Original" brings the book's query back.
  */
-export function SqlCell({ initial }: { initial: string }) {
+export function SqlCell({ initial, auto = true }: { initial: string; auto?: boolean }) {
   const [code, setCode] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -93,7 +93,7 @@ export function SqlCell({ initial }: { initial: string }) {
   const status = useEngineStatus();
   useEffect(() => onReset(() => setResult(null)), []);
   const run = async () => { setBusy(true); setResult(await runSql(code)); setBusy(false); };
-  useEffect(() => { if (status === 'ready') run(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (status === 'ready' && auto) run(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="sql-cell">
       <div className="sql-top">
@@ -105,7 +105,8 @@ export function SqlCell({ initial }: { initial: string }) {
       {editing
         ? <SqlEditor value={code} onChange={setCode} onRun={run} label="SQL query (editable)" autoFocus />
         : <pre className="sql-read" onDoubleClick={() => setEditing(true)}><code dangerouslySetInnerHTML={{ __html: highlight(code, 'sql') }} /></pre>}
-      {status === 'loading' && !result && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Running on the practice database…</div>}
+      {status === 'loading' && !result && auto && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Running on the practice database…</div>}
+      {!auto && !result && <div className="sql-meta"><Icon name="play" size={13} /> Run it, or edit it and run it again: it runs in your browser.</div>}
       {status === 'error' && <div className="sql-error" role="alert"><Icon name="warn" size={16} /> The practice database could not be loaded. Reload the page.</div>}
       {result && <ResultTable r={result} label="Result" />}
     </div>
@@ -116,7 +117,7 @@ export function SqlCell({ initial }: { initial: string }) {
 function TablesPanel({ onInsert, onClose }: { onInsert: InsertFn; onClose: () => void }) {
   const [tables, setTables] = useState<{ table: string; columns: { name: string; type: string }[] }[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => { schema().then(setTables).catch(() => setTables([])); }, []);
+  useEffect(() => { schema(/\/lessons\/sb/.test(window.location.pathname)).then(setTables).catch(() => setTables([])); }, []);
   const keep = (e: React.MouseEvent) => e.preventDefault();   // the editor keeps the focus and its caret
   return (
     <div className="sql-tables" role="dialog" aria-label="Tables of the practice database">

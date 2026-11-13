@@ -55,7 +55,10 @@ describe('content', () => {
 
   it('imports the whole book: one module per chapter, all questions, 3 fixed mock exams', () => {
     const c = loadContent(config.contentDir);
-    assert.equal(c.modules.length, 28);
+    assert.equal(c.modules.filter((m) => !m.track).length, 28);
+    const bootcamp = c.modules.filter((m) => m.track === 'sql-bootcamp');
+    assert.equal(bootcamp.length, 38, 'the SQL Bootcamp: 34 chapters and 4 project parts');
+    assert.ok(bootcamp.every((m) => m.phase >= 10 && m.lessons.length > 0 && m.lessons.every((l) => l.body.trim())));
     assert.ok(c.modules.reduce((a, m) => a + (m.quiz?.questions.length ?? 0), 0) >= 450);
     const fixed = c.mock.exams.filter((e: any) => e.questions?.length);
     assert.deepEqual(fixed.map((e: any) => e.questions.length), [65, 65, 65]);
@@ -267,8 +270,20 @@ describe('learning journey', () => {
   it('checks the SQL exercises of Chapter 4 (results computed in the browser)', async () => {
     const as = await login('demo@learndbt.dev', 'demo1234');
     const d = (await as('GET', '/api/sql')).json();
-    assert.equal(d.groups.length, 18, 'one practice lab per section of Chapter 4, plus the synthesis labs');
-    assert.ok(d.exercises.length >= 50);
+    const book = d.groups.filter((g: any) => !g.id.startsWith('sb'));
+    assert.equal(book.length, 18, 'one practice lab per section of Chapter 4, plus the synthesis labs');
+    assert.ok(d.exercises.filter((e: any) => !e.group.startsWith('sb')).length >= 50);
+    // SQL Bootcamp: its labs are served per lesson, on its own tables.
+    assert.ok(d.groups.length - book.length >= 80 && d.exercises.filter((e: any) => e.group.startsWith('sb')).length >= 120);
+    const one = (await as('GET', '/api/sql?lesson=sb04-s03')).json();
+    assert.equal(one.groups.length, 1);
+    assert.ok(one.exercises.length >= 3 && one.exercises.every((e: any) => e.group === 'sb04-s03' && e.solution === undefined));
+    assert.match((await as('GET', '/api/practice-db/bootcamp.sql')).body, /create table Sales\.Orders/);
+    const tr = (await as('GET', '/api/tracks/sql-bootcamp')).json();
+    assert.equal(tr.levels.length, 4);
+    assert.equal(tr.levels.reduce((a: number, l: any) => a + l.chapters.length, 0), 38);
+    assert.ok(tr.exercises.total >= 120 && tr.continue.lesson);
+    assert.equal((await as('GET', '/api/tracks/nope')).statusCode, 404);
     assert.equal(d.exercises.filter((e: any) => e.group === 'synthesis').length, 3);
     assert.ok(d.exercises.every((e: any) => e.solution === undefined), 'no solution before solving');
     assert.match((await as('GET', '/api/practice-db/setup.sql')).body, /create schema if not exists jaffle_shop/);

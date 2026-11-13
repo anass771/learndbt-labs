@@ -84,7 +84,7 @@ function buildMission(db: Db, uid: number, states: ModuleState[], minutesToday: 
     const sqlFor = (lessonId: string): MissionItem | null => {
       const g = groups.find((x) => x.lesson === lessonId);
       const left = g ? exercises.filter((e) => e.group === g.id && !solved.has(e.id)).length : 0;
-      return g && left ? { type: 'sql', ref: g.id, title: g.id === 'synthesis' ? 'Synthesis labs' : `Practice lab ${g.id}`, badge: `${left} SQL exercise${left > 1 ? 's' : ''}`, detail: 'Write the queries of the lesson: they run in your browser and are checked.', minutes: left * 5, link: `/app/lessons/${lessonId}?practice=1` } : null;
+      return g && left ? { type: 'sql', ref: g.id, title: g.id === 'synthesis' ? 'Synthesis labs' : `Practice lab ${g.label ?? g.id}`, badge: `${left} SQL exercise${left > 1 ? 's' : ''}`, detail: 'Write the queries of the lesson: they run in your browser and are checked.', minutes: left * 5, link: `/app/lessons/${lessonId}?practice=1` } : null;
     };
     const all = db.all(
       `SELECT l.id, l.title, l.minutes, coalesce(p.status, '') status FROM lessons l

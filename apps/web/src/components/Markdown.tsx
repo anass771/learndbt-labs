@@ -1,4 +1,5 @@
 import { Marked, type Tokens } from 'marked';
+import { buildMatcher, markTerms, useTerms } from '../lib/terms';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -101,9 +102,13 @@ export function InlineMarkdown({ source }: { source: string }) {
 const PRACTICE_SQL = /\b(jaffle_shop|stripe|sandbox|scratch)\.\w/i;
 const runnableSql = (code: string) => PRACTICE_SQL.test(code) && !/\{\{|\{%|\bref\(|\bsource\(/.test(code) && !/^\s*(\$|duckdb\b|\.\w)/m.test(code);
 
-export function Markdown({ source, className = 'prose', runnable = false }: { source: string; className?: string; runnable?: boolean }) {
+export function Markdown({ source, className = 'prose', runnable = false, terms = true }: { source: string; className?: string; runnable?: boolean; terms?: boolean }) {
   const html = useMemo(() => md.parse(source ?? '') as string, [source]);
   const ref = useRef<HTMLDivElement>(null);
+  const glossary = useTerms();
+  const matcher = useMemo(() => (terms && glossary ? buildMatcher(glossary) : null), [terms, glossary]);
+  // The technical terms of the glossary are underlined: a card with their definition opens on the pointer (TermCard).
+  useEffect(() => { if (matcher && ref.current) markTerms(ref.current, matcher); }, [html, matcher]);
   useEffect(() => {
     if (!runnable || !ref.current) return;
     const roots: Root[] = [];

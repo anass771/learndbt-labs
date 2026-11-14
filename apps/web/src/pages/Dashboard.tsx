@@ -163,7 +163,7 @@ export default function Today() {
             <ul className="conditions">
               {t.conditions.map((c: any) => (
                 <li key={c.label}>
-                  <span className={`cond-box ${c.done ? 'done' : ''}`} role="img" aria-label={c.done ? t('Done') : t('Not yet')}>{c.done && <Icon name="check" size={13} />}</span>
+                  <span className={`cond-box ${c.done ? 'done' : ''}`} role="img" aria-label={c.done ? _t('Done') : _t('Not yet')}>{c.done && <Icon name="check" size={13} />}</span>
                   <Link to={c.link}>{c.label}</Link><span className="hint num">{c.value}</span>
                 </li>
               ))}

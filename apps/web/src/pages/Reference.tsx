@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
@@ -6,8 +6,8 @@ import { Markdown } from '../components/Markdown';
 import { ErrorBox, Icon, Loading } from '../components/ui';
 
 import { tx } from '../i18n/tx';
-import { t, t as _t } from '../i18n';
-interface Term { en: string; fr: string; chapter: number; module: string | null }
+import { getLocale, t, t as _t } from '../i18n';
+interface Term { id: string; en: string; fr: string; chapter: number; module: string | null; def: { en: string; fr: string } | null }
 interface Sheet { id: string; title: string; body: string }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -64,28 +64,32 @@ export default function Reference() {
 
 function Glossary() {
   const { data, error, reload } = useApi<{ terms: Term[] }>('/glossary');
+  const [params] = useSearchParams();
+  const focus = params.get('term');
   const [q, setQ] = useState('');
+  const lc = getLocale();
   const list = useMemo(() => {
     const f = fold(q.trim());
-    return (data?.terms ?? []).filter((t) => !f || fold(t.en).includes(f) || fold(t.fr).includes(f));
-  }, [data, q]);
+    return (data?.terms ?? []).filter((t) => !f || fold(t.en).includes(f) || fold(t.fr).includes(f) || fold(t.def?.[lc] ?? '').includes(f));
+  }, [data, q, lc]);
+  // Opened from the card of a term: scroll to it and mark it.
+  useEffect(() => { if (focus && data) document.getElementById(`term-${focus}`)?.scrollIntoView({ block: 'center' }); }, [focus, data]);
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   return (
     <section className="card" aria-label={t('English–French glossary')}>
       <b className="title-md row" style={{ gap: 8 }}><Icon name="lang" size={18} />{tx(' English ↔ French glossary · {0} terms', data.terms.length)}</b>
+      <p className="hint" style={{ margin: '4px 0 0' }}>{t('Technical terms stay in English; the French equivalent is given for reference.')}</p>
       <label className="search-field" style={{ margin: '10px 0' }}><Icon name="search" size={16} /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Filter in English or in French…')} aria-label={t('Filter the glossary')} /></label>
-      <div className="gloss-wrap">
-        <table className="gloss">
-          <thead><tr><th scope="col">{t('English')}</th><th scope="col">{t('Français')}</th><th scope="col">{t('First seen')}</th></tr></thead>
-          <tbody>
-            {list.map((t) => (
-              <tr key={t.en}><td>{t.en}</td><td lang="fr">{t.fr}</td><td>{t.module ? <Link to={`/app/modules/${t.module}`}>{tx('Ch. {0}', t.chapter)}</Link> : _t('Ch. {0}', t.chapter)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        {!list.length && <p className="hint">{tx('No term matches “{0}”.', q)}</p>}
-      </div>
+      <ul className="gloss-list">
+        {list.map((x) => (
+          <li key={x.id} id={`term-${x.id}`} className={x.id === focus ? 'focus' : ''}>
+            <div className="gloss-head"><b>{x.en}</b><span lang="fr" className="gloss-fr">{x.fr}</span><span className="gloss-ch">{x.module ? <Link to={`/app/modules/${x.module}`}>{tx('Ch. {0}', x.chapter)}</Link> : _t('Ch. {0}', x.chapter)}</span></div>
+            {x.def && <p>{x.def[lc]}</p>}
+          </li>
+        ))}
+      </ul>
+      {!list.length && <p className="hint">{tx('No term matches “{0}”.', q)}</p>}
     </section>
   );
 }

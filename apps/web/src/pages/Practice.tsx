@@ -10,7 +10,7 @@ import { ErrorBox, Icon, Loading } from '../components/ui';
 import { tx } from '../i18n/tx';
 import { t, t as _t } from '../i18n';
 interface Trap { id: string; kind: 'top' | 'chapter'; topic: string; chapter: number; module: string; lesson?: string; lesson_title?: string; title: string; body: string; where?: string }
-interface Card { id: string; kind: 'trap' | 'term' | 'question'; label: string; front: string; back: string; link: string | null; where: string; box: number; question?: Q }
+interface Card { id: string; kind: 'trap' | 'term' | 'question'; label: string; front: string; back: string; definition?: string | null; link: string | null; where: string; box: number; question?: Q }
 interface Session { counts: { total: number; seen: number; due: number; new: number; boxes: number[] }; intervals: number[]; new_per_day: number; cards: Card[] }
 
 const DECKS = [{ id: 'traps', label: t('Exam traps') }, { id: 'missed', label: t('Missed questions') }, { id: 'terms', label: t('Glossary terms') }];
@@ -160,7 +160,7 @@ function Flashcards() {
                 <>
                   <div className="flash-back">
                     {card.kind === 'trap' && <span className="trap-truth">{t('False. The truth')}</span>}
-                    {card.kind === 'question' && card.question ? <><Solution q={card.question} />{card.question.explanation && <Markdown source={card.question.explanation} />}</> : <Markdown source={card.back} />}
+                    {card.kind === 'question' && card.question ? <><Solution q={card.question} />{card.question.explanation && <Markdown source={card.question.explanation} />}</> : <><Markdown source={card.back} />{card.definition && <p className="flash-def">{card.definition}</p>}</>}
                     {card.link && <Link className="hint" to={card.link}>{card.where || t('Open')}</Link>}
                   </div>
                   <div className="row wrap" style={{ gap: 8, justifyContent: 'center' }}>

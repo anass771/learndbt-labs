@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { TermCard } from './TermCard';
 import { LangSwitch } from '../i18n/LangSwitch';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
@@ -102,6 +103,7 @@ export function AppShell() {
             <button className="icon-btn" onClick={async () => { await logout(); nav('/'); }} aria-label={t('Sign out')} title={t('Sign out')}><Icon name="logout" /></button>
           </header>
           <main id="main" tabIndex={-1}><Outlet /></main>
+          <TermCard />
         </div>
       </div>
     </CrumbCtx.Provider>

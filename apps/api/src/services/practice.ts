@@ -27,7 +27,13 @@ function load<T>(name: string, fallback: T): T {
 }
 
 export const traps = () => load<{ topics: { id: string; label: string }[]; traps: Trap[] }>('traps', { topics: [], traps: [] });
-export const glossary = () => load<{ terms: Term[] }>('glossary', { terms: [] }).terms;
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export interface TermWithDefinition extends Term { id: string; def: { en: string; fr: string } | null }
+/** The glossary of the book (names in English and French) with the short definitions written for the platform. */
+export function glossary(): TermWithDefinition[] {
+  const defs = load<{ terms: Record<string, { en: string; fr: string }> }>('definitions', { terms: {} }).terms;
+  return load<{ terms: Term[] }>('glossary', { terms: [] }).terms.map((t) => ({ ...t, id: slug(t.en), def: defs[t.en] ?? null }));
+}
 export const cheatsheets = () => load<{ sheets: Sheet[] }>('cheatsheets', { sheets: [] }).sheets;
 
 // ── Flashcards ────────────────────────────────────────────────────
@@ -38,7 +44,6 @@ export type Deck = 'traps' | 'missed' | 'terms';
 export const DECKS: Deck[] = ['traps', 'missed', 'terms'];
 
 const day = (offset = 0) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** Every card of the selected decks, in the order new cards are introduced (chapters the learner studied first). */
 function deckCards(db: Db, userId: number, decks: Deck[]): string[] {
@@ -64,8 +69,8 @@ export function cardContent(db: Db, id: string, lang: Lang = 'en') {
     return t && { id, kind: 'trap', label: T('Exam trap {0}', t.id), front: t.title, back: t.body, link: `/app/modules/${t.module}`, where: t.where ?? T('Chapter {0}', t.chapter) };
   }
   if (kind === 'term') {
-    const t = glossary().find((x) => slug(x.en) === ref);
-    return t && { id, kind: 'term', label: T('Glossary'), front: t.en, back: t.fr, link: t.module ? `/app/modules/${t.module}` : null, where: T('Chapter {0}', t.chapter) };
+    const t = glossary().find((x) => x.id === ref);
+    return t && { id, kind: 'term', label: T('Glossary'), front: t.en, back: t.fr, definition: t.def?.[lang] ?? null, link: t.module ? `/app/modules/${t.module}` : null, where: T('Chapter {0}', t.chapter) };
   }
   if (kind === 'q') {
     const [q] = loadQuestions(db, [ref]);

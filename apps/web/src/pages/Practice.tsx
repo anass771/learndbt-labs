@@ -66,7 +66,7 @@ function Traps() {
         : t('The “Exam trap” boxes of the lessons, with a link to the section that explains them.')}</p>
       <div className="row wrap" style={{ gap: 6, marginBottom: 10 }}>
         <button type="button" className={`chip ${!topic ? 'on' : ''}`} onClick={() => setTopic(null)}>{t('All')}</button>
-        {data.topics.map((t) => <button key={t.id} type="button" className={`chip ${topic === t.id ? 'on' : ''}`} onClick={() => setTopic(topic === t.id ? null : t.id)}>{t.label}</button>)}
+        {data.topics.map((t) => <button key={t.id} type="button" className={`chip ${topic === t.id ? 'on' : ''}`} onClick={() => setTopic(topic === t.id ? null : t.id)}>{_t(t.label)}</button>)}
       </div>
       {mod && <p className="trap-filter"><span>{tx('Only the traps of chapter {0} (both lists)', data.traps.find((t) => t.module === mod)?.chapter ?? '')}</span><button type="button" className="link-btn" onClick={() => setParams({})}>{t('Show all')}</button></p>}
       <label className="search-field"><Icon name="search" size={16} /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Filter the traps…')} aria-label={t('Filter the traps')} /></label>

@@ -166,5 +166,5 @@ export function LinkButton({ to, children, variant = 'primary', size, icon }: { 
   return <Link to={to} className={`btn btn-${variant} ${size ? `btn-${size}` : ''}`}>{children}{icon && <Icon name={icon} size={16} />}</Link>;
 }
 
-export const levelLabel = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
+export const levelLabel = (l: string) => t(l.charAt(0).toUpperCase() + l.slice(1));
 export const pad2 = (n: number) => String(n).padStart(2, '0');

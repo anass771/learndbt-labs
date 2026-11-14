@@ -7,6 +7,7 @@ import { useApi, useHeartbeat } from '../lib/hooks';
 import { useCrumbs } from '../components/Shell';
 import { isAnswered, Question, type Given } from '../components/Question';
 import { ErrorBox, Eyebrow, Loading, Progress } from '../components/ui';
+import { askConfirm } from '../components/Dialogs';
 
 export default function QuizPage() {
   const { id } = useParams();
@@ -21,7 +22,7 @@ export default function QuizPage() {
   if (!d) return <Loading />;
   const answered = d.questions.filter((q: any) => isAnswered(q, answers[q.id])).length;
   const submit = async () => {
-    if (answered < d.questions.length && !confirm(`${d.questions.length - answered} question(s) unanswered. Submit anyway?`)) return;
+    if (answered < d.questions.length && !(await askConfirm({ title: 'Submit the quiz?', message: `${d.questions.length - answered} question${d.questions.length - answered > 1 ? 's are' : ' is'} still unanswered. Unanswered questions count as wrong.`, confirmLabel: 'Submit anyway', cancelLabel: 'Keep answering' }))) return;
     setBusy(true);
     try {
       const r = await post(`/quizzes/${id}/attempts`, { responses: answers, duration_s: Math.round((Date.now() - started.current) / 1000) });

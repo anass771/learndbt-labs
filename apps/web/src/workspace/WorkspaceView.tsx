@@ -5,6 +5,7 @@ import { ConflictError, languageFor, WorkspaceClient, type TreeNode, type Versio
 import { TerminalPane } from './Terminal';
 import { Icon } from '../components/ui';
 import '../styles/workspace.css';
+import { askConfirm, showAlert } from '../components/Dialogs';
 
 type SaveState = 'saved' | 'saving' | 'error' | 'conflict';
 interface Tab { path: string; hash: string; dirty: boolean; state: SaveState; conflict?: { content: string; hash: string } }
@@ -116,7 +117,7 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
         lint(model);
         setTabs((ts) => (ts.some((t) => t.path === path) ? ts : [...ts, { path, hash: f.hash, dirty: draft !== null && draft !== content, state: 'saved' }]));
         if (draft !== null && draft !== content) scheduleSave(path);
-      } catch (e) { alert((e as Error).message); return; }
+      } catch (e) { await showAlert((e as Error).message); return; }
     }
     setActive(path);
   }
@@ -190,17 +191,17 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
       setExpanded((s) => new Set([...s, creating.parent]));
       await refreshTree();
       if (creating.kind === 'file') openFile(path);
-    } catch (e) { alert((e as Error).message); }
+    } catch (e) { await showAlert((e as Error).message); }
     setCreating(null);
   };
   const renameEntry = async (from: string, name: string) => {
     setRenaming(null);
     if (!name.trim() || name === from.split('/').pop()) return;
     const to = [...from.split('/').slice(0, -1), name.trim()].join('/');
-    try { await flush(); await client.fs('rename', from, to); if (models.current.has(from)) { await closeTab(from); openFile(to); } refreshTree(); } catch (e) { alert((e as Error).message); }
+    try { await flush(); await client.fs('rename', from, to); if (models.current.has(from)) { await closeTab(from); openFile(to); } refreshTree(); } catch (e) { await showAlert((e as Error).message); }
   };
   const deleteEntry = async (path: string) => {
-    if (!confirm(`Delete ${path}? It stays recoverable from the version history.`)) return;
+    if (!(await askConfirm({ title: `Delete ${path}?`, message: 'It stays recoverable from the version history.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     await client.fs('delete', path);
     if (models.current.has(path)) closeTab(path);
     refreshTree();

@@ -13,6 +13,7 @@ import { todayView } from '../services/today.js';
 import { traps } from '../services/practice.js';
 import { sqlPractice } from '../services/sql.js';
 import { search } from '../services/search.js';
+import { OPTIONAL_TRACKS, planModules, trackModules } from '../services/sessions.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
   // ── Public catalog ─────────────────────────────────────────────
@@ -31,26 +32,21 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     };
     const domains = db.all('SELECT * FROM cert_domains ORDER BY ord');
     const objectives = db.all('SELECT * FROM cert_objectives ORDER BY ord');
+    // Courses outside the dbt book a learner can add to any plan (onboarding: "Add the SQL Bootcamp").
+    const tracks = Object.fromEntries(OPTIONAL_TRACKS.map((t) => [t, trackModules(db, t)]));
     return {
-      plans, modules, counts, phases: PHASES,
+      plans, modules, counts, phases: PHASES, tracks,
       certification: domains.map((d) => ({ ...d, objectives: objectives.filter((o) => o.domain_id === d.id) })),
     };
   });
 
   // ── Onboarding: create the learning session ─────────────────────
   app.post('/api/me/session', { preHandler: requireUser }, async (req, reply) => {
-    const body = (req.body ?? {}) as { plan_id?: string; module_ids?: string[]; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number; target_date?: string };
+    const body = (req.body ?? {}) as { plan_id?: string; module_ids?: string[]; tracks?: string[]; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number; target_date?: string };
     const plan = body.plan_id ? db.get('SELECT * FROM training_plans WHERE id = ?', body.plan_id) : undefined;
     if (!plan) return reply.code(400).send({ error: 'Unknown training plan' });
     let moduleIds: string[];
-    if (plan.is_custom) {
-      const valid = new Set(db.all("SELECT id FROM modules WHERE status = 'published'").map((r) => r.id));
-      const order = new Map(db.all('SELECT id, ord FROM modules').map((r) => [r.id, r.ord]));
-      moduleIds = [...new Set(body.module_ids ?? [])].filter((id) => valid.has(id)).sort((a, b) => order.get(a)! - order.get(b)!);
-      if (!moduleIds.length) return reply.code(400).send({ error: 'Pick at least one module for a custom plan' });
-    } else {
-      moduleIds = db.all('SELECT module_id FROM plan_modules WHERE plan_id = ? ORDER BY ord', plan.id).map((r) => r.module_id);
-    }
+    try { moduleIds = planModules(db, plan.id, body.module_ids, body.tracks).moduleIds; } catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
     if (body.target_date && Number.isNaN(Date.parse(body.target_date))) return reply.code(400).send({ error: 'Invalid target date' });
     db.tx(() => {
       db.run("UPDATE learning_sessions SET status = 'archived' WHERE user_id = ? AND status = 'active'", req.user!.id);

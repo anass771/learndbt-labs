@@ -103,7 +103,11 @@ export function moduleStates(db: Db, userId: number, moduleIds: string[]): Modul
 }
 
 export function trajectory(states: ModuleState[]) {
-  return PHASES.map((p) => {
+  // Parts follow the plan's order (an added SQL Bootcamp comes before the dbt chapters), not the PHASES order.
+  const first = new Map<number, number>();
+  states.forEach((m, i) => { if (!first.has(m.phase)) first.set(m.phase, i); });
+  const parts = [...PHASES].sort((a, b) => (first.get(a.phase) ?? Infinity) - (first.get(b.phase) ?? Infinity) || a.phase - b.phase);
+  return parts.map((p) => {
     const mods = states.filter((m) => m.phase === p.phase);
     const pct = mods.length ? Math.round(mods.reduce((a, m) => a + m.pct, 0) / mods.length) : 0;
     const status: ItemStatus = !mods.length ? 'locked' : mods.every((m) => m.status === 'completed') ? 'completed'

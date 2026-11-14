@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { useHeartbeat } from '../lib/hooks';
@@ -8,6 +8,25 @@ import { LessonSteps } from '../components/LessonSteps';
 import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
+
+// The Objectives and My notes cards of the side column can be hidden: they fold into a small chip (icon + name)
+// at the top of the column, and a click opens them again. Remembered per browser.
+type Panel = 'objectives' | 'notes';
+const PANELS: Record<Panel, { icon: string; title: string }> = { objectives: { icon: 'target', title: 'Objectives' }, notes: { icon: 'pencil', title: 'My notes' } };
+const readHidden = (): Panel[] => { try { return JSON.parse(localStorage.getItem('ldl-lesson-hidden') ?? '[]'); } catch { return []; } };
+
+function PanelHead({ panel, onHide, children }: { panel: Panel; onHide: () => void; children?: ReactNode }) {
+  const { icon, title } = PANELS[panel];
+  return (
+    <div className="side-panel-head">
+      <button type="button" className="side-panel-title" onClick={onHide} aria-expanded="true" title={`Hide ${title}`}>
+        <Icon name={icon} size={14} /><span className="eyebrow">{title}</span>
+      </button>
+      {children}
+      <button type="button" className="icon-btn side-panel-hide" onClick={onHide} aria-label={`Hide ${title}`} title={`Hide ${title}`}><Icon name="up" size={15} /></button>
+    </div>
+  );
+}
 
 export default function LessonPage() {
   const { id } = useParams();
@@ -22,6 +41,12 @@ export default function LessonPage() {
   const [note, setNote] = useState('');
   const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const noteTimer = useRef<number>();
+  const [hidden, setHidden] = useState<Panel[]>(readHidden);
+  const toggle = (p: Panel) => setHidden((h) => {
+    const next = h.includes(p) ? h.filter((x) => x !== p) : [...h, p];
+    try { localStorage.setItem('ldl-lesson-hidden', JSON.stringify(next)); } catch { /* private mode */ }
+    return next;
+  });
   useHeartbeat(`lesson:${id}`);
   useEffect(() => {
     setD(null);
@@ -99,10 +124,23 @@ export default function LessonPage() {
       </article>
 
       <aside className="lesson-aside stack-lg">
-        <section className="card tight">
-          <div className="eyebrow" style={{ marginBottom: 10 }}>Objectives</div>
-          <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span><span><InlineMarkdown source={o} /></span></li>)}</ul>
-        </section>
+        {hidden.length > 0 && (
+          <div className="side-chips" aria-label="Hidden panels">
+            {(['objectives', 'notes'] as Panel[]).filter((p) => hidden.includes(p)).map((p) => (
+              <button key={p} type="button" className="side-chip" onClick={() => toggle(p)} aria-expanded="false" title={`Show ${PANELS[p].title}`}>
+                <Icon name={PANELS[p].icon} size={14} />{PANELS[p].title}
+                {p === 'objectives' && mod?.module.objectives?.length > 0 && <span className="side-chip-count num">{mod.module.objectives.length}</span>}
+                {p === 'notes' && note.trim() && <span className="side-chip-dot" aria-label="(has a note)" />}
+              </button>
+            ))}
+          </div>
+        )}
+        {!hidden.includes('objectives') && (
+          <section className="card tight side-panel">
+            <PanelHead panel="objectives" onHide={() => toggle('objectives')} />
+            <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span><span><InlineMarkdown source={o} /></span></li>)}</ul>
+          </section>
+        )}
         {mod?.labs?.[0] && (
           <section className="card tight primary-edge stack" style={{ gap: 10 }}>
             <div className="eyebrow" style={{ display: 'flex' }}>Practice · {mod.labs.length} lab{mod.labs.length > 1 ? 's' : ''}</div>
@@ -120,10 +158,14 @@ export default function LessonPage() {
             <ul className="list-plain">{mod.cert_objectives.slice(0, 4).map((o: any) => <li key={o.id} style={{ fontSize: 12.5 }}><span className="mono subtle">{o.id}</span> {o.text}</li>)}</ul>
           </section>
         )}
-        <section className="card tight">
-          <div className="row between" style={{ marginBottom: 8 }}><span className="eyebrow">My notes</span><span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Saved</span> : ''}</span></div>
-          <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
-        </section>
+        {!hidden.includes('notes') && (
+          <section className="card tight side-panel">
+            <PanelHead panel="notes" onHide={() => toggle('notes')}>
+              <span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Saved</span> : ''}</span>
+            </PanelHead>
+            <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
+          </section>
+        )}
       </aside>
     </div>
     </div>

@@ -25,7 +25,7 @@ function layout(b: Block, locale: Locale) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6fa;padding:32px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e6ef;border-radius:12px;overflow:hidden;">
 <tr><td style="background:${brand};padding:22px 32px;">
-  <span style="display:inline-block;width:28px;height:28px;border-radius:7px;background:#3d4ef2;vertical-align:middle;text-align:center;line-height:28px;color:#fff;font-weight:800;font-size:15px;">▲</span>
+  <img src="${config.publicUrl}/brand/icon-192.png" width="28" height="28" alt="" style="display:inline-block;width:28px;height:28px;border:0;border-radius:7px;background:#ff694a;vertical-align:middle;">
   <span style="color:#ffffff;font-weight:700;font-size:17px;vertical-align:middle;margin-left:10px;">LearnDBT Labs</span>
 </td></tr>
 <tr><td style="padding:32px 32px 8px;">

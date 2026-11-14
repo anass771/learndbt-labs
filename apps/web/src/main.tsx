@@ -6,6 +6,7 @@ import '@fontsource/jetbrains-mono/600.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { AuthProvider, Toasts, useAuth } from './lib/auth';
+import { useSyncAccountLocale } from './i18n/LangSwitch';
 import { AppShell } from './components/Shell';
 import { Loading } from './components/ui';
 import Landing from './pages/public/Landing';
@@ -124,10 +125,14 @@ function App() {
   );
 }
 
+/** Keeps the language of the browser and of the account in step (see i18n/LangSwitch). */
+function AccountLocale() { useSyncAccountLocale(); return null; }
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <AccountLocale />
         <App />
         <Toasts />
         <Celebrations />

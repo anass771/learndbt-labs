@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { LangSwitch } from '../i18n/LangSwitch';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, post, put } from '../lib/api';
 import { toast } from '../lib/auth';
@@ -88,6 +89,7 @@ export default function LabPage() {
         {lab.session?.status === 'completed' && <span className="badge success">Completed</span>}
         <EditorSwitch mode={mode} setMode={setMode} />
         <button className="ws-btn ghost" onClick={reset} title="Reset the lab folder"><Icon name="refresh" size={13} /> Reset</button>
+        <LangSwitch />
         <ThemeToggle />
       </header>
       <div className="lab-body">

@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { useAuth, toast } from '../lib/auth';
+import { toast } from '../lib/auth';
+import { getLocale } from '../i18n';
 import { Icon } from './ui';
 
 export type Tier = 'bronze' | 'silver' | 'gold';
@@ -8,8 +9,7 @@ export interface BadgeData { id: string; tier: Tier; icon: string; title: Txt; d
 
 /** Language of the learner (Settings): badges and congratulations follow it. */
 export function useLocale(): 'en' | 'fr' {
-  const { user } = useAuth();
-  return user?.locale === 'fr' ? 'fr' : 'en';
+  return getLocale();
 }
 export const tr = (t: Txt | string | undefined, lc: 'en' | 'fr') => (typeof t === 'string' ? t : t?.[lc] ?? t?.en ?? '');
 

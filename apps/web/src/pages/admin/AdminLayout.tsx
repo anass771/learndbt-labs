@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { LangSwitch } from '../../i18n/LangSwitch';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { api, fmtDate } from '../../lib/api';
@@ -50,7 +51,8 @@ export default function AdminLayout() {
       <div className="main">
         <header className="topbar">
           <span className="crumbs grow"><span className="here">{role === 'admin' ? 'Admin portal' : 'Trainer portal'}</span></span>
-          <ThemeToggle />
+          <LangSwitch />
+        <ThemeToggle />
           <span className="avatar" title={user?.email}>{user?.name?.[0]?.toUpperCase()}</span>
           <button className="icon-btn" aria-label="Sign out" onClick={async () => { await logout(); nav('/'); }}><Icon name="logout" /></button>
         </header>

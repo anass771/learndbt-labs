@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LangSwitch } from '../../i18n/LangSwitch';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { BrandMark } from '../../components/ui';
@@ -15,6 +16,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <Link to="/certification">Certification</Link>
         </nav>
         <div className="grow" />
+        <LangSwitch />
         <ThemeToggle />
         {user ? <Link className="btn btn-primary btn-sm" to="/app">Open my dashboard</Link> : (
           <>

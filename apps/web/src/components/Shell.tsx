@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { LangSwitch } from '../i18n/LangSwitch';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -93,7 +94,8 @@ export function AppShell() {
               ))}
             </nav>
             <SearchPalette />
-            <ThemeToggle />
+            <LangSwitch />
+        <ThemeToggle />
             <span className="avatar" title={user?.email}>{user?.name?.[0]?.toUpperCase()}</span>
             <button className="icon-btn" onClick={async () => { await logout(); nav('/'); }} aria-label="Sign out" title="Sign out"><Icon name="logout" /></button>
           </header>

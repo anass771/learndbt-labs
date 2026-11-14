@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LangSwitch } from '../i18n/LangSwitch';
 import { Link } from 'react-router-dom';
 import { post } from '../lib/api';
 import { toast } from '../lib/auth';
@@ -32,6 +33,7 @@ export default function WorkspacePage() {
           <button className="ws-btn ghost" disabled={busy} onClick={() => action('/workspace/restart', 'Restart your environment with the latest version? Files and settings are kept.', 'Environment restarted')} title="Restart from the latest image"><Icon name="refresh" size={13} /> Restart</button>
           <button className="ws-btn ghost" disabled={busy} onClick={() => action('/workspace/reset-settings', 'Reset VS Code settings to the course defaults? Your files are kept and your current settings are archived.', 'VS Code settings reset')} title="Reset VS Code settings">Reset settings</button>
         </>}
+        <LangSwitch />
         <ThemeToggle />
       </header>
       <div style={{ minHeight: 0 }}>

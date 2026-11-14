@@ -318,18 +318,22 @@ kbd { font-size: 0.8em; padding: 1px 6px; border: 1px solid var(--border-strong)
 .side-chip:focus-visible { box-shadow: var(--focus-ring); }
 .side-chip-count { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--brand-primary-soft); color: var(--brand-primary); }
 .side-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-vivid); }
+/* Every side card hidden: the side column keeps only its chips (stacked) and the lesson gets a wider reading width. */
+.lesson-layout.wide { --reading-max: clamp(760px, 64vw, 1400px); grid-template-columns: clamp(220px, 14vw, 300px) minmax(0, 1fr) auto; }
+.lesson-layout.wide .side-chips { flex-direction: column; align-items: stretch; }
 .toc-toggle { display: none; }
 .toc-item { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius); color: var(--text-muted); font-size: var(--text-sm); text-decoration: none !important; }
 .toc-item:hover { background: var(--bg-subtle); color: var(--text); }
 .toc-item.active { background: var(--brand-primary-soft); color: var(--brand-primary); font-weight: 600; }
 /* Medium: two columns; the side panel (objectives, labs, notes) moves under the lesson instead of disappearing. */
 @container (max-width: 1340px) {
-  .lesson-layout { grid-template-columns: 210px minmax(0, 1fr); }
+  .lesson-layout, .lesson-layout.wide { grid-template-columns: 210px minmax(0, 1fr); }
+  .lesson-layout.wide .side-chips { flex-direction: row; }
   .lesson-aside { grid-column: 2; position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); max-width: var(--reading-max); }
 }
 /* Narrow: one column; the chapter contents fold into a button above the lesson. */
 @container (max-width: 820px) {
-  .lesson-layout { grid-template-columns: minmax(0, 1fr); padding: var(--space-5) var(--space-4); gap: var(--space-5); }
+  .lesson-layout, .lesson-layout.wide { grid-template-columns: minmax(0, 1fr); padding: var(--space-5) var(--space-4); gap: var(--space-5); }
   .lesson-nav { position: static; max-height: none; overflow: visible; padding: var(--space-3) var(--space-4); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
   .lesson-nav .toc-toggle { display: inline-flex; align-self: flex-start; }
   .lesson-nav:not(.open) .toc-body { display: none; }

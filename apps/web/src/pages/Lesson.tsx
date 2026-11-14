@@ -9,10 +9,16 @@ import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
 
-// The Objectives and My notes cards of the side column can be hidden: they fold into a small chip (icon + name)
-// at the top of the column, and a click opens them again. Remembered per browser.
-type Panel = 'objectives' | 'notes';
-const PANELS: Record<Panel, { icon: string; title: string }> = { objectives: { icon: 'target', title: 'Objectives' }, notes: { icon: 'pencil', title: 'My notes' } };
+// Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
+// chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
+// side column shrinks to its chips and the lesson takes the room (wider reading width).
+type Panel = 'objectives' | 'practice' | 'cert' | 'notes';
+const PANELS: Record<Panel, { icon: string; title: string }> = {
+  objectives: { icon: 'target', title: 'Objectives' },
+  practice: { icon: 'lab', title: 'Practice' },
+  cert: { icon: 'cert', title: 'Certification' },
+  notes: { icon: 'pencil', title: 'My notes' },
+};
 const readHidden = (): Panel[] => { try { return JSON.parse(localStorage.getItem('ldl-lesson-hidden') ?? '[]'); } catch { return []; } };
 
 function PanelHead({ panel, onHide, children }: { panel: Panel; onHide: () => void; children?: ReactNode }) {
@@ -81,10 +87,15 @@ export default function LessonPage() {
     noteTimer.current = window.setTimeout(() => put(`/me/notes/lesson/${id}`, { body: v }).then(() => setNoteState('saved')).catch(() => setNoteState('idle')), 700);
   };
   const done = d.siblings.filter((s: any) => s.status === 'completed').length;
+  // Cards this lesson has (Practice and Certification only exist in some chapters), and the ones not hidden.
+  const present: Panel[] = ['objectives', ...(mod?.labs?.length ? ['practice' as const] : []), ...(mod?.cert_objectives?.length ? ['cert' as const] : []), 'notes'];
+  const shown = present.filter((p) => !hidden.includes(p));
+  const chipCount: Partial<Record<Panel, number>> = { objectives: mod?.module.objectives?.length, practice: mod?.labs?.length, cert: mod?.cert_objectives?.length };
+  const wide = shown.length === 0;
 
   return (
     <div className="lesson-wrap">
-    <div className="lesson-layout">
+    <div className={`lesson-layout ${wide ? 'wide' : ''}`}>
       <nav className={`lesson-nav stack ${tocOpen ? 'open' : ''}`} aria-label="Module content">
         <Link to={`/app/modules/${d.module.id}`} className="eyebrow" style={{ textDecoration: 'none' }}><Icon name="back" size={13} /> {d.module.title}</Link>
         <div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={(done / d.siblings.length) * 100} size="thin" /></div><span className="num subtle" style={{ fontSize: 12 }}>{done}/{d.siblings.length}</span></div>
@@ -124,26 +135,26 @@ export default function LessonPage() {
       </article>
 
       <aside className="lesson-aside stack-lg">
-        {hidden.length > 0 && (
+        {shown.length < present.length && (
           <div className="side-chips" aria-label="Hidden panels">
-            {(['objectives', 'notes'] as Panel[]).filter((p) => hidden.includes(p)).map((p) => (
+            {present.filter((p) => hidden.includes(p)).map((p) => (
               <button key={p} type="button" className="side-chip" onClick={() => toggle(p)} aria-expanded="false" title={`Show ${PANELS[p].title}`}>
                 <Icon name={PANELS[p].icon} size={14} />{PANELS[p].title}
-                {p === 'objectives' && mod?.module.objectives?.length > 0 && <span className="side-chip-count num">{mod.module.objectives.length}</span>}
+                {chipCount[p] ? <span className="side-chip-count num">{chipCount[p]}</span> : null}
                 {p === 'notes' && note.trim() && <span className="side-chip-dot" aria-label="(has a note)" />}
               </button>
             ))}
           </div>
         )}
-        {!hidden.includes('objectives') && (
+        {shown.includes('objectives') && (
           <section className="card tight side-panel">
             <PanelHead panel="objectives" onHide={() => toggle('objectives')} />
             <ul className="check-list">{(mod?.module.objectives ?? []).map((o: string) => <li key={o} style={{ fontSize: 13 }}><span className="mark-next">→</span><span><InlineMarkdown source={o} /></span></li>)}</ul>
           </section>
         )}
-        {mod?.labs?.[0] && (
-          <section className="card tight primary-edge stack" style={{ gap: 10 }}>
-            <div className="eyebrow" style={{ display: 'flex' }}>Practice · {mod.labs.length} lab{mod.labs.length > 1 ? 's' : ''}</div>
+        {shown.includes('practice') && (
+          <section className="card tight primary-edge side-panel stack" style={{ gap: 10 }}>
+            <PanelHead panel="practice" onHide={() => toggle('practice')}><span className="hint">{mod.labs.length} lab{mod.labs.length > 1 ? 's' : ''}</span></PanelHead>
             {mod.labs.map((lab: any) => (
               <div key={lab.id} className="stack" style={{ gap: 6 }}>
                 <strong style={{ fontSize: 14 }}>{lab.title}</strong>
@@ -152,13 +163,13 @@ export default function LessonPage() {
             ))}
           </section>
         )}
-        {mod?.cert_objectives?.length > 0 && (
-          <section className="card tight">
-            <div className="eyebrow accent" style={{ marginBottom: 8 }}>Certification</div>
+        {shown.includes('cert') && (
+          <section className="card tight side-panel">
+            <PanelHead panel="cert" onHide={() => toggle('cert')} />
             <ul className="list-plain">{mod.cert_objectives.slice(0, 4).map((o: any) => <li key={o.id} style={{ fontSize: 12.5 }}><span className="mono subtle">{o.id}</span> {o.text}</li>)}</ul>
           </section>
         )}
-        {!hidden.includes('notes') && (
+        {shown.includes('notes') && (
           <section className="card tight side-panel">
             <PanelHead panel="notes" onHide={() => toggle('notes')}>
               <span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Saved</span> : ''}</span>

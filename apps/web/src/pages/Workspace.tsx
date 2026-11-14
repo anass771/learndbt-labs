@@ -7,6 +7,7 @@ import { ThemeToggle } from '../components/Shell';
 import { WorkspaceView } from '../workspace/WorkspaceView';
 import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
 import { EditorSwitch } from './Lab';
+import { askConfirm } from '../components/Dialogs';
 
 /** The learner's personal environment: real VS Code (default) or the light built-in editor. */
 export default function WorkspacePage() {
@@ -14,7 +15,7 @@ export default function WorkspacePage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const action = async (path: string, confirmText: string, done: string) => {
-    if (!confirm(confirmText)) return;
+    if (!(await askConfirm({ title: confirmText }))) return;
     setBusy(true);
     try { await post(path); toast(done); setReloadKey((k) => k + 1); } catch (e: any) { toast(e.message); } finally { setBusy(false); }
   };

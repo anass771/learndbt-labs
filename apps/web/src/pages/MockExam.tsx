@@ -6,6 +6,7 @@ import { celebrate } from '../components/Celebration';
 import { useHeartbeat } from '../lib/hooks';
 import { isAnswered, Question, type Given } from '../components/Question';
 import { BrandMark, ErrorBox, Icon, Loading } from '../components/ui';
+import { askConfirm } from '../components/Dialogs';
 
 export default function MockExam() {
   const { id } = useParams();
@@ -32,14 +33,17 @@ export default function MockExam() {
 
   const submit = useCallback(async (auto = false) => {
     if (submitted.current) return;
-    if (!auto && !confirm('Submit the exam? You cannot change your answers afterwards.')) return;
+    const qs: any[] = d?.questions ?? [];
+    const left = qs.filter((x) => !isAnswered(x, responses[x.id])).length;
+    const unansweredText = () => (left ? `${left} question${left > 1 ? 's are' : ' is'} still unanswered. ` : '');
+    if (!auto && !(await askConfirm({ title: 'Submit the exam?', message: unansweredText() + 'You cannot change your answers afterwards.', confirmLabel: 'Submit the exam', cancelLabel: 'Back to the exam' }))) return;
     submitted.current = true;
     try {
       const r = await post(`/mock-attempts/${id}/submit`, { responses });
       celebrate(r.celebrations, r.achievements);
       nav(`/app/mock-exams/results/${id}`);
     } catch (e: any) { submitted.current = false; toast(e.message); }
-  }, [id, nav, responses]);
+  }, [id, nav, responses, d]);
 
   const remaining = d ? Math.max(0, Date.parse(d.attempt.deadline_at) - now) : 0;
   useEffect(() => { if (d && remaining === 0) submit(true); }, [d, remaining, submit]);

@@ -5,6 +5,7 @@ import { toast, useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { UserMarkdown } from '../../components/Markdown';
 import { Empty, Loading, PageHead } from '../../components/ui';
+import { askConfirm, askText } from '../../components/Dialogs';
 
 const FILTERS = [['reported', 'Reported'], ['hidden', 'Hidden'], ['all', 'All messages']] as const;
 
@@ -50,9 +51,9 @@ export default function AdminDiscussions() {
               <div className="discussion-actions">
                 {p.hidden
                   ? <button className="btn btn-secondary btn-sm" onClick={act(() => moderate(p.id, 'unhide'), 'Message restored')}>Restore</button>
-                  : <button className="btn btn-secondary btn-sm" onClick={act(async () => { const r = prompt('Reason shown to the author (optional)'); if (r === null) throw new Error('Cancelled'); await moderate(p.id, 'hide', r); }, 'Message hidden')}>Hide</button>}
+                  : <button className="btn btn-secondary btn-sm" onClick={act(async () => { const r = await askText({ title: 'Hide this message', label: 'Reason shown to the author (optional)', confirmLabel: 'Hide' }); if (r === null) throw new Error('Cancelled'); await moderate(p.id, 'hide', r); }, 'Message hidden')}>Hide</button>}
                 {p.reports > 0 && <button className="btn btn-ghost btn-sm" onClick={act(() => moderate(p.id, 'dismiss_reports'), 'Reports dismissed')}>Keep it (dismiss the reports)</button>}
-                {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={act(async () => { if (!confirm('Delete this message permanently?')) throw new Error('Cancelled'); await del(`/discussions/${p.id}`); }, 'Message deleted')}>Delete</button>}
+                {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={act(async () => { if (!(await askConfirm({ title: 'Delete this message permanently?', confirmLabel: 'Delete', tone: 'danger' }))) throw new Error('Cancelled'); await del(`/discussions/${p.id}`); }, 'Message deleted')}>Delete</button>}
                 {p.where.url && <Link className="btn btn-ghost btn-sm" to={p.where.url}>Answer in context →</Link>}
               </div>
             </article>

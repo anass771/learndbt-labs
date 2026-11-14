@@ -5,6 +5,7 @@ import { toast, useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { Modal } from '../../components/Modal';
 import { Empty, Eyebrow, Loading, Metric, PageHead, Progress } from '../../components/ui';
+import { askConfirm } from '../../components/Dialogs';
 
 export default function AdminCohorts() {
   const { user } = useAuth();
@@ -19,7 +20,7 @@ export default function AdminCohorts() {
       toast('Cohort saved'); setEdit(null); reload();
     } catch (e: any) { toast(e.message); }
   };
-  const remove = async (c: any) => { if (!confirm(`Delete the cohort "${c.name}"? Its learners are kept, without cohort.`)) return; await del(`/admin/cohorts/${c.id}`); reload(); };
+  const remove = async (c: any) => { if (!(await askConfirm({ title: `Delete the cohort "${c.name}"?`, message: 'Its learners are kept, without cohort.', confirmLabel: 'Delete', tone: 'danger' }))) return; await del(`/admin/cohorts/${c.id}`); reload(); };
   return (
     <div className="page">
       <PageHead eyebrow="Cohorts" title="Groups of learners." lede="Assign learners to a cohort when approving them, then follow each group's progress."

@@ -11,6 +11,7 @@ import { BrandMark, Eyebrow, Icon, levelLabel, Loading, StatusIcon } from '../co
 import { WorkspaceView, type WorkspaceHandle } from '../workspace/WorkspaceView';
 import { useEditorMode, VsCodeFrame } from '../workspace/VsCodeFrame';
 import { ThemeToggle } from '../components/Shell';
+import { askConfirm } from '../components/Dialogs';
 
 const HINT_LEVELS = ['Light hint', 'Technical hint', 'Detailed explanation', 'Full solution'];
 
@@ -67,7 +68,7 @@ export default function LabPage() {
     setLab((x: any) => ({ ...x, steps: x.steps.map((s: any) => (s.id === stepId ? { ...s, hints: r.hints } : s)) }));
   };
   const reset = async () => {
-    if (!confirm('Reset this lab? Your current files are archived and remain in the version history.')) return;
+    if (!(await askConfirm({ title: 'Reset this lab?', message: 'Your current files are archived and remain in the version history.', confirmLabel: 'Reset the lab', tone: 'danger', icon: 'repeat' }))) return;
     const r = await post(`/labs/${id}/reset`);
     setLab((x: any) => ({ ...x, ...r }));
     location.reload();

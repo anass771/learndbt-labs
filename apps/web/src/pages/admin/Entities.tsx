@@ -5,6 +5,7 @@ import { toast } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { Markdown } from '../../components/Markdown';
 import { Empty, Eyebrow, Icon, Loading, PageHead } from '../../components/ui';
+import { askConfirm } from '../../components/Dialogs';
 
 interface Field { name: string; type: string; label?: string; options?: string[]; ref?: string; required?: boolean }
 interface Meta { label: string; fields: Field[]; relations: Record<string, string>; list: string[]; filter: string | null; versioned: boolean }
@@ -93,8 +94,8 @@ export function EntityEdit() {
       else { await put(`/admin/${entity}/${id}`, body); toast('Saved — previous version kept'); load(); }
     } catch (e: any) { setErr(e.message); }
   };
-  const remove = async () => { if (!confirm(`Delete ${id}? A snapshot is kept in the version history.`)) return; await del(`/admin/${entity}/${id}`); toast('Deleted'); nav(`/admin/${entity}`); };
-  const restore = async (vid: number) => { if (!confirm('Restore this version? The current state is saved as a new version first.')) return; await post(`/admin/${entity}/${id}/versions/${vid}/restore`); toast('Version restored'); load(); };
+  const remove = async () => { if (!(await askConfirm({ title: `Delete ${id}?`, message: 'A snapshot is kept in the version history.', confirmLabel: 'Delete', tone: 'danger' }))) return; await del(`/admin/${entity}/${id}`); toast('Deleted'); nav(`/admin/${entity}`); };
+  const restore = async (vid: number) => { if (!(await askConfirm({ title: 'Restore this version?', message: 'The current state is saved as a new version first.', confirmLabel: 'Restore', icon: 'history' }))) return; await post(`/admin/${entity}/${id}/versions/${vid}/restore`); toast('Version restored'); load(); };
 
   return (
     <div className="page">

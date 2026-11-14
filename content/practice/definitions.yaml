@@ -1,0 +1,919 @@
+# Short definitions of the glossary terms, in English and French (shown when the pointer rests on a term in a lesson
+# and on the Glossary page). Written for the platform from the book; the key is the term as in glossary.yaml.
+# Technical terms are never translated, also inside the French text.
+terms:
+  "access":
+    en: "Who is allowed to reference a model from another group: private, protected or public (the access config)."
+    fr: "Qui a le droit de référencer un model depuis un autre groupe : private, protected ou public (la config access)."
+  "access modifier":
+    en: "The setting that limits who can use a model with ref(): private (its group only), protected (its project) or public (other projects too)."
+    fr: "Le réglage qui limite qui peut utiliser un model avec ref() : private (son groupe), protected (son projet) ou public (aussi les autres projets)."
+  "adapters":
+    en: "The plugins that let dbt talk to a given data platform (dbt-duckdb, dbt-snowflake, dbt-bigquery…): they translate dbt's commands into that platform's SQL."
+    fr: "Les plugins qui permettent à dbt de parler à une plateforme de données (dbt-duckdb, dbt-snowflake, dbt-bigquery…) : ils traduisent les commandes de dbt dans le SQL de cette plateforme."
+  "aggregate function":
+    en: "A function that turns many rows into one value: count, sum, avg, min, max. Used with group by."
+    fr: "Une fonction qui transforme plusieurs lignes en une seule valeur : count, sum, avg, min, max. S'utilise avec group by."
+  "alert fatigue":
+    en: "When there are so many alerts that people stop reading them. A reason to keep tests meaningful and severities realistic."
+    fr: "Quand il y a tant d'alertes que plus personne ne les lit. Une raison de garder des tests pertinents et des sévérités réalistes."
+  "alias":
+    en: "A temporary name given to a column or a table in a query (select amount as total, from orders o)."
+    fr: "Un nom temporaire donné à une colonne ou à une table dans une requête (select amount as total, from orders o)."
+  "analysis":
+    en: "A SQL file in the analyses/ folder: dbt compiles it (refs and macros resolved) but never runs it in the warehouse."
+    fr: "Un fichier SQL du dossier analyses/ : dbt le compile (refs et macros résolus) mais ne l'exécute jamais dans le data warehouse."
+  "analytics engineer":
+    en: "The person who turns raw data into clean, tested and documented models that analysts can trust, using software-engineering practices."
+    fr: "La personne qui transforme les données brutes en models propres, testés et documentés auxquels les analystes peuvent se fier, avec des pratiques d'ingénierie logicielle."
+  "anchor":
+    en: "In YAML, a label (&name) on a block that can be reused elsewhere with an alias (*name) to avoid repetition."
+    fr: "En YAML, une étiquette (&nom) posée sur un bloc, réutilisable ailleurs avec un alias (*nom) pour éviter les répétitions."
+  "anti-join":
+    en: "A join that keeps the rows of one table that have no match in another (left join … where right.id is null, or not exists)."
+    fr: "Une jointure qui garde les lignes d'une table sans correspondance dans une autre (left join … where droite.id is null, ou not exists)."
+  "argument":
+    en: "A value passed to a function or macro when you call it: in ref('orders'), 'orders' is the argument."
+    fr: "Une valeur passée à une fonction ou à une macro quand on l'appelle : dans ref('orders'), 'orders' est l'argument."
+  "artifact":
+    en: "A file dbt writes in target/ after a command, such as manifest.json, run_results.json or catalog.json."
+    fr: "Un fichier que dbt écrit dans target/ après une commande, comme manifest.json, run_results.json ou catalog.json."
+  "assertion":
+    en: "A statement that must be true for the data to be right. A dbt test is an assertion: it fails when it finds rows that break it."
+    fr: "Une affirmation qui doit être vraie pour que les données soient correctes. Un test dbt est une assertion : il échoue s'il trouve des lignes qui la contredisent."
+  "backfill":
+    en: "Loading or recomputing past data (for example with an incremental model or microbatch) after a change or a gap."
+    fr: "Charger ou recalculer des données passées (par exemple avec un model incremental ou microbatch) après un changement ou un trou."
+  "baseline":
+    en: "A reference point to compare against, such as the production state used by slim CI."
+    fr: "Un point de référence auquel se comparer, comme l'état de production utilisé par la slim CI."
+  "batches":
+    en: "The time slices (day, month…) in which a microbatch model processes its data, one query per batch."
+    fr: "Les tranches de temps (jour, mois…) dans lesquelles un model microbatch traite ses données, une requête par batch."
+  "behavior change flag":
+    en: "A project flag that opts in or out of a behavior dbt is changing between versions, so upgrades are gradual."
+    fr: "Un flag de projet qui active ou non un comportement que dbt modifie entre deux versions, pour que les mises à jour soient progressives."
+  "BI tools":
+    en: "Business intelligence tools (Looker, Tableau, Power BI…) that read the final tables to build dashboards."
+    fr: "Les outils de business intelligence (Looker, Tableau, Power BI…) qui lisent les tables finales pour construire des tableaux de bord."
+  "blue/green deployment":
+    en: "Building the new version beside the live one, then swapping them at once, so users never see a half-built table."
+    fr: "Construire la nouvelle version à côté de celle en production, puis les échanger d'un coup, pour que personne ne voie une table à moitié construite."
+  "branch":
+    en: "A separate line of work in Git. You change things on your branch without touching main until you merge."
+    fr: "Une ligne de travail séparée dans Git. Tu modifies ta branch sans toucher à main jusqu'au merge."
+  "branch protection":
+    en: "GitHub rules on a branch (main): required reviews, required checks, no direct push."
+    fr: "Des règles GitHub sur une branch (main) : revues obligatoires, checks obligatoires, pas de push direct."
+  "branching strategy":
+    en: "The team's rules for branches: how they are named, where they start and how they get merged."
+    fr: "Les règles de l'équipe pour les branches : comment on les nomme, d'où elles partent et comment on les merge."
+  "breaking change":
+    en: "A change that can break people or tools that depend on a model (a renamed column, a changed type, a removed model). Contracts and versions exist to manage it."
+    fr: "Un changement qui peut casser ceux qui dépendent d'un model (colonne renommée, type modifié, model supprimé). Les contrats et les versions servent à le gérer."
+  "catalog":
+    en: "The list of tables and columns that actually exist in the warehouse; dbt writes it to catalog.json when you generate the docs."
+    fr: "La liste des tables et des colonnes qui existent vraiment dans le data warehouse ; dbt l'écrit dans catalog.json quand on génère la documentation."
+  "checkpoint":
+    en: "A point where you stop to check that what you built so far works, before going on."
+    fr: "Un moment où l'on s'arrête pour vérifier que ce qu'on a construit fonctionne, avant de continuer."
+  "checksum":
+    en: "A short fingerprint computed from a file's content. If the file changes, the checksum changes; dbt uses it to detect modified files."
+    fr: "Une courte empreinte calculée à partir du contenu d'un fichier. Si le fichier change, l'empreinte change ; dbt s'en sert pour détecter les fichiers modifiés."
+  "child":
+    en: "A node that depends on another one (its parent): the model that calls ref() on it."
+    fr: "Un node qui dépend d'un autre (son parent) : le model qui appelle ref() dessus."
+  "CI/CD":
+    en: "Continuous Integration / Continuous Delivery: automatically test every change (CI), then release it to production in a repeatable way (CD)."
+    fr: "Intégration et livraison continues : tester automatiquement chaque modification (CI), puis la déployer en production de façon reproductible (CD)."
+  "CLI":
+    en: "Command-line interface: a program you drive by typing commands, like dbt or git, instead of clicking."
+    fr: "Interface en ligne de commande : un programme qu'on pilote en tapant des commandes, comme dbt ou git, au lieu de cliquer."
+  "code review":
+    en: "Teammates read your change before it is merged to catch mistakes and share knowledge, usually in a pull request."
+    fr: "Des collègues relisent ta modification avant le merge pour repérer les erreurs et partager le savoir, en général dans une pull request."
+  "column":
+    en: "One named field of a table or a model, with a data type (id, amount, order_date…)."
+    fr: "Un champ nommé d'une table ou d'un model, avec un type de données (id, amount, order_date…)."
+  "columnar storage":
+    en: "Storing data column by column instead of row by row, which makes analytical queries fast. DuckDB works this way."
+    fr: "Stocker les données colonne par colonne plutôt que ligne par ligne, ce qui rend les requêtes analytiques rapides. DuckDB fonctionne ainsi."
+  "command bar":
+    en: "The bar in the dbt platform IDE where you type dbt commands such as dbt build."
+    fr: "La barre de l'IDE de la dbt platform où l'on tape les commandes dbt comme dbt build."
+  "comment":
+    en: "Text ignored by the language, written for humans: -- in SQL, # in YAML and Python, {# #} in Jinja."
+    fr: "Du texte ignoré par le langage, écrit pour les humains : -- en SQL, # en YAML et Python, {# #} en Jinja."
+  "commit":
+    en: "A saved snapshot of your changes in Git, with a message and an ID. Commits form the project's history."
+    fr: "Une sauvegarde de tes modifications dans Git, avec un message et un identifiant. Les commits forment l'historique du projet."
+  "common table expression":
+    en: "A named temporary result written with \"with name as (select …)\", used like a table in the rest of the query."
+    fr: "Un résultat temporaire nommé, écrit avec « with nom as (select …) », utilisé comme une table dans le reste de la requête."
+  "config":
+    en: "The settings of a resource (materialized, schema, tags, enabled…), set in dbt_project.yml, in a YAML file or with a config() block."
+    fr: "Les réglages d'une ressource (materialized, schema, tags, enabled…), définis dans dbt_project.yml, dans un fichier YAML ou avec un bloc config()."
+  "configuration as code":
+    en: "Describing settings in versioned files (YAML, SQL) instead of clicking in a tool, so they can be reviewed and reproduced."
+    fr: "Décrire les réglages dans des fichiers versionnés (YAML, SQL) plutôt que par des clics dans un outil, pour pouvoir les relire et les reproduire."
+  "conflict markers":
+    en: "The lines <<<<<<<, ======= and >>>>>>> that Git writes in a file when a merge conflict needs your decision."
+    fr: "Les lignes <<<<<<<, ======= et >>>>>>> que Git écrit dans un fichier quand un merge conflict demande ta décision."
+  "constraint":
+    en: "A rule enforced by the data platform on a table: not_null, unique, primary_key, foreign_key, check."
+    fr: "Une règle appliquée par la plateforme de données sur une table : not_null, unique, primary_key, foreign_key, check."
+  "consumers":
+    en: "The people, dashboards and tools that use a model's data downstream."
+    fr: "Les personnes, tableaux de bord et outils qui utilisent les données d'un model en aval."
+  "context":
+    en: "The set of variables and functions available inside Jinja when dbt renders a file (ref, source, var, target…)."
+    fr: "L'ensemble des variables et des fonctions disponibles dans Jinja quand dbt rend un fichier (ref, source, var, target…)."
+  "continuous deployment":
+    en: "Every change that passes the checks is released to production automatically, with no manual step."
+    fr: "Chaque changement qui passe les checks est déployé en production automatiquement, sans étape manuelle."
+  "continuous integration":
+    en: "Automatically building and testing every change as soon as it is pushed, to catch problems early."
+    fr: "Construire et tester automatiquement chaque modification dès qu'elle est poussée, pour repérer les problèmes tôt."
+  "correlated subquery":
+    en: "A subquery that uses a column of the outer query, so it runs once per outer row. Often slow."
+    fr: "Une sous-requête qui utilise une colonne de la requête externe, donc exécutée une fois par ligne externe. Souvent lente."
+  "credentials":
+    en: "The login information (user, password, token, key) that dbt uses to connect to the data platform. They go in profiles.yml, never in Git."
+    fr: "Les informations de connexion (utilisateur, mot de passe, token, clé) que dbt utilise pour se connecter à la plateforme de données. Elles vont dans profiles.yml, jamais dans Git."
+  "cron expression":
+    en: "Five fields (minute, hour, day, month, weekday) that describe when a scheduled job runs, for example 0 6 * * * for 6 am every day."
+    fr: "Cinq champs (minute, heure, jour, mois, jour de semaine) qui décrivent quand un job planifié s'exécute, par exemple 0 6 * * * pour 6 h tous les jours."
+  "cross-database macros":
+    en: "Macros that generate the right SQL for each data platform, such as dbt.date_trunc or dbt.concat."
+    fr: "Des macros qui génèrent le bon SQL pour chaque plateforme de données, comme dbt.date_trunc ou dbt.concat."
+  "current working directory":
+    en: "The folder your terminal is in right now; relative paths are read from there. Shown by pwd."
+    fr: "Le dossier dans lequel se trouve ton terminal en ce moment ; les chemins relatifs sont lus à partir de là. Affiché par pwd."
+  "custom materialization":
+    en: "A materialization you write yourself (a macro) when view, table, incremental, ephemeral and materialized_view are not enough."
+    fr: "Une materialization que l'on écrit soi-même (une macro) quand view, table, incremental, ephemeral et materialized_view ne suffisent pas."
+  "custom schema":
+    en: "A schema name set with the schema config. dbt combines it with the target schema (for example analytics_marts) unless you override the macro."
+    fr: "Un nom de schema défini avec la config schema. dbt le combine avec le target schema (par exemple analytics_marts) sauf si l'on remplace la macro."
+  "DAG":
+    en: "Directed acyclic graph: the map of your models and what depends on what, with no loop. dbt uses it to decide the build order."
+    fr: "Directed acyclic graph : la carte de tes models et de leurs dépendances, sans boucle. dbt s'en sert pour décider de l'ordre de construction."
+  "data analyst":
+    en: "Someone who studies data to answer business questions, usually with SQL and dashboards."
+    fr: "Quelqu'un qui étudie les données pour répondre à des questions métier, en général avec SQL et des tableaux de bord."
+  "data consumer":
+    en: "Anyone or anything that reads the final data: an analyst, a dashboard, a machine-learning model."
+    fr: "Toute personne ou chose qui lit les données finales : un analyste, un tableau de bord, un modèle de machine learning."
+  "data engineer":
+    en: "Someone who builds and runs the systems that move and store data (ingestion, pipelines, infrastructure)."
+    fr: "Quelqu'un qui construit et fait tourner les systèmes qui déplacent et stockent les données (ingestion, pipelines, infrastructure)."
+  "data pipeline":
+    en: "The chain of steps that takes data from its sources to its final use: load, transform, test, publish."
+    fr: "La chaîne d'étapes qui amène les données de leurs sources à leur usage final : charger, transformer, tester, publier."
+  "data product":
+    en: "A dataset treated like a product: owned, documented, tested and reliable for its users."
+    fr: "Un jeu de données traité comme un produit : avec un responsable, documenté, testé et fiable pour ses utilisateurs."
+  "data test":
+    en: "A query that looks for bad rows. If it returns any, the test fails. Generic tests are declared in YAML; singular tests are SQL files."
+    fr: "Une requête qui cherche les lignes incorrectes. Si elle en renvoie, le test échoue. Les generic tests se déclarent en YAML ; les singular tests sont des fichiers SQL."
+  "data type":
+    en: "The kind of value a column holds: integer, varchar, date, timestamp, boolean, decimal…"
+    fr: "Le genre de valeur que contient une colonne : integer, varchar, date, timestamp, boolean, decimal…"
+  "data warehouse":
+    en: "A database built for analysis, where data from many sources is gathered. dbt runs its SQL inside it."
+    fr: "Une base de données conçue pour l'analyse, où se rassemblent les données de nombreuses sources. dbt y exécute son SQL."
+  "database":
+    en: "An organised store of data that you query with SQL. In dbt, the top level above schemas."
+    fr: "Un espace organisé de données qu'on interroge avec SQL. Dans dbt, le niveau au-dessus des schemas."
+  "DataFrame":
+    en: "A table of data in memory in Python (pandas, Snowpark, PySpark). A Python model returns one."
+    fr: "Un tableau de données en mémoire en Python (pandas, Snowpark, PySpark). Un Python model en renvoie un."
+  "dbt":
+    en: "A tool that builds your data transformations from SQL select statements: it orders them, runs them in the warehouse, tests and documents them."
+    fr: "Un outil qui construit tes transformations de données à partir de requêtes SQL select : il les ordonne, les exécute dans le data warehouse, les teste et les documente."
+  "dbt Core":
+    en: "The free, open-source dbt engine you run yourself from the command line."
+    fr: "Le moteur dbt libre et open source que l'on exécute soi-même en ligne de commande."
+  "dbt Mesh":
+    en: "Splitting a big dbt project into several connected projects that share models through public models and contracts."
+    fr: "Découper un gros projet dbt en plusieurs projets reliés qui partagent des models grâce aux public models et aux contrats."
+  "dbt Package hub":
+    en: "The public catalogue (hub.getdbt.com) of ready-made dbt packages such as dbt_utils."
+    fr: "Le catalogue public (hub.getdbt.com) de packages dbt prêts à l'emploi, comme dbt_utils."
+  "dbt platform":
+    en: "dbt Labs' hosted service: IDE, scheduled jobs, CI, docs and the semantic layer in the browser."
+    fr: "Le service hébergé de dbt Labs : IDE, jobs planifiés, CI, documentation et semantic layer dans le navigateur."
+  "dbt project":
+    en: "The folder of files dbt reads: dbt_project.yml, models, seeds, snapshots, tests, macros and so on."
+    fr: "Le dossier de fichiers que dbt lit : dbt_project.yml, models, seeds, snapshots, tests, macros, etc."
+  "DDL":
+    en: "Data Definition Language: the SQL that creates or changes objects (create, alter, drop)."
+    fr: "Data Definition Language : le SQL qui crée ou modifie des objets (create, alter, drop)."
+  "debug log":
+    en: "The very detailed log (--debug, or logs/dbt.log) that shows each query dbt sends. The first place to look when something fails."
+    fr: "Le journal très détaillé (--debug, ou logs/dbt.log) qui montre chaque requête envoyée par dbt. Le premier endroit où regarder quand quelque chose échoue."
+  "deduplication":
+    en: "Removing duplicate rows, usually by keeping one row per key with row_number() or distinct."
+    fr: "Supprimer les lignes en double, en général en gardant une ligne par clé avec row_number() ou distinct."
+  "default value":
+    en: "The value used when none is given, for example a variable's default in var('x', 'default')."
+    fr: "La valeur utilisée quand aucune n'est donnée, par exemple la valeur par défaut d'une variable dans var('x', 'défaut')."
+  "defer":
+    en: "Using the production version of a model that you have not built in your own environment, thanks to --defer and --state."
+    fr: "Utiliser la version de production d'un model que tu n'as pas construit dans ton environnement, grâce à --defer et --state."
+  "denormalised":
+    en: "Data stored with repetition and fewer tables (wide tables) so that analysis is simpler and faster."
+    fr: "Des données stockées avec répétition et moins de tables (tables larges) pour que l'analyse soit plus simple et plus rapide."
+  "dependency cycle":
+    en: "A loop (A depends on B which depends on A). dbt refuses it because the graph must be acyclic."
+    fr: "Une boucle (A dépend de B qui dépend de A). dbt la refuse car le graphe doit être acyclique."
+  "deployment environment":
+    en: "A place where a job runs (staging, production…) with its own target and credentials."
+    fr: "Un endroit où un job s'exécute (staging, production…) avec son propre target et ses propres credentials."
+  "deprecation":
+    en: "Announcing that a model, a version or a feature will be removed, with a date, so users can move away."
+    fr: "Annoncer qu'un model, une version ou une fonctionnalité sera retiré, avec une date, pour que les utilisateurs aient le temps de passer à autre chose."
+  "derived table":
+    en: "A subquery written in the from clause and used as a table: from (select …) as t."
+    fr: "Une sous-requête écrite dans la clause from et utilisée comme une table : from (select …) as t."
+  "description":
+    en: "The text that documents a model, a column or a source in YAML. It appears in the generated docs."
+    fr: "Le texte qui documente un model, une colonne ou une source en YAML. Il apparaît dans la documentation générée."
+  "digital badge":
+    en: "An online proof of certification that can be verified and shared."
+    fr: "Une preuve de certification en ligne, vérifiable et partageable."
+  "dimension table":
+    en: "A table that describes things (customers, products, dates) and is joined to fact tables."
+    fr: "Une table qui décrit des choses (clients, produits, dates) et qu'on joint aux fact tables."
+  "dimensional modeling":
+    en: "Organising data into fact tables (events and numbers) and dimension tables (descriptions) to make analysis easy."
+    fr: "Organiser les données en fact tables (événements et chiffres) et en dimension tables (descriptions) pour faciliter l'analyse."
+  "directories":
+    en: "Folders: containers for files. dbt expects certain ones (models/, seeds/, macros/…)."
+    fr: "Les dossiers : des conteneurs de fichiers. dbt en attend certains (models/, seeds/, macros/…)."
+  "distractor":
+    en: "A wrong answer in a multiple-choice question that looks plausible."
+    fr: "Une mauvaise réponse d'une question à choix multiples qui paraît plausible."
+  "DML":
+    en: "Data Manipulation Language: the SQL that changes rows (insert, update, delete, merge)."
+    fr: "Data Manipulation Language : le SQL qui modifie les lignes (insert, update, delete, merge)."
+  "doc block":
+    en: "A reusable piece of documentation written in a .md file between {% docs name %} and {% enddocs %}, used with doc('name')."
+    fr: "Un morceau de documentation réutilisable écrit dans un fichier .md entre {% docs nom %} et {% enddocs %}, utilisé avec doc('nom')."
+  "documentation":
+    en: "The descriptions of your project (models, columns, sources) that dbt turns into a browsable website with dbt docs."
+    fr: "Les descriptions de ton projet (models, colonnes, sources) que dbt transforme en site consultable avec dbt docs."
+  "documentation coverage":
+    en: "The share of models and columns that have a description."
+    fr: "La part des models et des colonnes qui ont une description."
+  "downstream":
+    en: "Everything that depends on a model, further along the DAG (its children and their children)."
+    fr: "Tout ce qui dépend d'un model, plus loin dans le DAG (ses enfants et leurs enfants)."
+  "DRY":
+    en: "Don't Repeat Yourself: write each piece of logic once and reuse it (models, macros)."
+    fr: "Don't Repeat Yourself : écrire chaque bout de logique une seule fois et le réutiliser (models, macros)."
+  "DRY principle":
+    en: "Every piece of knowledge should have one single place in the code. In dbt: reusable models and macros instead of copy-paste."
+    fr: "Chaque connaissance doit avoir un seul endroit dans le code. Dans dbt : des models et des macros réutilisables plutôt que du copier-coller."
+  "dry run":
+    en: "Running a command without really changing anything, only to see what it would do (for example dbt run --empty or a compile)."
+    fr: "Lancer une commande sans rien modifier vraiment, juste pour voir ce qu'elle ferait (par exemple dbt run --empty ou un compile)."
+  "DuckDB":
+    en: "A fast analytical database that runs inside your computer with no server. The one used in this course."
+    fr: "Une base de données analytique rapide qui tourne dans ton ordinateur, sans serveur. Celle utilisée dans ce cours."
+  "dynamic table":
+    en: "A table that the platform (Snowflake) keeps up to date by itself from a query. dbt can build one with a materialization."
+    fr: "Une table que la plateforme (Snowflake) tient à jour toute seule à partir d'une requête. dbt peut en construire une avec une materialization."
+  "edge cases":
+    en: "Unusual situations (empty data, NULLs, duplicates, a very large value) that a model or a test should still handle."
+    fr: "Des situations inhabituelles (données vides, NULL, doublons, valeur très grande) qu'un model ou un test doit quand même gérer."
+  "educated guess":
+    en: "In the exam: when you are unsure, remove the options you know are wrong and choose among the rest."
+    fr: "À l'examen : quand tu hésites, élimine les options que tu sais fausses et choisis parmi les autres."
+  "ELT":
+    en: "Extract, Load, Transform: load raw data first, then transform it inside the warehouse. dbt is the T."
+    fr: "Extract, Load, Transform : charger d'abord les données brutes, puis les transformer dans le data warehouse. dbt est le T."
+  "enforced constraint":
+    en: "A constraint that the data platform really checks and rejects when broken (not just documented)."
+    fr: "Une contrainte que la plateforme de données vérifie vraiment et refuse si elle est enfreinte (pas seulement documentée)."
+  "environments":
+    en: "Separate places where code runs: development, staging, production, each with its own target and data."
+    fr: "Des endroits séparés où le code s'exécute : development, staging, production, chacun avec son propre target et ses données."
+  "environment variable":
+    en: "A named value set outside the code (DBT_TARGET, a password) and read with env_var('NAME')."
+    fr: "Une valeur nommée définie en dehors du code (DBT_TARGET, un mot de passe) et lue avec env_var('NOM')."
+  "ephemeral model":
+    en: "A model that is never created in the warehouse: dbt inlines it as a CTE into the models that use it."
+    fr: "Un model qui n'est jamais créé dans le data warehouse : dbt l'insère comme une CTE dans les models qui l'utilisent."
+  "error message":
+    en: "The text dbt prints when something fails. Read it from the top: the cause and the file are usually named."
+    fr: "Le texte que dbt affiche quand quelque chose échoue. Lis-le depuis le haut : la cause et le fichier y sont en général nommés."
+  "exchange rates":
+    en: "The currency conversion rates used as reference data in the course's seed examples."
+    fr: "Les taux de conversion entre devises, utilisés comme données de référence dans les exemples de seed du cours."
+  "exit code":
+    en: "The number a command returns when it ends: 0 means success, any other number means failure."
+    fr: "Le nombre qu'une commande renvoie en se terminant : 0 signifie succès, tout autre nombre signifie échec."
+  "exposure":
+    en: "A declaration in YAML of something that uses your models (a dashboard, an app), so that it shows in the DAG and docs."
+    fr: "Une déclaration en YAML de quelque chose qui utilise tes models (un tableau de bord, une appli), pour qu'il apparaisse dans le DAG et la documentation."
+  "expression":
+    en: "A piece of code that produces a value: amount * 2, upper(name), {{ ref('a') }}."
+    fr: "Un morceau de code qui produit une valeur : amount * 2, upper(name), {{ ref('a') }}."
+  "f-string":
+    en: "A Python string with variables inside braces: f\"Hello {name}\"."
+    fr: "Une chaîne Python avec des variables entre accolades : f\"Bonjour {name}\"."
+  "fact table":
+    en: "A table of events or measures (orders, payments, clicks), with keys that point to dimension tables."
+    fr: "Une table d'événements ou de mesures (commandes, paiements, clics), avec des clés qui pointent vers des dimension tables."
+  "fail fast":
+    en: "Stop at the first error instead of going on, with the --fail-fast flag."
+    fr: "S'arrêter à la première erreur au lieu de continuer, avec le flag --fail-fast."
+  "failure point":
+    en: "The place in the DAG where a run first breaks. Everything downstream is skipped."
+    fr: "L'endroit du DAG où un run casse en premier. Tout ce qui est en aval est ignoré (skip)."
+  "false negative":
+    en: "A test that passes even though the data is wrong: the problem goes unnoticed."
+    fr: "Un test qui passe alors que les données sont fausses : le problème passe inaperçu."
+  "false positives":
+    en: "Tests that fail even though the data is fine: they cause alert fatigue."
+    fr: "Des tests qui échouent alors que les données sont correctes : ils causent de la lassitude face aux alertes."
+  "fan-out":
+    en: "A join that multiplies rows because one side has several matches, which can inflate counts and sums."
+    fr: "Une jointure qui multiplie les lignes parce qu'un côté a plusieurs correspondances, ce qui peut gonfler les comptages et les sommes."
+  "file lock":
+    en: "A mark that stops two processes from changing a file at once (for example a DuckDB database file)."
+    fr: "Un verrou qui empêche deux processus de modifier un fichier en même temps (par exemple un fichier de base DuckDB)."
+  "filter":
+    en: "A condition that keeps only some rows: the where clause in SQL, or a selector in dbt."
+    fr: "Une condition qui ne garde que certaines lignes : la clause where en SQL, ou un sélecteur dans dbt."
+  "fixtures":
+    en: "The small made-up input and expected rows used by a unit test."
+    fr: "Les petites lignes d'entrée et de sortie attendue inventées qu'utilise un unit test."
+  "flag":
+    en: "An option you add to a command: --select, --full-refresh, --target."
+    fr: "Une option qu'on ajoute à une commande : --select, --full-refresh, --target."
+  "floating-point number":
+    en: "A number with decimals stored approximately (float, double). Beware of rounding: 0.1 + 0.2 is not exactly 0.3."
+    fr: "Un nombre à virgule stocké de façon approchée (float, double). Attention aux arrondis : 0,1 + 0,2 ne vaut pas exactement 0,3."
+  "folded block":
+    en: "A YAML multi-line text written with > where line breaks become spaces."
+    fr: "Un texte YAML sur plusieurs lignes écrit avec > où les retours à la ligne deviennent des espaces."
+  "folders":
+    en: "Containers of files on your computer. Same as directories."
+    fr: "Les conteneurs de fichiers sur ton ordinateur. Comme directories."
+  "foreign key":
+    en: "A column whose values must exist in another table's key, which links the two tables (orders.customer_id → customers.id)."
+    fr: "Une colonne dont les valeurs doivent exister dans la clé d'une autre table, ce qui relie les deux tables (orders.customer_id → customers.id)."
+  "full refresh":
+    en: "Rebuilding an incremental model from scratch, ignoring what it already contains (--full-refresh)."
+    fr: "Reconstruire un model incremental de zéro, sans tenir compte de ce qu'il contient déjà (--full-refresh)."
+  "function":
+    en: "A named piece of code that takes arguments and returns a value: lower(), coalesce(), ref()."
+    fr: "Un morceau de code nommé qui prend des arguments et renvoie une valeur : lower(), coalesce(), ref()."
+  "generic test":
+    en: "A reusable test declared in YAML on a column or a model: unique, not_null, accepted_values, relationships."
+    fr: "Un test réutilisable déclaré en YAML sur une colonne ou un model : unique, not_null, accepted_values, relationships."
+  "Git":
+    en: "The version-control tool that records every change of your files and lets teams work in parallel with branches."
+    fr: "L'outil de version control qui enregistre chaque modification de tes fichiers et permet aux équipes de travailler en parallèle avec des branches."
+  "global flag":
+    en: "A flag that works before any dbt command, such as --debug, --log-format or --warn-error."
+    fr: "Un flag qui fonctionne avant n'importe quelle commande dbt, comme --debug, --log-format ou --warn-error."
+  "governance":
+    en: "The rules and tools that keep a project reliable at scale: contracts, versions, access, groups, owners."
+    fr: "Les règles et les outils qui gardent un projet fiable à grande échelle : contrats, versions, accès, groupes, responsables."
+  "grain":
+    en: "What one row of a table represents (one order, one customer per day…). Always know it before joining."
+    fr: "Ce que représente une ligne d'une table (une commande, un client par jour…). Toujours le connaître avant de faire une jointure."
+  "grantee":
+    en: "The user or role that receives a privilege through a grant."
+    fr: "L'utilisateur ou le rôle qui reçoit un privilège par un grant."
+  "graph operator":
+    en: "A symbol in node selection that follows the DAG: + (upstream or downstream), @ (all related), a number to limit depth."
+    fr: "Un symbole de node selection qui suit le DAG : + (en amont ou en aval), @ (tout ce qui est lié), un nombre pour limiter la profondeur."
+  "group":
+    en: "A named set of models with an owner, defined in YAML. It is what the private access level protects."
+    fr: "Un ensemble nommé de models avec un responsable, défini en YAML. C'est ce que protège le niveau d'accès private."
+  "hard delete":
+    en: "A real removal of a row from the table, as opposed to marking it deleted."
+    fr: "Une vraie suppression d'une ligne de la table, par opposition à la marquer comme supprimée."
+  "hash":
+    en: "A fixed-length value computed from some input (md5, sha256). The same input always gives the same hash."
+    fr: "Une valeur de longueur fixe calculée à partir d'une entrée (md5, sha256). La même entrée donne toujours le même hash."
+  "hidden files":
+    en: "Files whose name starts with a dot (.env, .gitignore). ls does not show them unless you add -a."
+    fr: "Des fichiers dont le nom commence par un point (.env, .gitignore). ls ne les montre pas sans l'option -a."
+  "history":
+    en: "The list of past commits in Git (git log) or of past commands in the terminal."
+    fr: "La liste des commits passés dans Git (git log) ou des commandes passées dans le terminal."
+  "Homebrew":
+    en: "The package manager for macOS used to install tools such as git or python."
+    fr: "Le gestionnaire de paquets de macOS utilisé pour installer des outils comme git ou python."
+  "hook":
+    en: "SQL that dbt runs automatically at a given moment: pre-hook and post-hook around a model, on-run-start and on-run-end around a command."
+    fr: "Du SQL que dbt exécute automatiquement à un moment donné : pre-hook et post-hook autour d'un model, on-run-start et on-run-end autour d'une commande."
+  "idempotent":
+    en: "An operation that gives the same result whether you run it once or many times. dbt builds aim to be idempotent."
+    fr: "Une opération qui donne le même résultat qu'on la lance une fois ou plusieurs. Les builds dbt visent à être idempotents."
+  "incremental":
+    en: "A materialization that only inserts or updates the new rows instead of rebuilding the whole table on every run."
+    fr: "Une matérialisation qui n'ajoute ou ne met à jour que les nouvelles lignes, au lieu de reconstruire toute la table à chaque exécution."
+  "incremental model":
+    en: "A model built with the incremental materialization: the first run creates the table, later runs add only new or changed rows."
+    fr: "Un model construit avec la materialization incremental : le premier run crée la table, les suivants n'ajoutent que les lignes nouvelles ou modifiées."
+  "incremental strategy":
+    en: "How an incremental model brings in new rows: append, merge, delete+insert, insert_overwrite or microbatch."
+    fr: "La façon dont un model incremental intègre les nouvelles lignes : append, merge, delete+insert, insert_overwrite ou microbatch."
+  "indirect selection":
+    en: "The rule that decides which tests run when you select models: eager (default), cautious, buildable or empty."
+    fr: "La règle qui décide quels tests s'exécutent quand on sélectionne des models : eager (par défaut), cautious, buildable ou empty."
+  "interface":
+    en: "What a model shows to the outside (its name, columns and types). A contract protects this interface."
+    fr: "Ce qu'un model montre à l'extérieur (son nom, ses colonnes et leurs types). Un contrat protège cette interface."
+  "Jinja":
+    en: "The templating language dbt uses inside SQL: {{ }} to print a value, {% %} for logic like if and for."
+    fr: "Le langage de template que dbt utilise dans le SQL : {{ }} pour afficher une valeur, {% %} pour la logique comme if et for."
+  "job":
+    en: "A scheduled or triggered set of dbt commands in the dbt platform, run in a given environment."
+    fr: "Un ensemble planifié ou déclenché de commandes dbt dans la dbt platform, exécuté dans un environnement donné."
+  "join":
+    en: "Combining the rows of two tables on a matching condition (inner, left, right, full, cross)."
+    fr: "Combiner les lignes de deux tables selon une condition de correspondance (inner, left, right, full, cross)."
+  "join condition":
+    en: "The test after \"on\" that says which rows match: on o.customer_id = c.id."
+    fr: "Le test après « on » qui dit quelles lignes correspondent : on o.customer_id = c.id."
+  "JSON":
+    en: "A text format for structured data with objects { } and lists [ ]. dbt's artifacts are JSON files."
+    fr: "Un format texte pour des données structurées, avec des objets { } et des listes [ ]. Les artifacts de dbt sont des fichiers JSON."
+  "key":
+    en: "A column (or columns) that identifies rows or links tables: primary key, foreign key, surrogate key."
+    fr: "Une colonne (ou des colonnes) qui identifie les lignes ou relie les tables : primary key, foreign key, surrogate key."
+  "key-value pair":
+    en: "A name and its value, written key: value in YAML."
+    fr: "Un nom et sa valeur, écrits clé: valeur en YAML."
+  "late-arriving data":
+    en: "Records that reach the warehouse after the period they belong to. Incremental models use a lookback window to catch them."
+    fr: "Des enregistrements qui arrivent dans le data warehouse après la période à laquelle ils appartiennent. Les models incremental utilisent une lookback window pour les rattraper."
+  "legacy code":
+    en: "Old code that works but is hard to read or change. Refactoring makes it cleaner without changing its result."
+    fr: "Du vieux code qui fonctionne mais qu'on lit ou modifie difficilement. Le refactoring le rend plus propre sans changer son résultat."
+  "lifecycle":
+    en: "The stages a model goes through: created, in use, deprecated, removed."
+    fr: "Les étapes que traverse un model : créé, utilisé, déprécié, supprimé."
+  "lineage":
+    en: "Where data comes from and where it goes, step by step: which sources feed which models."
+    fr: "D'où viennent les données et où elles vont, étape par étape : quelles sources alimentent quels models."
+  "lineage graph":
+    en: "The picture of lineage in the dbt docs: nodes connected by arrows along the DAG."
+    fr: "L'image du lineage dans la documentation dbt : des nodes reliés par des flèches le long du DAG."
+  "list":
+    en: "An ordered series of items: in YAML with \"- item\" lines, in Python between [ ]."
+    fr: "Une suite ordonnée d'éléments : en YAML avec des lignes « - élément », en Python entre [ ]."
+  "literals":
+    en: "Values written directly in code: 42, 'text', true, null."
+    fr: "Des valeurs écrites directement dans le code : 42, 'texte', true, null."
+  "literal block":
+    en: "A YAML multi-line text written with | where line breaks are kept."
+    fr: "Un texte YAML sur plusieurs lignes écrit avec | où les retours à la ligne sont conservés."
+  "log level":
+    en: "How much detail dbt logs: debug, info, warn, error."
+    fr: "Le niveau de détail des logs de dbt : debug, info, warn, error."
+  "lookback window":
+    en: "A margin of time re-processed on each incremental run to catch late-arriving data."
+    fr: "Une marge de temps retraitée à chaque run incremental pour rattraper les données qui arrivent en retard."
+  "macro":
+    en: "A reusable piece of Jinja, like a function: defined with {% macro %} and called with {{ name() }}."
+    fr: "Un morceau de Jinja réutilisable, comme une fonction : défini avec {% macro %} et appelé avec {{ nom() }}."
+  "managed repository":
+    en: "A Git repository that the dbt platform hosts for you, with no GitHub needed."
+    fr: "Un dépôt Git hébergé pour toi par la dbt platform, sans avoir besoin de GitHub."
+  "manifest":
+    en: "target/manifest.json: the full description of your project (every node, config and dependency) that dbt writes after parsing."
+    fr: "target/manifest.json : la description complète de ton projet (chaque node, config et dépendance) que dbt écrit après le parsing."
+  "mapping":
+    en: "A set of key-value pairs in YAML (a dictionary)."
+    fr: "Un ensemble de paires clé-valeur en YAML (un dictionnaire)."
+  "markdown":
+    en: "A light text format (# titles, **bold**, lists) used for docs and README files."
+    fr: "Un format de texte léger (# titres, **gras**, listes) utilisé pour la documentation et les fichiers README."
+  "materialization":
+    en: "How dbt turns a model into a database object: view, table, incremental, ephemeral or materialized_view."
+    fr: "La façon dont dbt transforme un model en objet de base de données : view, table, incremental, ephemeral ou materialized_view."
+  "materialized view":
+    en: "A view whose result is stored and refreshed by the platform, faster to read than a plain view."
+    fr: "Une view dont le résultat est stocké et rafraîchi par la plateforme, plus rapide à lire qu'une view simple."
+  "merge commit":
+    en: "A commit with two parents that joins two branches together."
+    fr: "Un commit à deux parents qui réunit deux branches."
+  "merge conflict":
+    en: "When Git cannot combine two changes to the same lines and asks you to choose. Your work is not lost."
+    fr: "Quand Git ne peut pas combiner deux modifications des mêmes lignes et te demande de choisir. Ton travail n'est pas perdu."
+  "meta columns":
+    en: "Columns that dbt snapshots add to track history: dbt_valid_from, dbt_valid_to, dbt_scd_id, dbt_updated_at."
+    fr: "Des colonnes que les snapshots dbt ajoutent pour suivre l'historique : dbt_valid_from, dbt_valid_to, dbt_scd_id, dbt_updated_at."
+  "metadata":
+    en: "Data about data: names, types, descriptions, owners, row counts."
+    fr: "Des données sur les données : noms, types, descriptions, responsables, nombre de lignes."
+  "method chaining":
+    en: "Calling several methods one after the other in Python: df.filter(…).group_by(…).sum()."
+    fr: "Appeler plusieurs méthodes l'une après l'autre en Python : df.filter(…).group_by(…).sum()."
+  "microbatch":
+    en: "An incremental strategy that processes data in time batches (event_time, batch_size), one query per batch. Batches can be retried or backfilled alone."
+    fr: "Une incremental strategy qui traite les données par tranches de temps (event_time, batch_size), une requête par batch. On peut rejouer ou backfiller un batch seul."
+  "model":
+    en: "A SQL select statement saved in a file. dbt turns it into a table or a view in your warehouse."
+    fr: "Une requête SQL select enregistrée dans un fichier. dbt la transforme en table ou en view dans ton data warehouse."
+  "model contract":
+    en: "A promise on a model's shape (columns and types) that dbt checks at build time (contract: enforced: true)."
+    fr: "Une promesse sur la forme d'un model (colonnes et types) que dbt vérifie au build (contract: enforced: true)."
+  "model version":
+    en: "One numbered version of a model (v1, v2) that lets you change it while keeping the old one available for a while."
+    fr: "Une version numérotée d'un model (v1, v2) qui permet de le modifier tout en gardant l'ancienne disponible un temps."
+  "modularity":
+    en: "Splitting logic into small, reusable, single-purpose models instead of one giant query."
+    fr: "Découper la logique en petits models réutilisables et à usage unique plutôt qu'en une seule requête géante."
+  "namespace":
+    en: "A prefix that keeps names apart, like the package name in dbt_utils.star."
+    fr: "Un préfixe qui sépare les noms, comme le nom du package dans dbt_utils.star."
+  "naming convention":
+    en: "The team's rules for names: stg_ for staging, int_ for intermediate, fct_ and dim_ for marts."
+    fr: "Les règles de l'équipe pour les noms : stg_ pour staging, int_ pour intermediate, fct_ et dim_ pour les marts."
+  "natural key":
+    en: "A key that already exists in the data (an email, an order number), as opposed to one you generate."
+    fr: "Une clé qui existe déjà dans les données (un e-mail, un numéro de commande), par opposition à une clé qu'on génère."
+  "node":
+    en: "One item of the DAG: a model, a source, a seed, a snapshot, a test, an exposure…"
+    fr: "Un élément du DAG : un model, une source, un seed, un snapshot, un test, une exposure…"
+  "node selection":
+    en: "Choosing which nodes a command runs, with --select, --exclude and selectors."
+    fr: "Choisir sur quels nodes une commande s'exécute, avec --select, --exclude et les sélecteurs."
+  "node status":
+    en: "The result of one node in a run: success, error, skipped, pass, fail, warn."
+    fr: "Le résultat d'un node dans un run : success, error, skipped, pass, fail, warn."
+  "normalised":
+    en: "Data split into several related tables to avoid repetition, as in source systems."
+    fr: "Des données réparties dans plusieurs tables liées pour éviter les répétitions, comme dans les systèmes sources."
+  "notifications":
+    en: "Messages (email, Slack) sent when a job succeeds or fails."
+    fr: "Des messages (e-mail, Slack) envoyés quand un job réussit ou échoue."
+  "NULL":
+    en: "The marker for \"unknown or missing\". It is not zero and not an empty string; comparisons with NULL are unknown."
+    fr: "Le marqueur de « inconnu ou manquant ». Ce n'est ni zéro ni une chaîne vide ; les comparaisons avec NULL sont inconnues."
+  "OLAP":
+    en: "Online Analytical Processing: systems built to answer big analytical queries over lots of data (data warehouses)."
+    fr: "Online Analytical Processing : des systèmes conçus pour répondre à de grosses requêtes analytiques sur beaucoup de données (data warehouses)."
+  "OLTP":
+    en: "Online Transaction Processing: systems built for many small, fast writes, like an app's database."
+    fr: "Online Transaction Processing : des systèmes conçus pour beaucoup de petites écritures rapides, comme la base d'une application."
+  "onboarding":
+    en: "The first steps that get a new person or project ready to work."
+    fr: "Les premiers pas qui préparent une nouvelle personne ou un nouveau projet à travailler."
+  "orphan":
+    en: "A row, file or object that points to something that no longer exists."
+    fr: "Une ligne, un fichier ou un objet qui pointe vers quelque chose qui n'existe plus."
+  "orphan relation":
+    en: "A table or view still in the warehouse after its model was deleted from the project."
+    fr: "Une table ou une view encore présente dans le data warehouse alors que son model a été supprimé du projet."
+  "owner":
+    en: "The person or team responsible for a model, a group or an exposure."
+    fr: "La personne ou l'équipe responsable d'un model, d'un groupe ou d'une exposure."
+  "pacing":
+    en: "Managing your time during the exam so that every question gets an answer."
+    fr: "Gérer son temps pendant l'examen pour que chaque question reçoive une réponse."
+  "package":
+    en: "A dbt project that you install in yours to reuse its models and macros (dbt_utils, codegen…), listed in packages.yml."
+    fr: "Un projet dbt qu'on installe dans le sien pour réutiliser ses models et ses macros (dbt_utils, codegen…), listé dans packages.yml."
+  "parent":
+    en: "A node that another one depends on: what ref() or source() points to."
+    fr: "Un node dont un autre dépend : ce vers quoi pointe ref() ou source()."
+  "parsing":
+    en: "The first step of a dbt command: reading all project files to build the manifest and the DAG."
+    fr: "La première étape d'une commande dbt : lire tous les fichiers du projet pour construire le manifest et le DAG."
+  "partial parsing":
+    en: "Re-reading only the files that changed since the last run, to save time."
+    fr: "Ne relire que les fichiers modifiés depuis le dernier run, pour gagner du temps."
+  "partition":
+    en: "A way to split a big table into parts (by date, for example) so queries read less data."
+    fr: "Une façon de découper une grosse table en parties (par date, par exemple) pour que les requêtes lisent moins de données."
+  "path":
+    en: "The address of a file or folder: /Users/me/project/models/orders.sql."
+    fr: "L'adresse d'un fichier ou d'un dossier : /Users/me/project/models/orders.sql."
+  "personal access token":
+    en: "A secret string that replaces your password to authenticate to GitHub or the dbt platform."
+    fr: "Une chaîne secrète qui remplace ton mot de passe pour t'authentifier auprès de GitHub ou de la dbt platform."
+  "pinned reference":
+    en: "A ref() to a specific version of a model: ref('orders', v=1)."
+    fr: "Un ref() vers une version précise d'un model : ref('orders', v=1)."
+  "pipe":
+    en: "The | symbol that sends the output of one command to the input of the next: ls | grep dbt."
+    fr: "Le symbole | qui envoie la sortie d'une commande vers l'entrée de la suivante : ls | grep dbt."
+  "point of failure":
+    en: "The step where a run first breaks; the cause of everything that fails or is skipped after it."
+    fr: "L'étape où un run casse en premier ; la cause de tout ce qui échoue ou est ignoré après elle."
+  "point-in-time query":
+    en: "A query that shows data as it was at a past moment, usually with the valid-from and valid-to columns of a snapshot."
+    fr: "Une requête qui montre les données telles qu'elles étaient à un moment passé, en général avec les colonnes de validité d'un snapshot."
+  "pointer view":
+    en: "A view that just points to a table (select * from the_table), used to switch versions without copying data."
+    fr: "Une view qui pointe simplement vers une table (select * from la_table), utilisée pour changer de version sans copier de données."
+  "port":
+    en: "A number that identifies a service on a machine (for example 8080 for the docs server)."
+    fr: "Un numéro qui identifie un service sur une machine (par exemple 8080 pour le serveur de documentation)."
+  "pre-flight check":
+    en: "A check you do before starting a run or an exam to avoid avoidable failures."
+    fr: "Une vérification faite avant de lancer un run ou un examen pour éviter les échecs évitables."
+  "precedence":
+    en: "Which setting wins when the same one is defined in several places: for dbt configs, the most specific one wins."
+    fr: "Quel réglage l'emporte quand le même est défini à plusieurs endroits : pour les configs dbt, le plus spécifique gagne."
+  "prerelease":
+    en: "A version published before the final release (1.11.0-b1, rc1), to test it early."
+    fr: "Une version publiée avant la version finale (1.11.0-b1, rc1), pour la tester en avance."
+  "primary key":
+    en: "The column (or columns) that uniquely identifies each row of a table."
+    fr: "La colonne (ou les colonnes) qui identifie chaque ligne d'une table de façon unique."
+  "privilege":
+    en: "A permission on a database object (select, insert, usage…), given with grant."
+    fr: "Une permission sur un objet de base de données (select, insert, usage…), donnée avec grant."
+  "producer":
+    en: "The team that owns and publishes a model that others consume."
+    fr: "L'équipe qui possède et publie un model que d'autres consomment."
+  "production build":
+    en: "The scheduled run that builds the real tables that users rely on."
+    fr: "Le run planifié qui construit les vraies tables sur lesquelles les utilisateurs comptent."
+  "profile":
+    en: "The named set of connection settings in profiles.yml that tells dbt which target to use."
+    fr: "L'ensemble nommé de réglages de connexion dans profiles.yml qui dit à dbt quel target utiliser."
+  "project variable":
+    en: "A variable defined under vars in dbt_project.yml, read with var('name')."
+    fr: "Une variable définie sous vars dans dbt_project.yml, lue avec var('nom')."
+  "prompt":
+    en: "The text in the terminal that shows it is ready for a command (for example mac@laptop project %)."
+    fr: "Le texte du terminal qui indique qu'il est prêt à recevoir une commande (par exemple mac@laptop project %)."
+  "property":
+    en: "A setting or attribute of a resource in YAML (description, columns, tests, meta)."
+    fr: "Un réglage ou un attribut d'une ressource en YAML (description, columns, tests, meta)."
+  "protect":
+    en: "To prevent unwanted changes, for instance with branch protection or the protected access level."
+    fr: "Empêcher les modifications non voulues, par exemple avec la branch protection ou le niveau d'accès protected."
+  "pull request":
+    en: "A request, made on GitHub, to merge one branch into another, where teammates review and discuss the change."
+    fr: "Une demande, faite sur GitHub, de fusionner une branch dans une autre, où les collègues relisent et discutent la modification."
+  "pull request template":
+    en: "A ready-made description (a checklist, questions) that fills in every new pull request."
+    fr: "Une description toute prête (checklist, questions) qui s'affiche dans chaque nouvelle pull request."
+  "Python model":
+    en: "A dbt model written in Python (a file in models/ that defines a model function) and returns a DataFrame."
+    fr: "Un model dbt écrit en Python (un fichier de models/ qui définit une fonction model) et qui renvoie un DataFrame."
+  "raw data":
+    en: "Data exactly as it was loaded from the source, before any cleaning."
+    fr: "Des données exactement comme elles ont été chargées depuis la source, avant tout nettoyage."
+  "raw schema":
+    en: "The schema where loaded data lands untouched; dbt reads it through sources."
+    fr: "Le schema où les données chargées arrivent intactes ; dbt le lit à travers les sources."
+  "refactoring":
+    en: "Rewriting code to make it cleaner while its result stays the same."
+    fr: "Réécrire du code pour le rendre plus propre alors que son résultat reste le même."
+  "referential integrity":
+    en: "Every foreign key value has a matching row in the table it points to. The relationships test checks it."
+    fr: "Chaque valeur de foreign key a une ligne correspondante dans la table vers laquelle elle pointe. Le test relationships le vérifie."
+  "regression":
+    en: "A change that breaks something that used to work."
+    fr: "Un changement qui casse quelque chose qui fonctionnait."
+  "relation":
+    en: "A table or a view in the database, as dbt sees it."
+    fr: "Une table ou une view dans la base de données, telle que dbt la voit."
+  "remote":
+    en: "A copy of your repository hosted elsewhere (GitHub), usually called origin."
+    fr: "Une copie de ton dépôt hébergée ailleurs (GitHub), en général appelée origin."
+  "rendering":
+    en: "The step where dbt runs Jinja and produces plain SQL."
+    fr: "L'étape où dbt exécute Jinja et produit du SQL pur."
+  "repository":
+    en: "A project folder tracked by Git, with its full history."
+    fr: "Un dossier de projet suivi par Git, avec tout son historique."
+  "required status check":
+    en: "A check (such as the CI build) that must pass before a pull request can be merged."
+    fr: "Un check (comme le build de CI) qui doit passer avant qu'une pull request puisse être mergée."
+  "resource path":
+    en: "A selector based on file location: models/staging."
+    fr: "Un sélecteur basé sur l'emplacement des fichiers : models/staging."
+  "reverse ETL":
+    en: "Sending modelled data from the warehouse back to business tools (CRM, ads) so teams can act on it."
+    fr: "Renvoyer les données modélisées du data warehouse vers les outils métier (CRM, publicité) pour que les équipes agissent dessus."
+  "RFM segmentation":
+    en: "Grouping customers by Recency, Frequency and Monetary value of their purchases."
+    fr: "Regrouper les clients selon la récence, la fréquence et le montant de leurs achats (Recency, Frequency, Monetary)."
+  "root cause":
+    en: "The real origin of a problem, as opposed to its visible symptoms."
+    fr: "L'origine réelle d'un problème, par opposition à ses symptômes visibles."
+  "row":
+    en: "One record of a table: one value per column."
+    fr: "Un enregistrement d'une table : une valeur par colonne."
+  "runner":
+    en: "The machine that executes a CI job, such as a GitHub Actions runner."
+    fr: "La machine qui exécute un job de CI, comme un runner GitHub Actions."
+  "scalar":
+    en: "A single value (one number or one text), as opposed to a table or a list."
+    fr: "Une valeur unique (un nombre ou un texte), par opposition à une table ou une liste."
+  "schema":
+    en: "A named group of tables inside a database. dbt builds your models in a schema."
+    fr: "Un groupe nommé de tables dans une base de données. dbt construit tes models dans un schema."
+  "schema validation":
+    en: "Checking that data or a file has the expected structure (columns, types)."
+    fr: "Vérifier que des données ou un fichier ont la structure attendue (colonnes, types)."
+  "secret":
+    en: "A sensitive value (password, token) that must not be written in code or committed to Git."
+    fr: "Une valeur sensible (mot de passe, token) qui ne doit pas être écrite dans le code ni commitée dans Git."
+  "seed":
+    en: "A small CSV file in seeds/ that dbt loads into the warehouse as a table with dbt seed."
+    fr: "Un petit fichier CSV de seeds/ que dbt charge dans le data warehouse comme une table avec dbt seed."
+  "selection method":
+    en: "The prefix of a selector that says how to select: tag:, config:, state:, source_status:, resource_type:…"
+    fr: "Le préfixe d'un sélecteur qui dit comment sélectionner : tag:, config:, state:, source_status:, resource_type:…"
+  "semantic versioning":
+    en: "Version numbers MAJOR.MINOR.PATCH: a major change may break things, a minor adds features, a patch fixes bugs."
+    fr: "Des numéros de version MAJEUR.MINEUR.CORRECTIF : un changement majeur peut casser des choses, un mineur ajoute des fonctionnalités, un correctif corrige des bugs."
+  "service level agreement":
+    en: "A promise about quality or timing (for example data fresh every hour)."
+    fr: "Un engagement sur la qualité ou les délais (par exemple des données fraîches toutes les heures)."
+  "set operations":
+    en: "SQL operations that combine query results: union, union all, intersect, except."
+    fr: "Les opérations SQL qui combinent des résultats de requêtes : union, union all, intersect, except."
+  "set operator":
+    en: "One of union, union all, intersect or except, which stack or compare two results with the same columns."
+    fr: "L'un de union, union all, intersect ou except, qui empilent ou comparent deux résultats ayant les mêmes colonnes."
+  "shell":
+    en: "The program that reads the commands you type in the terminal (zsh, bash)."
+    fr: "Le programme qui lit les commandes tapées dans le terminal (zsh, bash)."
+  "single source of truth":
+    en: "One place where a number or a definition is defined, so that everyone gets the same answer."
+    fr: "Un seul endroit où un chiffre ou une définition est établi, pour que tout le monde obtienne la même réponse."
+  "singular test":
+    en: "A test written as a SQL file in tests/: it fails if the query returns rows."
+    fr: "Un test écrit comme un fichier SQL dans tests/ : il échoue si la requête renvoie des lignes."
+  "skip":
+    en: "A node that dbt does not run because one of its parents failed."
+    fr: "Un node que dbt n'exécute pas parce que l'un de ses parents a échoué."
+  "slim CI":
+    en: "A CI that builds only what changed and what depends on it (state:modified+), using the production state, instead of everything."
+    fr: "Une CI qui ne construit que ce qui a changé et ce qui en dépend (state:modified+), à partir de l'état de production, au lieu de tout."
+  "slowly changing dimension":
+    en: "A dimension whose attributes change over time (a customer's address); a snapshot keeps the history."
+    fr: "Une dimension dont les attributs changent avec le temps (l'adresse d'un client) ; un snapshot en garde l'historique."
+  "snapshots":
+    en: "dbt feature that records how a mutable table changes over time, adding valid-from and valid-to columns."
+    fr: "La fonctionnalité de dbt qui enregistre comment une table modifiable évolue dans le temps, en ajoutant des colonnes de validité."
+  "snapshot strategy":
+    en: "How a snapshot detects changes: timestamp (an updated_at column) or check (compare chosen columns)."
+    fr: "La façon dont un snapshot détecte les changements : timestamp (une colonne updated_at) ou check (comparer des colonnes choisies)."
+  "sources":
+    en: "Declarations in YAML of the raw tables dbt reads, used with source('name', 'table')."
+    fr: "Des déclarations en YAML des tables brutes que dbt lit, utilisées avec source('nom', 'table')."
+  "source freshness":
+    en: "A check of how recent the data of a source is (dbt source freshness), with warn and error thresholds."
+    fr: "Une vérification de la fraîcheur des données d'une source (dbt source freshness), avec des seuils warn et error."
+  "staging area":
+    en: "In Git, the place where changes wait after git add and before git commit."
+    fr: "Dans Git, l'endroit où les modifications attendent après git add et avant git commit."
+  "staging model":
+    en: "A model that cleans one source table: rename, cast types, light fixes. One staging model per source table."
+    fr: "Un model qui nettoie une table source : renommer, convertir les types, corrections légères. Un staging model par table source."
+  "star schema":
+    en: "A layout with one central fact table surrounded by dimension tables."
+    fr: "Une organisation avec une fact table centrale entourée de dimension tables."
+  "starter project":
+    en: "The example project that dbt init creates, with a couple of sample models."
+    fr: "Le projet d'exemple que dbt init crée, avec quelques models d'exemple."
+  "state":
+    en: "A saved copy of a previous run's manifest, used to compare (state:modified), to defer or to retry."
+    fr: "Une copie sauvegardée du manifest d'un run précédent, utilisée pour comparer (state:modified), pour defer ou pour retry."
+  "statement":
+    en: "One complete SQL command, ended by a semicolon."
+    fr: "Une commande SQL complète, terminée par un point-virgule."
+  "stem":
+    en: "The file name without its extension: orders for orders.sql. A model's name is its stem."
+    fr: "Le nom du fichier sans son extension : orders pour orders.sql. Le nom d'un model est son stem."
+  "stored procedure":
+    en: "A saved block of SQL code with logic that you call by name. dbt does not use them in the same way: its models are plain select statements."
+    fr: "Un bloc de code SQL enregistré, avec de la logique, qu'on appelle par son nom. dbt ne s'en sert pas de la même façon : ses models sont de simples requêtes select."
+  "subquery":
+    en: "A query inside another query: in a where, in a select list or in a from."
+    fr: "Une requête à l'intérieur d'une autre : dans un where, dans la liste select ou dans un from."
+  "surrogate key":
+    en: "A key you generate (often a hash of several columns) when no reliable natural key exists."
+    fr: "Une clé qu'on génère (souvent un hash de plusieurs colonnes) quand il n'existe pas de natural key fiable."
+  "swap":
+    en: "Exchanging two tables or schemas in one operation, the basis of blue/green deployment."
+    fr: "Échanger deux tables ou deux schemas en une seule opération, la base du blue/green deployment."
+  "tables":
+    en: "Stored rows and columns. As a materialization, table builds a real table that is rebuilt on every run."
+    fr: "Des lignes et des colonnes stockées. Comme materialization, table construit une vraie table reconstruite à chaque run."
+  "tag":
+    en: "A label you put on resources to select them together (--select tag:daily)."
+    fr: "Une étiquette posée sur des ressources pour les sélectionner ensemble (--select tag:daily)."
+  "target":
+    en: "The active connection and environment in profiles.yml (dev, prod); it decides where dbt builds."
+    fr: "La connexion et l'environnement actifs dans profiles.yml (dev, prod) ; ils décident où dbt construit."
+  "target schema":
+    en: "The base schema of the current target, where models are built unless a custom schema is set."
+    fr: "Le schema de base du target courant, où les models sont construits sauf si un custom schema est défini."
+  "template":
+    en: "A text with placeholders filled in later. Jinja turns a template into SQL."
+    fr: "Un texte avec des emplacements remplis plus tard. Jinja transforme un template en SQL."
+  "temporary schema":
+    en: "A short-lived schema created for one CI run (for example per pull request) and dropped afterwards."
+    fr: "Un schema éphémère créé pour un run de CI (par exemple par pull request) et supprimé ensuite."
+  "temporary table":
+    en: "A table that exists only for a session and disappears after."
+    fr: "Une table qui n'existe que le temps d'une session et disparaît ensuite."
+  "terminal":
+    en: "The window where you type commands."
+    fr: "La fenêtre où l'on tape des commandes."
+  "testing":
+    en: "Checking that data and logic are correct with data tests and unit tests."
+    fr: "Vérifier que les données et la logique sont correctes avec des data tests et des unit tests."
+  "thread":
+    en: "A parallel worker. dbt runs several models at once up to the number of threads."
+    fr: "Un travailleur parallèle. dbt exécute plusieurs models en même temps jusqu'au nombre de threads."
+  "time window":
+    en: "A period of time bounded by a start and an end, used to filter or batch data."
+    fr: "Une période de temps bornée par un début et une fin, utilisée pour filtrer ou découper les données."
+  "timeout":
+    en: "The maximum time allowed before an operation is stopped."
+    fr: "Le temps maximal accordé avant qu'une opération soit arrêtée."
+  "topological order":
+    en: "An order where every node comes after its parents. It is how dbt orders the build."
+    fr: "Un ordre où chaque node vient après ses parents. C'est ainsi que dbt ordonne le build."
+  "traceback":
+    en: "The list of calls shown when a Python program crashes. Read it from the bottom."
+    fr: "La liste d'appels affichée quand un programme Python plante. Lis-la depuis le bas."
+  "transaction":
+    en: "A group of operations that all succeed or all fail together."
+    fr: "Un groupe d'opérations qui réussissent toutes ou échouent toutes ensemble."
+  "trigger":
+    en: "In a database, code that runs automatically when a row is inserted, updated or deleted. In a job, what starts it."
+    fr: "Dans une base de données, du code qui s'exécute automatiquement quand une ligne est insérée, modifiée ou supprimée. Pour un job, ce qui le déclenche."
+  "type aliasing":
+    en: "Different names for the same data type across platforms (int, integer, int4)."
+    fr: "Des noms différents pour le même type de données selon les plateformes (int, integer, int4)."
+  "type inference":
+    en: "dbt or Python guessing a column's type from its values, which seeds do unless you set column_types."
+    fr: "dbt ou Python qui devine le type d'une colonne à partir de ses valeurs, ce que font les seeds sauf si l'on définit column_types."
+  "unique ID":
+    en: "The internal name dbt gives each node, such as model.my_project.orders."
+    fr: "Le nom interne que dbt donne à chaque node, comme model.mon_projet.orders."
+  "unique key":
+    en: "The column(s) that identify a row in an incremental model or snapshot, so changed rows are updated instead of duplicated."
+    fr: "La ou les colonnes qui identifient une ligne dans un model incremental ou un snapshot, pour que les lignes modifiées soient mises à jour et non dupliquées."
+  "unit test":
+    en: "A test of a model's logic with made-up input rows and expected output rows, run without real data."
+    fr: "Un test de la logique d'un model avec des lignes d'entrée inventées et des lignes de sortie attendues, sans données réelles."
+  "unpinned reference":
+    en: "A ref() with no version: it points to the latest, or to the one set as default."
+    fr: "Un ref() sans version : il pointe vers la dernière, ou vers celle définie par défaut."
+  "untracked":
+    en: "A file that Git sees but does not follow yet; it has never been added."
+    fr: "Un fichier que Git voit mais ne suit pas encore ; il n'a jamais été ajouté."
+  "upsert":
+    en: "Update the row if it exists, insert it if not (merge)."
+    fr: "Mettre à jour la ligne si elle existe, l'insérer sinon (merge)."
+  "upstream":
+    en: "Everything a model depends on, earlier in the DAG (its parents and their parents)."
+    fr: "Tout ce dont un model dépend, plus tôt dans le DAG (ses parents et leurs parents)."
+  "version control":
+    en: "Recording every change to files so you can see, compare and go back to any version. Git is the standard tool."
+    fr: "Enregistrer chaque modification des fichiers pour pouvoir voir, comparer et revenir à n'importe quelle version. Git en est l'outil standard."
+  "view":
+    en: "A saved query that is run each time it is read. As a materialization, it is dbt's default."
+    fr: "Une requête enregistrée qui s'exécute à chaque lecture. Comme materialization, c'est la valeur par défaut de dbt."
+  "virtual environment":
+    en: "An isolated copy of Python and its packages for one project, so versions do not clash."
+    fr: "Une copie isolée de Python et de ses packages pour un projet, afin que les versions ne se heurtent pas."
+  "web server":
+    en: "A program that serves web pages, like the one started by dbt docs serve."
+    fr: "Un programme qui sert des pages web, comme celui lancé par dbt docs serve."
+  "whitespace control":
+    en: "The - in {%- and -%} that removes spaces and line breaks around a Jinja tag."
+    fr: "Le - dans {%- et -%} qui supprime les espaces et retours à la ligne autour d'une balise Jinja."
+  "window frame":
+    en: "The set of rows a window function looks at around the current row (rows between … and …)."
+    fr: "L'ensemble de lignes qu'une window function regarde autour de la ligne courante (rows between … and …)."
+  "window function":
+    en: "A function that computes over a set of related rows without collapsing them: row_number, rank, lag, sum over."
+    fr: "Une fonction qui calcule sur un ensemble de lignes liées sans les réduire : row_number, rank, lag, sum over."
+  "workflow":
+    en: "The steps you follow to get a job done, for example branch, change, test, pull request, merge."
+    fr: "Les étapes qu'on suit pour accomplir un travail, par exemple branch, modification, test, pull request, merge."
+  "working directory":
+    en: "The folder where a command runs. Same as current working directory."
+    fr: "Le dossier où une commande s'exécute. Comme current working directory."
+  "YAML":
+    en: "A human-readable format for settings, based on indentation: key: value and lists with dashes."
+    fr: "Un format lisible pour les réglages, basé sur l'indentation : clé: valeur et listes avec des tirets."
+  "YAML selector":
+    en: "A named, reusable node selection written in selectors.yml and used with --selector."
+    fr: "Une node selection nommée et réutilisable, écrite dans selectors.yml et utilisée avec --selector."
+  "zero-copy clone":
+    en: "Copying a table instantly by sharing its storage instead of duplicating the data, used by dbt clone."
+    fr: "Copier une table instantanément en partageant son stockage au lieu de dupliquer les données, utilisé par dbt clone."

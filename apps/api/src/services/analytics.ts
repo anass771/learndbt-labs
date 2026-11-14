@@ -5,6 +5,7 @@
  * without migrating data.
  */
 import { Db, json } from '../db.js';
+import { makeP, makeT, type Lang } from '../i18n.js';
 
 export type ItemStatus = 'completed' | 'in_progress' | 'available' | 'locked';
 
@@ -33,10 +34,10 @@ export const PHASES = [
   { phase: 8, code: 'VIII', title: 'Capstone project', description: 'ShopFlow: a complete project from raw data to production.' },
   { phase: 9, code: 'IX', title: 'Exam mastery', description: 'Exam strategy and the three mock exams.' },
   // The SQL Bootcamp track (reference/sql-bootcamp): its own parts, outside the dbt course.
-  { phase: 10, code: 'SQL 1', title: 'SQL Bootcamp · Débutant', description: 'Introduction, installation, SELECT, DDL and DML.' },
-  { phase: 11, code: 'SQL 2', title: 'SQL Bootcamp · Intermédiaire', description: 'Filters, joins, set operators, functions, NULL, CASE, aggregates and window functions.' },
-  { phase: 12, code: 'SQL 3', title: 'SQL Bootcamp · Avancé', description: 'Subqueries, CTEs, views, procedures, triggers, indexes, partitions and performance.' },
-  { phase: 13, code: 'SQL P', title: 'SQL Bootcamp · Projets', description: 'Data warehouse (Bronze, Silver, Gold), exploratory analysis and advanced analytics.' },
+  { phase: 10, code: 'SQL 1', title: 'SQL Bootcamp · Beginner', description: 'Introduction, installation, SELECT, DDL and DML.' },
+  { phase: 11, code: 'SQL 2', title: 'SQL Bootcamp · Intermediate', description: 'Filters, joins, set operators, functions, NULL, CASE, aggregates and window functions.' },
+  { phase: 12, code: 'SQL 3', title: 'SQL Bootcamp · Advanced', description: 'Subqueries, CTEs, views, procedures, triggers, indexes, partitions and performance.' },
+  { phase: 13, code: 'SQL P', title: 'SQL Bootcamp · Projects', description: 'Data warehouse (Bronze, Silver, Gold), exploratory analysis and advanced analytics.' },
 ];
 
 /** Journey badges group the book's parts: I, II, III–VII, VIII–IX. */
@@ -226,24 +227,25 @@ export function nextStep(db: Db, userId: number, states: ModuleState[]) {
   return null;
 }
 
-export function recommendations(db: Db, userId: number, states: ModuleState[], skills: ReturnType<typeof skillsMastery>) {
+export function recommendations(db: Db, userId: number, states: ModuleState[], skills: ReturnType<typeof skillsMastery>, lang: Lang = 'en') {
+  const T = makeT(lang); const P = makeP(lang, T);
   const recs: { kind: string; title: string; detail: string; link: string }[] = [];
   const weak = skills.filter((s) => s.mastery !== null && s.mastery < 70).sort((a, b) => a.mastery! - b.mastery!);
   const strong = skills.filter((s) => s.mastery !== null && s.mastery >= 80).sort((a, b) => b.mastery! - a.mastery!);
   for (const s of weak.slice(0, 3)) {
     const mod = states.find((m) => m.skills.includes(s.id) && m.status !== 'completed') ?? states.find((m) => m.skills.includes(s.id));
-    recs.push({ kind: 'skill', title: `Strengthen ${s.name}`, detail: `Current mastery ${s.mastery}%.${mod ? ` Revisit "${mod.title}".` : ''}`, link: mod ? `/app/modules/${mod.id}` : '/app/errors' });
+    recs.push({ kind: 'skill', title: T('Strengthen {0}', s.name), detail: `${T('Current mastery {0}%.', s.mastery!)}${mod ? ` ${T('Revisit "{0}".', mod.title)}` : ''}`, link: mod ? `/app/modules/${mod.id}` : '/app/errors' });
   }
   const openErrors = Number(db.get('SELECT count(*) n FROM error_notebook WHERE user_id = ? AND resolved_at IS NULL', userId)?.n ?? 0);
-  if (openErrors) recs.push({ kind: 'errors', title: `Review ${openErrors} open mistake${openErrors > 1 ? 's' : ''}`, detail: 'Your Error Notebook lists questions to revisit.', link: '/app/errors' });
+  if (openErrors) recs.push({ kind: 'errors', title: T('Review {0}', P(openErrors, '{0} open mistake', '{0} open mistakes')), detail: T('Your Error Notebook lists questions to revisit.'), link: '/app/errors' });
   const failedQuiz = states.find((m) => m.quiz && m.quiz.attempts > 0 && !m.quiz.passed);
-  if (failedQuiz) recs.push({ kind: 'quiz', title: `Retake the ${failedQuiz.title} quiz`, detail: `Best score ${failedQuiz.quiz!.best}% — pass mark ${failedQuiz.quiz!.pass_score}%.`, link: `/app/quiz/${failedQuiz.quiz!.id}` });
+  if (failedQuiz) recs.push({ kind: 'quiz', title: T('Retake the {0} quiz', failedQuiz.title), detail: T('Best score {0}% — pass mark {1}%.', failedQuiz.quiz!.best ?? 0, failedQuiz.quiz!.pass_score), link: `/app/quiz/${failedQuiz.quiz!.id}` });
   let summary = '';
   if (strong.length || weak.length) {
-    summary = strong.length ? `You master ${strong.slice(0, 2).map((s) => s.name).join(' and ')} well.` : '';
-    if (weak.length) summary += ` Before the exam, strengthen ${weak.slice(0, 3).map((s) => s.name).join(', ')}.`;
+    summary = strong.length ? T('You master {0} well.', strong.slice(0, 2).map((s) => s.name).join(T(' and '))) : '';
+    if (weak.length) summary += ` ${T('Before the exam, strengthen {0}.', weak.slice(0, 3).map((s) => s.name).join(', '))}`;
   } else {
-    summary = 'Complete a few lessons, labs and quizzes to receive personalised recommendations.';
+    summary = T('Complete a few lessons, labs and quizzes to receive personalised recommendations.');
   }
   return { summary: summary.trim(), items: recs };
 }

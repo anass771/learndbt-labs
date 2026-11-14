@@ -1,7 +1,9 @@
 import { Marked, type Tokens } from 'marked';
+import { buildMatcher, markTerms, useTerms } from '../lib/terms';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { t } from '../i18n';
 // The SQL runner (and DuckDB-WASM) is loaded only on pages that have runnable SQL.
 const SqlCell = lazy(() => import('./SqlRunner').then((m) => ({ default: m.SqlCell })));
 
@@ -46,20 +48,20 @@ const ICON: Record<string, string> = {
   cap: '<path d="m2 9 10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>',
 };
 const CALLOUTS: Record<string, { cls: string; title: string; icon: string; color: string }> = {
-  NOTE: { cls: 'note', title: 'Note', icon: 'info', color: '#0a84ff' },
-  TIP: { cls: 'tip', title: 'Tip', icon: 'info', color: '#32ade6' },
-  WARNING: { cls: 'warning', title: 'Common mistake', icon: 'alert', color: '#ff9f0a' },
-  EXAM: { cls: 'exam', title: 'Certification focus', icon: 'cap', color: '#ff694a' },
-  WHY: { cls: 'why', title: 'Why this matters', icon: 'bulb', color: '#0a84ff' },
-  IDEA: { cls: 'idea', title: 'The idea in 3 sentences', icon: 'key', color: '#ff9f0a' },
-  LAB: { cls: 'lab', title: 'Hands-on lab', icon: 'flask', color: '#30a14e' },
-  TRAP: { cls: 'trap', title: 'Exam trap', icon: 'alert', color: '#ff453a' },
-  DEEP: { cls: 'deep', title: 'Going deeper (optional)', icon: 'search', color: '#8e8e93' },
-  ANALOGY: { cls: 'analogy', title: 'Analogy', icon: 'users', color: '#bf5af2' },
-  OBJECTIVES: { cls: 'objectives', title: 'Exam objectives covered in this chapter', icon: 'target', color: '#5e5ce6' },
-  DBT: { cls: 'dbt', title: 'Where you will meet this in dbt', icon: 'link', color: '#ff694a' },
-  SUMMARY: { cls: 'summary', title: 'Chapter summary', icon: 'list', color: '#ff694a' },
-  EXAMPLE: { cls: 'example', title: 'Example', icon: 'help', color: '#8e8e93' },
+  NOTE: { cls: 'note', title: t('Note'), icon: 'info', color: '#0a84ff' },
+  TIP: { cls: 'tip', title: t('Tip'), icon: 'info', color: '#32ade6' },
+  WARNING: { cls: 'warning', title: t('Common mistake'), icon: 'alert', color: '#ff9f0a' },
+  EXAM: { cls: 'exam', title: t('Certification focus'), icon: 'cap', color: '#ff694a' },
+  WHY: { cls: 'why', title: t('Why this matters'), icon: 'bulb', color: '#0a84ff' },
+  IDEA: { cls: 'idea', title: t('The idea in 3 sentences'), icon: 'key', color: '#ff9f0a' },
+  LAB: { cls: 'lab', title: t('Hands-on lab'), icon: 'flask', color: '#30a14e' },
+  TRAP: { cls: 'trap', title: t('Exam trap'), icon: 'alert', color: '#ff453a' },
+  DEEP: { cls: 'deep', title: t('Going deeper (optional)'), icon: 'search', color: '#8e8e93' },
+  ANALOGY: { cls: 'analogy', title: t('Analogy'), icon: 'users', color: '#bf5af2' },
+  OBJECTIVES: { cls: 'objectives', title: t('Exam objectives covered in this chapter'), icon: 'target', color: '#5e5ce6' },
+  DBT: { cls: 'dbt', title: t('Where you will meet this in dbt'), icon: 'link', color: '#ff694a' },
+  SUMMARY: { cls: 'summary', title: t('Chapter summary'), icon: 'list', color: '#ff694a' },
+  EXAMPLE: { cls: 'example', title: t('Example'), icon: 'help', color: '#8e8e93' },
 };
 const calloutIcon = (c: { icon: string; color: string }) =>
   `<span class="callout-icon" style="background:${c.color}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[c.icon]}</svg></span>`;
@@ -102,9 +104,13 @@ export function InlineMarkdown({ source }: { source: string }) {
 const PRACTICE_SQL = /\b(jaffle_shop|stripe|sandbox|scratch)\.\w/i;
 const runnableSql = (code: string) => PRACTICE_SQL.test(code) && !/\{\{|\{%|\bref\(|\bsource\(/.test(code) && !/^\s*(\$|duckdb\b|\.\w)/m.test(code);
 
-export function Markdown({ source, className = 'prose', runnable = false }: { source: string; className?: string; runnable?: boolean }) {
+export function Markdown({ source, className = 'prose', runnable = false, terms = true }: { source: string; className?: string; runnable?: boolean; terms?: boolean }) {
   const html = useMemo(() => md.parse(source ?? '') as string, [source]);
   const ref = useRef<HTMLDivElement>(null);
+  const glossary = useTerms();
+  const matcher = useMemo(() => (terms && glossary ? buildMatcher(glossary) : null), [terms, glossary]);
+  // The technical terms of the glossary are underlined: a card with their definition opens on the pointer (TermCard).
+  useEffect(() => { if (matcher && ref.current) markTerms(ref.current, matcher); }, [html, matcher]);
   useEffect(() => {
     if (!runnable || !ref.current) return;
     const roots: Root[] = [];
@@ -121,7 +127,7 @@ export function Markdown({ source, className = 'prose', runnable = false }: { so
       pre.replaceWith(host);
       const root = createRoot(host);
       roots.push(root);
-      root.render(<Suspense fallback={<div className="sql-meta">Loading the SQL runner…</div>}><SqlCell initial={code.replace(/;\s*$/, '')} auto={!marked} /></Suspense>);
+      root.render(<Suspense fallback={<div className="sql-meta">{t('Loading the SQL runner…')}</div>}><SqlCell initial={code.replace(/;\s*$/, '')} auto={!marked} /></Suspense>);
     };
     const pres = Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]')).filter((pre) => pre.dataset.run === '1' || runnableSql(pre.querySelector('code')?.textContent ?? ''));
     const io = new IntersectionObserver((entries) => {

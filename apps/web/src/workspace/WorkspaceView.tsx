@@ -6,6 +6,8 @@ import { TerminalPane } from './Terminal';
 import { Icon } from '../components/ui';
 import '../styles/workspace.css';
 
+import { tx } from '../i18n/tx';
+import { t, t as _t } from '../i18n';
 type SaveState = 'saved' | 'saving' | 'error' | 'conflict';
 interface Tab { path: string; hash: string; dirty: boolean; state: SaveState; conflict?: { content: string; hash: string } }
 
@@ -200,7 +202,7 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
     try { await flush(); await client.fs('rename', from, to); if (models.current.has(from)) { await closeTab(from); openFile(to); } refreshTree(); } catch (e) { alert((e as Error).message); }
   };
   const deleteEntry = async (path: string) => {
-    if (!confirm(`Delete ${path}? It stays recoverable from the version history.`)) return;
+    if (!confirm(t('Delete {0}? It stays recoverable from the version history.', path))) return;
     await client.fs('delete', path);
     if (models.current.has(path)) closeTab(path);
     refreshTree();
@@ -211,7 +213,7 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
   const anyError = tabs.some((t) => t.state === 'error');
   const anyConflict = tabs.some((t) => t.state === 'conflict');
   const anySaving = tabs.some((t) => t.state === 'saving' || (t.dirty && t.state !== 'conflict'));
-  const saveLabel = anyConflict ? <span className="warn">⚠ Sync issue — file changed on disk</span> : anyError ? <span className="err">⚠ Sync issue — retrying</span> : anySaving ? <span>Saving…</span> : <span className="ok">✓ All changes saved</span>;
+  const saveLabel = anyConflict ? <span className="warn">{t('⚠ Sync issue — file changed on disk')}</span> : anyError ? <span className="err">{t('⚠ Sync issue — retrying')}</span> : anySaving ? <span>{t('Saving…')}</span> : <span className="ok">{t('✓ All changes saved')}</span>;
 
   const renderNodes = (nodes: TreeNode[], depth: number): React.ReactNode => nodes.map((n) => {
     const open = expanded.has(n.path);
@@ -220,7 +222,7 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
     return (
       <div key={n.path}>
         {renaming === n.path ? (
-          <div style={{ paddingLeft: 10 + depth * 12, paddingRight: 8 }}><input className="ws-input" autoFocus defaultValue={n.name} onBlur={(e) => renameEntry(n.path, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} aria-label="New name" /></div>
+          <div style={{ paddingLeft: 10 + depth * 12, paddingRight: 8 }}><input className="ws-input" autoFocus defaultValue={n.name} onBlur={(e) => renameEntry(n.path, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} aria-label={t('New name')} /></div>
         ) : (
           <button className={`ws-node ${isActive ? 'active' : ''} ${dirty ? 'dirty' : ''}`} style={{ paddingLeft: 10 + depth * 12 }}
             onClick={() => (n.type === 'dir' ? setExpanded((s) => { const x = new Set(s); if (x.has(n.path)) x.delete(n.path); else x.add(n.path); return x; }) : openFile(n.path))}
@@ -233,7 +235,7 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
         )}
         {n.type === 'dir' && open && (
           <>
-            {creating?.parent === n.path && <div style={{ paddingLeft: 22 + (depth + 1) * 12, paddingRight: 8 }}><input className="ws-input" autoFocus placeholder={creating.kind === 'dir' ? 'folder name' : 'file name'} onBlur={(e) => createEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setCreating(null); }} aria-label="Name" /></div>}
+            {creating?.parent === n.path && <div style={{ paddingLeft: 22 + (depth + 1) * 12, paddingRight: 8 }}><input className="ws-input" autoFocus placeholder={creating.kind === 'dir' ? 'folder name' : 'file name'} onBlur={(e) => createEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setCreating(null); }} aria-label={t('Name')} /></div>}
             {renderNodes(n.children ?? [], depth + 1)}
           </>
         )}
@@ -241,43 +243,43 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
     );
   });
 
-  if (ready === 'error') return <div className="ws ws-theme" style={{ display: 'grid', placeItems: 'center' }}><div style={{ textAlign: 'center', maxWidth: 420 }}><p style={{ color: 'var(--ws-err)' }}>The workspace service is unavailable.</p><p style={{ color: 'var(--ws-muted)', fontSize: 13 }}>{errorMsg}</p></div></div>;
+  if (ready === 'error') return <div className="ws ws-theme" style={{ display: 'grid', placeItems: 'center' }}><div style={{ textAlign: 'center', maxWidth: 420 }}><p style={{ color: 'var(--ws-err)' }}>{t('The workspace service is unavailable.')}</p><p style={{ color: 'var(--ws-muted)', fontSize: 13 }}>{errorMsg}</p></div></div>;
 
   return (
     <div className="ws ws-theme">
-      <aside className="ws-explorer" aria-label="Explorer">
-        <div className="ws-panel-head"><span className="grow">Explorer</span>
-          <button className="ws-icon" title="New file" aria-label="New file" onClick={() => { setExpanded((s) => new Set([...s, selectedDir])); setCreating({ kind: 'file', parent: selectedDir }); }}><Icon name="file" size={14} /></button>
-          <button className="ws-icon" title="New folder" aria-label="New folder" onClick={() => { setExpanded((s) => new Set([...s, selectedDir])); setCreating({ kind: 'dir', parent: selectedDir }); }}><Icon name="folder" size={14} /></button>
-          <button className="ws-icon" title="Refresh" aria-label="Refresh explorer" onClick={syncFromDisk}><Icon name="refresh" size={14} /></button>
+      <aside className="ws-explorer" aria-label={t('Explorer')}>
+        <div className="ws-panel-head"><span className="grow">{t('Explorer')}</span>
+          <button className="ws-icon" title={t('New file')} aria-label={t('New file')} onClick={() => { setExpanded((s) => new Set([...s, selectedDir])); setCreating({ kind: 'file', parent: selectedDir }); }}><Icon name="file" size={14} /></button>
+          <button className="ws-icon" title={t('New folder')} aria-label={t('New folder')} onClick={() => { setExpanded((s) => new Set([...s, selectedDir])); setCreating({ kind: 'dir', parent: selectedDir }); }}><Icon name="folder" size={14} /></button>
+          <button className="ws-icon" title={t('Refresh')} aria-label={t('Refresh explorer')} onClick={syncFromDisk}><Icon name="refresh" size={14} /></button>
         </div>
         <div className="ws-tree">
-          {creating?.parent === root && <div style={{ padding: '0 8px 0 22px' }}><input className="ws-input" autoFocus placeholder="name" onBlur={(e) => createEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setCreating(null); }} aria-label="Name" /></div>}
-          {ready === 'loading' ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>Starting your workspace…</div> : renderNodes(tree, 0)}
+          {creating?.parent === root && <div style={{ padding: '0 8px 0 22px' }}><input className="ws-input" autoFocus placeholder={t('name')} onBlur={(e) => createEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setCreating(null); }} aria-label={t('Name')} /></div>}
+          {ready === 'loading' ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>{t('Starting your workspace…')}</div> : renderNodes(tree, 0)}
         </div>
       </aside>
 
-      <section className="ws-center" aria-label="Editor">
+      <section className="ws-center" aria-label={t('Editor')}>
         <div className="ws-tabs">
-          <div role="tablist" aria-label="Open files" style={{ display: 'flex', alignItems: 'stretch' }}>
+          <div role="tablist" aria-label={t('Open files')} style={{ display: 'flex', alignItems: 'stretch' }}>
           {tabs.map((t) => (
-            <div key={t.path} role="tab" tabIndex={0} aria-selected={t.path === active} className={`ws-tab ${t.path === active ? 'active' : ''}`} onClick={() => setActive(t.path)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(t.path); } if (e.key === 'Delete') closeTab(t.path); }} title={`${t.path} — Delete closes the tab`}>
+            <div key={t.path} role="tab" tabIndex={0} aria-selected={t.path === active} className={`ws-tab ${t.path === active ? 'active' : ''}`} onClick={() => setActive(t.path)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(t.path); } if (e.key === 'Delete') closeTab(t.path); }} title={_t('{0} — Delete closes the tab', t.path)}>
               <span className={`ficon ${ext(t.path)}`} style={{ fontSize: 9, fontWeight: 800, fontFamily: 'var(--font-mono)' }}>{FICON[ext(t.path)]}</span>
               {t.path.split('/').pop()}{t.dirty && <span style={{ color: 'var(--ws-warn)' }}>●</span>}
-              <button type="button" className="x" style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', font: 'inherit' }} aria-label={`Close ${t.path}`} onClick={(e) => { e.stopPropagation(); closeTab(t.path); }}>×</button>
+              <button type="button" className="x" style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', font: 'inherit' }} aria-label={_t('Close {0}', t.path)} onClick={(e) => { e.stopPropagation(); closeTab(t.path); }}>×</button>
             </div>
           ))}
           </div>
           <div className="spacer" />
           <div className="ws-tab-actions">
-            {active && <button className="ws-icon" title="Delete file" aria-label="Delete file" onClick={() => deleteEntry(active)}><Icon name="trash" size={14} /></button>}
-            <button className={`ws-icon`} style={showHistory ? { background: 'var(--ws-active)', color: 'var(--ws-text)' } : undefined} title="Version history" aria-label="Version history" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)}><Icon name="history" size={15} /></button>
+            {active && <button className="ws-icon" title={t('Delete file')} aria-label={t('Delete file')} onClick={() => deleteEntry(active)}><Icon name="trash" size={14} /></button>}
+            <button className={`ws-icon`} style={showHistory ? { background: 'var(--ws-active)', color: 'var(--ws-text)' } : undefined} title={t('Version history')} aria-label={t('Version history')} aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)}><Icon name="history" size={15} /></button>
           </div>
         </div>
         {activeTab?.state === 'conflict' && (
-          <div className="ws-banner" role="alert">⚠ This file was changed outside the editor (terminal, dbt…).
-            <button onClick={() => resolveConflict(activeTab.path, false)}>Load the disk version</button>
-            <button onClick={() => resolveConflict(activeTab.path, true)}>Keep my version</button>
+          <div className="ws-banner" role="alert">{t('⚠ This file was changed outside the editor (terminal, dbt…).')}
+            <button onClick={() => resolveConflict(activeTab.path, false)}>{t('Load the disk version')}</button>
+            <button onClick={() => resolveConflict(activeTab.path, true)}>{t('Keep my version')}</button>
           </div>
         )}
         <div className="ws-editor">
@@ -287,51 +289,51 @@ export function WorkspaceView({ root = '', initialFile, handleRef, environment =
               options={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13.5, lineHeight: 21, minimap: { enabled: false }, scrollBeyondLastLine: false, tabSize: 2, insertSpaces: true, renderWhitespace: 'boundary', smoothScrolling: true, padding: { top: 10 }, automaticLayout: true, bracketPairColorization: { enabled: true }, wordBasedSuggestions: 'currentDocument', quickSuggestions: { other: true, strings: true } }}
             />
           ) : (
-            <div className="ws-empty"><div><div style={{ fontSize: 15, color: 'var(--ws-text)', marginBottom: 8 }}>Open a file from the explorer</div><div>Changes are saved automatically · <kbd>Ctrl</kbd>+<kbd>S</kbd> saves immediately</div><div style={{ marginTop: 6 }}>Run <code>dbt build</code> in the terminal below</div></div></div>
+            <div className="ws-empty"><div><div style={{ fontSize: 15, color: 'var(--ws-text)', marginBottom: 8 }}>{t('Open a file from the explorer')}</div><div>{tx('Changes are saved automatically · {0}+{1} saves immediately', <kbd>Ctrl</kbd>, <kbd>S</kbd>)}</div><div style={{ marginTop: 6 }}>{tx('Run {0} in the terminal below', <code>dbt build</code>)}</div></div></div>
           )}
           {diff && (
             <div className="ws-diff">
-              <div className="ws-diff-head"><span>Comparing <strong style={{ color: 'var(--ws-text)' }}>{timeLabel(diff.version.created_at)}</strong> (left) with the current version (right)</span><span className="grow" style={{ flex: 1 }} />
-                <button className="ws-btn" onClick={() => restore(diff.version)}>Restore this version</button><button className="ws-btn ghost" onClick={() => setDiff(null)}>Close</button></div>
+              <div className="ws-diff-head"><span>{tx('Comparing {0} (left) with the current version (right)', <strong style={{ color: 'var(--ws-text)' }}>{timeLabel(diff.version.created_at)}</strong>)}</span><span className="grow" style={{ flex: 1 }} />
+                <button className="ws-btn" onClick={() => restore(diff.version)}>{t('Restore this version')}</button><button className="ws-btn ghost" onClick={() => setDiff(null)}>{t('Close')}</button></div>
               <div style={{ flex: 1, minHeight: 0, paddingRight: 300 }}>
                 <DiffEditor theme="ldl-dark" original={diff.version.content} modified={active ? models.current.get(active)?.getValue() ?? '' : ''} language={active ? languageFor(active) : 'plaintext'} options={{ readOnly: true, renderSideBySide: true, minimap: { enabled: false }, fontSize: 12.5, automaticLayout: true }} />
               </div>
             </div>
           )}
           {showHistory && (
-            <div className="ws-history" aria-label="Version history">
-              <div className="ws-panel-head"><span className="grow">History</span><button className="ws-icon" aria-label="Close history" onClick={() => { setShowHistory(false); setDiff(null); }}><Icon name="x" size={14} /></button></div>
-              {!active ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>Open a file to see its versions.</div> : versions.length === 0 ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>No previous version yet.</div> : (
+            <div className="ws-history" aria-label={t('Version history')}>
+              <div className="ws-panel-head"><span className="grow">{t('History')}</span><button className="ws-icon" aria-label={t('Close history')} onClick={() => { setShowHistory(false); setDiff(null); }}><Icon name="x" size={14} /></button></div>
+              {!active ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>{t('Open a file to see its versions.')}</div> : versions.length === 0 ? <div style={{ padding: 12, color: 'var(--ws-muted)' }}>{t('No previous version yet.')}</div> : (
                 <ul>{versions.map((v, i) => (
                   <li key={v.id} className={diff?.version.id === v.id ? 'on' : ''} onClick={async () => { if (!v.deleted) setDiff({ version: await client.version(v.id) }); }}>
-                    <div className="row" style={{ justifyContent: 'space-between', display: 'flex' }}><span className="src">{v.deleted ? 'deleted' : i === 0 ? 'latest' : v.source}</span><span style={{ color: 'var(--ws-muted)', fontSize: 11 }}>{v.size} B</span></div>
+                    <div className="row" style={{ justifyContent: 'space-between', display: 'flex' }}><span className="src">{v.deleted ? t('deleted') : i === 0 ? t('latest') : v.source}</span><span style={{ color: 'var(--ws-muted)', fontSize: 11 }}>{v.size} B</span></div>
                     <div style={{ fontSize: 12.5 }}>{timeLabel(v.created_at)}</div>
                   </li>
                 ))}</ul>
               )}
-              <div style={{ padding: 10, fontSize: 11.5, color: 'var(--ws-muted)', borderTop: '1px solid var(--ws-border)' }}>Automatic history, independent from your own Git repository.</div>
+              <div style={{ padding: 10, fontSize: 11.5, color: 'var(--ws-muted)', borderTop: '1px solid var(--ws-border)' }}>{t('Automatic history, independent from your own Git repository.')}</div>
             </div>
           )}
         </div>
       </section>
 
-      <section className="ws-bottom" style={{ height: termHeight }} aria-label="Terminal panel">
-        <div className="ws-resizer" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"
+      <section className="ws-bottom" style={{ height: termHeight }} aria-label={t('Terminal panel')}>
+        <div className="ws-resizer" role="separator" aria-orientation="horizontal" aria-label={t('Resize terminal')}
           onMouseDown={(e) => { const y0 = e.clientY; const h0 = termHeight; const move = (ev: MouseEvent) => setTermHeight(Math.max(120, Math.min(window.innerHeight - 200, h0 - (ev.clientY - y0)))); const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); }; window.addEventListener('mousemove', move); window.addEventListener('mouseup', up); }} />
-        <div className="ws-term-head"><span className="tab-on"><Icon name="terminal" size={13} />&nbsp; Terminal</span><span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, fontFamily: 'var(--font-mono)' }}>~/{root}</span></div>
+        <div className="ws-term-head"><span className="tab-on"><Icon name="terminal" size={13} />  {t('Terminal')}</span><span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, fontFamily: 'var(--font-mono)' }}>~/{root}</span></div>
         <div style={{ flex: 1, minHeight: 0 }}>{ready === 'ok' && <TerminalPane client={client} cwd={root} onActivity={onTerminalActivity} commandRef={commandRef} />}</div>
       </section>
 
       <footer className="ws-status" aria-live="polite">
-        <span className={ready === 'ok' ? 'ok' : 'warn'}>● {ready === 'ok' ? 'Session Active' : 'Starting…'}</span>
+        <span className={ready === 'ok' ? 'ok' : 'warn'}>● {ready === 'ok' ? t('Session Active') : t('Starting…')}</span>
         <span className="sep">|</span>{saveLabel}
-        {lastSaved && <span style={{ opacity: 0.7 }}>last save {new Date(lastSaved).toLocaleTimeString()}</span>}
-        <span className="sep">|</span><span>Environment: {environment}</span>
+        {lastSaved && <span style={{ opacity: 0.7 }}>{tx('last save {0}', new Date(lastSaved).toLocaleTimeString())}</span>}
+        <span className="sep">|</span><span>{tx('Environment: {0}', environment)}</span>
         <span className="right">
-          {problems > 0 && <span className="warn">⚠ {problems} problem{problems > 1 ? 's' : ''}</span>}
+          {problems > 0 && <span className="warn">{tx('⚠ {0} problem{1}', problems, problems > 1 ? 's' : '')}</span>}
           {active && <span>{languageFor(active).toUpperCase()}</span>}
-          <span>{info?.driver === 'docker' ? 'Isolated container' : info?.driver === 'local' ? 'Local sandbox (dev)' : ''}</span>
-          <span>dbt · DuckDB</span>
+          <span>{info?.driver === 'docker' ? t('Isolated container') : info?.driver === 'local' ? t('Local sandbox (dev)') : ''}</span>
+          <span>{t('dbt · DuckDB')}</span>
         </span>
       </footer>
     </div>

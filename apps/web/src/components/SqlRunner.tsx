@@ -4,6 +4,8 @@ import { onReset, resetDb, runForCheck, runSql, schema, warmUp, type RunResult }
 import { highlight, InlineMarkdown, Markdown } from './Markdown';
 import { Icon } from './ui';
 
+import { tx } from '../i18n/tx';
+import { t, t as _t } from '../i18n';
 export interface SqlExercise {
   id: string; group: string; title: string; prompt: string; hint: string | null; hints: string[]; difficulty: string | null; starter: string | null; check: string | null;
   ordered: boolean; names: boolean; require: string | null; forbid: string | null; expected_columns: string[] | null;
@@ -60,17 +62,17 @@ const SHOWN = 200;
 export function ResultTable({ r, label }: { r: RunResult; label?: string }) {
   if (r.error) return <div className="sql-error" role="alert"><Icon name="warn" size={16} /><pre>{r.error}</pre></div>;
   if (!r.columns.length || r.statement === 'command') {
-    return <div className="sql-meta"><Icon name="check" size={14} /> {r.statements > 1 ? `${r.statements} statements` : 'Statement'} executed · {r.ms} ms{r.rows[0]?.[0] && r.columns[0] === 'Count' ? ` · ${r.rows[0][0]} row(s) affected` : ''}</div>;
+    return <div className="sql-meta"><Icon name="check" size={14} /> {tx('{0} executed · {1} ms{2}', r.statements > 1 ? t('{0} statements', r.statements) : t('Statement'), r.ms, r.rows[0]?.[0] && r.columns[0] === 'Count' ? t(' · {0} row(s) affected', r.rows[0][0]) : '')}</div>;
   }
   return (
     <div className="sql-result">
-      <div className="sql-table-wrap" tabIndex={0} role="region" aria-label="Query result">
+      <div className="sql-table-wrap" tabIndex={0} role="region" aria-label={t('Query result')}>
         <table className="sql-table">
           <thead><tr>{r.columns.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
-          <tbody>{r.rows.slice(0, SHOWN).map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j} className={v === null ? 'null' : /^-?\d+(\.\d+)?$/.test(v) ? 'num' : ''}>{v === null ? 'NULL' : v}</td>)}</tr>)}</tbody>
+          <tbody>{r.rows.slice(0, SHOWN).map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j} className={v === null ? 'null' : /^-?\d+(\.\d+)?$/.test(v) ? 'num' : ''}>{v === null ? t('NULL') : v}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <div className="sql-meta">{label && <><Icon name="check" size={13} /> {label} · </>}{r.rows.length > SHOWN || r.truncated ? `Showing ${SHOWN} of ${r.truncated ? 'more than 1000' : r.rows.length} rows` : `${r.rows.length} row${r.rows.length === 1 ? '' : 's'}`} · {r.ms} ms{label ? ' · run in your browser' : ''}</div>
+      <div className="sql-meta">{tx('{0}{1} · {2} ms{3}', label && <><Icon name="check" size={13} /> {label} · </>, r.rows.length > SHOWN || r.truncated ? t('Showing {0} of {1} rows', SHOWN, r.truncated ? 'more than 1000' : r.rows.length) : t('{0} row{1}', r.rows.length, r.rows.length === 1 ? '' : 's'), r.ms, label ? t(' · run in your browser') : '')}</div>
     </div>
   );
 }
@@ -97,18 +99,18 @@ export function SqlCell({ initial, auto = true }: { initial: string; auto?: bool
   return (
     <div className="sql-cell">
       <div className="sql-top">
-        <span className="grow">SQL · practice database</span>
-        {code !== initial && <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setCode(initial); setEditing(false); }}><Icon name="refresh" size={14} /> Original</button>}
-        {!editing && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setEditing(true)}><Icon name="pencil" size={14} /> Edit</button>}
-        <button type="button" className="btn btn-primary btn-sm" onClick={run} disabled={busy || status !== 'ready'}><Icon name="play" size={14} /> {busy ? 'Running…' : 'Run'}</button>
+        <span className="grow">{t('SQL · practice database')}</span>
+        {code !== initial && <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setCode(initial); setEditing(false); }}><Icon name="refresh" size={14} /> {t('Original')}</button>}
+        {!editing && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setEditing(true)}><Icon name="pencil" size={14} /> {t('Edit')}</button>}
+        <button type="button" className="btn btn-primary btn-sm" onClick={run} disabled={busy || status !== 'ready'}><Icon name="play" size={14} /> {busy ? t('Running…') : t('Run')}</button>
       </div>
       {editing
-        ? <SqlEditor value={code} onChange={setCode} onRun={run} label="SQL query (editable)" autoFocus />
+        ? <SqlEditor value={code} onChange={setCode} onRun={run} label={t('SQL query (editable)')} autoFocus />
         : <pre className="sql-read" onDoubleClick={() => setEditing(true)}><code dangerouslySetInnerHTML={{ __html: highlight(code, 'sql') }} /></pre>}
-      {status === 'loading' && !result && auto && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Running on the practice database…</div>}
-      {!auto && !result && <div className="sql-meta"><Icon name="play" size={13} /> Run it, or edit it and run it again: it runs in your browser.</div>}
-      {status === 'error' && <div className="sql-error" role="alert"><Icon name="warn" size={16} /> The practice database could not be loaded. Reload the page.</div>}
-      {result && <ResultTable r={result} label="Result" />}
+      {status === 'loading' && !result && auto && <div className="sql-meta">{tx('{0} Running on the practice database…', <span className="spinner" aria-hidden="true" />)}</div>}
+      {!auto && !result && <div className="sql-meta"><Icon name="play" size={13} /> {t('Run it, or edit it and run it again: it runs in your browser.')}</div>}
+      {status === 'error' && <div className="sql-error" role="alert"><Icon name="warn" size={16} /> {t('The practice database could not be loaded. Reload the page.')}</div>}
+      {result && <ResultTable r={result} label={t('Result')} />}
     </div>
   );
 }
@@ -120,18 +122,18 @@ function TablesPanel({ onInsert, onClose }: { onInsert: InsertFn; onClose: () =>
   useEffect(() => { schema(/\/lessons\/sb/.test(window.location.pathname)).then(setTables).catch(() => setTables([])); }, []);
   const keep = (e: React.MouseEvent) => e.preventDefault();   // the editor keeps the focus and its caret
   return (
-    <div className="sql-tables" role="dialog" aria-label="Tables of the practice database">
-      <div className="row between"><b>Tables</b><button type="button" className="icon-btn" onClick={onClose} aria-label="Close the tables"><Icon name="x" size={15} /></button></div>
-      <p className="hint" style={{ margin: '2px 0 6px' }}>Click a name to insert it at the cursor.{/\/lessons\/sb/.test(window.location.pathname) ? '' : ' Prices and amounts are in cents.'}</p>
+    <div className="sql-tables" role="dialog" aria-label={t('Tables of the practice database')}>
+      <div className="row between"><b>{t('Tables')}</b><button type="button" className="icon-btn" onClick={onClose} aria-label={t('Close the tables')}><Icon name="x" size={15} /></button></div>
+      <p className="hint" style={{ margin: '2px 0 6px' }}>{t('Click a name to insert it at the cursor.')}{/\/lessons\/sb/.test(window.location.pathname) ? '' : ' ' + t('Prices and amounts are in cents.')}</p>
       {!tables ? <span className="spinner" aria-hidden="true" /> : (
         <ul>
           {tables.map((t) => (
             <li key={t.table}>
               <div className="sql-tables-row">
                 <button type="button" className="sql-tables-toggle" aria-expanded={open === t.table} onClick={() => setOpen(open === t.table ? null : t.table)}><Icon name={open === t.table ? 'down' : 'next'} size={13} /></button>
-                <button type="button" className="sql-tables-name" onMouseDown={keep} onClick={() => onInsert(t.table)} title={`Insert ${t.table}`}><Icon name="table" size={14} />{t.table}</button>
+                <button type="button" className="sql-tables-name" onMouseDown={keep} onClick={() => onInsert(t.table)} title={_t('Insert {0}', t.table)}><Icon name="table" size={14} />{t.table}</button>
               </div>
-              {open === t.table && <ul className="sql-tables-cols">{t.columns.map((c) => <li key={c.name}><button type="button" onMouseDown={keep} onClick={() => onInsert(c.name)} title={`Insert ${c.name}`}><span>{c.name}</span><i>{c.type}</i></button></li>)}</ul>}
+              {open === t.table && <ul className="sql-tables-cols">{t.columns.map((c) => <li key={c.name}><button type="button" onMouseDown={keep} onClick={() => onInsert(c.name)} title={_t('Insert {0}', c.name)}><span>{c.name}</span><i>{c.type}</i></button></li>)}</ul>}
             </li>
           ))}
         </ul>
@@ -149,18 +151,18 @@ type SqlDiff =
 function DiffTable({ title, columns, rows, total, side }: { title: string; columns: string[]; rows: DiffRow[]; total: number; side: 'yours' | 'expected' }) {
   return (
     <div className="sql-diff-side">
-      <div className="sql-diff-title"><span>{title}</span><span>{total} row{total === 1 ? '' : 's'}</span></div>
+      <div className="sql-diff-title"><span>{title}</span><span>{tx('{0} row{1}', total, total === 1 ? '' : 's')}</span></div>
       <div className="sql-diff-scroll">
         <table className="sql-table sql-diff-table">
-          <thead><tr><th aria-label="Row" />{columns.map((c, i) => <th key={i}>{c}</th>)}<th /></tr></thead>
+          <thead><tr><th aria-label={t('Row')} />{columns.map((c, i) => <th key={i}>{c}</th>)}<th /></tr></thead>
           <tbody>
-            {!rows.length && <tr><td className="null" colSpan={columns.length + 2}>No rows</td></tr>}
+            {!rows.length && <tr><td className="null" colSpan={columns.length + 2}>{t('No rows')}</td></tr>}
             {rows.map((r, k) => r.gap
               ? <tr key={k} className="gap"><td colSpan={columns.length + 2}>…</td></tr>
               : (
                 <tr key={k} className={r.mark ?? ''}>
                   <td className="n">{r.n}</td>
-                  {r.cells!.map((v, c) => <td key={c} className={`${v === null ? 'null ' : ''}${r.bad?.includes(c) ? (side === 'yours' ? 'bad' : 'good') : ''}`}>{v === null ? 'NULL' : v}</td>)}
+                  {r.cells!.map((v, c) => <td key={c} className={`${v === null ? 'null ' : ''}${r.bad?.includes(c) ? (side === 'yours' ? 'bad' : 'good') : ''}`}>{v === null ? t('NULL') : v}</td>)}
                   <td className="t">{r.tag && <span className={`sql-diff-tag ${r.mark}`}>{r.tag}</span>}</td>
                 </tr>
               ))}
@@ -172,25 +174,25 @@ function DiffTable({ title, columns, rows, total, side }: { title: string; colum
 }
 
 function SqlDiffPanel({ d, tables }: { d: SqlDiff; tables: boolean }) {
-  const yours = tables ? 'What your tables contain' : 'Your result';
+  const yours = tables ? t('What your tables contain') : t('Your result');
   return (
     <div className="sql-diff">
-      <div className="sql-diff-why"><Icon name="bulb" size={15} /><span><b>Where to look:</b> {d.hint}</span></div>
+      <div className="sql-diff-why"><Icon name="bulb" size={15} /><span><b>{t('Where to look:')}</b> {d.hint}</span></div>
       {d.kind === 'columns' ? (
         <>
-          <div className="sql-diff-title"><span>{tables ? 'Columns of your table' : 'Your columns'}</span></div>
+          <div className="sql-diff-title"><span>{tables ? t('Columns of your table') : t('Your columns')}</span></div>
           <div className="sql-diff-chips">{d.yours.map((c, i) => <span key={i} className={`sql-diff-chip ${c.mark ?? ''}`}>{c.name}</span>)}</div>
-          <div className="sql-diff-title"><span>Expected columns</span></div>
+          <div className="sql-diff-title"><span>{t('Expected columns')}</span></div>
           <div className="sql-diff-chips">{d.expected.map((c, i) => <span key={i} className={`sql-diff-chip ${c.mark ?? ''}`}>{c.name}</span>)}</div>
-          <p className="sql-diff-foot">The rows are compared once the columns match.</p>
+          <p className="sql-diff-foot">{t('The rows are compared once the columns match.')}</p>
         </>
       ) : (
         <>
           <div className="sql-diff-cols">
             <DiffTable title={yours} columns={d.columns.yours} rows={d.yours} total={d.total.yours} side="yours" />
-            <DiffTable title="Expected result" columns={d.columns.expected} rows={d.expected} total={d.total.expected} side="expected" />
+            <DiffTable title={t('Expected result')} columns={d.columns.expected} rows={d.expected} total={d.total.expected} side="expected" />
           </div>
-          <p className="sql-diff-foot">Showing the differences and the rows around them · {d.matching} matching row{d.matching === 1 ? '' : 's'} · Run shows your whole result</p>
+          <p className="sql-diff-foot">{tx('Showing the differences and the rows around them · {0} matching row{1} · Run shows your whole result', d.matching, d.matching === 1 ? '' : 's')}</p>
         </>
       )}
     </div>
@@ -239,40 +241,40 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
   return (
     <div className={`sql-ex-body ${solved ? 'solved' : ''}`}>
       <div className="sql-q">
-        <b>{label ?? ex.title}</b>{ex.difficulty === 'hard' && <span className="badge accent" style={{ marginLeft: 8 }}><Icon name="flame" size={12} /> Hard</span>}{solved && <span className="badge success" style={{ marginLeft: 8 }}>Solved</span>}
+        <b>{label ?? ex.title}</b>{ex.difficulty === 'hard' && <span className="badge accent" style={{ marginLeft: 8 }}><Icon name="flame" size={12} /> {t('Hard')}</span>}{solved && <span className="badge success" style={{ marginLeft: 8 }}>{t('Solved')}</span>}
         <Markdown source={ex.prompt} className="prose sql-ex-prompt" />
         {(ex.require || ex.forbid || ex.check || ex.ordered) && (
           <p className="hint" style={{ margin: '4px 0 0' }}>
-            {ex.require && <>Required: <InlineMarkdown source={ex.require} />. </>}{ex.forbid && <>Rule: <InlineMarkdown source={ex.forbid} />. </>}
-            {ex.ordered && <>The order of the rows is checked. </>}
-            {ex.check && <>Run all your statements: the checker then reads the tables you created.</>}
+            {ex.require && <>{tx('Required: {0}. ', <InlineMarkdown source={ex.require} />)} </>}{ex.forbid && <>{tx('Rule: {0}. ', <InlineMarkdown source={ex.forbid} />)} </>}
+            {ex.ordered && <>{t('The order of the rows is checked.')} </>}
+            {ex.check && <>{t('Run all your statements: the checker then reads the tables you created.')}</>}
           </p>
         )}
       </div>
       <div className="sql-top" style={{ position: 'relative' }}>
-        <button type="button" className="btn btn-neutral btn-sm" aria-expanded={tables} onClick={() => setTables(!tables)}><Icon name="table" size={14} /> Tables</button>
-        {hintList.length > 0 && hints < hintList.length && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setHints(hints + 1)}><Icon name="bulb" size={14} /> {hintList.length > 1 ? `Hint ${hints + 1} of ${hintList.length}` : 'Hint'}</button>}
-        <span className="grow hint">{attempts ? `${attempts} attempt${attempts > 1 ? 's' : ''}` : ''}</span>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={run} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="play" size={14} /> {busy === 'run' ? 'Running…' : 'Run'}</button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={check} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="check" size={14} /> {busy === 'check' ? 'Checking…' : 'Check'}</button>
+        <button type="button" className="btn btn-neutral btn-sm" aria-expanded={tables} onClick={() => setTables(!tables)}><Icon name="table" size={14} /> {t('Tables')}</button>
+        {hintList.length > 0 && hints < hintList.length && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setHints(hints + 1)}><Icon name="bulb" size={14} /> {hintList.length > 1 ? t('Hint {0} of {1}', hints + 1, hintList.length) : t('Hint')}</button>}
+        <span className="grow hint">{attempts ? t('{0} attempt{1}', attempts, attempts > 1 ? 's' : '') : ''}</span>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={run} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="play" size={14} /> {busy === 'run' ? t('Running…') : t('Run')}</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={check} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="check" size={14} /> {busy === 'check' ? t('Checking…') : t('Check')}</button>
         {tables && <TablesPanel onInsert={(t) => insert.current?.(t)} onClose={() => setTables(false)} />}
       </div>
       {hintList.slice(0, hints).map((h, i) => <div key={i} className="sql-hint"><Icon name="bulb" size={14} /><InlineMarkdown source={h} /></div>)}
-      <div className="sql-editor-label"><Icon name="code" size={14} /> Your SQL <span className="hint">· write the whole query, then Run (Ctrl + Enter)</span>
-        {code !== (ex.starter ?? '') && <button type="button" className="link-btn" style={{ marginLeft: 'auto', fontSize: 12.5 }} onClick={() => { setCode(ex.starter ?? ''); setVerdict(null); setResult(null); }}>Clear</button>}
+      <div className="sql-editor-label"><Icon name="code" size={14} />{tx(' Your SQL {0}', <span className="hint">{t('· write the whole query, then Run (Ctrl + Enter)')}</span>)}
+        {code !== (ex.starter ?? '') && <button type="button" className="link-btn" style={{ marginLeft: 'auto', fontSize: 12.5 }} onClick={() => { setCode(ex.starter ?? ''); setVerdict(null); setResult(null); }}>{t('Clear')}</button>}
       </div>
-      <SqlEditor value={code} onChange={setCode} onRun={run} label={`Your SQL for: ${ex.title}`} insertRef={insert} placeholder="Write your query here…" />
-      {status === 'loading' && <div className="sql-meta"><span className="spinner" aria-hidden="true" /> Loading the practice database…</div>}
+      <SqlEditor value={code} onChange={setCode} onRun={run} label={t('Your SQL for: {0}', ex.title)} insertRef={insert} placeholder={t('Write your query here…')} />
+      {status === 'loading' && <div className="sql-meta">{tx('{0} Loading the practice database…', <span className="spinner" aria-hidden="true" />)}</div>}
       {result && !verdict?.diff && <ResultTable r={result} />}
-      {verdict && <div className={`sql-verdict ${verdict.ok ? 'ok' : 'ko'}`} role="status"><Icon name={verdict.ok ? 'ok' : 'info'} size={16} /> {verdict.message}{verdict.ok && onNext && <button type="button" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={onNext}>Next exercise <Icon name="arrow" size={14} /></button>}</div>}
+      {verdict && <div className={`sql-verdict ${verdict.ok ? 'ok' : 'ko'}`} role="status"><Icon name={verdict.ok ? 'ok' : 'info'} size={16} /> {verdict.message}{verdict.ok && onNext && <button type="button" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={onNext}>{t('Next exercise')} <Icon name="arrow" size={14} /></button>}</div>}
       {verdict?.diff && <SqlDiffPanel d={verdict.diff} tables={!!ex.check} />}
       {solution ? (
         <details className="sql-solution" open={!solved}>
-          <summary>{solved ? 'A model answer' : 'Solution'}</summary>
+          <summary>{solved ? t('A model answer') : t('Solution')}</summary>
           {solution.explain && <Markdown source={solution.explain} />}
           <pre data-lang="sql"><code dangerouslySetInnerHTML={{ __html: highlight(solution.solution.trim(), 'sql') }} /></pre>
         </details>
-      ) : attempts >= 2 && !solved && <button type="button" className="link-btn sql-reveal" onClick={reveal}>Show the solution</button>}
+      ) : attempts >= 2 && !solved && <button type="button" className="link-btn sql-reveal" onClick={reveal}>{t('Show the solution')}</button>}
     </div>
   );
 }
@@ -280,9 +282,9 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
 export function ResetDbButton() {
   const [busy, setBusy] = useState(false);
   return (
-    <button type="button" className="btn btn-neutral btn-sm" disabled={busy} title="Rebuild the practice database from the book's setup.sql"
+    <button type="button" className="btn btn-neutral btn-sm" disabled={busy} title={t('Rebuild the practice database from the book\'s setup.sql')}
       onClick={async () => { setBusy(true); await resetDb(); setBusy(false); }}>
-      <Icon name="refresh" size={14} /> {busy ? 'Resetting…' : 'Reset the database'}
+      <Icon name="refresh" size={14} /> {busy ? t('Resetting…') : t('Reset the database')}
     </button>
   );
 }

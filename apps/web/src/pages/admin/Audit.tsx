@@ -3,12 +3,14 @@ import { fmtDate } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { Empty, Loading, PageHead } from '../../components/ui';
 
+import { tx } from '../../i18n/tx';
+import { t } from '../../i18n';
 const LABELS: Record<string, string> = {
-  'account.requested': 'Access requested', 'account.approved': 'Approved', 'account.rejected': 'Rejected', 'account.suspended': 'Suspended',
-  'account.reactivated': 'Reactivated', 'account.role_changed': 'Role changed', 'account.plan_changed': 'Plan changed', 'account.cohort_changed': 'Cohort changed',
-  'account.deleted': 'Account deleted', 'account.deleted_by_user': 'Account deleted by its owner', 'data.exported': 'Data exported',
-  'cohort.created': 'Cohort created', 'cohort.deleted': 'Cohort deleted', 'email.test': 'Test email', 'workspace.opened': 'Environment opened',
-  'discussion.hide': 'Message hidden', 'discussion.unhide': 'Message restored', 'discussion.delete': 'Message deleted', 'discussion.dismiss_reports': 'Reports dismissed',
+  'account.requested': t('Access requested'), 'account.approved': 'Approved', 'account.rejected': 'Rejected', 'account.suspended': 'Suspended',
+  'account.reactivated': 'Reactivated', 'account.role_changed': t('Role changed'), 'account.plan_changed': t('Plan changed'), 'account.cohort_changed': t('Cohort changed'),
+  'account.deleted': t('Account deleted'), 'account.deleted_by_user': t('Account deleted by its owner'), 'data.exported': t('Data exported'),
+  'cohort.created': t('Cohort created'), 'cohort.deleted': t('Cohort deleted'), 'email.test': t('Test email'), 'workspace.opened': t('Environment opened'),
+  'discussion.hide': t('Message hidden'), 'discussion.unhide': t('Message restored'), 'discussion.delete': t('Message deleted'), 'discussion.dismiss_reports': t('Reports dismissed'),
 };
 
 export default function AdminAudit() {
@@ -16,28 +18,28 @@ export default function AdminAudit() {
   const { data } = useApi<any>(`/admin/audit?limit=200${filter ? `&action=${filter}` : ''}`);
   return (
     <div className="page">
-      <PageHead eyebrow="Audit log" title="Who did what, and when." lede="Approvals, rejections, suspensions, role and plan changes, data exports and deletions." />
+      <PageHead eyebrow={t('Audit log')} title={t('Who did what, and when.')} lede={t('Approvals, rejections, suspensions, role and plan changes, data exports and deletions.')} />
       <div className="row" style={{ marginBottom: 14 }}>
-        <select className="select" style={{ maxWidth: 260 }} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter">
-          <option value="">All actions</option><option value="account">Accounts</option><option value="cohort">Cohorts</option><option value="data">Data (GDPR)</option><option value="email">Emails</option><option value="discussion">Discussions</option>
+        <select className="select" style={{ maxWidth: 260 }} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('Filter')}>
+          <option value="">{t('All actions')}</option><option value="account">{t('Accounts')}</option><option value="cohort">{t('Cohorts')}</option><option value="data">{t('Data (GDPR)')}</option><option value="email">{t('Emails')}</option><option value="discussion">{t('Discussions')}</option>
         </select>
-        {data && <span className="muted" style={{ fontSize: 13 }}>{data.total} entries in total</span>}
+        {data && <span className="muted" style={{ fontSize: 13 }}>{tx('{0} entries in total', data.total)}</span>}
       </div>
       <div className="card flush">
         {!data ? <Loading /> : data.entries.length ? (
           <table className="table">
-            <thead><tr><th>Date</th><th>Action</th><th>Account concerned</th><th>By</th><th>Details</th></tr></thead>
+            <thead><tr><th>{t('Date')}</th><th>{t('Action')}</th><th>{t('Account concerned')}</th><th>{t('By')}</th><th>{t('Details')}</th></tr></thead>
             <tbody>{data.entries.map((e: any) => (
               <tr key={e.id}>
                 <td className="muted" style={{ whiteSpace: 'nowrap' }}>{fmtDate(e.created_at, true)}</td>
                 <td><span className="badge outline">{LABELS[e.action] ?? e.action}</span></td>
                 <td>{e.target_email ?? '—'}</td>
-                <td className="muted">{e.actor_email ?? 'system'}</td>
+                <td className="muted">{e.actor_email ?? t('system')}</td>
                 <td className="muted" style={{ fontSize: 12.5, maxWidth: 360 }}>{Object.entries(e.details ?? {}).filter(([, v]) => v !== null && v !== false && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')}</td>
               </tr>
             ))}</tbody>
           </table>
-        ) : <Empty title="Nothing recorded yet" icon="history" />}
+        ) : <Empty title={t('Nothing recorded yet')} icon="history" />}
       </div>
     </div>
   );

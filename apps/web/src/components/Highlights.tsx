@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, del, patch, post } from '../lib/api';
 import { Icon } from './ui';
 
+import { t } from '../i18n';
 /**
  * Highlighting in a lesson: select a passage to mark it (three colours) or attach a note; click a mark to edit it.
  * A highlight is stored as its text plus the text just before and after it, and found again in the rendered lesson.
@@ -169,23 +170,23 @@ export function Highlights({ lessonId, focus, children }: { lessonId: string; fo
     <div ref={zone} className="hl-zone">
       {children}
       {pop?.kind === 'new' && (
-        <div className="hl-pop bar" style={{ left: pop.x, top: pop.y }} role="toolbar" aria-label="Highlight the selection" onMouseDown={keep}>
-          {COLORS.map((c) => <button key={c} type="button" className={`hl-dot ${c}`} aria-label={`Highlight in ${c}`} onClick={() => create(c, false)} />)}
-          <button type="button" className="hl-pop-btn" onClick={() => create('yellow', true)}><Icon name="pencil" size={13} /> Add a note</button>
+        <div className="hl-pop bar" style={{ left: pop.x, top: pop.y }} role="toolbar" aria-label={t('Highlight the selection')} onMouseDown={keep}>
+          {COLORS.map((c) => <button key={c} type="button" className={`hl-dot ${c}`} aria-label={t('Highlight in {0}', c)} onClick={() => create(c, false)} />)}
+          <button type="button" className="hl-pop-btn" onClick={() => create('yellow', true)}><Icon name="pencil" size={13} /> {t('Add a note')}</button>
         </div>
       )}
       {pop?.kind === 'edit' && current && (
-        <div className="hl-pop editor" style={{ left: pop.x, top: pop.y }} role="dialog" aria-label="Edit the highlight">
+        <div className="hl-pop editor" style={{ left: pop.x, top: pop.y }} role="dialog" aria-label={t('Edit the highlight')}>
           <div className="row" style={{ gap: 8 }}>
-            {COLORS.map((c) => <button key={c} type="button" className={`hl-dot ${c} ${current.color === c ? 'on' : ''}`} aria-label={`Colour: ${c}`} aria-pressed={current.color === c} onClick={() => update(current.id, { color: c })} />)}
+            {COLORS.map((c) => <button key={c} type="button" className={`hl-dot ${c} ${current.color === c ? 'on' : ''}`} aria-label={t('Colour: {0}', c)} aria-pressed={current.color === c} onClick={() => update(current.id, { color: c })} />)}
             <span className="grow" />
-            <button type="button" className="hl-pop-btn" onClick={() => remove(current.id)}><Icon name="trash" size={13} /> Remove</button>
+            <button type="button" className="hl-pop-btn" onClick={() => remove(current.id)}><Icon name="trash" size={13} /> {t('Remove')}</button>
           </div>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Your note on this passage…" aria-label="Note" autoFocus={!current.note} maxLength={2000} />
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Your note on this passage…')} aria-label={t('Note')} autoFocus={!current.note} maxLength={2000} />
           <div className="row" style={{ gap: 8 }}>
             <span className="grow" />
-            <button type="button" className="hl-pop-btn" onClick={() => setPop(null)}>Close</button>
-            <button type="button" className="hl-pop-btn primary" onClick={() => update(current.id, { note }, true)}>Save the note</button>
+            <button type="button" className="hl-pop-btn" onClick={() => setPop(null)}>{t('Close')}</button>
+            <button type="button" className="hl-pop-btn primary" onClick={() => update(current.id, { note }, true)}>{t('Save the note')}</button>
           </div>
         </div>
       )}

@@ -1,10 +1,11 @@
 import { post } from '../lib/api';
 
+import { t } from '../i18n';
 export interface TreeNode { name: string; path: string; type: 'file' | 'dir'; size?: number; children?: TreeNode[] }
 export interface FileData { path: string; content: string; hash: string }
 export interface Version { id: number; hash: string; size: number; source: string; created_at: number; deleted: number }
 
-export class ConflictError extends Error { constructor(readonly current: string, readonly hash: string) { super('File changed on disk'); } }
+export class ConflictError extends Error { constructor(readonly current: string, readonly hash: string) { super(t('File changed on disk')); } }
 
 /** Browser client for the Workspace Service, authenticated with a short-lived signed token. */
 export class WorkspaceClient {
@@ -29,7 +30,7 @@ export class WorkspaceClient {
     if (res.status === 401 && retry) { await this.init(); return this.req(method, path, body, false); }
     const data = await res.json().catch(() => ({}));
     if (res.status === 409 && data.current !== undefined) throw new ConflictError(data.current, data.hash);
-    if (!res.ok) throw new Error(data.error ?? `Workspace error ${res.status}`);
+    if (!res.ok) throw new Error(data.error ?? t('Workspace error {0}', res.status));
     return data as T;
   }
 

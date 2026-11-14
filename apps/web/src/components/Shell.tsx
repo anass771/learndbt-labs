@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { TermCard } from './TermCard';
+import { LangSwitch } from '../i18n/LangSwitch';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -6,6 +8,8 @@ import { useTheme } from '../lib/hooks';
 import { BrandMark, Icon, Progress } from './ui';
 import { SearchPalette } from './SearchPalette';
 
+import { tx } from '../i18n/tx';
+import { t } from '../i18n';
 interface Crumb { label: string; to?: string }
 const CrumbCtx = createContext<(c: Crumb[]) => void>(() => {});
 export const useCrumbs = (crumbs: Crumb[]) => {
@@ -31,7 +35,7 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   return (
-    <button className="icon-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title="Toggle theme">
+    <button className="icon-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? t('Switch to light theme') : t('Switch to dark theme')} title={t('Toggle theme')}>
       <Icon name={dark ? 'sun' : 'moon'} />
     </button>
   );
@@ -52,40 +56,40 @@ export function AppShell() {
   );
   return (
     <CrumbCtx.Provider value={setCrumbs}>
-      <a href="#main" className="skip-link">Skip to content</a>
+      <a href="#main" className="skip-link">{t('Skip to content')}</a>
       <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
-        <aside className="sidebar" aria-label="Main navigation">
-          <Link to="/app" className="brand" aria-label="LearnDBT Labs"><BrandMark /><span className="nav-text">LearnDBT Labs<small>Analytics Engineering</small></span></Link>
-          <div className="nav-label">Learn</div>
-          {link('/app', 'dashboard', 'Today')}
-          {link('/app/plan', 'path', 'My learning plan')}
+        <aside className="sidebar" aria-label={t('Main navigation')}>
+          <Link to="/app" className="brand" aria-label={t('LearnDBT Labs')}><BrandMark /><span className="nav-text">{tx('LearnDBT Labs{0}', <small>{t('Analytics Engineering')}</small>)}</span></Link>
+          <div className="nav-label">{t('Learn')}</div>
+          {link('/app', 'dashboard', t('Today'))}
+          {link('/app/plan', 'path', t('My learning plan'))}
           {link('/app/labs', 'lab', 'Labs')}
-          {link('/app/bootcamp', 'database', 'SQL Bootcamp')}
+          {link('/app/bootcamp', 'database', t('SQL Bootcamp'))}
           {link('/app/workspace', 'code', 'Workspace')}
-          <div className="nav-label">Certification</div>
-          {link('/app/certification', 'cert', 'Certification Center')}
-          {link('/app/mock-exams', 'exam', 'Mock exams')}
-          {link('/app/errors', 'notebook', 'Error Notebook', summary?.errors ? <span className="count">{summary.errors}</span> : null)}
-          {link('/app/practice', 'layers', 'Traps & flashcards')}
-          {link('/app/reference', 'library', 'Glossary & cheat sheets')}
-          {link('/app/notes', 'pencil', 'My notes')}
-          <div className="nav-label">Account</div>
-          {link('/app/profile', 'user', 'Profile')}
+          <div className="nav-label">{t('Certification')}</div>
+          {link('/app/certification', 'cert', t('Certification Center'))}
+          {link('/app/mock-exams', 'exam', t('Mock exams'))}
+          {link('/app/errors', 'notebook', t('Error Notebook'), summary?.errors ? <span className="count">{summary.errors}</span> : null)}
+          {link('/app/practice', 'layers', t('Traps & flashcards'))}
+          {link('/app/reference', 'library', t('Glossary & cheat sheets'))}
+          {link('/app/notes', 'pencil', t('My notes'))}
+          <div className="nav-label">{t('Account')}</div>
+          {link('/app/profile', 'user', t('Profile'))}
           {link('/app/badges', 'spark', 'Badges')}
-          {link('/app/settings', 'settings', 'Settings')}
-          {(user?.role === 'admin' || user?.role === 'trainer') && link('/admin', 'admin', user.role === 'admin' ? 'Administration' : 'Trainer space')}
+          {link('/app/settings', 'settings', t('Settings'))}
+          {(user?.role === 'admin' || user?.role === 'trainer') && link('/admin', 'admin', user.role === 'admin' ? 'Administration' : t('Trainer space'))}
           <div className="sidebar-progress">
             <div className="row between" style={{ marginBottom: 8 }}>
-              <span className="eyebrow">{summary?.plan || 'Your path'}</span>
+              <span className="eyebrow">{summary?.plan || t('Your path')}</span>
               <span className="num" style={{ fontWeight: 700, fontSize: 13 }}>{summary?.pct ?? 0}%</span>
             </div>
-            <Progress value={summary?.pct ?? 0} size="thin" label="Learning path progress" />
+            <Progress value={summary?.pct ?? 0} size="thin" label={t('Learning path progress')} />
           </div>
         </aside>
         <div className="main">
           <header className="topbar">
-            <button className="icon-btn" onClick={toggleSidebar} aria-label={collapsed ? 'Show the menu' : 'Hide the menu'} aria-pressed={collapsed} title={collapsed ? 'Show the menu' : 'Hide the menu'}><Icon name="sidebar" /></button>
-            <nav className="crumbs grow" aria-label="Breadcrumb">
+            <button className="icon-btn" onClick={toggleSidebar} aria-label={collapsed ? t('Show the menu') : t('Hide the menu')} aria-pressed={collapsed} title={collapsed ? t('Show the menu') : t('Hide the menu')}><Icon name="sidebar" /></button>
+            <nav className="crumbs grow" aria-label={t('Breadcrumb')}>
               {crumbs.map((c, i) => (
                 <span key={i} className="row" style={{ gap: 8 }}>
                   {i > 0 && <span className="sep">/</span>}
@@ -94,11 +98,13 @@ export function AppShell() {
               ))}
             </nav>
             <SearchPalette />
-            <ThemeToggle />
+            <LangSwitch />
+        <ThemeToggle />
             <span className="avatar" title={user?.email}>{user?.name?.[0]?.toUpperCase()}</span>
-            <button className="icon-btn" onClick={async () => { await logout(); nav('/'); }} aria-label="Sign out" title="Sign out"><Icon name="logout" /></button>
+            <button className="icon-btn" onClick={async () => { await logout(); nav('/'); }} aria-label={t('Sign out')} title={t('Sign out')}><Icon name="logout" /></button>
           </header>
           <main id="main" tabIndex={-1}><Outlet /></main>
+          <TermCard />
         </div>
       </div>
     </CrumbCtx.Provider>

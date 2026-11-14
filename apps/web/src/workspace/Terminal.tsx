@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import type { WorkspaceClient } from './client';
 
+import { t } from '../i18n';
 /** Real shell inside the learner's sandbox, streamed over a WebSocket. */
 export function TerminalPane({ client, cwd, onActivity, commandRef }: {
   client: WorkspaceClient; cwd: string; onActivity?: () => void; commandRef?: React.MutableRefObject<((cmd: string) => void) | null>;
@@ -49,9 +50,9 @@ export function TerminalPane({ client, cwd, onActivity, commandRef }: {
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>
-      <div ref={host} className="ws-term" style={{ height: '100%' }} aria-label="Terminal" />
+      <div ref={host} className="ws-term" style={{ height: '100%' }} aria-label={t('Terminal')} />
       {state === 'closed' && (
-        <div style={{ position: 'absolute', right: 12, top: 8 }}><button className="ws-btn" onClick={() => setGen((g) => g + 1)}>Reconnect terminal</button></div>
+        <div style={{ position: 'absolute', right: 12, top: 8 }}><button className="ws-btn" onClick={() => setGen((g) => g + 1)}>{t('Reconnect terminal')}</button></div>
       )}
     </div>
   );

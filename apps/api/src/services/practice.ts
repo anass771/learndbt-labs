@@ -9,6 +9,7 @@ import YAML from 'yaml';
 import { config } from '../config.js';
 import type { Db } from '../db.js';
 import { loadQuestions, solution, toPublic } from './quiz.js';
+import { makeT, type Lang } from '../i18n.js';
 
 export interface Trap { id: string; kind: 'top' | 'chapter'; topic: string; chapter: number; module: string; lesson?: string; lesson_title?: string; title: string; body: string; where?: string }
 export interface Term { en: string; fr: string; chapter: number; module: string | null }
@@ -55,25 +56,26 @@ function deckCards(db: Db, userId: number, decks: Deck[]): string[] {
 }
 
 /** The front and back of a card, or null when its source no longer exists. */
-export function cardContent(db: Db, id: string) {
+export function cardContent(db: Db, id: string, lang: Lang = 'en') {
+  const T = makeT(lang);
   const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
   if (kind === 'trap') {
     const t = traps().traps.find((x) => x.id === ref);
-    return t && { id, kind: 'trap', label: `Exam trap ${t.id}`, front: t.title, back: t.body, link: `/app/modules/${t.module}`, where: t.where ?? `Chapter ${t.chapter}` };
+    return t && { id, kind: 'trap', label: T('Exam trap {0}', t.id), front: t.title, back: t.body, link: `/app/modules/${t.module}`, where: t.where ?? T('Chapter {0}', t.chapter) };
   }
   if (kind === 'term') {
     const t = glossary().find((x) => slug(x.en) === ref);
-    return t && { id, kind: 'term', label: 'Glossary', front: t.en, back: t.fr, link: t.module ? `/app/modules/${t.module}` : null, where: `Chapter ${t.chapter}` };
+    return t && { id, kind: 'term', label: T('Glossary'), front: t.en, back: t.fr, link: t.module ? `/app/modules/${t.module}` : null, where: T('Chapter {0}', t.chapter) };
   }
   if (kind === 'q') {
     const [q] = loadQuestions(db, [ref]);
-    return q && { id, kind: 'question', label: 'Missed question', front: '', back: '', link: '/app/notebook', where: '', question: { ...toPublic(q), ...solution(q), explanation: q.explanation } };
+    return q && { id, kind: 'question', label: T('Missed question'), front: '', back: '', link: '/app/notebook', where: '', question: { ...toPublic(q), ...solution(q), explanation: q.explanation } };
   }
   return null;
 }
 
 /** Cards to review today: the due ones (oldest first), then up to NEW_PER_DAY new ones. */
-export function flashcardSession(db: Db, userId: number, decks: Deck[]) {
+export function flashcardSession(db: Db, userId: number, decks: Deck[], lang: Lang = 'en') {
   const all = deckCards(db, userId, decks);
   const inDeck = new Set(all);
   const today = day();
@@ -90,7 +92,7 @@ export function flashcardSession(db: Db, userId: number, decks: Deck[]) {
   return {
     decks, today, intervals: INTERVALS.slice(1), new_per_day: NEW_PER_DAY,
     counts: { total: all.length, seen: rows.length, due: due.length, new: missed.length + others.length, boxes },
-    cards: ids.map((id) => ({ ...cardContent(db, id), box: rows.find((r) => r.card_id === id)?.box ?? 0 })).filter((c) => c.id),
+    cards: ids.map((id) => ({ ...cardContent(db, id, lang), box: rows.find((r) => r.card_id === id)?.box ?? 0 })).filter((c) => c.id),
   };
 }
 

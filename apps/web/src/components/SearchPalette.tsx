@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Icon } from './ui';
 
+import { tx } from '../i18n/tx';
+import { t } from '../i18n';
 interface Result { kind: 'module' | 'lesson' | 'lab' | 'question'; id: string; title: string; context: string; snippet: string; link: string }
 
 const GROUPS: { kind: Result['kind']; label: string; icon: string; color: string }[] = [
-  { kind: 'module', label: 'Chapters', icon: 'book', color: '#5e5ce6' },
-  { kind: 'lesson', label: 'Lessons', icon: 'file', color: '#ff694a' },
-  { kind: 'lab', label: 'Labs', icon: 'lab', color: '#30a14e' },
-  { kind: 'question', label: 'Questions', icon: 'checklist', color: '#bf5af2' },
+  { kind: 'module', label: t('Chapters'), icon: 'book', color: '#5e5ce6' },
+  { kind: 'lesson', label: t('Lessons'), icon: 'file', color: '#ff694a' },
+  { kind: 'lab', label: t('Labs'), icon: 'lab', color: '#30a14e' },
+  { kind: 'question', label: t('Questions'), icon: 'checklist', color: '#bf5af2' },
 ];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -50,15 +52,15 @@ export function SearchPalette() {
 
   return (
     <>
-      <button type="button" className="search-trigger" onClick={() => setOpen(true)} aria-label="Search the course (Ctrl + K)">
-        <Icon name="search" size={16} /><span>Search the course</span><kbd>Ctrl</kbd><kbd>K</kbd>
+      <button type="button" className="search-trigger" onClick={() => setOpen(true)} aria-label={t('Search the course (Ctrl + K)')}>
+        <Icon name="search" size={16} /><span>{t('Search the course')}</span><kbd>Ctrl</kbd><kbd>K</kbd>
       </button>
       {open && (
         <div className="palette-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <div className="palette" role="dialog" aria-modal="true" aria-label="Search the course">
+          <div className="palette" role="dialog" aria-modal="true" aria-label={t('Search the course')}>
             <div className="palette-input">
               <Icon name="search" size={20} />
-              <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search lessons, labs, questions…" aria-label="Search" role="combobox" aria-expanded={ordered.length > 0} aria-controls="palette-results"
+              <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search lessons, labs, questions…')} aria-label={t('Search')} role="combobox" aria-expanded={ordered.length > 0} aria-controls="palette-results"
                 aria-activedescendant={ordered[sel] ? `pr-${sel}` : undefined}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') close();
@@ -69,8 +71,8 @@ export function SearchPalette() {
               <kbd>Esc</kbd>
             </div>
             <div className="palette-results" id="palette-results" role="listbox">
-              {q.trim().length < 2 ? <p className="palette-empty">Type at least two letters. Try <em>incremental merge</em>, <em>state:modified</em> or <em>NULL</em>.</p>
-                : !ordered.length ? <p className="palette-empty">No result for “{q}”.</p>
+              {q.trim().length < 2 ? <p className="palette-empty">{tx('Type at least two letters. Try {0}, {1} or {2}.', <em>{t('incremental merge')}</em>, <em>state:modified</em>, <em>NULL</em>)}</p>
+                : !ordered.length ? <p className="palette-empty">{tx('No result for “{0}”.', q)}</p>
                   : GROUPS.map((g) => {
                     const items = ordered.filter((r) => r.kind === g.kind);
                     if (!items.length) return null;
@@ -87,7 +89,7 @@ export function SearchPalette() {
                                 <small>{r.context}</small>
                                 {r.snippet && <div className="palette-snippet" dangerouslySetInnerHTML={highlight(r.snippet, data.terms)} />}
                               </div>
-                              {i === sel && <span className="palette-open">Open <Icon name="reply" size={13} /></span>}
+                              {i === sel && <span className="palette-open">{t('Open')} <Icon name="reply" size={13} /></span>}
                             </div>
                           );
                         })}
@@ -95,7 +97,7 @@ export function SearchPalette() {
                     );
                   })}
             </div>
-            <div className="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span><span style={{ marginLeft: 'auto' }}>Chapters, lessons, labs and questions</span></div>
+            <div className="palette-foot"><span>{tx('{0} {1} to move', <kbd>↑</kbd>, <kbd>↓</kbd>)}</span><span>{tx('{0} to open', <kbd>Enter</kbd>)}</span><span>{tx('{0} to close', <kbd>Esc</kbd>)}</span><span style={{ marginLeft: 'auto' }}>{t('Chapters, lessons, labs and questions')}</span></div>
           </div>
         </div>
       )}

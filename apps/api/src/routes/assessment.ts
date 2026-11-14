@@ -171,7 +171,7 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const states = moduleStates(db, uid, moduleIds);
     const skills = skillsMastery(db, uid, moduleIds);
     const weak = cert.domains.filter((d) => d.accuracy !== null && d.accuracy < 65).map((d) => ({ id: d.id, name: d.name, accuracy: d.accuracy }));
-    return { ...cert, target_date: session?.target_date ?? null, weak_domains: weak, recommendations: recommendations(db, uid, states, skills) };
+    return { ...cert, target_date: session?.target_date ?? null, weak_domains: weak, recommendations: recommendations(db, uid, states, skills, req.lang) };
   });
 
   app.put('/api/certification/target', { preHandler: requireUser }, async (req, reply) => {

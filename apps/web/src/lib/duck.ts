@@ -9,6 +9,7 @@ import ehWasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
 import ehWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
 import { asText, checkPlan, splitStatements, type SqlResult } from './sqlText';
 
+import { t } from '../i18n';
 interface Engine { db: duckdb.AsyncDuckDB; conn: duckdb.AsyncDuckDBConnection; worker: Worker }
 let engine: Promise<Engine> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -19,7 +20,7 @@ async function boot(): Promise<Engine> {
   const worker = new Worker(bundle.mainWorker!);
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  const get = async (f: string) => { const r = await fetch(`/api/practice-db/${f}`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(`Could not load ${f}`); return r.text(); };
+  const get = async (f: string) => { const r = await fetch(`/api/practice-db/${f}`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(t('Could not load {0}', f)); return r.text(); };
   const setup = await get('setup.sql');
   const files = [...new Set([...setup.matchAll(/read_csv\('([^']+)'/g)].map((m) => m[1]))];
   await Promise.all(files.map(async (f) => db.registerFileText(f, await get(f))));
@@ -67,7 +68,7 @@ export function runSql(code: string): Promise<RunResult> {
     const t0 = performance.now();
     const stmts = splitStatements(code);
     const done = (r: Partial<RunResult>): RunResult => ({ columns: [], rows: [], truncated: false, statement: 'command', statements: stmts.length, ms: Math.round(performance.now() - t0), ...r });
-    if (!stmts.length) return done({ error: 'Type a query first.' });
+    if (!stmts.length) return done({ error: t('Type a query first.') });
     try {
       for (const s of stmts.slice(0, -1)) await conn.query(s);
       const last = stmts[stmts.length - 1];
@@ -89,11 +90,11 @@ export function runForCheck(code: string, check?: string | null): Promise<SqlRes
     const plan = checkPlan(code, check);
     try {
       for (const s of plan.before) await conn.query(s);
-      if (!plan.query) return { columns: [], rows: [], error: 'Type a query first.' };
+      if (!plan.query) return { columns: [], rows: [], error: t('Type a query first.') };
       try { return toResult(await conn.query(asText(plan.query, 5000))); } catch (e) {
         if (check) throw e;
         await conn.query(plan.query);   // a command, not a query: report it clearly
-        return { columns: [], rows: [], error: 'Your last statement must be a query (select …): its result is what is checked.' };
+        return { columns: [], rows: [], error: t('Your last statement must be a query (select …): its result is what is checked.') };
       }
     } catch (e) { return { columns: [], rows: [], error: message(e) }; }
   });

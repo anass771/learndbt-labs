@@ -19,7 +19,7 @@ export function practiceRoutes(app: FastifyInstance, db: Db) {
     const d = String(raw ?? 'traps,missed').split(',').filter((x): x is Deck => (DECKS as string[]).includes(x));
     return d.length ? d : ['traps', 'missed'];
   };
-  app.get('/api/flashcards', { preHandler: requireUser }, async (req) => flashcardSession(db, req.user!.id, decksOf((req.query as any)?.decks)));
+  app.get('/api/flashcards', { preHandler: requireUser }, async (req) => flashcardSession(db, req.user!.id, decksOf((req.query as any)?.decks), req.lang));
   app.post('/api/flashcards/review', { preHandler: requireUser }, async (req, reply) => {
     const { card_id, knew } = (req.body as any) ?? {};
     if (typeof card_id !== 'string' || !/^(trap|term|q):[\w.:-]{1,120}$/.test(card_id) || typeof knew !== 'boolean') return reply.code(400).send({ error: 'Invalid review' });
@@ -64,7 +64,7 @@ export function practiceRoutes(app: FastifyInstance, db: Db) {
     if (!code.trim() || !columns || !rows) return reply.code(400).send({ error: 'Run your SQL first.' });
     const uid = req.user!.id;
     const before = db.get('SELECT solved_at FROM sql_progress WHERE user_id = ? AND exercise_id = ?', uid, ex.id);
-    const r = compareResult(ex, code, { columns, rows });
+    const r = compareResult(ex, code, { columns, rows }, req.lang);
     progress(uid, ex.id, code, r.ok);
     if (r.ok && !before?.solved_at) logActivity(db, uid, 'sql_solved', ex.id, `Solved the SQL exercise: ${ex.title}`);
     return { ...r, ...(r.ok ? { solution: ex.solution, explain: ex.explain ?? null } : {}) };

@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/auth';
 import { BrandMark, Icon, Loading } from '../../components/ui';
 import { homeFor } from './Auth';
 
+import { getLocale, t as _t } from '../../i18n';
 const T = {
   fr: {
     pending: { title: 'Votre demande est en cours d\'examen', body: 'Merci pour votre inscription ! Notre équipe examine votre demande d\'accès. Vous recevrez un email à l\'adresse ci-dessous dès qu\'elle sera validée.' },
@@ -30,12 +31,12 @@ export default function AccountStatus() {
   if (!ready) return <Loading />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.status === 'active') return <Navigate to={homeFor(user)} replace />;
-  const t = T[user.locale === 'fr' ? 'fr' : 'en'];
+  const t = T[getLocale()];
   const s = t[user.status as 'pending' | 'rejected' | 'suspended'];
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <main className="card" style={{ maxWidth: 520, width: '100%', padding: 36 }}>
-        <Link to="/" className="row" style={{ fontWeight: 700, color: 'var(--brand-ink)', textDecoration: 'none', marginBottom: 28 }}><BrandMark /> LearnDBT Labs</Link>
+        <Link to="/" className="row" style={{ fontWeight: 700, color: 'var(--brand-ink)', textDecoration: 'none', marginBottom: 28 }}><BrandMark /> {_t('LearnDBT Labs')}</Link>
         <span className={`status-icon ${user.status === 'pending' ? 'in_progress' : 'failed'}`} style={{ width: 44, height: 44 }}><Icon name={user.status === 'pending' ? 'clock' : 'lock'} size={20} /></span>
         <h1 className="title-lg" style={{ margin: '18px 0 10px' }}>{s.title}</h1>
         <p className="muted" style={{ fontSize: 15 }}>{s.body}</p>
@@ -47,7 +48,7 @@ export default function AccountStatus() {
           <div className="grow" />
           <button className="btn btn-secondary" onClick={async () => { await logout(); nav('/'); }}>{t.logout}</button>
         </div>
-        <p className="hint" style={{ marginTop: 22 }}>{t.contact} <a href="mailto:contact@learndbtlabs.com">contact@learndbtlabs.com</a></p>
+        <p className="hint" style={{ marginTop: 22 }}>{t.contact} <a href="mailto:contact@learndbtlabs.com">{_t('contact@learndbtlabs.com')}</a></p>
       </main>
     </div>
   );

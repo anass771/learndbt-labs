@@ -140,6 +140,17 @@ npm run matrix
 
 régénère la matrice de couverture `docs/06-matrice-modules.md`.
 
+### Deux langues : français et anglais
+
+Toute l'interface (apprenant et portail formateur) existe en français et en anglais ; les **termes techniques** (dbt, model, source, CI/CD, SELECT…) ne sont jamais traduits.
+
+- **Choix de la langue** : le bouton `FR | EN` de chaque barre du haut. Il est enregistré sur le compte (`PUT /api/me/locale`), gardé dans le navigateur pour les visiteurs, et envoyé à l'API dans l'en-tête `x-lang`. La page se recharge au changement.
+- **Textes de l'interface** : `t('English text')` (apps/web/src/i18n). La clé est le texte anglais, `{0}` `{1}` reçoivent les arguments ; `tx()` pour une phrase qui contient des éléments (`tx('Read {0}', <b>…</b>)`), `tn()` pour le pluriel. Les textes français sont dans `apps/web/src/i18n/fr.ts`.
+- **Textes écrits par l'API** (mission du jour, recommandations, comparaison d'un résultat SQL, cartes de révision) : `apps/api/src/i18n.ts`, catalogue `i18n-fr.ts`, langue lue dans `x-lang` puis dans le compte.
+- **Contrôle** : `npm run i18n:check` (aussi lancé par `npm test`) échoue si un texte `t()` n'a pas sa version française, ou si une variable locale nommée `t` masque la fonction.
+- **Glossaire** : `content/practice/definitions.yaml` donne une courte définition (EN et FR) de chacun des 305 termes du livre. Dans les leçons, la première occurrence de chaque terme est soulignée ; le survol, le focus ou un appui ouvre une carte avec la définition, l'équivalent français et un lien vers le glossaire (`apps/web/src/lib/terms.ts`, `components/TermCard.tsx`).
+- **Contenu des leçons, quiz et labs** : pas encore traduit ; chaque leçon reste dans sa langue d'origine (livre dbt en anglais, SQL Bootcamp en français).
+
 ## Déploiement sur un VPS (gratuit)
 
 Une commande installe tout sur une VM Ubuntu (Oracle Cloud Always Free ARM, GCP, tout VPS) : Docker, image VS Code + dbt,

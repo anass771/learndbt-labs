@@ -104,6 +104,27 @@ describe('learning journey', () => {
     assert.equal(r.json().session.module_ids.length, 28, 'one module per book chapter (0 to 27)');
   });
 
+  it('adds the SQL Bootcamp to a dbt plan, before the dbt chapters', async () => {
+    const tracks = (await as('GET', '/api/catalog')).json().tracks;
+    const sql: string[] = tracks['sql-bootcamp'];
+    assert.equal(sql.length, 38);
+    let r = await as('POST', '/api/me/session', { plan_id: 'certification', tracks: ['sql-bootcamp', 'unknown'] });
+    assert.equal(r.statusCode, 200);
+    const ids: string[] = r.json().session.module_ids;
+    assert.equal(ids.length, 22 + 38);
+    assert.equal(ids[0], 'c00-start-here');
+    assert.deepEqual(ids.slice(1, 39), sql, 'the SQL Bootcamp right after Start here, in course order');
+    assert.equal(ids[39], 'c06-first-project');
+    const p = (await as('GET', '/api/me/plan')).json();
+    assert.deepEqual(p.phases.map((ph: any) => ph.phase).slice(0, 6), [0, 10, 11, 12, 13, 2]);
+    assert.equal(p.phases.filter((ph: any) => ph.phase >= 10).reduce((a: number, ph: any) => a + ph.modules.length, 0), 38);
+    // Without the option, or on the SQL Bootcamp plan itself (no duplicates).
+    r = await as('POST', '/api/me/session', { plan_id: 'sql-bootcamp', tracks: ['sql-bootcamp'] });
+    assert.deepEqual(r.json().session.module_ids, sql);
+    r = await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', level: 'intermediate', known_skills: ['sql'], target_date: '2027-03-01' });
+    assert.equal(r.json().session.module_ids.length, 28);
+  });
+
   it('builds the dashboard, plan and next step', async () => {
     const d = (await as('GET', '/api/me/dashboard')).json();
     assert.equal(d.progress.modules_total, 28);

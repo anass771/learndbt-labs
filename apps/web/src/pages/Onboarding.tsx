@@ -14,6 +14,7 @@ const KNOWN = [['sql', 'SQL'], ['git', 'Git'], ['unix', 'Command line'], ['yaml'
 
 export default function Onboarding() {
   const { data } = useApi<any>('/catalog');
+  const { data: current } = useApi<any>('/me/session');
   const { user, refresh } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState(0);
@@ -22,13 +23,23 @@ export default function Onboarding() {
   const [goal, setGoal] = useState('Pass the dbt Analytics Engineer certification');
   const [planId, setPlanId] = useState('analytics-engineer');
   const [custom, setCustom] = useState<string[]>([]);
+  // SQL Bootcamp added to a dbt plan. null = not chosen yet: on when SQL is not among the known skills,
+  // or when the current plan already includes it (changing plan from Settings).
+  const [sqlChoice, setSqlChoice] = useState<boolean | null>(null);
   const [hours, setHours] = useState<number | ''>('');
   const [target, setTarget] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const plan = data?.plans.find((p: any) => p.id === planId);
-  const moduleIds: string[] = plan?.is_custom ? custom : plan?.module_ids ?? [];
+  const sqlModules: string[] = data?.tracks?.['sql-bootcamp'] ?? [];
+  const sqlIncluded = sqlModules.length > 0 && sqlModules.every((id) => (plan?.module_ids ?? []).includes(id));
+  const canAddSql = !!plan && !plan.is_custom && !sqlIncluded && sqlModules.length > 0;
+  const hadSql = !!current?.session?.module_ids?.some((id: string) => sqlModules.includes(id));
+  const withSql = canAddSql && (sqlChoice ?? (hadSql || !known.includes('sql')));
+  const baseIds: string[] = plan?.is_custom ? custom : plan?.module_ids ?? [];
+  const moduleIds: string[] = withSql ? [...new Set([...baseIds, ...sqlModules])] : baseIds;
+  const sqlMinutes = (data?.modules ?? []).filter((m: any) => sqlModules.includes(m.id)).reduce((a: number, m: any) => a + m.minutes, 0);
   const modules = (data?.modules ?? []).filter((m: any) => moduleIds.includes(m.id));
   const minutes = modules.reduce((a: number, m: any) => a + m.minutes, 0);
   const weekly = Number(hours || plan?.weekly_hours || 5);
@@ -39,7 +50,7 @@ export default function Onboarding() {
   const submit = async () => {
     setBusy(true); setError('');
     try {
-      await post('/me/session', { plan_id: planId, module_ids: custom, level, known_skills: known, goal, weekly_hours: weekly, target_date: target || null });
+      await post('/me/session', { plan_id: planId, module_ids: custom, tracks: withSql ? ['sql-bootcamp'] : [], level, known_skills: known, goal, weekly_hours: weekly, target_date: target || null });
       await refresh();
       nav('/app');
     } catch (e: any) { setError(e.message); setBusy(false); }
@@ -87,6 +98,16 @@ export default function Onboarding() {
                     </button>
                   ))}
                 </div>
+                {canAddSql && (
+                  <label className={`card tight plan-card ${withSql ? 'selected' : ''}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={withSql} onChange={(e) => setSqlChoice(e.target.checked)} style={{ marginTop: 4 }} />
+                    <span className="stack" style={{ gap: 4 }}>
+                      <strong>Add the SQL Bootcamp</strong>
+                      <span className="muted" style={{ fontSize: 14 }}>The complete SQL course (in French) before the dbt chapters: beginner, intermediate and advanced levels, SQL labs in the browser and three guided projects.</span>
+                      <span className="subtle" style={{ fontSize: 13 }}>+{sqlModules.length} modules · about {fmtMinutes(sqlMinutes)}</span>
+                    </span>
+                  </label>
+                )}
                 {plan?.is_custom && (
                   <div className="card">
                     <div className="eyebrow" style={{ marginBottom: 12 }}>Select modules</div>
@@ -123,7 +144,7 @@ export default function Onboarding() {
             <dl className="kv" style={{ color: 'var(--hero-text)' }}>
               <dt className="muted">Current level</dt><dd>{LEVELS.find((l) => l.id === level)?.label}</dd>
               <dt className="muted">Skills acquired</dt><dd>{known.length ? KNOWN.filter(([id]) => known.includes(id)).map(([, l]) => l).join(', ') : '—'}</dd>
-              <dt className="muted">Training plan</dt><dd>{plan?.name}</dd>
+              <dt className="muted">Training plan</dt><dd>{plan?.name}{withSql ? ' + SQL Bootcamp' : ''}</dd>
               <dt className="muted">Final objective</dt><dd>{goal || '—'}</dd>
             </dl>
             <div className="grid g-2">

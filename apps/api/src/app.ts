@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import { toLang } from './i18n.js';
 import cookie from '@fastify/cookie';
 import { Db } from './db.js';
 import { SESSION_COOKIE, userFromToken } from './auth.js';
@@ -21,8 +22,11 @@ export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
     try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
   });
 
+  app.decorateRequest('lang', 'en');
   app.addHook('preHandler', async (req) => {
     req.user = userFromToken(db, req.cookies?.[SESSION_COOKIE]);
+    // The language of the browser (header of every call), else the one of the account.
+    req.lang = toLang(req.headers['x-lang'] ?? req.user?.locale);
   });
 
   // Basic CSRF protection for cookie-authenticated mutations: require a JSON content type

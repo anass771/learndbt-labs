@@ -36,12 +36,12 @@ export function destroySession(db: Db, token: string | undefined) {
 
 export type Role = 'learner' | 'trainer' | 'admin';
 export type AccountStatus = 'pending' | 'active' | 'rejected' | 'suspended';
-export interface AuthUser { id: number; email: string; name: string; role: Role; status: AccountStatus; settings: string }
+export interface AuthUser { id: number; email: string; name: string; role: Role; status: AccountStatus; settings: string; locale?: string }
 
 export function userFromToken(db: Db, token: string | undefined): AuthUser | undefined {
   if (!token) return undefined;
   return db.get<AuthUser>(
-    `SELECT u.id, u.email, u.name, u.role, u.status, u.settings FROM auth_sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.email, u.name, u.role, u.status, u.settings, u.locale FROM auth_sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(token), new Date().toISOString());
 }
 
@@ -52,7 +52,7 @@ export function setSessionCookie(reply: FastifyReply, token: string) {
 }
 
 declare module 'fastify' {
-  interface FastifyRequest { user?: AuthUser }
+  interface FastifyRequest { user?: AuthUser; lang: 'en' | 'fr' }
 }
 
 /** Signed in, whatever the account status (status page, logout, own data export / deletion). */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui';
+import { t } from '../i18n';
 
 /**
  * In-app replacements for the browser's confirm(), prompt() and alert(): the question appears in the platform
@@ -24,7 +25,7 @@ const open = <T,>(r: Omit<Req, 'resolve'>) => new Promise<T>((resolve) => {
 
 export const askConfirm = (o: Base) => open<boolean>({ ...o, kind: 'confirm' });
 export const askText = (o: Omit<TextReq, 'kind'>) => open<string | null>({ ...o, kind: 'text' });
-export const showAlert = (message: string, title = 'Something went wrong') => open<void>({ title, message, kind: 'alert' });
+export const showAlert = (message: string, title = t('Something went wrong')) => open<void>({ title, message, kind: 'alert' });
 
 /** Mounted once next to the app (main.tsx); shows the dialogs one after the other. */
 export function DialogHost() {
@@ -76,8 +77,8 @@ function Dialog({ req, close }: { req: Req; close: (v: unknown) => void }) {
           </div>
         )}
         <div className="row" style={{ marginTop: 22, justifyContent: 'flex-end', gap: 10 }}>
-          {req.kind !== 'alert' && <button type="button" className="btn btn-secondary" onClick={() => close(cancelValue)}>{req.cancelLabel ?? 'Cancel'}</button>}
-          <button ref={ok} type="submit" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}>{req.confirmLabel ?? 'OK'}</button>
+          {req.kind !== 'alert' && <button type="button" className="btn btn-secondary" onClick={() => close(cancelValue)}>{req.cancelLabel ?? t('Cancel')}</button>}
+          <button ref={ok} type="submit" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}>{req.confirmLabel ?? t('OK')}</button>
         </div>
       </form>
     </div>

@@ -9,6 +9,8 @@ import { Discussion } from '../components/Discussion';
 import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
 
+import { tx } from '../i18n/tx';
+import { t, tn } from '../i18n';
 // Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
 // chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
 // side column shrinks to its chips and the lesson takes the room (wider reading width).
@@ -25,11 +27,11 @@ function PanelHead({ panel, onHide, children }: { panel: Panel; onHide: () => vo
   const { icon, title } = PANELS[panel];
   return (
     <div className="side-panel-head">
-      <button type="button" className="side-panel-title" onClick={onHide} aria-expanded="true" title={`Hide ${title}`}>
-        <Icon name={icon} size={14} /><span className="eyebrow">{title}</span>
+      <button type="button" className="side-panel-title" onClick={onHide} aria-expanded="true" title={t('Hide {0}', t(title))}>
+        <Icon name={icon} size={14} /><span className="eyebrow">{t(title)}</span>
       </button>
       {children}
-      <button type="button" className="icon-btn side-panel-hide" onClick={onHide} aria-label={`Hide ${title}`} title={`Hide ${title}`}><Icon name="up" size={15} /></button>
+      <button type="button" className="icon-btn side-panel-hide" onClick={onHide} aria-label={t('Hide {0}', t(title))} title={t('Hide {0}', t(title))}><Icon name="up" size={15} /></button>
     </div>
   );
 }
@@ -69,7 +71,7 @@ export default function LessonPage() {
     }, 150);
     return () => window.clearInterval(t);
   }, [toPractice, d]);
-  useCrumbs([{ label: 'My learning plan', to: '/app/plan' }, { label: d?.module.title ?? '…', to: d ? `/app/modules/${d.module.id}` : undefined }, { label: d?.lesson.title ?? '…' }]);
+  useCrumbs([{ label: t('My learning plan'), to: '/app/plan' }, { label: d?.module.title ?? '…', to: d ? `/app/modules/${d.module.id}` : undefined }, { label: d?.lesson.title ?? '…' }]);
   if (error) return <ErrorBox error={error} />;
   if (!d) return <Loading />;
 
@@ -96,36 +98,36 @@ export default function LessonPage() {
   return (
     <div className="lesson-wrap">
     <div className={`lesson-layout ${wide ? 'wide' : ''}`}>
-      <nav className={`lesson-nav stack ${tocOpen ? 'open' : ''}`} aria-label="Module content">
+      <nav className={`lesson-nav stack ${tocOpen ? 'open' : ''}`} aria-label={t('Module content')}>
         <Link to={`/app/modules/${d.module.id}`} className="eyebrow" style={{ textDecoration: 'none' }}><Icon name="back" size={13} /> {d.module.title}</Link>
         <div className="row" style={{ gap: 8 }}><div className="grow"><Progress value={(done / d.siblings.length) * 100} size="thin" /></div><span className="num subtle" style={{ fontSize: 12 }}>{done}/{d.siblings.length}</span></div>
         <button type="button" className="toc-toggle btn btn-neutral btn-sm" aria-expanded={tocOpen} onClick={() => setTocOpen(!tocOpen)}>
-          {tocOpen ? 'Hide' : 'Show'} the chapter contents ({d.siblings.length} lessons)
+          {tx('{0} the chapter contents ({1} lessons)', tocOpen ? t('Hide') : t('Show'), d.siblings.length)}
         </button>
         <div className="stack toc-body" style={{ gap: 2 }}>
-          <span className="nav-label" style={{ padding: '8px 10px 4px' }}>Lessons</span>
+          <span className="nav-label" style={{ padding: '8px 10px 4px' }}>{t('Lessons')}</span>
           {d.siblings.map((s: any) => (
             <Link key={s.id} to={`/app/lessons/${s.id}`} className={`toc-item ${s.id === id ? 'active' : ''}`}>
               <StatusIcon status={s.status === 'completed' ? 'completed' : s.id === id ? 'current' : 'available'} small />{s.title}
             </Link>
           ))}
-          {mod?.labs?.length > 0 && <span className="nav-label" style={{ padding: '12px 10px 4px' }}>Labs</span>}
+          {mod?.labs?.length > 0 && <span className="nav-label" style={{ padding: '12px 10px 4px' }}>{t('Labs')}</span>}
           {mod?.labs?.map((l: any) => <Link key={l.id} to={`/app/labs/${l.id}`} className="toc-item"><StatusIcon status={l.status === 'completed' ? 'completed' : 'available'} small />{l.title}</Link>)}
-          {mod?.quiz && <><span className="nav-label" style={{ padding: '12px 10px 4px' }}>Quiz</span><Link to={`/app/quiz/${mod.quiz.id}`} className="toc-item"><StatusIcon status={mod.quiz.passed ? 'completed' : 'available'} small />{mod.quiz.title}</Link></>}
+          {mod?.quiz && <><span className="nav-label" style={{ padding: '12px 10px 4px' }}>{t('Quiz')}</span><Link to={`/app/quiz/${mod.quiz.id}`} className="toc-item"><StatusIcon status={mod.quiz.passed ? 'completed' : 'available'} small />{mod.quiz.title}</Link></>}
         </div>
       </nav>
 
       <article style={{ minWidth: 0 }}>
         <div className="stack" style={{ gap: 8, marginBottom: 28, maxWidth: 'var(--reading-max)' }}>
-          <Eyebrow tone="primary">{d.lesson.kind === 'demo' ? 'Demonstration' : 'Lesson'} · {d.lesson.minutes} min</Eyebrow>
+          <Eyebrow tone="primary">{tx('{0} · {1} min', d.lesson.kind === 'demo' ? t('Demonstration') : t('Lesson'), d.lesson.minutes)}</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
         <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} open={!!focus || toPractice} focus={focus} finish={
           <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
-            {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> Previous lesson</Link>}
+            {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> {t('Previous lesson')}</Link>}
             <div className="grow" />
             <button className="btn btn-primary btn-lg" onClick={completeAndGo}>
-              {d.lesson.status === 'completed' ? 'Next' : 'Mark as complete'} {next ? '& continue' : '& review the chapter'} <Icon name="arrow" size={16} />
+              {d.lesson.status === 'completed' ? t('Next') : t('Mark as complete')} {next ? t('& continue') : t('& review the chapter')} <Icon name="arrow" size={16} />
             </button>
           </div>
         } />
@@ -136,12 +138,12 @@ export default function LessonPage() {
 
       <aside className="lesson-aside stack-lg">
         {shown.length < present.length && (
-          <div className="side-chips" aria-label="Hidden panels">
+          <div className="side-chips" aria-label={t('Hidden panels')}>
             {present.filter((p) => hidden.includes(p)).map((p) => (
-              <button key={p} type="button" className="side-chip" onClick={() => toggle(p)} aria-expanded="false" title={`Show ${PANELS[p].title}`}>
-                <Icon name={PANELS[p].icon} size={14} />{PANELS[p].title}
+              <button key={p} type="button" className="side-chip" onClick={() => toggle(p)} aria-expanded="false" title={t('Show {0}', t(PANELS[p].title))}>
+                <Icon name={PANELS[p].icon} size={14} />{t(PANELS[p].title)}
                 {chipCount[p] ? <span className="side-chip-count num">{chipCount[p]}</span> : null}
-                {p === 'notes' && note.trim() && <span className="side-chip-dot" aria-label="(has a note)" />}
+                {p === 'notes' && note.trim() && <span className="side-chip-dot" aria-label={t('(has a note)')} />}
               </button>
             ))}
           </div>
@@ -154,11 +156,11 @@ export default function LessonPage() {
         )}
         {shown.includes('practice') && (
           <section className="card tight primary-edge side-panel stack" style={{ gap: 10 }}>
-            <PanelHead panel="practice" onHide={() => toggle('practice')}><span className="hint">{mod.labs.length} lab{mod.labs.length > 1 ? 's' : ''}</span></PanelHead>
+            <PanelHead panel="practice" onHide={() => toggle('practice')}><span className="hint">{tn(mod.labs.length, '{0} lab', '{0} labs')}</span></PanelHead>
             {mod.labs.map((lab: any) => (
               <div key={lab.id} className="stack" style={{ gap: 6 }}>
                 <strong style={{ fontSize: 14 }}>{lab.title}</strong>
-                <Link to={`/app/labs/${lab.id}`} className="btn btn-sm btn-secondary btn-block"><Icon name="lab" size={14} /> Open the lab</Link>
+                <Link to={`/app/labs/${lab.id}`} className="btn btn-sm btn-secondary btn-block"><Icon name="lab" size={14} /> {t('Open the lab')}</Link>
               </div>
             ))}
           </section>
@@ -172,9 +174,9 @@ export default function LessonPage() {
         {shown.includes('notes') && (
           <section className="card tight side-panel">
             <PanelHead panel="notes" onHide={() => toggle('notes')}>
-              <span className="hint">{noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> Saved</span> : ''}</span>
+              <span className="hint">{noteState === 'saving' ? t('Saving…') : noteState === 'saved' ? <span className="row" style={{ gap: 4 }}><Icon name="check" size={13} /> {t('Saved')}</span> : ''}</span>
             </PanelHead>
-            <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder="Personal notes for this lesson…" aria-label="Personal notes" style={{ minHeight: 120 }} />
+            <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder={t('Personal notes for this lesson…')} aria-label={t('Personal notes')} style={{ minHeight: 120 }} />
           </section>
         )}
       </aside>

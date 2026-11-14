@@ -268,7 +268,12 @@ describe('learning journey', () => {
     const t = (await as('GET', '/api/traps')).json();
     assert.equal(t.traps.filter((x: any) => x.kind === 'top').length, 145);
     assert.ok(t.traps.length > 300 && t.topics.length === 8);
-    assert.ok((await as('GET', '/api/glossary')).json().terms.length > 300);
+    const glossary = (await as('GET', '/api/glossary')).json().terms;
+    assert.ok(glossary.length > 300);
+    assert.ok(glossary.every((t: any) => t.id && t.def?.en?.length > 20 && t.def?.fr?.length > 20), 'every term has a definition in English and in French');
+    assert.ok(glossary.some((t: any) => t.en === 'INNER JOIN' && t.module?.startsWith('sb08') && t.def.fr), 'the SQL Bootcamp terms are in the glossary');
+    const cicd = glossary.find((t: any) => t.en === 'CI/CD');
+    assert.match(cicd.def.fr, /livraison continues/);
     assert.equal((await as('GET', '/api/cheatsheets')).json().sheets.length, 15);
     // Spaced repetition: new cards first, a known card moves up a box, a missed card goes back to box 1.
     let s = (await as('GET', '/api/flashcards?decks=traps')).json();

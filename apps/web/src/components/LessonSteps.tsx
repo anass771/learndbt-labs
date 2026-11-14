@@ -5,6 +5,8 @@ import { isAnswered, Question, type Given, type Q } from './Question';
 import { Icon } from './ui';
 import { Highlights } from './Highlights';
 
+import { tx } from '../i18n/tx';
+import { t } from '../i18n';
 const LessonSql = lazy(() => import('./LessonSql'));
 
 /**
@@ -73,7 +75,7 @@ export function LessonSteps({ lessonId, body, checkpoints, finish, open, focus }
   if (whole || steps.length === 1) {
     return (
       <>
-        {steps.length > 1 && <div className="step-bar"><span className="hint">Whole lesson on one page</span><button type="button" className="link-btn" onClick={toggleMode}>Read step by step</button></div>}
+        {steps.length > 1 && <div className="step-bar"><span className="hint">{t('Whole lesson on one page')}</span><button type="button" className="link-btn" onClick={toggleMode}>{t('Read step by step')}</button></div>}
         <Highlights lessonId={lessonId} focus={focus}><Markdown source={body} runnable /></Highlights>
         {cps}
         {finish}
@@ -82,30 +84,30 @@ export function LessonSteps({ lessonId, body, checkpoints, finish, open, focus }
   }
   return (
     <>
-      <div className="step-bar" aria-label={`Step ${step + 1} of ${steps.length}`}>
+      <div className="step-bar" aria-label={t('Step {0} of {1}', step + 1, steps.length)}>
         <div className="step-dots">
           {steps.map((_, i) => (
-            <button key={i} type="button" className={`${i === step ? 'current' : ''} ${state.understood.includes(i) ? 'done' : ''}`} onClick={() => go(i)} aria-label={`Step ${i + 1}${state.understood.includes(i) ? ', understood' : ''}`} aria-current={i === step ? 'step' : undefined} />
+            <button key={i} type="button" className={`${i === step ? 'current' : ''} ${state.understood.includes(i) ? 'done' : ''}`} onClick={() => go(i)} aria-label={t('Step {0}{1}', i + 1, state.understood.includes(i) ? ', understood' : '')} aria-current={i === step ? 'step' : undefined} />
           ))}
         </div>
-        <span className="hint num">Step {step + 1} of {steps.length}</span>
-        <button type="button" className="link-btn" style={{ marginLeft: 'auto' }} onClick={toggleMode}>Show the whole lesson</button>
+        <span className="hint num">{tx('Step {0} of {1}', step + 1, steps.length)}</span>
+        <button type="button" className="link-btn" style={{ marginLeft: 'auto' }} onClick={toggleMode}>{t('Show the whole lesson')}</button>
       </div>
       <Highlights lessonId={lessonId}><Markdown source={steps[step]} runnable /></Highlights>
       {last && cps}
       {!last ? (
         <div className="row step-nav">
-          {step > 0 && <button type="button" className="btn btn-neutral" onClick={() => go(step - 1)}><Icon name="back" size={16} /> Previous</button>}
+          {step > 0 && <button type="button" className="btn btn-neutral" onClick={() => go(step - 1)}><Icon name="back" size={16} /> {t('Previous')}</button>}
           <div className="grow" />
-          <button type="button" className="btn btn-primary btn-lg" onClick={understood}><Icon name="check" size={16} /> I understood this — next step</button>
+          <button type="button" className="btn btn-primary btn-lg" onClick={understood}><Icon name="check" size={16} /> {t('I understood this — next step')}</button>
         </div>
       ) : (
         <>
-          {step > 0 && <div className="row step-nav"><button type="button" className="btn btn-neutral" onClick={() => go(step - 1)}><Icon name="back" size={16} /> Previous step</button></div>}
+          {step > 0 && <div className="row step-nav"><button type="button" className="btn btn-neutral" onClick={() => go(step - 1)}><Icon name="back" size={16} /> {t('Previous step')}</button></div>}
           {finish}
         </>
       )}
-      <p className="hint step-keys"><kbd>←</kbd> <kbd>→</kbd> move between steps</p>
+      <p className="hint step-keys">{tx('{0} {1} move between steps', <kbd>←</kbd>, <kbd>→</kbd>)}</p>
     </>
   );
 }
@@ -113,9 +115,9 @@ export function LessonSteps({ lessonId, body, checkpoints, finish, open, focus }
 /** The chapter-quiz questions that test this section, with immediate feedback (not graded). */
 function Checkpoints({ lessonId, questions }: { lessonId: string; questions: Q[] }) {
   return (
-    <section className="card checkpoints" aria-label="Check what you learned">
-      <div className="callout-title"><span className="callout-icon" style={{ background: '#5e5ce6' }} aria-hidden="true"><Icon name="checklist" size={15} /></span><span>Checkpoint — {questions.length} question{questions.length > 1 ? 's' : ''} from the chapter quiz</span></div>
-      <p className="hint" style={{ marginTop: -4 }}>Not graded: check your understanding now; the full “Check yourself” quiz is at the end of the chapter.</p>
+    <section className="card checkpoints" aria-label={t('Check what you learned')}>
+      <div className="callout-title"><span className="callout-icon" style={{ background: '#5e5ce6' }} aria-hidden="true"><Icon name="checklist" size={15} /></span><span>{tx('Checkpoint — {0} question{1} from the chapter quiz', questions.length, questions.length > 1 ? 's' : '')}</span></div>
+      <p className="hint" style={{ marginTop: -4 }}>{t('Not graded: check your understanding now; the full “Check yourself” quiz is at the end of the chapter.')}</p>
       {questions.map((q, i) => <Checkpoint key={q.id} lessonId={lessonId} q={q} index={i} />)}
     </section>
   );
@@ -130,8 +132,8 @@ function Checkpoint({ lessonId, q, index }: { lessonId: string; q: Q; index: num
       <Question q={{ ...q, ...(result ? { answer: result.answer, blanks: result.blanks, explanation: result.explanation, correct: result.correct } : {}) }} index={index} value={value} onChange={setValue} review={!!result} />
       <div className="row" style={{ gap: 8 }}>
         {!result
-          ? <button type="button" className="btn btn-secondary btn-sm" disabled={!isAnswered(q, value)} onClick={check}>Check</button>
-          : <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setResult(null); setValue([]); }}><Icon name="refresh" size={14} /> Try again</button>}
+          ? <button type="button" className="btn btn-secondary btn-sm" disabled={!isAnswered(q, value)} onClick={check}>{t('Check')}</button>
+          : <button type="button" className="btn btn-neutral btn-sm" onClick={() => { setResult(null); setValue([]); }}><Icon name="refresh" size={14} /> {t('Try again')}</button>}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { t } from '../i18n';
 // ── Icons: Lucide line icons (MIT), close to Apple's SF Symbols ──────
 
 
@@ -39,7 +40,7 @@ export const NAV_COLORS: Record<string, string> = {
 };
 /** Five stars, filled up to `value` (ratings). */
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
-  return <span className="stars-view" role="img" aria-label={`${value} out of 5`}>{[1, 2, 3, 4, 5].map((i) => <Icon key={i} name="star" size={size} fill={i <= value} />)}</span>;
+  return <span className="stars-view" role="img" aria-label={t('{0} out of 5', value)}>{[1, 2, 3, 4, 5].map((i) => <Icon key={i} name="star" size={size} fill={i <= value} />)}</span>;
 }
 
 export function IconTile({ name, size = 28 }: { name: string; size?: number }) {
@@ -104,7 +105,7 @@ export function Ring({ value, size = 132, stroke = 10, children, color }: { valu
 
 export type Status = 'completed' | 'in_progress' | 'available' | 'locked' | 'passed' | 'failed' | 'current' | 'not_started';
 const STATUS_LABEL: Record<string, string> = {
-  completed: 'Completed', passed: 'Passed', in_progress: 'In progress', current: 'Current', available: 'Upcoming', not_started: 'Upcoming', locked: 'Locked', failed: 'Not yet',
+  completed: t('Completed'), passed: t('Passed'), in_progress: t('In progress'), current: t('Current'), available: t('Upcoming'), not_started: t('Upcoming'), locked: t('Locked'), failed: t('Not yet'),
 };
 export function StatusIcon({ status, small }: { status: Status | string; small?: boolean }) {
   const s = status === 'not_started' ? 'available' : status;
@@ -128,7 +129,7 @@ export function SkillBars({ skills, limit }: { skills: { id: string; name: strin
         return (
           <div className="skill" key={s.id}>
             <span className="name">{s.name}</span>
-            <Progress value={s.mastery ?? 0} tone={tone} label={`${s.name} mastery`} />
+            <Progress value={s.mastery ?? 0} tone={tone} label={t('{0} mastery', s.name)} />
             <span className={`val ${s.mastery === null ? 'na' : ''}`}>{s.mastery === null ? '—' : `${s.mastery}%`}</span>
           </div>
         );
@@ -143,7 +144,7 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 
 export function ErrorBox({ error, onRetry }: { error: any; onRetry?: () => void }) {
   return (
-    <div className="page narrow"><div className="alert error row between"><span>{error?.message ?? String(error)}</span>{onRetry && <button className="btn btn-sm btn-secondary" onClick={onRetry}>Retry</button>}</div></div>
+    <div className="page narrow"><div className="alert error row between"><span>{error?.message ?? String(error)}</span>{onRetry && <button className="btn btn-sm btn-secondary" onClick={onRetry}>{t('Retry')}</button>}</div></div>
   );
 }
 
@@ -168,5 +169,5 @@ export function LinkButton({ to, children, variant = 'primary', size, icon }: { 
   return <Link to={to} className={`btn btn-${variant} ${size ? `btn-${size}` : ''}`}>{children}{icon && <Icon name={icon} size={16} />}</Link>;
 }
 
-export const levelLabel = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
+export const levelLabel = (l: string) => t(l.charAt(0).toUpperCase() + l.slice(1));
 export const pad2 = (n: number) => String(n).padStart(2, '0');

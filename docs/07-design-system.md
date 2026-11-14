@@ -72,6 +72,18 @@ profond, secondaire teinté, neutre gris), onglets en *segmented control*, carte
 | Code editor layout | Explorateur, onglets avec indicateur non sauvegardé, Monaco, bandeau de conflit, panneau historique + diff, terminal redimensionnable, barre d'état (`● Session Active · ✓ All changes saved · Environment: dbt Lab Workspace`) |
 | Contenu | `Markdown` (coloration SQL/Jinja/YAML/bash/Python, callouts *Note*, *Best practice*, *Common mistake*, *Certification focus*) |
 
+### Logo « Grille L »
+
+Une table 3×3 dont les cellules remplies dessinent le L de *Learn* ; la dernière cellule (sombre, ou orange sur fond
+sombre) représente le résultat. Deux formes, selon la taille :
+
+| Forme | Où | Fichiers |
+|---|---|---|
+| **Grille complète** (9 cellules) | ≥ 64 px : icône iPhone, icône d'app, en-tête des e-mails | `public/brand/*` |
+| **Forme réduite** (L plein + cellule résultat) | < 64 px : favicon, menu, en-têtes lab / workspace / examen, connexion | `BrandMark` (`ui.tsx`), `public/favicon.svg`, `favicon.ico` |
+
+La grille devient illisible en dessous d'environ 30 px ; la forme réduite garde la même silhouette.
+
 ## 7.6 Accessibilité (WCAG 2.1 AA visé)
 
 - Contrastes de texte ≥ 4,5:1 et bordures de contrôles ≥ 3:1, clair et sombre ; texte sur aplat de marque via `--on-brand`. **0 violation axe-core sur 29 écrans** — rapport complet : [09-audit-accessibilite.md](09-audit-accessibilite.md).

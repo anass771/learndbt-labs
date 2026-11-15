@@ -1,0 +1,879 @@
+# Translation of c01-data-world (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c01-data-world
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 53c7ff3dbd
+    t: 'Le vocabulaire que suppose chaque question dbt : tables, schemas, warehouses, ELT, faits, dimensions, grain, clés.'
+  intro/objectives/1:
+    h: 7ae48b4c5c
+    t: Ce qu'est un objet brut et pourquoi dbt doit savoir où se trouvent les données brutes (sources).
+  intro/objectives/2:
+    h: 66bbde6ee2
+    t: 'Modularité et DRY : les idées d''ingénierie que dbt apporte à l''analytique.'
+  intro/objectives/3:
+    h: 0dc055a38e
+    t: Ce qu'est un DAG et pourquoi un enchaînement propre de models est important.
+  intro/objectives/4:
+    h: 49d9233ec0
+    t: 'Les slowly changing dimensions : le problème métier que résolvent les snapshots.'
+  labs/lab-c01-grain-dag/context:
+    h: e08ef2a3e1
+    t: 'Avant d''écrire du SQL, un analytics engineer se pose deux questions : *que représente une ligne de cette table ?* (le grain)
+
+      et *qu''est-ce qui doit être construit avant quoi ?* (le DAG). Dans le livre, tu y réponds dans un carnet ; ici, tu réponds dans
+
+      deux petits fichiers YAML pour que la plateforme puisse vérifier tes réponses.'
+  labs/lab-c01-grain-dag/objective:
+    h: 319f1837fd
+    t: Classe les cinq tables d'entraînement, trouve leurs clés et dessine le DAG du projet d'entraînement en YAML.
+  labs/lab-c01-grain-dag/steps/s1/checks/0/label:
+    h: b4b7933012
+    t: 'customers : dimension'
+  labs/lab-c01-grain-dag/steps/s1/checks/1/label:
+    h: 4c886bfa29
+    t: 'products : dimension'
+  labs/lab-c01-grain-dag/steps/s1/checks/2/label:
+    h: c89863f896
+    t: 'orders : fait'
+  labs/lab-c01-grain-dag/steps/s1/checks/3/label:
+    h: 76dde678d1
+    t: 'order_items : fait'
+  labs/lab-c01-grain-dag/steps/s1/checks/4/label:
+    h: d4ab7af211
+    t: 'payments : fait (même les paiements échoués sont des événements)'
+  labs/lab-c01-grain-dag/steps/s1/checks/5/label:
+    h: cdbfaecfe0
+    t: orders → customers via user_id
+  labs/lab-c01-grain-dag/steps/s1/checks/6/label:
+    h: 091e3ce015
+    t: order_items → orders et products
+  labs/lab-c01-grain-dag/steps/s1/checks/7/label:
+    h: 3cc7a54333
+    t: payments → orders via orderid
+  labs/lab-c01-grain-dag/steps/s1/checks/8/label:
+    h: ca3b0ef557
+    t: 'surrogate key : order_id + product_id'
+  labs/lab-c01-grain-dag/steps/s1/hints/0:
+    h: 291533bc1b
+    t: Une dimension décrit une chose (un client, un produit) ; un fait enregistre un événement (une commande, un paiement).
+  labs/lab-c01-grain-dag/steps/s1/hints/1:
+    h: 04deeb9a6f
+    t: 'Les foreign keys sont les colonnes qui pointent vers une autre table : cherche les colonnes `…_id`, et `orderid` dans payments.'
+  labs/lab-c01-grain-dag/steps/s1/hints/2:
+    h: 1a91abea14
+    t: 'Listes en YAML : `foreign_keys: [order_id, product_id]`.'
+  labs/lab-c01-grain-dag/steps/s1/instructions:
+    h: f6639314a1
+    t: '**Tiré du livre — Trouve le grain de chaque table**
+
+
+      **Objectifs de l''examen :** CP0-DATA
+
+
+      **Objectif :** t''entraîner à la question de modélisation la plus importante avant d''écrire du SQL.
+
+
+      1.  Ouvre les cinq fichiers CSV de `~/Documents/Adnane/dbt-bible/labs/data/` avec n''importe quel éditeur de texte (ou un tableur).
+
+
+      2.  Pour chaque fichier, écris dans ton carnet : *fait ou dimension ?*, *grain (une ligne = …)*, *primary key*, *foreign keys*.
+
+
+      3.  Dans `payments.csv`, trouve un paiement avec `status` = `fail`. Est-ce encore un fait ? (Oui : un événement a eu lieu, même s''il a échoué.)
+
+
+      4.  Regarde `order_items.csv` : quelles deux colonnes ensemble formeraient une bonne surrogate key si la colonne `id` n''existait pas ?
+
+
+      **Résultat attendu :** customers et products sont des dimensions ; orders, order_items et payments sont des faits ; les grains sont ceux du tableau ci-dessus ; les FK sont `orders.user_id`, `order_items.order_id`, `order_items.product_id` et `payments.orderid` ; une surrogate key pourrait être construite à partir de `order_id` + `product_id`.
+
+
+      > [!NOTE|Sur cette plateforme]
+
+      > Les fichiers CSV sont dans `data/` (ouvre-les dans l''éditeur, ou `head data/orders.csv` dans le terminal).
+
+      > Écris tes réponses dans **`grain.yml`** : `type` (`fact` ou `dimension`), `grain`, `primary_key` et
+
+      > `foreign_keys` pour chaque table, puis `order_items_surrogate_key`. Le grain est du texte libre ; les autres
+
+      > réponses sont vérifiées.'
+  labs/lab-c01-grain-dag/steps/s1/title:
+    h: a82a934636
+    t: Trouve le grain de chaque table
+  labs/lab-c01-grain-dag/steps/s2/checks/0/label:
+    h: 59f476581f
+    t: stg_orders lit raw.orders
+  labs/lab-c01-grain-dag/steps/s2/checks/1/label:
+    h: d1fbe5cb2f
+    t: stg_payments lit raw.payments
+  labs/lab-c01-grain-dag/steps/s2/checks/2/label:
+    h: e0a0982f6b
+    t: stg_customers lit raw.customers
+  labs/lab-c01-grain-dag/steps/s2/checks/3/label:
+    h: 7af67f2b21
+    t: fct_orders lit stg_orders et stg_payments
+  labs/lab-c01-grain-dag/steps/s2/checks/4/label:
+    h: afa0b8dab4
+    t: dim_customers lit stg_customers et fct_orders
+  labs/lab-c01-grain-dag/steps/s2/checks/5/label:
+    h: 6f3ceda792
+    t: build_order respecte chaque flèche
+  labs/lab-c01-grain-dag/steps/s2/hints/0:
+    h: 95a6848d63
+    t: Les models staging ne lisent que des tables brutes, ils peuvent donc passer en premier, dans n'importe quel ordre.
+  labs/lab-c01-grain-dag/steps/s2/hints/1:
+    h: c01a19f7f6
+    t: '`dim_customers` lit `fct_orders` : il doit venir après.'
+  labs/lab-c01-grain-dag/steps/s2/instructions:
+    h: c8d0f3ed6b
+    t: '**Tiré du livre — Dessine ton premier DAG sur papier**
+
+
+      **Objectifs de l''examen :** CP0-DATA, 1.5
+
+
+      **Objectif :** sentir comment les dépendances déterminent l''ordre de construction.
+
+
+      1.  Sur papier, dessine les cinq tables brutes des données d''entraînement comme des boîtes à gauche.
+
+
+      2.  Ajoute une boîte staging par table brute (`stg_customers`, `stg_orders`, `stg_order_items`, `stg_products`, `stg_payments`).
+
+
+      3.  Ajoute deux boîtes mart : `fct_orders` (une ligne par commande, avec le montant payé) et `dim_customers` (une ligne par client, avec son nombre de commandes et son total dépensé).
+
+
+      4.  Dessine une flèche de chaque boîte vers chaque boîte qui la lit.
+
+
+      5.  Numérote les boîtes dans un ordre où elles pourraient être construites. Y a-t-il un seul bon ordre ?
+
+
+      **Résultat attendu :** chaque model staging peut être construit dans n''importe quel ordre (ils ne dépendent que des données brutes) ; `fct_orders` a besoin de `stg_orders` et `stg_payments` (et de `stg_order_items` si tu calcules le total de la commande) ; `dim_customers` a besoin de `stg_customers` et `fct_orders`. Plusieurs ordres de construction sont corrects, tant que chaque flèche va d''un numéro plus petit vers un numéro plus grand. C''est exactement ce que dbt calcule, et la raison pour laquelle il peut construire en parallèle les models indépendants (threads, chapitre 23).
+
+
+      > [!NOTE|Sur cette plateforme]
+
+      > Au lieu du papier, remplis **`dag.yml`** : pour chaque model, la liste des boîtes qu''il lit (par exemple
+
+      > `stg_orders: [raw.orders]`), puis `build_order` : tous les models, dans un ordre où chacun vient après
+
+      > tout ce qu''il lit. Plusieurs ordres sont corrects.'
+  labs/lab-c01-grain-dag/steps/s2/title:
+    h: 74f9e85e38
+    t: Dessine ton premier DAG
+  labs/lab-c01-grain-dag/title:
+    h: 2d5bece5cf
+    t: Grain, clés et ton premier DAG
+  lessons/c01-s00/body:
+    h: 30d0db6a38
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM CP0-DATA** Le vocabulaire que suppose chaque question dbt : tables, schemas, warehouses, ELT, faits, dimensions, grain, clés.
+
+      >
+
+      > - **EXAM 1.1** Ce qu''est un *objet brut* et pourquoi dbt doit savoir où se trouvent les données brutes (sources).
+
+      >
+
+      > - **EXAM 1.3** Modularité et DRY : les idées d''ingénierie que dbt apporte à l''analytique.
+
+      >
+
+      > - **EXAM 1.5** Ce qu''est un DAG et pourquoi un enchaînement propre de models est important.
+
+      >
+
+      > - **EXAM 1.10** Les slowly changing dimensions : le problème métier que résolvent les snapshots.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Avant d''apprendre un outil, il faut savoir quel travail il fait. dbt vit dans un monde plus vaste : les entreprises collectent des données dans de nombreuses applications, les copient dans un entrepôt central, les nettoient, puis les utilisent pour prendre des décisions. dbt fait une partie de ce travail, et la fait très bien.
+
+      >
+
+      > Beaucoup de questions d''examen ne portent pas sur la syntaxe. Elles décrivent une situation (« l''équipe data charge les tables brutes toutes les heures », « un tableau de bord dépend de ce model », « la table a une ligne par ligne de commande ») et demandent ce qu''il faut faire. Si tu ne comprends pas les mots *données brutes*, *warehouse*, *grain* ou *dimension*, tu perdras des points même en connaissant parfaitement les commandes dbt. Ce chapitre te donne ce vocabulaire en mots simples, avec les données d''entraînement que tu utiliseras dans tout le livre.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Les entreprises copient les données brutes de leurs applications dans un data warehouse, puis les y transforment en tables propres et fiables que chacun peut utiliser. dbt est l''outil qui gère cette étape de transformation, avec des requêtes SQL `select` organisées comme un projet logiciel. Pour bien le faire, il faut penser en tables avec un grain clair, réparties en faits et en dimensions, et appliquer des habitudes d''ingénierie comme le version control, les tests et la documentation.
+
+      >'
+  lessons/c01-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c01-s01/body:
+    h: 94ef14fae9
+    t: '## Qu''est-ce qu''une donnée ?
+
+
+      Une donnée est la trace de quelque chose qui s''est passé ou de quelque chose qui existe. Un client s''est inscrit : c''est une donnée. Une commande a été payée par carte : c''est une donnée. Un produit coûte 3,80 euros : c''est aussi une donnée.
+
+
+      Les ordinateurs stockent ce genre de données métier dans des **tables**. Une table ressemble à un tableur :
+
+
+      - une **ligne** (ou enregistrement) est une chose : un client, une commande, un paiement ;
+
+
+      - une **colonne** (ou champ) est une propriété de cette chose : la date de commande, le statut, le montant ;
+
+
+      - chaque colonne a un **type de données** : nombres entiers (`INTEGER`), texte (`VARCHAR`), dates (`DATE`), date et heure (`TIMESTAMP`), vrai/faux (`BOOLEAN`), nombres décimaux (`DECIMAL`, `DOUBLE`).
+
+
+      Voici les premières lignes de la table `orders` de nos données d''entraînement :
+
+
+      **jaffle_shop.orders (3 premières lignes)**
+
+
+      ```text
+
+      +----+---------+------------+-----------+---------------------+
+
+      | id | user_id | order_date | status    | _loaded_at          |
+
+      +----+---------+------------+-----------+---------------------+
+
+      |  1 |      51 | 2025-01-05 | completed | 2025-01-06 02:51:00 |
+
+      |  2 |      85 | 2025-01-06 | completed | 2025-01-06 23:55:00 |
+
+      |  3 |      42 | 2025-01-10 | completed | 2025-01-10 21:15:00 |
+
+      +----+---------+------------+-----------+---------------------+
+
+      ```
+
+
+      Lis-la comme une phrase : « La commande numéro 1 a été passée par le client 51 le 5 janvier 2025, et elle est terminée. » La colonne `_loaded_at` est différente : elle ne décrit pas la commande, elle indique *quand l''outil de chargement a copié cette ligne dans notre base*. Les colonnes qui commencent par un underscore sont souvent des métadonnées techniques ajoutées par des outils. Tu utiliseras exactement ce genre de colonne au chapitre 21 (Source freshness).
+
+
+      ## NULL : la valeur vide
+
+
+      Parfois, une valeur est inconnue ou manquante. Les bases de données la stockent sous la forme de **NULL**. NULL ne veut *pas* dire zéro et ne veut *pas* dire un texte vide. Cela veut dire « on ne sait pas ». Dans nos données d''entraînement, cinq clients n''ont pas d''e-mail : leur colonne `email` vaut NULL. Tu verras au [chapitre 4](/app/modules/c04-sql) que NULL se comporte de façon surprenante en SQL, et au chapitre 18 (Data tests) que le test dbt le plus courant, `not_null`, existe précisément pour attraper les NULL inattendus.
+
+
+      ## Database, schema, table
+
+
+      Les tables sont regroupées. Pense à une bibliothèque :
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Une **database** est le bâtiment de la bibliothèque. Un **schema** est une salle de la bibliothèque (« Histoire », « Sciences »). Une table est une étagère de livres dans cette salle. Pour trouver un livre, tu dis *bâtiment, salle, étagère*. Pour trouver une table, tu dis `database.schema.table`.
+
+      >
+
+
+      Dans notre base d''entraînement, il y a deux schemas : `jaffle_shop` (l''application propre de la boutique) et `stripe` (la société de paiement). Le fichier de base s''appelle `practice`, donc le nom complet de la table des paiements est : `practice.stripe.payments`. La plupart du temps, nous écrivons la forme courte `stripe.payments`.
+
+
+      > [!DBT]
+
+      >
+
+      > dbt construit toujours les objets avec un nom en trois parties. Au chapitre 6, tu verras que ton fichier `profiles.yml` dit à dbt dans quelle database et quel schema construire, et au chapitre 10 tu apprendras à changer le schema d''un model (custom schemas). Beaucoup de questions d''examen demandent *où* un model sera créé : la réponse est toujours une combinaison `database.schema.object`.
+
+      >'
+  lessons/c01-s01/title:
+    h: cdd326a245
+    t: 1.1 Données, tables, lignes et colonnes
+  lessons/c01-s02/body:
+    h: 00fab2c20d
+    t: 'Toutes les bases de données ne sont pas conçues pour le même travail.
+
+
+      ## Les bases de données d''application (OLTP)
+
+
+      Le site web du café doit enregistrer chaque nouvelle commande en quelques millisecondes, mettre à jour une seule commande quand elle est expédiée, et ne jamais perdre un paiement. Les bases conçues pour cela s''appellent des bases **OLTP** (On-Line Transaction Processing, traitement transactionnel en ligne). Exemples : PostgreSQL, MySQL, SQL Server, Oracle. Elles excellent à lire et à écrire *une ligne à la fois*.
+
+
+      ## Les bases analytiques : le data warehouse (OLAP)
+
+
+      L''équipe finance pose une question différente : « Quel a été notre chiffre d''affaires par mois, par pays, sur toute l''année ? » Pour y répondre, la base doit lire *des millions de lignes* mais seulement *quelques colonnes* (date, pays, montant). Les bases conçues pour cela s''appellent des bases **OLAP** (On-Line Analytical Processing, traitement analytique en ligne). Quand une entreprise garde ses données analytiques dans un système OLAP central, on parle de **data warehouse** (entrepôt de données).
+
+
+      ## Stockage par lignes et stockage par colonnes
+
+
+      Pourquoi un data warehouse est-il plus rapide pour l''analytique ? Surtout à cause de la façon dont il stocke les données sur le disque.
+
+
+      ![Diagram](/book/figs/ch01-data-world-1.svg)
+
+
+      - Le **stockage par lignes** garde ensemble toutes les valeurs d''une ligne. Parfait pour « enregistre cette commande ».
+
+
+      - Le **stockage par colonnes** (columnar storage) garde ensemble toutes les valeurs d''une colonne. Pour additionner la colonne `amount`, le warehouse lit seulement cette colonne et ignore les autres. Les valeurs d''une même colonne se ressemblent (beaucoup de `completed`), donc elles se compressent très bien.
+
+
+      > [!TIP]
+
+      >
+
+      > C''est pourquoi les analytics engineers évitent `select *` dans les models finaux : dans un warehouse en colonnes, chaque colonne lue en plus coûte du temps et de l''argent. Tu retrouveras cette idée au [chapitre 4](/app/modules/c04-sql).
+
+      >
+
+
+      ## Les warehouses dont tu entendras parler
+
+
+      | **Plateforme**    | **En une phrase**                                                                                                       |
+
+      |:----------------|:--------------------------------------------------------------------------------------------------------------------------|
+
+      | Snowflake       | Data warehouse cloud, très courant avec dbt ; sépare le stockage du calcul (des « warehouses » de calcul que l''on allume et éteint). |
+
+      | Google BigQuery | Le warehouse serverless de Google ; on paie à la quantité de données analysées ; les « projects » et les « datasets » jouent le rôle de database et de schema.  |
+
+      | Databricks      | Plateforme « lakehouse » construite sur Apache Spark et Delta Lake ; prend en charge SQL et Python.                                       |
+
+      | Amazon Redshift | Le data warehouse d''AWS.                                                                                                     |
+
+      | PostgreSQL      | Une base OLTP classique, souvent utilisée aussi pour de petits projets d''analytique.                                              |
+
+      | **DuckDB**      | Une petite base analytique en colonnes, gratuite, qui tourne sur ton portable dans un seul fichier. **Nous l''utilisons dans ce livre.**         |
+
+
+      dbt prend en charge tous ces outils grâce aux **adapters** : de petits plugins qui traduisent le travail de dbt dans le dialecte SQL de chaque plateforme (`dbt-snowflake`, `dbt-bigquery`, `dbt-duckdb`, …). Les idées de ce livre sont les mêmes sur toutes les plateformes. Quand une fonctionnalité dépend de la plateforme (par exemple, quelles constraints sont réellement appliquées), le livre le dira.
+
+
+      > [!TRAP]
+
+      >
+
+      > L''examen porte sur dbt, pas sur un warehouse en particulier. Quand une réponse ne fonctionne que sur une plateforme précise, c''est généralement un distracteur, sauf si la question nomme la plateforme. Apprends d''abord le comportement de *dbt*.
+
+      >'
+  lessons/c01-s02/title:
+    h: 4ce8a63872
+    t: '1.2 Deux sortes de bases de données : OLTP et OLAP'
+  lessons/c01-s03/body:
+    h: 08bf2ea75a
+    t: 'Les données naissent à de nombreux endroits : la base de l''application de la boutique, la société de paiement (Stripe), l''outil de marketing, des tableurs. Personne ne peut analyser dix systèmes à la fois. Les entreprises construisent donc un **data pipeline** : une chaîne d''étapes qui déplace et améliore les données.
+
+
+      ![Diagram](/book/figs/ch01-data-world-2.svg)
+
+
+      1.  **Sources.** Les systèmes où les données sont créées. Dans nos données d''entraînement : l''application de la boutique (schema `jaffle_shop`) et Stripe (schema `stripe`).
+
+
+      2.  **Extract et Load.** Un outil de chargement (par exemple Fivetran ou Airbyte, ou un script maison) *extrait* les données de chaque source et les *charge* dans le warehouse, sans les modifier. Le résultat s''appelle les **données brutes** (raw data). Les colonnes `_loaded_at` de nos données sont le genre de trace que laissent ces outils.
+
+
+      3.  **Transform.** Dans le warehouse, le SQL transforme les données brutes en tables propres, testées et documentées : renommer des colonnes, convertir des centimes en euros, joindre les commandes aux paiements, calculer le chiffre d''affaires. **C''est le travail de dbt.**
+
+
+      4.  **Utilisation.** Les analystes et les équipes métier lisent les tables propres dans des **BI tools** (Tableau, Looker, Power BI, Metabase), les data scientists entraînent des modèles, et les outils de **reverse ETL** renvoient les données propres vers les applications métier (par exemple, le CRM).
+
+
+      ## ETL ou ELT
+
+
+      Il y a deux façons d''ordonner ces trois lettres :
+
+
+      |                                   | **ETL** (Extract, Transform, Load)                                     | **ELT** (Extract, Load, Transform)               |
+
+      |:----------------------------------|:-----------------------------------------------------------------------|:-------------------------------------------------|
+
+      | Où se fait la transformation ? | Dans un serveur ou un outil séparé, *avant* que les données n''arrivent dans le warehouse. | *Dans* le warehouse, après le chargement.           |
+
+      | Données brutes conservées ?                    | Souvent non : seul le résultat transformé est chargé.                      | Oui : la copie brute reste dans le warehouse.        |
+
+      | Langage                          | Souvent un outil ou du code spécifique (Java, Python, outils en glisser-déposer).      | Surtout du SQL.                                      |
+
+      | Si la logique était fausse            | Il faut extraire à nouveau les données.                                       | On corrige le SQL et on reconstruit à partir des tables brutes. |
+
+      | Qui peut le faire                     | Surtout les data engineers.                                                 | Toute personne qui connaît SQL, y compris les analystes.        |
+
+
+      **ELT** est devenu le standard parce que les data warehouses cloud sont devenus assez peu chers et assez puissants pour faire eux-mêmes le gros du travail. Garder les données brutes permet de tout reconstruire depuis le début, et SQL permet à beaucoup plus de personnes de participer.
+
+
+      > [!DBT]
+
+      >
+
+      > dbt est conçu pour l''ELT : il ne fait *que le T*. Il n''extrait jamais de données de tes applications et ne charge jamais de fichiers depuis Internet dans le warehouse (la petite exception est celle des *seeds* : de minuscules fichiers CSV que tu gardes dans ton projet, chapitre 12). Dans dbt, les tables brutes créées par l''outil de chargement sont déclarées comme **sources** (chapitre 7), et dbt les lit avec la fonction `source()`.
+
+      >
+
+
+      > [!TRAP]
+
+      >
+
+      > « dbt charge des données de Salesforce vers Snowflake » est **faux**. Le chargement est le travail d''un outil de chargement. dbt lit seulement des tables qui existent déjà dans le warehouse et crée à partir d''elles de nouvelles tables et views. Les distracteurs d''examen attribuent souvent à dbt des tâches qu''il ne fait pas : déplacer des données entre systèmes, planifier l''outil de chargement, stocker lui-même des données.
+
+      >'
+  lessons/c01-s03/title:
+    h: 29239a31ff
+    t: '1.3 Le data pipeline : des applications aux tableaux de bord'
+  lessons/c01-s04/body:
+    h: 5d45af6891
+    t: '| **Rôle**                                            | **Travail principal**                                                                                                                                                                           |
+
+      |:----------------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | **Data engineer**      | Construit et fait tourner l''infrastructure : outils de chargement, warehouse, permissions, orchestration, pipelines très volumineux ou en temps réel.                                                        |
+
+      | **Analytics engineer** | Transforme les données brutes en data models propres, testés et documentés auxquels tout le monde peut se fier. Utilise SQL, dbt, git et des habitudes d''ingénierie logicielle. **C''est le rôle visé par la certification.** |
+
+      | **Data analyst**        | Répond aux questions métier avec les models propres : tableaux de bord, rapports, analyses.                                                                                                        |
+
+
+      L''analytics engineer se situe au milieu. Avant que ce rôle existe, les analystes écrivaient de longues requêtes SQL directement sur les données brutes, copiaient la même logique dans de nombreux tableaux de bord, et personne ne savait quel chiffre était le bon. L''analytics engineer règle ce problème en construisant une couche unique et fiable de models.'
+  lessons/c01-s04/title:
+    h: 127c48b441
+    t: '1.4 Qui fait quoi : les rôles data'
+  lessons/c01-s05/body:
+    h: d56a8368d5
+    t: '## La définition simple
+
+
+      **dbt** (« data build tool », toujours écrit en minuscules) est un outil de transformation. Tu écris des requêtes `select` dans des fichiers `.sql`. dbt alors :
+
+
+      1.  lit tous tes fichiers et comprend quel model dépend de quel autre (le DAG, plus bas) ;
+
+
+      2.  **compile** chaque fichier : il remplace les petits morceaux de template écrits en Jinja par de vrais noms de tables, ce qui produit du SQL pur. Par exemple, `{{ ref(''stg_orders'') }}` devient un nom complet comme `practice.main.stg_orders` (database, schema, table) ;
+
+
+      3.  **exécute** ce SQL *dans ton warehouse*, dans le bon ordre, en enveloppant chaque `select` dans la bonne instruction `create view` ou `create table` ;
+
+
+      4.  peut aussi **tester** les résultats, les **documenter** et montrer leur lineage.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à dbt comme au livre de recettes du chef plus un planificateur de cuisine. Les ingrédients (les données brutes) sont déjà dans le frigo (le warehouse). Les recettes (tes models SQL) disent comment préparer chaque plat. dbt lit toutes les recettes, comprend que la sauce doit être prête avant les pâtes, et dit à l''équipe de cuisine (le moteur du warehouse) quoi cuisiner et dans quel ordre. dbt lui-même ne stocke aucune nourriture.
+
+      >
+
+
+      ## Ce que dbt n''est pas
+
+
+      - **Pas une base de données.** dbt ne stocke aucune donnée. Toutes les tables vivent dans ton warehouse.
+
+
+      - **Pas un outil de chargement.** Il ne copie pas de données depuis des API ou des applications.
+
+
+      - **Pas un outil de tableaux de bord.** Il produit les tables propres que les tableaux de bord lisent.
+
+
+      - **Pas un remplaçant de SQL.** dbt rend le SQL modulaire, testable et documenté ; le vrai travail reste du SQL qui s''exécute dans le warehouse.
+
+
+      ## La famille de produits dbt
+
+
+      | **Nom**                                | **Ce que c''est**                                                                                                                                                                         |
+
+      |:----------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | **dbt Core**           | L''outil en ligne de commande libre et open source, écrit en Python. On l''installe avec `pip` ou `uv` et on tape des commandes comme `dbt run`. **L''examen est basé sur dbt Core 1.11.**              |
+
+      | **dbt platform** | Le service web payant de dbt Labs (autrefois appelé *dbt Cloud*). Ajoute un IDE dans le navigateur, des jobs planifiés, des environnements, la CI, l''hébergement de la documentation, et plus encore. Il existe un plan Developer gratuit. |
+
+      | dbt Studio                              | L''IDE dans le navigateur de la dbt platform (ancien nom : *dbt Cloud IDE*). Les questions d''examen peuvent encore utiliser l''ancien nom.                                                                       |
+
+      | Extension VS Code                       | L''extension dbt officielle pour l''éditeur VS Code, construite sur le moteur Fusion.                                                                                                         |
+
+      | Moteur Fusion                           | Un nouveau moteur dbt plus rapide, écrit en Rust. C''est l''avenir de dbt mais *pas* la version de l''examen. Nous le mentionnons seulement pour le contexte.                                                   |
+
+
+      Dans ce livre, tu utiliseras **dbt Core 1.11 en ligne de commande** avec **DuckDB**, parce que c''est gratuit, ça marche hors ligne et ça te montre exactement ce que fait dbt. Au chapitre 25, tu essaieras aussi la dbt platform (plan gratuit) pour comprendre les environnements, les jobs et la CI, qui figurent à l''examen.
+
+
+      > [!TIP]
+
+      >
+
+      > Tout ce que tu apprends avec dbt Core fonctionne de la même façon dans la dbt platform : la plateforme exécute dbt pour toi. Elle ajoute des fonctionnalités autour (planification, l''IDE, la documentation hébergée), mais les models, les tests, les configs et les commandes sont les mêmes. Une différence : dans la plateforme, tu définis la connexion au warehouse dans l''interface web, donc tu n''écris pas de fichier `profiles.yml` (chapitre 6).
+
+      >'
+  lessons/c01-s05/title:
+    h: 0d886285e4
+    t: 1.5 Ce qu'est dbt (et ce qu'il n'est pas)
+  lessons/c01-s06/body:
+    h: 2727be064d
+    t: "dbt t'aide à construire des tables. Mais *quelles* tables construire ? La réponse la plus courante en analytique est la **modélisation dimensionnelle**, rendue populaire par Ralph Kimball.\n\n## Faits et dimensions\n\n- Une **table de faits** (fact table) enregistre des **événements ou des mesures** : des choses qui se sont passées, généralement avec des nombres que l'on peut additionner. Exemples : commandes, paiements, lignes de commande, pages vues. Les tables de faits sont en général longues (beaucoup de lignes) et grandissent chaque jour.\n\n- Une **table de dimension** (dimension table) décrit **les choses impliquées** dans ces événements : qui, quoi, où. Exemples : clients, produits, pays, dates. Les dimensions donnent le contexte qui sert à filtrer et à regrouper (« chiffre d'affaires *par pays* », « commandes *par catégorie de produit* »).\n\nUn test simple : si tu voudrais *additionner* ou *compter* quelque chose, c'est probablement un fait. Si tu voudrais *grouper par* ou *filtrer par* quelque chose, c'est probablement un attribut de dimension.\n\n## Le star schema\n\nQuand on place une table de faits au milieu et qu'on connecte les dimensions autour, le dessin ressemble à une étoile. Cette forme s'appelle un **star schema** (schéma en étoile).\n\n![Diagram](/book/figs/ch01-data-world-3.svg)\n\n## Le grain : le mot le plus important de la modélisation\n\nLe **grain** d'une table est la réponse à la question : **« Que représente une ligne ? »**\n\n| **Table d'entraînement** | **Grain (une ligne = …)**                                                                  |\n|:-------------------|:-----------------------------------------------------------------------------------------|\n| `jaffle_shop.customers`            | un client                                                                             |\n| `jaffle_shop.orders`           | une commande                                                                                |\n| `jaffle_shop.order_items`           | une ligne de produit dans une commande (la commande 1 a 3 lignes)                                   |\n| `jaffle_shop.products`           | un produit de la carte                                                                  |\n| `stripe.payments`           | une *tentative* de paiement (une commande peut en avoir plusieurs : une échouée, ou un coupon plus une carte) |\n\nRegarde la commande numéro 1 dans nos données :\n\n**stripe.payments pour la commande 1**\n\n```text\n+----+---------+---------------+---------+--------+------------+\n| id | orderid | paymentmethod | status  | amount | created    |\n+----+---------+---------------+---------+--------+------------+\n|  1 |       1 | coupon        | success |    500 | 2025-01-05 |\n|  2 |       1 | credit_card   | success |   2520 | 2025-01-05 |\n+----+---------+---------------+---------+--------+------------+\n```\n\nUne commande, deux paiements. Si tu joins `orders` à `payments` puis que tu comptes les lignes, la commande 1 est comptée *deux fois*. Mélanger les grains par accident est la première cause de chiffres faux en analytique (on appelle cela le *fan-out*, tu le verras au [chapitre 4](/app/modules/c04-sql)). Note toujours le grain de chaque model que tu construis.\n\n> [!TRAP]\n>\n> Quand une question dit « le model doit avoir une ligne par client », elle t'indique le grain. La bonne réponse agrège généralement (`group by customer_id`) avant ou après une jointure, et un bon projet dbt protège le grain avec un test `unique` sur la colonne clé (chapitre 18).\n>\n\n## Les clés\n\n- Une **primary key** (clé primaire, PK) est une colonne (ou un ensemble de colonnes) qui identifie chaque ligne de façon unique et n'est jamais NULL. `orders.id` est la primary key de `orders`.\n\n- Une **foreign key** (clé étrangère, FK) est une colonne qui pointe vers la primary key d'une autre table. `orders.user_id` pointe vers `customers.id`. Dans nos données, la commande 159 pointe vers le client 101, qui n'existe pas : une ligne *orpheline*. Le test `relationships` de dbt trouve exactement ce genre de problème.\n\n- Une **natural key** (clé naturelle) vient du métier ou du système source (un e-mail, un numéro de commande imprimé sur le ticket).\n\n- Une **surrogate key** (clé de substitution) est créée par nous, souvent en hachant plusieurs colonnes ensemble, quand aucune colonne naturelle n'est unique à elle seule (par exemple `order_id` + `product_id`). Le package `dbt_utils` a une macro pour en générer une (chapitre 11).\n\n## Normalisé ou dénormalisé\n\nLes bases d'application sont **normalisées** : chaque fait est stocké une seule fois, réparti dans de nombreuses petites tables, pour éviter les doublons à l'écriture. Les models analytiques sont souvent **dénormalisés** : on joint les tables à l'avance et on répète certaines valeurs (par exemple, mettre `country` sur chaque commande) pour que les analystes puissent interroger une seule table large rapidement, sans écrire de jointures. dbt est l'endroit où l'on fait ce travail une seule fois, correctement, pour tout le monde.\n\n## Slowly changing dimensions\n\nLes clients déménagent dans un autre pays. Les produits changent de prix. Que doit afficher la table de dimension ?\n\n- **SCD Type 1** : écraser l'ancienne valeur. Simple, mais l'historique est perdu : les ventes de l'an dernier apparaissent maintenant sous le *nouveau* pays du client.\n\n- **SCD Type 2** : garder chaque version de la ligne, chacune avec une date « valide à partir de » et « valide jusqu'à ». On peut toujours savoir ce qui était vrai à un instant donné.\n\nUne dimension dont les valeurs changent de temps en temps s'appelle une **slowly changing dimension** (dimension à évolution lente, SCD).\n\n> [!DBT]\n>\n> dbt implémente le SCD Type 2 avec les **snapshots** (chapitre 13) : dbt compare la table source avec ce qu'il a vu la dernière fois et enregistre les changements, en ajoutant des colonnes comme `dbt_valid_from` et `dbt_valid_to`. Depuis dbt 1.9, tu peux définir les snapshots en YAML, ce qui est un objectif officiel de l'examen.\n>\n\n> [!LAB|Lab pratique : trouve le grain de chaque table]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c01-grain-dag) — étape « Trouve le grain de chaque table ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-DATA\n>\n> **Objectif :** t'entraîner à la question de modélisation la plus importante avant d'écrire du SQL.\n>\n> 1.  Ouvre les cinq fichiers CSV de `~/Documents/Adnane/dbt-bible/labs/data/` avec n'importe quel éditeur de texte (ou un tableur).\n>\n> 2.  Pour chaque fichier, écris dans ton carnet : *fait ou dimension ?*, *grain (une ligne = …)*, *primary key*, *foreign keys*.\n>\n> 3.  Dans `payments.csv`, trouve un paiement avec `status` = `fail`. Est-ce encore un fait ? (Oui : un événement a eu lieu, même s'il a échoué.)\n>\n> 4.  Regarde `order_items.csv` : quelles deux colonnes ensemble formeraient une bonne surrogate key si la colonne `id` n'existait pas ?\n>\n> **Résultat attendu :** customers et products sont des dimensions ; orders, order_items et payments sont des faits ; les grains sont ceux du tableau ci-dessus ; les FK sont `orders.user_id`, `order_items.order_id`, `order_items.product_id` et `payments.orderid` ; une surrogate key pourrait être construite à partir de `order_id` + `product_id`.\n>"
+  lessons/c01-s06/title:
+    h: 654b18d846
+    t: '1.6 Penser en models : faits, dimensions et grain'
+  lessons/c01-s07/body:
+    h: 34bd7fa841
+    t: 'Les développeurs logiciels ont appris, au fil des années, à laisser de nombreuses personnes modifier le même code sans tout casser. L''idée centrale de dbt est simple : **le code analytique mérite les mêmes habitudes**. Les voici, dans nos propres mots.
+
+
+      | **Habitude**                                             | **Ce que cela signifie pour un analytics engineer**                                                                                                            |
+
+      |:------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | **Version control** (gestion de versions)       | Chaque fichier SQL vit dans git. Tu vois qui a changé quoi, quand et pourquoi, et tu peux revenir en arrière si besoin ([chapitre 3](/app/modules/c03-git)).                    |
+
+      | **Modularité**                     | Construis de petits models qui font une seule chose, et réutilise-les, plutôt qu''une requête géante de 500 lignes.                                                             |
+
+      | **DRY** (ne pas se répéter)               | « Don''t Repeat Yourself » : écris une logique une seule fois (un model ou une macro) et référence-la partout.                                                 |
+
+      | **Testing** (tests)                             | Vérifier automatiquement des hypothèses : « cette clé est unique », « cette colonne n''est jamais NULL », « ce calcul donne le résultat attendu ».                      |
+
+      | **Documentation**               | Décris chaque model et chaque colonne à côté du code, pour que la doc reste à jour.                                                                          |
+
+      | **Environments** (environnements)               | Tu développes dans ton propre schema *dev* ; seul le code relu tourne en *production*, là où le métier lit les données.                                          |
+
+      | **Code review** (revue de code)                     | Un collègue lit ta modification dans une pull request avant qu''elle soit fusionnée.                                                                                    |
+
+      | **CI/CD** (intégration et déploiement continus) | Continuous Integration : chaque modification proposée est construite et testée automatiquement. Continuous Deployment : les modifications fusionnées arrivent en production automatiquement. |
+
+
+      > [!DBT]
+
+      >
+
+      > Chaque habitude a sa fonctionnalité dbt : l''intégration git (chapitres 3 et 25), `ref()` et le DAG pour la modularité (chapitre 7), les macros et les packages pour DRY (chapitre 11), les data tests et les unit tests (chapitres 18–19), la doc et les descriptions (chapitre 20), les targets et les environments (chapitres 6 et 25), et la CI basée sur l''état avec `state:modified` et `--defer` (chapitre 24).
+
+      >
+
+
+      ## Un premier regard sur le DAG
+
+
+      Quand le model B fait un select sur le model A, B *dépend* de A. Si tu dessines chaque model comme une boîte et chaque dépendance comme une flèche, tu obtiens un **DAG** (Directed Acyclic Graph, graphe orienté acyclique) : *orienté* parce que les flèches ont un sens, *acyclique* parce qu''en suivant les flèches on ne peut jamais revenir à son point de départ.
+
+
+      ![Diagram](/book/figs/ch01-data-world-4.svg)
+
+
+      C''est la forme de presque tous les projets dbt : les **sources** (tables brutes) alimentent les models **staging** (un par table source, nettoyage léger), qui alimentent les **marts** (faits et dimensions prêts pour le métier), qui alimentent les tableaux de bord (déclarés dans dbt comme **exposures**). dbt lit le DAG pour savoir que `stg_orders` doit être construit avant `fct_orders`.
+
+
+      > [!TRAP]
+
+      >
+
+      > Un DAG ne peut pas contenir de cycle. Si le model A fait un select sur B et que B fait un select sur A, dbt s''arrête avec une erreur de dépendance avant de rien exécuter. Les questions d''examen sur le « DAG propre » montrent souvent un model qui lit directement une table brute au lieu d''utiliser `source()` ou `ref()` : dbt ne voit alors pas la dépendance et peut construire les models dans le mauvais ordre.
+
+      >'
+  lessons/c01-s07/title:
+    h: c9c4e436d7
+    t: '1.7 Les habitudes d''ingénierie pour l''analytique : le point de vue dbt'
+  lessons/c01-s08/body:
+    h: a9338685c4
+    t: "Tu n'as pas besoin de comprendre tous ces mots aujourd'hui. Utilise ce tableau comme une carte : chaque mot a un chapitre d'origine où il est enseigné correctement.\n\n| **Mot**        | **Sens en une ligne**                                                                                                               | **Chapitre** |\n|:----------------|:-----------------------------------------------------------------------------------------------------------------------------------|:------------|\n| project         | Un dossier de fichiers dbt avec un `dbt_project.yml` à sa racine.                                                                                 | 6           |\n| profile         | Les paramètres de connexion à ton warehouse, dans `profiles.yml`.                                                                                | 6           |\n| target          | Une connexion nommée dans un profile (par exemple `dev` ou `prod`).                                                          | 6, 10       |\n| model           | Un `select` dans un fichier `.sql` (ou une fonction Python dans un fichier `.py`) que dbt construit, généralement en view ou en table. | 7           |\n| source          | Une table brute déclarée, chargée par un autre outil, lue avec `source()`.                                                                   | 7           |\n| `ref`        | La fonction qui référence un autre model et crée une dépendance dans le DAG.                                                           | 7           |\n| DAG             | Le graphe de toutes les dépendances entre sources, models, tests et plus encore.                                                             | 7           |\n| materialization | La façon dont un model est construit : view, table, incremental, ephemeral, materialized view.                                                      | 8, 14       |\n| seed            | Un petit fichier CSV de ton projet que dbt charge comme une table.                                                                        | 12          |\n| snapshot        | Un enregistrement de l'évolution des lignes d'une table dans le temps (SCD Type 2).                                                                     | 13          |\n| data test       | Une requête qui cherche les mauvaises lignes (unique, not_null, relationships, accepted_values, custom).                                        | 18          |\n| unit test       | Une vérification de la logique SQL d'un model sur de petites lignes d'entrée fixes.                                                                         | 19          |\n| docs            | Des descriptions et un site généré montrant les models, les colonnes et le lineage.                                                          | 20          |\n| exposure        | Une déclaration de quelque chose en aval qui utilise tes models (un tableau de bord, une application).                                                 | 21          |\n| environment     | Un endroit où dbt tourne avec ses propres paramètres (développement, staging, production).                                                   | 25          |\n| job             | Un ensemble de commandes dbt planifié ou déclenché dans la dbt platform.                                                                  | 25          |\n| artifact        | Des fichiers JSON que dbt écrit après chaque commande (`manifest.json`, `run_results.json`, …).                                                                  | 24          |\n| state           | Un artifact précédent utilisé pour comparer, par exemple « ne construire que ce qui a changé ».                                                           | 24          |\n\n> [!LAB|Lab pratique : dessine ton premier DAG sur papier]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c01-grain-dag) — étape « Dessine ton premier DAG ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-DATA, 1.5\n>\n> **Objectif :** sentir comment les dépendances déterminent l'ordre de construction.\n>\n> 1.  Sur papier, dessine les cinq tables brutes des données d'entraînement comme des boîtes à gauche.\n>\n> 2.  Ajoute une boîte staging par table brute (`stg_customers`, `stg_orders`, `stg_order_items`, `stg_products`, `stg_payments`).\n>\n> 3.  Ajoute deux boîtes mart : `fct_orders` (une ligne par commande, avec le montant payé) et `dim_customers` (une ligne par client, avec son nombre de commandes et son total dépensé).\n>\n> 4.  Dessine une flèche de chaque boîte vers chaque boîte qui la lit.\n>\n> 5.  Numérote les boîtes dans un ordre où elles pourraient être construites. Y a-t-il un seul bon ordre ?\n>\n> **Résultat attendu :** chaque model staging peut être construit dans n'importe quel ordre (ils ne dépendent que des données brutes) ; `fct_orders` a besoin de `stg_orders` et `stg_payments` (et de `stg_order_items` si tu calcules le total de la commande) ; `dim_customers` a besoin de `stg_customers` et `fct_orders`. Plusieurs ordres de construction sont corrects, tant que chaque flèche va d'un numéro plus petit vers un numéro plus grand. C'est exactement ce que dbt calcule, et la raison pour laquelle il peut construire en parallèle les models indépendants (threads, chapitre 23).\n>"
+  lessons/c01-s08/title:
+    h: 3ef4b92d3b
+    t: 1.8 Ta carte du vocabulaire dbt
+  lessons/c01-sum/body:
+    h: 736eca7b39
+    t: '- Les tables ont des lignes (des choses) et des colonnes (des propriétés) avec des types de données ; NULL veut dire « inconnu ».
+
+
+      - Les objets se nomment `database.schema.table` ; dbt construit toujours dans une database et un schema.
+
+
+      - Les bases OLTP font tourner les applications ; les data warehouses OLAP (en colonnes) font tourner l''analytique.
+
+
+      - Le pipeline est sources → extract & load → données brutes → transform → utilisation. dbt est *seulement* le T, à l''intérieur du warehouse.
+
+
+      - ELT garde les données brutes et transforme avec du SQL dans le warehouse ; tu peux toujours tout reconstruire.
+
+
+      - dbt Core (CLI gratuit, version de l''examen 1.11) contre la dbt platform (anciennement dbt Cloud) avec dbt Studio ; Fusion est hors périmètre.
+
+
+      - Les faits enregistrent des événements, les dimensions décrivent des choses ; un star schema place les faits au milieu.
+
+
+      - Grain = ce que représente une ligne. Joindre des tables de grains différents provoque du fan-out.
+
+
+      - PK, FK, natural keys et surrogate keys ; le SCD Type 2 garde l''historique (snapshots dbt).
+
+
+      - dbt apporte des habitudes d''ingénierie à l''analytique : git, modularité, DRY, tests, docs, environments, revue, CI/CD ; le DAG est construit à partir de `ref()` et `source()`.'
+  lessons/c01-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: e2f2e7e1f7
+    t: Chapitre 1 — Le monde de la donnée en mots simples
+  quiz/questions/c01-q01/explanation:
+    h: 788b1f4887
+    t: ELT = Extract, Load, puis Transform *à l'intérieur* du warehouse. A et B décrivent un traitement de type ETL ou côté source ; D relève de l'analyse, pas de la transformation de la couche de données.
+  quiz/questions/c01-q01/options/0:
+    h: 59e2fea758
+    t: Dans l'application source, avant l'extraction.
+  quiz/questions/c01-q01/options/1:
+    h: e26fb5b14a
+    t: Dans l'outil de chargement, pendant la copie des données.
+  quiz/questions/c01-q01/options/2:
+    h: 5deaa00a95
+    t: À l'intérieur du data warehouse, une fois les données brutes chargées.
+  quiz/questions/c01-q01/options/3:
+    h: 75ad3edcba
+    t: Dans l'outil de BI, à l'ouverture du tableau de bord.
+  quiz/questions/c01-q01/prompt:
+    h: fec0b7167f
+    t: Dans une architecture ELT, où la transformation a-t-elle lieu ?
+  quiz/questions/c01-q02/explanation:
+    h: a5d84bc6bf
+    t: 'dbt compile et exécute le SQL dans le warehouse et construit dans l''ordre du DAG. B est le travail d''un outil de chargement (Fivetran, Airbyte). C est faux : dbt ne stocke aucune donnée.'
+  quiz/questions/c01-q02/options/0:
+    h: 78b37dd2ea
+    t: dbt compile le SQL et le Jinja et exécute le SQL à l'intérieur du data warehouse.
+  quiz/questions/c01-q02/options/1:
+    h: 3cdec580a6
+    t: dbt extrait des données d'applications SaaS vers le warehouse.
+  quiz/questions/c01-q02/options/2:
+    h: 9453ad6349
+    t: dbt stocke une copie de tes données sur ses propres serveurs pour accélérer les requêtes.
+  quiz/questions/c01-q02/options/3:
+    h: 28b86e6ab7
+    t: dbt utilise les dépendances entre models pour les construire dans le bon ordre.
+  quiz/questions/c01-q02/prompt:
+    h: eb4dd70c0f
+    t: Quelles affirmations sur dbt sont vraies ?
+  quiz/questions/c01-q03/explanation:
+    h: 683aa8a7e7
+    t: Note toujours le grain de chaque model que tu construis.
+  quiz/questions/c01-q03/prompt:
+    h: b0dceab1d1
+    t: La réponse à la question « Que représente une ligne de cette table ? » s'appelle le \_\_\_\_\_\_ de la table.
+  quiz/questions/c01-q04/explanation:
+    h: 8f5e41fe6d
+    t: 'Fan-out : une commande avec deux paiements apparaît deux fois après la jointure. A est faux parce qu''une jointure ne filtre pas selon le statut du paiement. C est faux : les jointures peuvent multiplier les lignes. D est faux : SQL ne refuse pas de joindre des grains différents ; il te donne simplement plus de lignes que prévu.'
+  quiz/questions/c01-q04/options/0:
+    h: 97566f51d0
+    t: Le compte est trop bas parce que les jointures suppriment les paiements échoués.
+  quiz/questions/c01-q04/options/1:
+    h: bc6e5d3af2
+    t: Le compte est trop haut parce que les commandes avec plusieurs paiements apparaissent plusieurs fois.
+  quiz/questions/c01-q04/options/2:
+    h: 2526d8718b
+    t: 'Il n''y a aucun problème : les jointures ne changent jamais le nombre de lignes.'
+  quiz/questions/c01-q04/options/3:
+    h: ecaf1cc9cb
+    t: La requête échoue parce que les deux tables ont des grains différents.
+  quiz/questions/c01-q04/prompt:
+    h: 2381576cd2
+    t: Une table a une ligne par tentative de paiement, y compris les tentatives échouées. Tu la joins à la table des commandes (une ligne par commande) et tu comptes les lignes par jour. Quel est le problème le plus probable ?
+  quiz/questions/c01-q05/explanation:
+    h: 2d453abb57
+    t: Les clients et les produits décrivent des choses (dimensions) ; les paiements et les lignes de commande enregistrent des événements (faits).
+  quiz/questions/c01-q05/extra/right/0:
+    h: 138b39102b
+    t: table de faits
+  quiz/questions/c01-q05/extra/right/1:
+    h: e6943bcda5
+    t: table de dimension
+  quiz/questions/c01-q05/options/0:
+    h: c3e88f401f
+    t: '`jaffle_shop.customers`'
+  quiz/questions/c01-q05/options/1:
+    h: b062f522d3
+    t: '`stripe.payments`'
+  quiz/questions/c01-q05/options/2:
+    h: 026a1ff5b8
+    t: '`jaffle_shop.products`'
+  quiz/questions/c01-q05/options/3:
+    h: c9b55c64ae
+    t: '`jaffle_shop.order_items`'
+  quiz/questions/c01-q05/prompt:
+    h: e7b2ea06ee
+    t: Associe chaque table des données d'entraînement à son type.
+  quiz/questions/c01-q06/explanation:
+    h: ff93a558d8
+    t: dbt Core 1.11. Studio est l'IDE de la platform ; la platform est le service web payant ; Fusion est un nouveau moteur hors du périmètre de l'examen.
+  quiz/questions/c01-q06/options/0:
+    h: 4566e54bcc
+    t: dbt Studio
+  quiz/questions/c01-q06/options/1:
+    h: e6b5f1e08c
+    t: dbt Core
+  quiz/questions/c01-q06/options/2:
+    h: fc3525a443
+    t: La dbt platform
+  quiz/questions/c01-q06/options/3:
+    h: 4d6d876e4b
+    t: Le moteur Fusion
+  quiz/questions/c01-q06/prompt:
+    h: 3ee55f4966
+    t: Quel produit est la version gratuite, open source et en ligne de commande de dbt sur laquelle repose l'examen de certification ?
+  quiz/questions/c01-q07/explanation:
+    h: ba810dba69
+    t: Copier des données entre systèmes relève de l'extract/load ; dessiner des graphiques est le travail de l'outil de BI.
+  quiz/questions/c01-q07/options/0:
+    h: cc62f16002
+    t: Construire une view à partir d'un `select`.
+  quiz/questions/c01-q07/options/1:
+    h: 3bbeed37b2
+    t: Copier des lignes de la base PostgreSQL de la boutique vers Snowflake.
+  quiz/questions/c01-q07/options/2:
+    h: a979544dc5
+    t: Exécuter des tests qui vérifient qu'une colonne n'a aucune valeur NULL.
+  quiz/questions/c01-q07/options/3:
+    h: 04a51c2104
+    t: Générer la documentation avec le lineage des models.
+  quiz/questions/c01-q07/options/4:
+    h: 28dcd5316f
+    t: Dessiner les graphiques d'un tableau de bord des ventes.
+  quiz/questions/c01-q07/prompt:
+    h: 6f79ffb36e
+    t: Est-ce un travail que fait dbt ?
+  quiz/questions/c01-q08/explanation:
+    h: 45e7d87c07
+    t: Une foreign key qui pointe vers une primary key manquante est une ligne orpheline. Un doublon est une clé répétée ; C et D sont des notions sans rapport.
+  quiz/questions/c01-q08/options/0:
+    h: 86900ce806
+    t: Un doublon
+  quiz/questions/c01-q08/options/1:
+    h: f76c649416
+    t: Une ligne orpheline (foreign key cassée)
+  quiz/questions/c01-q08/options/2:
+    h: bcff32fc68
+    t: Une surrogate key
+  quiz/questions/c01-q08/options/3:
+    h: 52ed5c2dbc
+    t: Une slowly changing dimension
+  quiz/questions/c01-q08/prompt:
+    h: 02ec5e4697
+    t: La commande 159 a `user_id` = 101, mais il n'existe pas de client 101. Comment appelle-t-on cette ligne ?
+  quiz/questions/c01-q09/explanation:
+    h: ac63b6c711
+    t: Les données sont créées dans la source, chargées brutes, transformées par dbt, puis consommées.
+  quiz/questions/c01-q09/options/0:
+    h: 3708320e38
+    t: les analystes lisent un tableau de bord
+  quiz/questions/c01-q09/options/1:
+    h: d6feec9ea7
+    t: un outil de chargement copie les données brutes dans le warehouse
+  quiz/questions/c01-q09/options/2:
+    h: 6468233ed5
+    t: l'application de la boutique enregistre une commande
+  quiz/questions/c01-q09/options/3:
+    h: 14ea6b7e0e
+    t: dbt construit des models propres à partir des tables brutes
+  quiz/questions/c01-q09/prompt:
+    h: 36462eb254
+    t: 'Mets ces étapes du pipeline dans l''ordre où les données les traversent :'
+  quiz/questions/c01-q10/explanation:
+    h: 29ad82b871
+    t: Le Type 2 garde l'historique avec des dates de validité (snapshots dbt). Le Type 1 (A) perd l'historique ; C casse l'identité du client ; D déplace les ventes de l'an dernier vers le Maroc, l'inverse de ce que veut le métier.
+  quiz/questions/c01-q10/options/0:
+    h: bc2e77d15f
+    t: 'SCD Type 1 : écraser le pays.'
+  quiz/questions/c01-q10/options/1:
+    h: fe0bbfd841
+    t: 'SCD Type 2 : garder les deux versions avec des dates de validité.'
+  quiz/questions/c01-q10/options/2:
+    h: fb979023b1
+    t: Supprimer le client et en créer un nouveau.
+  quiz/questions/c01-q10/options/3:
+    h: 30e6e1b5be
+    t: Mettre à jour le pays de toutes les commandes passées du client vers le Maroc.
+  quiz/questions/c01-q10/prompt:
+    h: 07bcf013ff
+    t: Un client déménage de France au Maroc. Le métier veut que les ventes de l'an dernier restent sous la France et que les nouvelles ventes apparaissent sous le Maroc. Quelle approche faut-il ?
+  quiz/questions/c01-q11/explanation:
+    h: a2f88bfac8
+    t: Le stockage en colonnes ne lit que les colonnes nécessaires, avec une bonne compression. A, C et D sont faux.
+  quiz/questions/c01-q11/options/0:
+    h: c19208bf17
+    t: Ils gardent chaque ligne en mémoire en permanence.
+  quiz/questions/c01-q11/options/1:
+    h: 3637bb54a2
+    t: Ils ne lisent que les colonnes dont la requête a besoin, et ces colonnes se compressent bien.
+  quiz/questions/c01-q11/options/2:
+    h: 8550e91d40
+    t: Ils créent automatiquement un index par colonne.
+  quiz/questions/c01-q11/options/3:
+    h: 53bd71634d
+    t: Ils stockent les données dans des fichiers CSV.
+  quiz/questions/c01-q11/prompt:
+    h: 92cd5495e8
+    t: Pourquoi les warehouses en colonnes sont-ils rapides pour des requêtes analytiques comme « somme des montants par mois » ?
+  quiz/questions/c01-q12/explanation:
+    h: 5bb42639c1
+    t: B est un cycle, ce qui est impossible dans un DAG. D cache la dépendance à dbt et casse dès que le schema change (par exemple en production).
+  quiz/questions/c01-q12/options/0:
+    h: bcaa9cebde
+    t: Les models lisent les tables brutes via des sources déclarées, et les autres models via `ref()`.
+  quiz/questions/c01-q12/options/1:
+    h: 551ce840dc
+    t: Le model A fait un select sur le model B et le model B fait un select sur le model A.
+  quiz/questions/c01-q12/options/2:
+    h: f8a6ff5828
+    t: Les models staging nettoient chacun une table source ; les marts combinent des models staging.
+  quiz/questions/c01-q12/options/3:
+    h: 87d946961f
+    t: Les models finaux écrivent en dur le nom complet de la table d'autres models, comme `dev_adnane.stg_orders`.
+  quiz/questions/c01-q12/prompt:
+    h: 2fe18706a7
+    t: Quels sont les signes d'un DAG propre ?
+  quiz/questions/c01-q13/prompt:
+    h: 049a949d74
+    t: Le nom en trois parties d'une table est `database`.\_\_\_\_\_\_.`table`.
+  quiz/questions/c01-q14/explanation:
+    h: a49c23435d
+    t: DRY = Don't Repeat Yourself. A est la construction, le test et le déploiement automatisés ; C est un humain qui relit une modification ; D est un choix de modélisation.
+  quiz/questions/c01-q14/options/0:
+    h: 25ef1b4378
+    t: CI/CD
+  quiz/questions/c01-q14/options/1:
+    h: 1feeb060cd
+    t: DRY
+  quiz/questions/c01-q14/options/2:
+    h: c7d0e7e0e4
+    t: Code review
+  quiz/questions/c01-q14/options/3:
+    h: 2cfe67ebfc
+    t: Dénormalisation
+  quiz/questions/c01-q14/prompt:
+    h: 06377628e3
+    t: Quelle habitude est décrite par « écris la logique une fois et référence-la partout » ?
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: bdc6b72615
+    t: Les entreprises copient les données brutes de leurs applications dans un data warehouse, puis les y transforment en tables propres et fiables que chacun peut utiliser.
+  title:
+    h: b3e7a33542
+    t: Le monde de la donnée en mots simples

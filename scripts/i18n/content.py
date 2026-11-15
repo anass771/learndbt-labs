@@ -192,7 +192,8 @@ LIST = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s', re.M)
 
 def problems(src, dst, kind):
     p = []
-    if sorted(INLINE.findall(re.sub(FENCED, '', src))) != sorted(INLINE.findall(re.sub(FENCED, '', dst))): p.append('inline code spans differ')
+    # `` is a LaTeX opening quote left in the source text, not a code span: ignore it
+    if sorted(INLINE.findall(re.sub(FENCED, '', src.replace('``', '')))) != sorted(INLINE.findall(re.sub(FENCED, '', dst.replace('``', '')))): p.append('inline code spans differ')
     if [m.group(0).strip() for m in FENCED.finditer(src)] != [m.group(0).strip() for m in FENCED.finditer(dst)]: p.append('fenced code differs')
     if sorted(LINK.findall(src)) != sorted(LINK.findall(dst)): p.append('links differ')
     if sorted(JINJA.findall(re.sub(FENCED, '', re.sub(INLINE, '', src)))) != sorted(JINJA.findall(re.sub(FENCED, '', re.sub(INLINE, '', dst)))): p.append('Jinja differs')

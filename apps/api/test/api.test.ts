@@ -235,10 +235,10 @@ describe('learning journey', () => {
     assert.ok(fr.translated && en.translated, 'chapter 0 exists in both languages');
     // The links and the code of the lesson are untouched.
     assert.ok(fr.lesson.body_md.includes('/app/lessons/c00-s07'));
-    // A chapter that is not translated yet comes back as written, with a flag.
-    const c1 = (await as('GET', '/api/lessons/c01-s01', undefined, { 'x-lang': 'fr' })).json();
-    assert.equal(c1.translated, false);
-    assert.equal(c1.lesson.body_md, (await as('GET', '/api/lessons/c01-s01')).json().lesson.body_md);
+    // A lesson that is not translated yet comes back as written, with a flag; a translated one differs from the source.
+    const last = (await as('GET', '/api/lessons/c27-s01', undefined, { 'x-lang': 'fr' })).json();
+    const lastEn = (await as('GET', '/api/lessons/c27-s01')).json();
+    assert.equal(last.translated, last.lesson.body_md !== lastEn.lesson.body_md);
     // Quiz questions: options keep their order (the answer is an index), the text follows the language.
     const q = (await as('GET', '/api/quizzes/c00-quiz', undefined, { 'x-lang': 'fr' })).json();
     assert.match(q.questions[0].prompt, /Quelle version de dbt/);

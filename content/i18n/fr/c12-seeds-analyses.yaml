@@ -1,0 +1,1024 @@
+# Translation of c12-seeds-analyses (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c12-seeds-analyses
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: b0b8a17587
+    t: Les commandes `dbt seed` (avec `--select`, `--full-refresh`, `--show`) et `dbt compile` pour les analyses ; `dbt show` pour prévisualiser une analyse ; ce que font `dbt run` et `dbt build` avec les seeds et les analyses.
+  intro/objectives/1:
+    h: dcc97f8d39
+    t: 'Les configurations de seeds dans `dbt_project.yml` et dans les fichiers de propriétés : `column_types`, `quote_columns`, `delimiter`, `schema`, `full_refresh`…'
+  intro/objectives/2:
+    h: 48f50e785c
+    t: 'Les seeds comme nodes du DAG : `ref(''country_regions'')`, lineage, ordre de construction.'
+  intro/objectives/3:
+    h: 0aa94c9339
+    t: Trouver et lire les analyses compilées dans `target/compiled/`.
+  labs/lab-seeds-snapshots/context:
+    h: 8634d63c25
+    t: Les noms de pays manquent dans les données brutes, et la finance a besoin de l'historique des statuts de commande.
+  labs/lab-seeds-snapshots/objective:
+    h: fe117a39ab
+    t: Ajoute un seed et un snapshot de type check, puis observe un changement être capturé.
+  labs/lab-seeds-snapshots/steps/s1/checks/0/label:
+    h: 11fecbce8b
+    t: seed chargé avec 5 pays
+  labs/lab-seeds-snapshots/steps/s1/hints/0:
+    h: 391f1fd189
+    t: La première ligne du CSV est l'en-tête.
+  labs/lab-seeds-snapshots/steps/s1/hints/1:
+    h: 2a5bdc1da3
+    t: FR,France
+  labs/lab-seeds-snapshots/steps/s1/hints/2:
+    h: 67757cf5f3
+    t: Lance dbt seed après avoir créé le fichier.
+  labs/lab-seeds-snapshots/steps/s1/hints/3:
+    h: 8087e375f3
+    t: 'country_code,country_name
+
+      FR,France
+
+      BE,Belgium
+
+      CH,Switzerland
+
+      MA,Morocco
+
+      CA,Canada
+
+      '
+  labs/lab-seeds-snapshots/steps/s1/instructions:
+    h: 6f9117c255
+    t: 'Crée `seeds/country_codes.csv` avec les colonnes `country_code,country_name` pour FR, BE, CH,
+
+      MA et CA, puis lance `dbt seed`.'
+  labs/lab-seeds-snapshots/steps/s1/title:
+    h: 60c776fb8f
+    t: Ajoute un seed
+  labs/lab-seeds-snapshots/steps/s2/checks/0/label:
+    h: 0daa666acb
+    t: le snapshot contient 250 lignes
+  labs/lab-seeds-snapshots/steps/s2/hints/0:
+    h: 0e8d7566c4
+    t: Utilise la syntaxe YAML de snapshot avec relation, config.unique_key, strategy et check_cols.
+  labs/lab-seeds-snapshots/steps/s2/hints/1:
+    h: a779361eaf
+    t: 'check_cols: [status]'
+  labs/lab-seeds-snapshots/steps/s2/hints/2:
+    h: 27cd67ef10
+    t: dbt snapshot
+  labs/lab-seeds-snapshots/steps/s2/hints/3:
+    h: 7f8f024b34
+    t: "snapshots:\n  - name: orders_snapshot\n    relation: source('raw', 'orders')\n    config: { schema: snapshots, unique_key: id, strategy: check, check_cols: [status] }\n"
+  labs/lab-seeds-snapshots/steps/s2/instructions:
+    h: 15d64d4e24
+    t: 'Crée `snapshots/orders_snapshot.yml` qui fait un snapshot de `source(''raw'', ''orders'')` avec la
+
+      stratégie `check` sur `status`, `unique_key: id`, schema `snapshots`. Lance `dbt snapshot`.
+
+
+      > [!NOTE]
+
+      > Le `generate_schema_name` par défaut de dbt préfixe les schemas personnalisés avec le schema cible :
+
+      > en dev, le snapshot atterrit dans `dev_snapshots`.'
+  labs/lab-seeds-snapshots/steps/s2/title:
+    h: fcc2370d41
+    t: Fais un snapshot des commandes
+  labs/lab-seeds-snapshots/steps/s3/checks/0/label:
+    h: 918e20e4bb
+    t: une nouvelle version a été enregistrée
+  labs/lab-seeds-snapshots/steps/s3/checks/1/label:
+    h: 2e11318aff
+    t: 250 lignes courantes
+  labs/lab-seeds-snapshots/steps/s3/hints/0:
+    h: 676143065f
+    t: Le snapshot n'enregistre que les changements entre deux exécutions.
+  labs/lab-seeds-snapshots/steps/s3/hints/1:
+    h: 15a4ad4626
+    t: 'Vérifie quelles commandes ne sont pas completed : sql "select id, status from raw.orders where status <> ''completed'' limit 5"'
+  labs/lab-seeds-snapshots/steps/s3/hints/2:
+    h: 8c4ff351f6
+    t: Mets à jour cette ligne, puis relance dbt snapshot.
+  labs/lab-seeds-snapshots/steps/s3/hints/3:
+    h: f3018a73bc
+    t: sql "update raw.orders set status = 'completed' where id = (select min(id) from raw.orders where status <> 'completed')" && dbt snapshot
+  labs/lab-seeds-snapshots/steps/s3/instructions:
+    h: bd4b711d87
+    t: 'Simule une mise à jour de statut dans la source, puis refais un snapshot :
+
+
+      ```bash
+
+      sql "update raw.orders set status = ''completed'' where id = 2"
+
+      dbt snapshot
+
+      ```
+
+
+      (choisis n''importe quelle commande dont le statut n''est pas déjà `completed` si l''id 2 l''est.)'
+  labs/lab-seeds-snapshots/steps/s3/title:
+    h: 965a36d892
+    t: Capture un changement
+  labs/lab-seeds-snapshots/title:
+    h: 0ce3655c51
+    t: Données de référence et historique des commandes
+  lessons/c12-s00/body:
+    h: f128e304fc
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.4** Les commandes `dbt seed` (avec `--select`, `--full-refresh`, `--show`) et `dbt compile` pour les analyses ; `dbt show` pour prévisualiser une analyse ; ce que font `dbt run` et `dbt build` avec les seeds et les analyses.
+
+      >
+
+      > - **EXAM 1.6** Les configurations de seeds dans `dbt_project.yml` et dans les fichiers de propriétés : `column_types`, `quote_columns`, `delimiter`, `schema`, `full_refresh`…
+
+      >
+
+      > - **EXAM 1.5** Les seeds comme nodes du DAG : `ref(''country_regions'')`, lineage, ordre de construction.
+
+      >
+
+      > - **EXAM 3.2** Trouver et lire les analyses compilées dans `target/compiled/`.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > L''équipe finance pose une nouvelle question : « Combien de chiffre d''affaires faisons-nous par *région de vente* ? » Tes données connaissent le pays de chaque client, mais aucun système ne stocke quel pays appartient à quelle région. Quelqu''un garde cette liste dans un tableur : six lignes, modifiées peut-être une fois par an. Tu pourrais la taper dans un long SQL `case when country = ''France'' then ''Europe'' ...`, mais alors des données se cachent dans ta logique, et personne en dehors de l''équipe data ne peut la relire. Tu pourrais demander à l''équipe plateforme de charger le tableur avec un outil d''ingestion, mais c''est une grosse machine pour six lignes.
+
+      >
+
+      > dbt a un petit outil pour exactement cela : un *seed*, un fichier CSV qui vit dans ton dépôt Git et devient une table avec une commande. Et la question de la finance elle-même est une requête ponctuelle : elle doit être versionnée et relue, elle doit utiliser `ref()` pour fonctionner en dev et en prod, mais elle ne doit pas devenir une table permanente. dbt a aussi un outil pour cela : une *analysis*.
+
+      >
+
+      > L''examen pose des questions sur les deux, souvent avec des pièges : « Un seed est-il une bonne façon de charger des données brutes ? », « Que fait `dbt run` d''un seed ? », « Que se passe-t-il quand un seed reçoit une nouvelle colonne ? », « Où trouves-tu le SQL d''une analysis ? ». Ce chapitre répond à toutes ces questions sur le projet d''entraînement.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un seed est un petit fichier CSV statique dans `seeds/` que `dbt seed` (ou `dbt build`) charge dans une table de ton schema cible, et que les models lisent avec `ref()`, comme n''importe quel autre node du DAG. Les seeds se configurent en YAML (`column_types`, `quote_columns`, `delimiter`…), ils sont rechargés en tronquant la table, et ils ont besoin de `--full-refresh` quand leurs colonnes changent. Une analysis est un fichier SQL dans `analyses/` que dbt compile (avec `ref()` et Jinja) dans `target/compiled/` mais n''exécute et ne matérialise jamais ; tu copies le SQL ou tu le prévisualises avec `dbt show`.
+
+      >'
+  lessons/c12-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c12-s01/body:
+    h: 54342cd3f1
+    t: 'Un **seed** (fichier CSV chargé par dbt) est un fichier CSV stocké dans ton projet dbt, dans le dossier `seeds/`. La commande `dbt seed` en crée une table, dans ton schema cible, avec le même nom que le fichier. Les models le lisent ensuite avec `{{ ref(''country_regions'') }}`, exactement comme ils lisent un autre model.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à un restaurant. Les ingrédients arrivent chaque matin par camion : ce sont les données brutes, chargées par un outil d''ingestion et déclarées comme *sources*. Sur le mur de la cuisine, il y a aussi une petite fiche plastifiée : « tables 1–6 = terrasse, tables 7–12 = intérieur ». Personne ne la livre par camion. Le chef l''écrit une fois, et la modifie quand la salle change. Un seed est cette fiche : une petite information de référence qui appartient à l''équipe et vit avec les recettes (le projet dbt).
+
+      >
+
+
+      ![Diagram](/book/figs/ch12-seeds-analyses-1.svg)
+
+
+      Quand un seed est-il le bon outil ? Le test est simple : *petit*, *statique*, *propriété de l''équipe data*, *pas secret*.
+
+
+      | **Bons seeds**                                               | **Mauvais seeds**                                                                                                             |
+
+      |:-------------------------------------------------------------|:--------------------------------------------------------------------------------------------------------------------------|
+
+      | Une correspondance pays → région et devise (notre seed).          | Un export quotidien des commandes de la base de la boutique (données brutes : utilise un outil d''ingestion et une *source*).                         |
+
+      | Des codes de statut de commande → libellés lisibles en français.              | Un fichier de 2 millions de lignes (dbt charge les seeds lentement sur la plupart des warehouses).                                                     |
+
+      | Une liste de comptes de test ou d''employés à exclure des rapports. | Des noms de clients, e-mails ou mots de passe (des données personnelles seraient stockées dans Git, lisibles par tous ceux qui ont accès au dépôt). |
+
+      | Un petit calendrier fiscal, une liste de jours fériés.          | Une table qu''un autre système met à jour (le CSV dans Git serait toujours en retard).                                                |
+
+
+      > [!TRAP]
+
+      >
+
+      > **Les seeds ne sont pas un outil de chargement** (piège T58). Ils sont faits pour de petits fichiers CSV statiques qui ont leur place dans le contrôle de version : des tables de référence et des correspondances. Les données brutes, les gros fichiers et les données qui changent en dehors du projet sont chargés par un outil d''ingestion (Fivetran, Airbyte, un script, `COPY`…) et déclarés comme *sources* (chapitre 7). Une question d''examen qui dit « charge l''export quotidien de 5 Go avec `dbt seed` » décrit une mauvaise pratique.
+
+      >'
+  lessons/c12-s01/title:
+    h: c4b8a4a580
+    t: '12.1 Les seeds : à quoi ils servent'
+  lessons/c12-s02/body:
+    h: fdfa6d7383
+    t: "Voici le seed du projet d'entraînement :\n\n**seeds/country_regions.csv**\n\n```text\ncountry,region,currency\nFrance,Europe,EUR\nGermany,Europe,EUR\nMorocco,Africa,MAD\nSpain,Europe,EUR\nUnited Kingdom,Europe,GBP\nUnited States,North America,USD\n```\n\nLes règles d'un fichier seed :\n\n- Il vit dans un dossier listé dans `seed-paths` dans `dbt_project.yml` (par défaut `[\"seeds\"]`). Les sous-dossiers sont permis.\n\n- Le **nom du fichier** (sans `.csv`) est le nom du seed : le nom de la table et le nom que tu donnes à `ref()`. Utilise du `snake_case` en minuscules.\n\n- La **première ligne est l'en-tête** : les noms de colonnes. Garde-les simples (minuscules, sans espaces) pour éviter les problèmes de guillemets.\n\n- Les valeurs sont séparées par des virgules (un autre séparateur d'un caractère est possible avec la config `delimiter`). Une valeur qui contient une virgule s'écrit entre guillemets doubles : `\"Lyon, Part-Dieu\"`.\n\n- Une valeur vide devient `NULL`.\n\n- Donne à chaque seed un nom qu'aucun model, seed ou snapshot du projet n'utilise déjà.\n\nNous avons vérifié les deux règles de valeurs avec un seed jetable :\n\n**seeds/demo_csv_rules.csv (test jetable)**\n\n```text\nstore_id,store_name,manager_email\n1,\"Lyon, Part-Dieu\",anne@example.com\n2,Paris Centre,\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| store_id | store_name      | manager_email    | email_is_null |\n| -------- | --------------- | ---------------- | ------------- |\n|        1 | Lyon, Part-Dieu | anne@example.com |         False |\n|        2 | Paris Centre    |                  |          True |\n```\n\nLa virgule entre guillemets est restée dans la valeur, et l'e-mail vide est un vrai `NULL` (`email_is_null` a été calculé avec `manager_email is null`). Et quand nous avons créé un model `models/country_regions.sql` à côté du seed, dbt a refusé de fonctionner :\n\n*Résultat*\n\n```text\nCompilation Error\n  dbt found two resources with the database representation \"\"practice\".\"dbt_adnane\".\"country_regions\"\".\n  dbt cannot create two resources with identical database representations. To fix this,\n  change the configuration of one of these resources:\n  - model.jaffle_dbt.country_regions (models/country_regions.sql)\n  - seed.jaffle_dbt.country_regions (seeds/country_regions.csv)\n```\n\nL'erreur vient du nom de *table* identique. dbt a aussi affiché un warning de dépréciation, `DuplicateNameDistinctNodeTypesDeprecation`. Nous avons alors donné au model un autre nom de table (`{{ config(alias='country_regions_m') }}`) : l'erreur a disparu, mais le warning est resté, et `ref('country_regions')` pointait silencieusement vers le *model*, pas vers le seed. Donc ne réutilise jamais un nom, même quand dbt ne fait que prévenir."
+  lessons/c12-s02/title:
+    h: 96423cd33e
+    t: 12.2 Écrire le fichier CSV
+  lessons/c12-s03/body:
+    h: 8825cbef17
+    t: '## Le premier chargement
+
+
+      ```bash
+
+      $ dbt seed
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:52:22  Running with dbt=1.11.16
+
+      20:52:22  Registered adapter: duckdb=1.11.0
+
+      20:52:23  Found 12 models, 12 data tests, 2 analyses, 1 seed, 5 sources, 669 macros
+
+      20:52:23
+
+      20:52:23  Concurrency: 4 threads (target=''dev'')
+
+      20:52:23
+
+      20:52:23  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]
+
+      20:52:23  1 of 1 OK loaded seed file dbt_adnane.country_regions .......................... [INSERT 6 in 0.04s]
+
+      20:52:23
+
+      20:52:23  Finished running 1 seed in 0 hours 0 minutes and 0.11 seconds (0.11s).
+
+      20:52:23
+
+      20:52:23  Completed successfully
+
+      20:52:23
+
+      20:52:23  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
+
+      ```
+
+
+      Ligne par ligne : `Found ... 1 seed` (dbt compte les seeds comme des nodes) ; `START seed file dbt_adnane.country_regions` (la table va dans ton schema cible, comme un model) ; `OK loaded seed file ... [INSERT 6 ...]` (6 lignes chargées). `dbt seed` ne charge que des seeds : aucun model n''est construit et aucun test n''est lancé.
+
+
+      Tu peux vérifier le résultat sans quitter dbt. `dbt show --inline` exécute n''importe quelle requête :
+
+
+      ```bash
+
+      $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = ''dbt_adnane'' and table_name = ''country_regions'' order by ordinal_position"
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      ...
+
+      Previewing inline node:
+
+      | column_name | data_type |
+
+      | ----------- | --------- |
+
+      | country     | VARCHAR   |
+
+      | region      | VARCHAR   |
+
+      | currency    | VARCHAR   |
+
+      ```
+
+
+      ## Ce que dbt fait dans le warehouse
+
+
+      Les instructions sont dans `target/run/jaffle_dbt/seeds/country_regions.csv` et dans `logs/dbt.log` :
+
+
+      - **Premier chargement :** `create table "practice"."dbt_adnane"."country_regions" ("country" varchar,"region" varchar,"currency" varchar)`, puis les lignes sont chargées.
+
+
+      - **Chaque `dbt seed` suivant :** `truncate table "practice"."dbt_adnane"."country_regions";` puis les lignes sont rechargées. La table elle-même est conservée : les views qui la lisent continuent de fonctionner. La sortie dit toujours `INSERT 6`.
+
+
+      La façon dont les lignes sont chargées dépend de l''adapter. dbt-duckdb utilise le lecteur CSV rapide de DuckDB : `COPY "practice"."dbt_adnane"."country_regions" FROM ''.../seeds/country_regions.csv'' (FORMAT CSV, HEADER TRUE, DELIMITER '','')`. Beaucoup d''autres adapters (Postgres, Redshift, Snowflake…) utilisent le comportement par défaut de dbt : dbt lit lui-même le CSV (avec la bibliothèque Python *agate*) et envoie des lots d''`insert into ... values (...)`. C''est pourquoi les gros seeds sont lents : une raison de plus de les garder petits.
+
+
+      La logique « créer, puis tronquer et recharger » est la logique de seed *par défaut* de dbt, utilisée par dbt-duckdb, Postgres, Redshift et d''autres. Quelques adapters remplacent certaines étapes : dbt-bigquery, par exemple, supprime la table et la recharge avec un job de chargement BigQuery à chaque `dbt seed`. L''examen attend le comportement par défaut, donc ce chapitre l''enseigne.
+
+
+      ## Les types sont devinés, et la devinette peut être fausse
+
+
+      dbt devine le type de chaque colonne à partir des valeurs : c''est l''**inférence de type** (type inference). Nous avons chargé un seed jetable :
+
+
+      **seeds/demo_stores.csv (test jetable)**
+
+
+      ```text
+
+      store_id,zip_code,opened_on,is_open,rating
+
+      1,01234,2024-03-15,true,4.5
+
+      2,75001,2023-11-02,false,3.8
+
+      ```
+
+
+      **Résultat (types dans DuckDB, puis les données)**
+
+
+      ```text
+
+      | store_id    | INTEGER   |
+
+      | zip_code    | INTEGER   |
+
+      | opened_on   | DATE      |
+
+      | is_open     | BOOLEAN   |
+
+      | rating      | DOUBLE    |
+
+
+      | store_id | zip_code |  opened_on | is_open | rating |
+
+      | -------- | -------- | ---------- | ------- | ------ |
+
+      |        1 |     1234 | 2024-03-15 |    True |    4.5 |
+
+      |        2 |    75001 | 2023-11-02 |   False |    3.8 |
+
+      ```
+
+
+      Les dates et les booléens ont été reconnus, très bien. Mais `zip_code` est devenu un nombre, et le code postal français `01234` a perdu son zéro initial. Un code n''est pas une quantité : il doit rester du texte. La solution est la config `column_types` ([section 12.4](/app/lessons/c12-s04)).
+
+
+      ## Sélectionner des seeds, et ce que font les autres commandes avec eux
+
+
+      - `dbt seed --select country_regions` (ou `-s`) ne charge que ce seed. Toutes les méthodes de sélection fonctionnent : `-s path:seeds`, `-s resource_type:seed`, `-s tag:...`.
+
+
+      - `dbt seed --show` affiche un échantillon des lignes chargées :
+
+
+      ```bash
+
+      $ dbt seed --select country_regions --show
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      ...
+
+      22:14:31  Random sample of table: dbt_adnane.country_regions
+
+      22:14:31  --------------------------------------------------
+
+      | country        | region        | currency |
+
+      | -------------- | ------------- | -------- |
+
+      | Germany        | Europe        | EUR      |
+
+      | Morocco        | Africa        | MAD      |
+
+      | United States  | North America | USD      |
+
+      | United Kingdom | Europe        | GBP      |
+
+      | France         | Europe        | EUR      |
+
+      | Spain          | Europe        | EUR      |
+
+      ...
+
+      ```
+
+
+      - `dbt run` ignore les seeds. En sélectionner un ne donne rien à faire :
+
+
+      ```bash
+
+      $ dbt run -s country_regions
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      22:14:18  Running with dbt=1.11.16
+
+      22:14:19  Registered adapter: duckdb=1.11.0
+
+      22:14:19  Found 12 models, 2 analyses, 12 data tests, 1 seed, 5 sources, 669 macros
+
+      22:14:19  Nothing to do. Try checking your model configs and model specification args
+
+      ```
+
+
+      - `dbt build` charge les seeds *et* exécute leurs tests, dans l''ordre du DAG ([section 12.7](/app/lessons/c12-s07)). `dbt test -s country_regions` n''exécute que les tests du seed.
+
+
+      - `dbt seed` n''a pas de flag `--empty` (`Error: No such option ''--empty''`), et `dbt build --empty` charge quand même les seeds complètement (seules les lectures `ref` et `source` sont vidées, voir chapitre 16).
+
+
+      > [!TRAP]
+
+      >
+
+      > **`dbt run` ne charge pas les seeds** (piège T29). `dbt run -s country_regions` affiche « Nothing to do ». Pour charger des seeds, utilise `dbt seed` ou `dbt build`. Il en va de même pour les snapshots (chapitre 13) : `dbt run` ne construit que des models.
+
+      >
+
+
+      > [!LAB|Lab pratique : crée et charge le seed country_regions]
+
+      >
+
+      > **Objectifs de l''examen :** 1.4, 1.6
+
+      >
+
+      > **Objectif :** ajouter le fichier seed et ses propriétés, le charger, et vérifier la table. Ton projet est à la fin du chapitre 11 (tag `ch11`).
+
+      >
+
+      > **Étape 1.** Dans `~/dbt-course/jaffle_dbt`, crée `seeds/country_regions.csv` avec le contenu montré à la [section 12.2](/app/lessons/c12-s02) (7 lignes : l''en-tête et 6 pays). Vérifie l''orthographe : les noms de pays doivent correspondre exactement à `jaffle_shop.customers.country` (`United Kingdom`, `United States`).
+
+      >
+
+      > **Étape 2.** Crée `seeds/_seeds.yml` avec le contenu de la [section 12.6](/app/lessons/c12-s06) (description, `column_types`, deux tests sur `country`).
+
+      >
+
+      > **Étape 3.** Charge le seed, puis regarde la table et ses types :
+
+      >
+
+      > ```bash
+
+      > $ dbt seed
+
+      > $ dbt show --select country_regions
+
+      > $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = ''dbt_adnane'' and table_name = ''country_regions'' order by ordinal_position"
+
+      > ```
+
+      >
+
+      > **Étape 4.** Relance `dbt seed`, puis `dbt run -s country_regions`.
+
+      >
+
+      > **Résultat attendu.** Étape 3 : `OK loaded seed file dbt_adnane.country_regions ... [INSERT 6 ...]`, six lignes, et trois colonnes `VARCHAR`. Étape 4 : `dbt seed` affiche de nouveau `INSERT 6` (la table a été tronquée et rechargée, pas dupliquée : `dbt show` trouve toujours 6 lignes) ; `dbt run -s country_regions` affiche `Nothing to do`.
+
+      >'
+  lessons/c12-s03/title:
+    h: 553b5596dd
+    t: '12.3 Charger un seed : `dbt seed`'
+  lessons/c12-s04/body:
+    h: 762cc32a5b
+    t: "## Où les seeds se configurent\n\nUn fichier CSV ne peut pas contenir de configuration. Les seeds se configurent seulement en YAML, à deux endroits :\n\n- dans `dbt_project.yml`, sous la clé `seeds:`, puis le nom du projet, puis des dossiers facultatifs ; les clés de config commencent par `+` ;\n\n- dans un fichier de propriétés (n'importe quel `.yml` du dossier seeds, par convention `seeds/_seeds.yml`), sous `seeds:` → `- name:` → `config:`.\n\nComme pour les models (chapitre 10), l'endroit le plus spécifique l'emporte : le fichier de propriétés l'emporte sur `dbt_project.yml`, et un sous-dossier l'emporte sur le niveau du projet.\n\n**dbt_project.yml (exemple, PAS dans notre projet)**\n\n```yaml\nseeds:\n  jaffle_dbt:\n    +schema: seeds              # custom schema (through generate_schema_name)\n    +quote_columns: false\n    lookups:                    # the folder seeds/lookups/\n      +tags: ['lookup']\n      +delimiter: \";\"\n```\n\n## Les configs propres aux seeds\n\n| **Config** | **Signification**                                                                                                                                                                                                             |\n|:-----------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `column_types`  | Un dictionnaire `column: type` qui remplace les types inférés (pour les colonnes que tu listes ; les autres sont toujours inférées).                                                                                                      |\n| `quote_columns`  | `true` : les noms de colonnes sont mis entre guillemets à la création de la table (casse et caractères spéciaux conservés). `false` : pas de guillemets. Quand elle n'est pas définie, le comportement dépend de l'adapter ; la doc conseille de la définir explicitement. |\n| `delimiter`  | Le séparateur d'un caractère du fichier. Par défaut : une virgule (disponible depuis dbt 1.7).                                                                                                                                    |\n\nLes seeds acceptent aussi la plupart des configs générales : `enabled`, `tags`, `schema`, `database`, `alias`, `meta`, `docs`, `persist_docs`, `full_refresh`, `pre-hook`/`post-hook`, `grants`, `event_time`. `materialized` n'en fait pas partie : un seed est toujours chargé comme une table.\n\n**`column_types`.** Le projet de référence fixe les types des trois colonnes, pour qu'aucune valeur future (par exemple un pays appelé `1`) ne puisse les changer :\n\n**seeds/_seeds.yml (extrait)**\n\n```yaml\nseeds:\n  - name: country_regions\n    config:\n      column_types:\n        country: varchar\n        region: varchar\n        currency: varchar\n```\n\nLes noms de types sont les types du warehouse (`varchar`, `varchar(5)`, `date`, `decimal(10,2)`…). Pour le problème de code postal ci-dessus, nous avons ajouté `column_types: {zip_code: varchar}` au seed jetable et relancé `dbt seed` :\n\n**Résultat : dbt seed (sans full refresh), puis le type de zip_code**\n\n```text\n22:15:02  1 of 1 OK loaded seed file dbt_adnane.demo_stores .............................. [INSERT 2 in 0.04s]\n| zip_code | t       |\n| -------- | ------- |\n|     1234 | INTEGER |\n|    75001 | INTEGER |\n```\n\nRien n'a changé ! Un `dbt seed` normal tronque et recharge la table *existante*, qui a toujours une colonne `INTEGER`. dbt ne nous a pas prévenus. Avec `--full-refresh`, la table est recréée avec le nouveau type :\n\n**Résultat : dbt seed –full-refresh, puis le type de zip_code**\n\n```text\n22:15:09  1 of 1 OK loaded seed file dbt_adnane.demo_stores .............................. [CREATE 2 in 0.05s]\n| zip_code | t       |\n| -------- | ------- |\n| 01234    | VARCHAR |\n| 75001    | VARCHAR |\n```\n\nLe zéro initial est revenu. (Nous avons regardé le type avec `typeof(zip_code)`, une fonction DuckDB.)\n\n**`quote_columns`.** Nous avons chargé un seed jetable dont l'en-tête est `Status Code,Label` (une espace et des majuscules). dbt-duckdb a créé `create table ... (\"Status Code\" text,\"Label\" text)` : sur DuckDB, les noms ont été mis entre guillemets et conservés tels qu'écrits. Sur Snowflake, un nom sans guillemets est mis en majuscules, et un nom entre guillemets garde sa casse exacte ; donc le même fichier peut donner des noms de colonnes différents sur des warehouses différents. L'habitude sûre : des en-têtes simples en minuscules, et un `quote_columns` explicite.\n\n**`delimiter`.** Beaucoup de tableurs européens exportent des fichiers CSV avec des points-virgules. Un seed jetable `order_status_labels.csv` avec l'en-tête `status;label_fr` s'est chargé « avec succès » comme *une seule* colonne :\n\n**Résultat sans la config delimiter**\n\n```text\n| status;label_fr  |\n| ---------------- |\n| placed;passee    |\n| shipped;expediee |\n```\n\nPas d'erreur, juste une mauvaise table. Avec `config: {delimiter: \";\"}` dans le fichier de propriétés et `dbt seed --full-refresh` :\n\n**Résultat avec delimiter: \";\"**\n\n```text\n| status  | label_fr |\n| ------- | -------- |\n| placed  | passee   |\n| shipped | expediee |\n```\n\n**`schema`.** Un seed va dans le schema cible par défaut. Avec `+schema: seeds`, le nom passe par `generate_schema_name`, comme un model. Avec la macro de notre projet (chapitre 10), nous l'avons testé : `{{ ref('country_regions') }}` a compilé vers `\"practice\".\"dbt_adnane\".\"country_regions\"` en dev et vers `\"practice\".\"seeds\".\"country_regions\"` avec `--target prod`. Avec la macro par défaut de dbt, ce serait `dbt_adnane_seeds`.\n\n> [!TRAP]\n>\n> **Changer `column_types` est silencieux sans `--full-refresh`.** La table existante garde ses anciens types, la sortie dit `OK`, et rien ne te prévient. Après avoir changé `column_types`, `quote_columns` ou l'en-tête d'un seed, lance `dbt seed --full-refresh -s <seed>`.\n>"
+  lessons/c12-s04/title:
+    h: 5250907e66
+    t: 12.4 Configurations des seeds
+  lessons/c12-s05/body:
+    h: dcb4ce733b
+    t: "La différence entre les deux modes de `dbt seed` :\n\n|                                  | `dbt seed`                     | `dbt seed --full-refresh`                                      |\n|:---------------------------------|:------------------------------|:-----------------------------------------------|\n| Instruction                        | `truncate table ...` puis chargement           | `drop table if exists ... cascade`, `create table ...`, puis chargement                |\n| Sortie                           | `[INSERT 6 ...]`                     | `[CREATE 6 ...]`                                      |\n| Structure de la table                  | Conservée (anciennes colonnes, anciens types) | Reconstruite à partir du CSV et des configs           |\n| Objets qui dépendent de la table | Intacts                     | Peuvent être supprimés par `cascade` sur certains warehouses |\n\nPourquoi dbt tronque-t-il au lieu de supprimer ? Parce que supprimer une table avec `cascade` peut aussi supprimer les views construites dessus (sur Postgres ou Redshift, par exemple), et les analystes qui utilisent ces views verraient soudain des erreurs. Tronquer garde tout en place. Le prix : avec cette logique par défaut, la structure de la table ne change jamais pendant un `dbt seed` normal.\n\nAlors que se passe-t-il quand tu ajoutes une colonne au CSV ? Le projet de référence l'a essayé avec une quatrième colonne `continent` :\n\n**seeds/country_regions.csv (démo, rétablie ensuite)**\n\n```text\ncountry,region,currency,continent\nFrance,Europe,EUR,Europe\n...\n```\n\n```bash\n$ dbt seed\n```\n\n*Résultat*\n\n```text\n20:53:01  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]\n20:53:01  1 of 1 ERROR loading seed file dbt_adnane.country_regions ...................... [ERROR in 0.03s]\n...\n20:53:01  Failure in seed country_regions (seeds/country_regions.csv)\n20:53:01    Runtime Error in seed country_regions (seeds/country_regions.csv)\n  Invalid Input Error: Error when sniffing file \"/Users/mac/dbt-course/jaffle_dbt/seeds/country_regions.csv\".\n  It was not possible to automatically detect the CSV parsing dialect\n...\n  * Columns are set as: \"columns = { 'country' : 'VARCHAR', 'region' : 'VARCHAR', 'currency' : 'VARCHAR'}\", and they contain: 3 columns. It does not match the number of columns found by the sniffer: 4. Verify the columns parameter is correctly set.\n...\n20:53:01  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1\n```\n\nLe message DuckDB est long, mais une ligne dit tout : la table a 3 colonnes, le fichier en a 4. Sur d'autres warehouses, le message est différent et généralement plus court, parce que l'`insert` nomme une colonne que la table n'a pas : typiquement `invalid identifier 'CONTINENT'` sur Snowflake, `column \"continent\" of relation \"country_regions\" does not exist` sur Postgres. La cause et la correction sont les mêmes partout :\n\n```bash\n$ dbt seed --full-refresh\n```\n\n*Résultat*\n\n```text\n...\n20:53:03  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]\n20:53:03  1 of 1 OK loaded seed file dbt_adnane.country_regions .......................... [CREATE 6 in 0.04s]\n...\n20:53:03  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n```\n\n`CREATE 6` au lieu de `INSERT 6` : la table a été supprimée et recréée avec quatre colonnes. (Le projet de référence a ensuite remis le fichier à trois colonnes et relancé `dbt seed --full-refresh` une fois de plus.)\n\n> [!TRAP]\n>\n> **Une colonne nouvelle ou renommée dans un seed a besoin de `--full-refresh`** (piège T59). Un `dbt seed` normal échoue parce que la table existante n'a pas la nouvelle colonne. `dbt seed --full-refresh` supprime (avec `cascade`) et recrée la table. Le même flag existe pour `dbt build`, où il reconstruit aussi les models incrémentaux (chapitre 14). Un seed avec la config `full_refresh: false` ignore le flag : utilise-la pour protéger un seed qui ne doit jamais être supprimé.\n>"
+  lessons/c12-s05/title:
+    h: 80ca420fa4
+    t: '12.5 Full refresh : quand les colonnes changent'
+  lessons/c12-s06/body:
+    h: a12d16f65a
+    t: "Les seeds ont des propriétés comme les models : une description, des descriptions de colonnes et des data tests. Le projet de référence les garde dans `seeds/_seeds.yml` :\n\n**seeds/_seeds.yml**\n\n```yaml\nversion: 2\n\nseeds:\n  - name: country_regions\n    description: Static mapping from a customer country to its sales region and currency (maintained by hand).\n    config:\n      column_types:\n        country: varchar\n        region: varchar\n        currency: varchar\n    columns:\n      - name: country\n        description: Country name, exactly as in jaffle_shop.customers.country.\n        data_tests:\n          - unique\n          - not_null\n      - name: region\n        description: Sales region (Europe, Africa, North America).\n      - name: currency\n        description: ISO 4217 currency code used in that country.\n```\n\nNotes :\n\n- La clé de premier niveau est `seeds:`, pas `models:`. Un seed décrit sous `models:` n'est pas trouvé.\n\n- `column_types` est une config, donc elle va sous `config:` (`dbt_project.yml` utiliserait `+column_types`).\n\n- Les deux tests sur `country` protègent les jointures : un pays dupliqué dupliquerait des clients dans `dim_customers`. Ils ont fait passer le nombre de data tests du projet de 10 à 12.\n\n```bash\n$ dbt test -s country_regions\n```\n\n*Résultat*\n\n```text\n...\n22:16:51  1 of 2 PASS not_null_country_regions_country ................................... [PASS in 0.03s]\n22:16:51  2 of 2 PASS unique_country_regions_country ..................................... [PASS in 0.03s]\n22:16:51  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n```\n\nLa description apparaît dans le site de documentation et dans dbt Catalog sur la dbt platform, avec le lineage du seed (chapitre 20). C'est important : un seed est maintenu à la main, donc la description doit dire qui en est responsable et comment le modifier."
+  lessons/c12-s06/title:
+    h: ba1f10cbb0
+    t: 12.6 Propriétés, tests et documentation
+  lessons/c12-s07/body:
+    h: d23488b16d
+    t: "## Utiliser le seed dans un model\n\n`dim_customers` gagne une colonne `region`. Le diff du projet de référence :\n\n**git diff models/marts/dim_customers.sql (extrait)**\n\n```text\n+country_regions as (\n+\n+    select * from {{ ref('country_regions') }}\n+\n+),\n+\n ...\n         customers.country,\n+        country_regions.region,\n         customer_orders.first_order_date,\n ...\n     left join customer_orders\n         on customers.customer_id = customer_orders.customer_id\n+    left join country_regions\n+        on customers.country = country_regions.country\n```\n\nUn `left join`, parce qu'un client dont le pays manque dans le seed doit rester dans la dimension (avec une région `NULL`).\n\n## Si tu oublies de charger le seed\n\n`ref('country_regions')` ne donne que le *nom* de la table. Si la table n'existe pas encore, le warehouse échoue. Nous avons lancé le model modifié avant tout `dbt seed` :\n\n```bash\n$ dbt run -s dim_customers\n```\n\n*Résultat*\n\n```text\n...\n22:14:16  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.04s]\n...\n22:14:16  Failure in model dim_customers (models/marts/dim_customers.sql)\n22:14:16    Runtime Error in model dim_customers (models/marts/dim_customers.sql)\n  Catalog Error: Table with name country_regions does not exist!\n  Did you mean \"fct_orders\"?\n\n  LINE 26:     select * from \"practice\".\"dbt_adnane\".\"country_regions\"\n                             ^\n22:14:16\n22:14:16    compiled code at target/compiled/jaffle_dbt/models/marts/dim_customers.sql\n```\n\nC'est une erreur de base de données (DuckDB écrit `Runtime Error ... Catalog Error` ; Snowflake dirait `Database Error ... does not exist or\nnot authorized`). La même chose arrive dans un environment neuf ou un nouveau schema de CI. Deux solutions : lancer `dbt seed` avant `dbt run`, ou simplement utiliser `dbt build`, qui charge le seed en premier parce que c'est un parent dans le DAG.\n\n## Le seed est un node\n\n```bash\n$ dbt ls --resource-type seed\n$ dbt ls --select country_regions+\n```\n\n*Résultat*\n\n```text\n...\njaffle_dbt.country_regions\n...\njaffle_dbt.marts.dim_customers\njaffle_dbt.country_regions\njaffle_dbt.not_null_country_regions_country\njaffle_dbt.unique_country_regions_country\n```\n\n`country_regions+` sélectionne le seed, ses deux tests et son enfant `dim_customers`. `dbt build` avec ce sélecteur fait tout dans le bon ordre :\n\n```bash\n$ dbt build --select country_regions+\n```\n\n*Résultat*\n\n```text\n...\n20:52:36  1 of 4 START seed file dbt_adnane.country_regions .............................. [RUN]\n20:52:36  1 of 4 OK loaded seed file dbt_adnane.country_regions .......................... [INSERT 6 in 0.04s]\n20:52:36  2 of 4 START test not_null_country_regions_country ............................. [RUN]\n20:52:36  3 of 4 START test unique_country_regions_country ............................... [RUN]\n20:52:36  2 of 4 PASS not_null_country_regions_country ................................... [PASS in 0.07s]\n20:52:36  3 of 4 PASS unique_country_regions_country ..................................... [PASS in 0.06s]\n20:52:36  4 of 4 START sql table model dbt_adnane.dim_customers .......................... [RUN]\n20:52:36  4 of 4 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.05s]\n20:52:36\n20:52:36  Finished running 1 seed, 1 table model, 2 data tests in 0 hours 0 minutes and 0.24 seconds (0.24s).\n...\n20:52:36  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=4\n```\n\nLe seed est chargé, *puis* ses tests s'exécutent, *puis* le model est construit. Si un test du seed avait échoué, `dim_customers` aurait été sauté (le chapitre 16 et le chapitre 18 expliquent ce comportement de `dbt build`). La nouvelle colonne :\n\n```bash\n$ dbt show --inline \"select region, count(*) as n_customers, sum(lifetime_value) as lifetime_value from {{ ref('dim_customers') }} group by region order by region\"\n```\n\n*Résultat*\n\n```text\n...\nPreviewing inline node:\n| region        | n_customers | lifetime_value |\n| ------------- | ----------- | -------------- |\n| Africa        |          31 |        1,643.4 |\n| Europe        |          59 |        2,805.5 |\n| North America |          10 |          539.5 |\n```\n\n100 clients, tous avec une région : chaque pays des données brutes est dans le seed.\n\n> [!DEEP]\n>\n> **Les seeds et la comparaison d'état (chapitre 24).** Pour `state:modified`, dbt stocke un hash du contenu de chaque fichier seed de moins de 1 Mio, donc modifier une valeur rend le seed « modifié ». Pour un fichier de plus de 1 Mio, dbt ne peut pas comparer le contenu et ne regarde que le chemin du fichier : un changement de contenu n'est *pas* détecté (dbt affiche un warning). Une raison de plus de garder les seeds petits.\n>\n\n> [!DBT]\n>\n> **Sur la dbt platform.** Les fichiers seed apparaissent dans l'explorateur de fichiers de dbt Studio ; tu peux y modifier le CSV, puis lancer `dbt seed -s country_regions` ou `dbt build -s country_regions+` depuis la barre de commande. Dans les jobs, soit ajoute une étape `dbt seed` avant `dbt run`, soit (plus simple) utilise `dbt build`, qui charge les seeds dans l'ordre du DAG. dbt Catalog montre les seeds comme des nodes du lineage, avec leur description et leurs colonnes.\n>\n\n> [!LAB|Lab pratique : utilise le seed dans dim_customers]\n>\n> **Objectifs de l'examen :** 1.5, 1.4\n>\n> **Objectif :** ajouter la colonne `region` à `dim_customers`, voir comment `ref()` résout le seed, et construire dans l'ordre du DAG.\n>\n> **Étape 1.** Modifie `models/marts/dim_customers.sql` : ajoute la CTE `country_regions` après la CTE `orders`, la colonne `country_regions.region` après `customers.country`, et le `left join` à la fin de la CTE `final`, exactement comme dans le diff ci-dessus.\n>\n> **Étape 2.** Compile le model et regarde ce que `ref()` a produit :\n>\n> ```bash\n> $ dbt compile -s dim_customers\n> ```\n>\n> Trouve la ligne `select * from \"practice\".\"dbt_adnane\".\"country_regions\"` dans le SQL compilé : `ref()` n'a donné que le nom de la table du seed. Si tu avais sauté `dbt seed` dans le premier lab, `dbt run -s dim_customers` échouerait maintenant avec la `Catalog Error` montrée plus haut.\n>\n> **Étape 3.** Construis le seed et tout ce qui est en aval, puis tout le projet :\n>\n> ```bash\n> $ dbt build --select country_regions+\n> $ dbt build\n> ```\n>\n> **Étape 4.** Interroge la nouvelle colonne avec la commande `dbt show --inline` de cette section.\n>\n> **Résultat attendu.** Étape 3 : `Done. PASS=4 ...` (seed, 2 tests, `dim_customers`), puis pour tout le projet :\n>\n> *Résultat*\n>\n> ```text\n> 20:53:09  Finished running 1 seed, 4 table models, 12 data tests, 7 view models in 0 hours 0 minutes and 0.54 seconds (0.54s).\n> 20:53:09\n> 20:53:09  Completed successfully\n> 20:53:09\n> 20:53:09  Done. PASS=24 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=24\n> ```\n>\n> Dans le build complet, le seed est le node `6 of 24` : il n'a pas de parent, donc dbt le démarre dès qu'un des 4 threads est libre, avec les views de staging, et bien avant `dim_customers` (node 24). Étape 4 : Africa 31 clients (1,643.4), Europe 59 (2,805.5), North America 10 (539.5).\n>"
+  lessons/c12-s07/title:
+    h: 4144f1bae7
+    t: 12.7 Les seeds dans le DAG
+  lessons/c12-s08/body:
+    h: 8aa1e38511
+    t: "## Ce qu'est une analysis\n\nUne **analysis** (tu en as rencontré une au chapitre 11) est un fichier `.sql` dans le dossier `analyses/` (`analysis-paths` dans `dbt_project.yml`). Tu l'écris comme un model : SQL, Jinja, `ref()`, `source()`, macros. dbt la compile, donc les appels `ref()` deviennent de vrais noms de tables pour ta target, mais dbt **ne l'exécute jamais et ne crée jamais rien** à partir d'elle.\n\n> [!ANALOGY]\n>\n> Un model est un plat au menu : la cuisine le prépare à chaque service (chaque `dbt run`). Une analysis est une fiche de recette dans le classeur du chef : écrite avec les ingrédients et les mesures de la maison, relue et conservée, mais préparée seulement quand quelqu'un le demande, à la main.\n>\n\nUsages typiques :\n\n- des questions métier ponctuelles, comme le chiffre d'affaires par région de ce chapitre ;\n\n- des audits et des vérifications pendant un refactoring (l'analysis `audit_fct_monthly_revenue` du chapitre 11) ;\n\n- des requêtes que tu donnes à un outil de BI, un notebook ou un collègue, écrites une fois avec `ref()` pour qu'elles pointent toujours vers le bon schema ;\n\n- du SQL que tu veux garder, relire et versionner, sans ajouter de table au warehouse.\n\n## L'analysis revenue_by_region\n\n**analyses/revenue_by_region.sql**\n\n```sql\n-- Revenue per sales region (ad-hoc question from the finance team).\n-- Analyses are compiled by dbt but never run: copy the compiled SQL from\n-- target/compiled/jaffle_dbt/analyses/revenue_by_region.sql, or use dbt show.\n\nwith\n\nmonthly_revenue as (\n\n    select * from {{ ref('fct_monthly_revenue') }}\n\n),\n\ncountry_regions as (\n\n    select * from {{ ref('country_regions') }}\n\n)\n\nselect\n    country_regions.region,\n    sum(monthly_revenue.number_of_orders) as number_of_orders,\n    sum(monthly_revenue.revenue) as revenue\n\nfrom monthly_revenue\nleft join country_regions\n    on monthly_revenue.country = country_regions.country\ngroup by country_regions.region\norder by revenue desc\n```\n\n## La compiler\n\n```bash\n$ dbt compile -s revenue_by_region\n```\n\n*Résultat*\n\n```text\n22:16:14  Running with dbt=1.11.16\n22:16:14  Registered adapter: duckdb=1.11.0\n22:16:15  Found 12 models, 2 analyses, 12 data tests, 1 seed, 5 sources, 669 macros\n22:16:15\n22:16:15  Concurrency: 4 threads (target='dev')\n22:16:15\nCompiled node 'revenue_by_region' is:\n-- Revenue per sales region (ad-hoc question from the finance team).\n-- Analyses are compiled by dbt but never run: copy the compiled SQL from\n-- target/compiled/jaffle_dbt/analyses/revenue_by_region.sql, or use dbt show.\n\nwith\n\nmonthly_revenue as (\n\n    select * from \"practice\".\"dbt_adnane\".\"fct_monthly_revenue\"\n\n),\n\ncountry_regions as (\n\n    select * from \"practice\".\"dbt_adnane\".\"country_regions\"\n\n)\n\nselect\n...\n```\n\nLes deux appels `ref()` sont devenus les noms complets de tables de la target dev. Le fichier compilé est sauvegardé à côté de l'autre analysis compilée :\n\n```bash\n$ ls target/compiled/jaffle_dbt/analyses/\n```\n\n*Résultat*\n\n```text\naudit_fct_monthly_revenue.sql\nrevenue_by_region.sql\n```\n\nUn simple `dbt compile` (sans sélection) compile chaque model, test et analysis, et écrit aussi ces fichiers. Compilée avec `--target prod`, la même analysis pointerait vers les tables de prod : c'est l'avantage sur une requête sauvegardée sur un portable.\n\n## L'exécuter : pas avec `dbt run`\n\n```bash\n$ dbt run --select revenue_by_region\n```\n\n*Résultat*\n\n```text\n20:52:43  Running with dbt=1.11.16\n20:52:43  Registered adapter: duckdb=1.11.0\n20:52:44  Found 12 models, 12 data tests, 2 analyses, 1 seed, 5 sources, 669 macros\n20:52:44  Nothing to do. Try checking your model configs and model specification args\n```\n\n`dbt run` et `dbt build` ignorent les analyses. Tu as trois façons d'obtenir le résultat :\n\n1.  copier le SQL de `target/compiled/.../analyses/revenue_by_region.sql` dans le CLI DuckDB, un éditeur SQL ou un outil de BI ;\n\n2.  dans dbt Studio, ouvrir le fichier et utiliser *Compile* (pour voir le SQL) ou *Preview* (pour l'exécuter et voir les lignes) ;\n\n3.  utiliser `dbt show`, qui compile le node, l'exécute avec une limite (5 lignes par défaut) et affiche le résultat. Rien n'est stocké :\n\n```bash\n$ dbt show --select revenue_by_region\n```\n\n*Résultat*\n\n```text\n...\nPreviewing node 'revenue_by_region':\n| region        | number_of_orders | revenue |\n| ------------- | ---------------- | ------- |\n| Europe        |              153 | 2,523.7 |\n| Africa        |               87 | 1,451.6 |\n| North America |               29 |   505.6 |\n|               |                1 |    16.0 |\n```\n\nLa dernière ligne n'a pas de région : c'est la commande orpheline 159 (le client 101 n'existe pas, donc le pays est `NULL` dans `fct_monthly_revenue`, chapitre 9). L'analysis vient de dire quelque chose d'utile à la finance sur la qualité des données, aussi. Total : 270 commandes et 4,496.9 de chiffre d'affaires, les mêmes totaux que `fct_monthly_revenue`.\n\n> [!TRAP]\n>\n> **Les analyses sont compilées, jamais exécutées** (piège T33). `dbt run`, `dbt build` et `dbt test` n'exécutent pas les fichiers de `analyses/` ; `dbt run -s revenue_by_region` affiche « Nothing to do ». `dbt compile` écrit leur SQL dans `target/compiled/<project>/analyses/`. Aucune table ni view n'est créée, même si le manifest montre une valeur `materialized` par défaut pour elles (nous avons vu `view` dans `manifest.json`) : elle n'est jamais utilisée.\n>\n\n## Les analyses sont aussi des nodes\n\n```bash\n$ dbt ls --resource-type analysis\n```\n\n*Résultat*\n\n```text\n...\njaffle_dbt.analysis.audit_fct_monthly_revenue\njaffle_dbt.analysis.revenue_by_region\n```\n\nUne analysis est une feuille du DAG : elle peut faire `ref()` vers des models et des seeds, mais rien ne peut faire `ref()` vers une analysis, parce qu'elle ne devient jamais une table. Nous l'avons essayé avec un model jetable contenant `select * from {{ ref('revenue_by_region') }}` :\n\n*Résultat*\n\n```text\nCompilation Error\n  Model 'model.jaffle_dbt.tmp_ref_analysis' (models/marts/tmp_ref_analysis.sql) depends on a node named 'revenue_by_region' which was not found\n```\n\nLes analyses apparaissent dans le manifest avec leurs dépendances (`revenue_by_region` dépend de `fct_monthly_revenue` et du seed), dans le site de documentation et dans la ligne `Found ...` (`2 analyses`). Remarque que `dbt ls` cache les analyses sauf si tu les demandes : `dbt ls -s revenue_by_region` répond `No nodes selected!`, alors que `dbt ls --resource-type analysis -s revenue_by_region` la liste. Tu peux décrire les analyses en YAML sous la clé `analyses:`. dbt 1.11 a analysé cet exemple, et le tag a rendu l'analysis sélectionnable : `dbt compile -s tag:finance` l'a compilée avec les models finance (facultatif, pas dans le projet de référence) :\n\n**analyses/_analyses.yml (facultatif)**\n\n```yaml\nversion: 2\n\nanalyses:\n  - name: revenue_by_region\n    description: Revenue and number of orders per sales region (ad-hoc question from finance).\n    config:\n      tags: ['finance']\n    columns:\n      - name: region\n        description: Sales region from the country_regions seed (NULL = customer unknown).\n```"
+  lessons/c12-s08/title:
+    h: c308b87d4a
+    t: '12.8 Les analyses : du SQL que dbt compile mais n''exécute jamais'
+  lessons/c12-s09/body:
+    h: 31a83e9886
+    t: 'Les quatre sont des fichiers de ton projet, et l''examen aime les mélanger.
+
+
+      |                          | **Model**                | **Analysis**                 | **Singular test**                       | **Seed**             |
+
+      |:-------------------------|:-------------------------|:-----------------------------|:----------------------------------------|:---------------------|
+
+      | Dossier                   | `models/`                | `analyses/`                    | `tests/`                               | `seeds/`            |
+
+      | Fichier                     | `.sql` (ou `.py`) | `.sql`                    | `.sql`                               | `.csv`            |
+
+      | Jinja et `ref()`      | Oui                      | Oui                          | Oui                                     | Non (données seulement)       |
+
+      | Commandes qui l''exécutent | `run`, `build`     | Aucune (`show` la prévisualise) | `test`, `build`                    | `seed`, `build` |
+
+      | Crée dans le warehouse | Une view, une table…           | Rien                      | Rien (sauf `store_ failures`)              | Une table              |
+
+      | Le résultat signifie             | Les données elles-mêmes          | Ce que tu veux lire    | Lignes renvoyées = échecs ; 0 ligne = réussite | Données de référence       |
+
+
+      Une façon rapide de choisir :
+
+
+      - D''autres models ou utilisateurs liront-ils régulièrement le résultat ? → un **model**.
+
+
+      - Est-ce une question qui doit renvoyer *aucune ligne* quand les données sont correctes ? → un **singular test** (chapitre 18).
+
+
+      - Est-ce du SQL que tu veux garder et compiler, mais n''exécuter qu''à la main ? → une **analysis**.
+
+
+      - Est-ce une petite liste statique maintenue par des personnes ? → un **seed**.
+
+
+      > [!LAB|Lab pratique : l''analysis revenue_by_region, un changement de colonne de seed, et la fin du chapitre]
+
+      >
+
+      > **Objectifs de l''examen :** 1.4, 3.2, CP0-GIT
+
+      >
+
+      > **Objectif :** écrire et compiler l''analysis, voir pourquoi les seeds ont besoin de `--full-refresh`, puis commiter et comparer avec la référence.
+
+      >
+
+      > **Étape 1.** Crée `analyses/revenue_by_region.sql` (contenu à la [section 12.8](/app/lessons/c12-s08)). Puis :
+
+      >
+
+      > ```bash
+
+      > $ dbt compile -s revenue_by_region
+
+      > $ ls target/compiled/jaffle_dbt/analyses/
+
+      > $ dbt run -s revenue_by_region
+
+      > $ dbt show -s revenue_by_region
+
+      > ```
+
+      >
+
+      > **Étape 2.** Garde une copie du seed, puis ajoute une quatrième colonne : change l''en-tête en `country,region,currency,continent` et ajoute une valeur à la fin de chaque ligne (`France,Europe,EUR,Europe`, …, `United States,North America,USD,America`).
+
+      >
+
+      > ```bash
+
+      > $ cp seeds/country_regions.csv ../country_regions_backup.csv
+
+      > $ dbt seed                      # after editing the CSV: read the error
+
+      > $ dbt seed --full-refresh
+
+      > ```
+
+      >
+
+      > **Étape 3.** Remets le fichier d''origine, recrée la table avec trois colonnes, et construis tout :
+
+      >
+
+      > ```bash
+
+      > $ cp ../country_regions_backup.csv seeds/country_regions.csv
+
+      > $ dbt seed --full-refresh
+
+      > $ dbt build
+
+      > ```
+
+      >
+
+      > **Étape 4.** Commite et compare avec la référence (le remote `reference` a été ajouté au chapitre 11) :
+
+      >
+
+      > ```bash
+
+      > $ git status --short
+
+      > $ git add .
+
+      > $ git commit -m "Seeds and analyses: country_regions seed, region in dim_customers, revenue_by_region"
+
+      > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
+
+      > $ git diff ref-ch12 --stat
+
+      > $ git diff ref-ch11 ref-ch12 --stat
+
+      > ```
+
+      >
+
+      > **Résultat attendu.** Étape 1 : le SQL compilé contient `"practice"."dbt_adnane"."fct_monthly_revenue"` ; `ls` montre `audit_fct_monthly_revenue.sql` (compilé par `dbt show` au chapitre 11 ; si tu as lancé `dbt clean` depuis, un simple `dbt compile` le ramène) et `revenue_by_region.sql` ; `dbt run` dit `Nothing to do` ; `dbt show` affiche les quatre lignes ci-dessus (Europe 153 commandes, 2,523.7). Étape 2 : `ERROR loading seed file` (le sniffer trouve 4 colonnes, la table en a 3), puis `CREATE 6` avec `--full-refresh`. Étape 3 : `CREATE 6`, puis `Done. PASS=24`. Étape 4, avant le commit :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      >  M models/marts/dim_customers.sql
+
+      > ?? analyses/revenue_by_region.sql
+
+      > ?? seeds/_seeds.yml
+
+      > ?? seeds/country_regions.csv
+
+      > ```
+
+      >
+
+      > `git diff ref-ch12 --stat` n''affiche rien (ou seulement des commentaires et des lignes vides), et `git diff ref-ch11 ref-ch12 --stat` se termine par `4 files changed, 64 insertions(+)`. `dbt ls` rapporte maintenant `Found 12 models, 2 analyses, 1 seed, 12 data tests, 5 sources, 669 macros`.
+
+      >'
+  lessons/c12-s09/title:
+    h: 1e8e385b1a
+    t: 12.9 Analyses, singular tests, models et seeds comparés
+  lessons/c12-sum/body:
+    h: 0c121a3070
+    t: '- Un **seed** est un petit CSV statique dans `seeds/` (`seed-paths`) qui a sa place dans Git : correspondances, tables de référence, listes d''exclusion. Pas de données brutes, pas de gros fichiers, pas de données personnelles (piège T58).
+
+
+      - Le nom du fichier est le nom du seed ; la première ligne est l''en-tête ; une valeur vide est `NULL` ; ne donne jamais à un seed le nom d''un model (même table : erreur de compilation ; sinon un warning de dépréciation et un `ref` ambigu).
+
+
+      - `dbt seed` crée la table la première fois, puis la **tronque et la recharge** (`INSERT n`). `dbt run` ignore les seeds (« Nothing to do ») ; `dbt build` les charge dans l''ordre du DAG et exécute leurs tests.
+
+
+      - Les types sont inférés à partir des données ; corrige-les avec `column_types`. Autres configs de seeds : `quote_columns` (valeur par défaut dépendante de l''adapter), `delimiter` (virgule par défaut), plus des configs générales comme `schema`, `tags`, `enabled`, `full_refresh`.
+
+
+      - Les seeds ne se configurent qu''en YAML : `dbt_project.yml` (`+column_types`) ou un fichier de propriétés sous `seeds:` → `config:`.
+
+
+      - Les nouvelles colonnes ou les nouveaux types demandent `dbt seed --full-refresh` (`drop ... cascade` + create, sortie `CREATE n`) ; sans lui, une nouvelle colonne échoue, et un changement de type est silencieusement ignoré.
+
+
+      - Les models lisent les seeds avec `ref(''seed_name'')` ; si la table n''a jamais été chargée, le model échoue dans le warehouse.
+
+
+      - Une **analysis** (`analyses/`) est compilée avec Jinja et `ref()` dans `target/compiled/<project>/analyses/`, mais jamais exécutée ni matérialisée ; `dbt show -s` la prévisualise ; `dbt run` affiche « Nothing to do » (piège T33) ; aucun model ne peut lui faire `ref()`.
+
+
+      - Model = objet construit ; analysis = SQL compilé pour les humains ; singular test = requête dont les lignes sont des échecs ; seed = données de référence venant d''un CSV.'
+  lessons/c12-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 70650435fa
+    t: Chapitre 12 — Seeds et analyses
+  quiz/questions/c12-q01/explanation:
+    h: 5ad68da0fd
+    t: 'Petit, statique, propriété de l''équipe, pas secret. A et D sont des données brutes qui changent tout le temps : outil d''ingestion + source (piège T58). C est une donnée personnelle et secrète : elle ne doit jamais être stockée dans Git.'
+  quiz/questions/c12-q01/options/0:
+    h: 82d187324d
+    t: L'export quotidien de toutes les commandes de la base e-commerce (300 000 lignes).
+  quiz/questions/c12-q01/options/1:
+    h: '8018943794'
+    t: Une liste de 40 comptes de test internes à exclure de tous les rapports.
+  quiz/questions/c12-q01/options/2:
+    h: 7e23457d68
+    t: Une table d'e-mails et de mots de passe de clients utilisée par l'équipe support.
+  quiz/questions/c12-q01/options/3:
+    h: 39d36ae5b4
+    t: Les niveaux de stock en temps réel envoyés chaque heure par le système d'entrepôt.
+  quiz/questions/c12-q01/prompt:
+    h: 5b23eb7da7
+    t: Lequel de ces cas est le meilleur usage d'un seed ?
+  quiz/questions/c12-q02/explanation:
+    h: 8046cd8378
+    t: '`dbt run` ne construit que des models et affiche « Nothing to do » (piège T29). A et D décrivent `dbt seed` et `dbt build`. C : il n''y a pas d''erreur.'
+  quiz/questions/c12-q02/options/0:
+    h: 30eddf8f7c
+    t: Le seed est chargé, parce que `run` construit chaque node sélectionné.
+  quiz/questions/c12-q02/options/1:
+    h: 9e000faa9a
+    t: 'dbt affiche « Nothing to do » : `dbt run` ne charge pas les seeds.'
+  quiz/questions/c12-q02/options/2:
+    h: 1b224430bd
+    t: dbt échoue avec une erreur de compilation.
+  quiz/questions/c12-q02/options/3:
+    h: dab991bd38
+    t: Le seed est chargé et ses tests sont exécutés.
+  quiz/questions/c12-q02/prompt:
+    h: 1ebf45fc54
+    t: Tu lances `dbt run -s country_regions`, où `country_regions` est un seed. Que se passe-t-il ?
+  quiz/questions/c12-q03/explanation:
+    h: 9750433e4a
+    t: (forme courte `-f`). Elle supprime et recrée la table (piège T59).
+  quiz/questions/c12-q03/prompt:
+    h: d08ad55690
+    t: Un seed reçoit une nouvelle colonne dans son fichier CSV. Un `dbt seed` normal échoue. La commande qui supprime et recrée la table du seed est `dbt seed ______`.
+  quiz/questions/c12-q04/explanation:
+    h: 3c8751a7d0
+    t: 'Les seeds ne se configurent qu''en YAML : dans `dbt_project.yml` avec `+`, ou dans un fichier de propriétés sous `config:`. B et D : un CSV ne peut contenir ni configuration ni Jinja. E : `profiles.yml` contient des connexions.'
+  quiz/questions/c12-q04/options/0:
+    h: 064366638b
+    t: Dans `dbt_project.yml`, sous `seeds:` → `jaffle_dbt:` → `country_regions:` → `+column_types:`.
+  quiz/questions/c12-q04/options/1:
+    h: 7cdd44defb
+    t: Sur la première ligne du fichier CSV, après chaque nom de colonne.
+  quiz/questions/c12-q04/options/2:
+    h: 6d45e38db7
+    t: 'Dans un fichier de propriétés, sous `seeds:` → `- name: country_regions` → `config:` → `column_types:`.'
+  quiz/questions/c12-q04/options/3:
+    h: 66dbdf9e63
+    t: Dans un bloc `{{ config(column_types=...) }}` en haut du CSV.
+  quiz/questions/c12-q04/options/4:
+    h: 47149b1229
+    t: Dans `profiles.yml`.
+  quiz/questions/c12-q04/prompt:
+    h: ab1affeb5d
+    t: Où peux-tu définir `column_types` pour le seed `country_regions` ?
+  quiz/questions/c12-q05/explanation:
+    h: b72003d991
+    t: Les analyses sont compilées, jamais matérialisées (piège T33) ; `dbt show` exécute une requête sans la stocker.
+  quiz/questions/c12-q05/options/0:
+    h: b543f5d672
+    t: '`dbt compile` écrit leur SQL dans `target/compiled/<project>/analyses/`.'
+  quiz/questions/c12-q05/options/1:
+    h: d5b9b0dde5
+    t: '`dbt build` crée une view pour chaque analysis.'
+  quiz/questions/c12-q05/options/2:
+    h: 2dd63bcfba
+    t: Une analysis peut utiliser `ref()` et des macros.
+  quiz/questions/c12-q05/options/3:
+    h: cb55ae3a03
+    t: '`dbt show -s <analysis>` exécute le SQL compilé et affiche quelques lignes, sans créer aucun objet.'
+  quiz/questions/c12-q05/prompt:
+    h: 78aa417aa8
+    t: 'Affirmations sur les analyses :'
+  quiz/questions/c12-q06/extra/right/0:
+    h: f19b9d249d
+    t: 'Aucune : il est seulement compilé'
+  quiz/questions/c12-q06/extra/right/1:
+    h: e104f29e0b
+    t: '`dbt test` (ou `dbt build`)'
+  quiz/questions/c12-q06/extra/right/2:
+    h: c4b833bbf2
+    t: '`dbt seed` (ou `dbt build`)'
+  quiz/questions/c12-q06/extra/right/3:
+    h: 33e6a24e75
+    t: '`dbt run` (ou `dbt build`)'
+  quiz/questions/c12-q06/options/0:
+    h: 218c7629d0
+    t: '`seeds/country_regions.csv`'
+  quiz/questions/c12-q06/options/1:
+    h: 225bd0e753
+    t: '`analyses/revenue_by_region.sql`'
+  quiz/questions/c12-q06/options/2:
+    h: 688c5421df
+    t: '`tests/assert_no_negative_amounts.sql`'
+  quiz/questions/c12-q06/options/3:
+    h: f9d826affc
+    t: '`models/marts/dim_customers.sql`'
+  quiz/questions/c12-q06/prompt:
+    h: fdc5d3e312
+    t: Associe chaque fichier à la commande qui l'exécute.
+  quiz/questions/c12-q07/explanation:
+    h: 55050303a9
+    t: 'Le type doit être du texte, et la table existante doit être recréée pour que le nouveau type s''applique. A : les guillemets dans un CSV ne choisissent pas un type. C : `quote_columns` concerne les *noms* de colonnes. D fonctionne mais répète la correction partout et la valeur stockée est déjà fausse.'
+  quiz/questions/c12-q07/options/0:
+    h: ed3d20b403
+    t: Écrire `'01234'` avec des apostrophes dans le CSV.
+  quiz/questions/c12-q07/options/1:
+    h: abb78ad980
+    t: 'Définir `column_types: {zip_code: varchar}` et lancer `dbt seed --full-refresh`.'
+  quiz/questions/c12-q07/options/2:
+    h: 82ecdda03d
+    t: 'Définir `quote_columns: true`.'
+  quiz/questions/c12-q07/options/3:
+    h: 2ef6e04ec8
+    t: Caster la colonne dans chaque model qui l'utilise.
+  quiz/questions/c12-q07/prompt:
+    h: 99af82bf9c
+    t: Un seed a une colonne `zip_code` avec des valeurs comme `01234`. Après `dbt seed`, la table montre `1234`. Quelle est la meilleure correction ?
+  quiz/questions/c12-q08/explanation:
+    h: 7e586d1823
+    t: Les seeds se décrivent sous `seeds:`. Sous `models:`, dbt cherche un model appelé `country_regions` et ne configure pas le seed. Le reste est valide.
+  quiz/questions/c12-q08/prompt:
+    h: 7ae4149c3d
+    t: 'Ce fichier de propriétés a une erreur : le seed n''est jamais configuré. Quelle ligne est fausse ?'
+  quiz/questions/c12-q09/explanation:
+    h: 624f2662d0
+    t: Analyser, charger le seed, le tester, puis construire l'enfant. Un test de seed en échec ferait sauter `dim_customers` à dbt.
+  quiz/questions/c12-q09/options/0:
+    h: 0eb180e58e
+    t: '`dim_customers` est construit.'
+  quiz/questions/c12-q09/options/1:
+    h: 5c99a41804
+    t: Le seed est chargé (`INSERT 6`).
+  quiz/questions/c12-q09/options/2:
+    h: 392d427fca
+    t: '`unique_country_regions_country` s''exécute.'
+  quiz/questions/c12-q09/options/3:
+    h: d3380af9a6
+    t: Le projet est analysé (`Found ... 1 seed ...`).
+  quiz/questions/c12-q09/prompt:
+    h: '8855908564'
+    t: '`dbt build` s''exécute sur un projet où le seed `country_regions` est lu par `dim_customers`, et le seed a un test `unique`. Mets ces événements dans l''ordre où dbt les exécute :'
+  quiz/questions/c12-q10/explanation:
+    h: 920b93d9e8
+    t: 'Nous l''avons vu : `INSERT` et `OK`, mais l''ancienne colonne `INTEGER` est restée. A et D : dbt ne dit rien. B demande `--full-refresh`.'
+  quiz/questions/c12-q10/options/0:
+    h: f151e40b8b
+    t: dbt échoue avec une erreur de type.
+  quiz/questions/c12-q10/options/1:
+    h: fae7f03c4d
+    t: La table est recréée avec le nouveau type.
+  quiz/questions/c12-q10/options/2:
+    h: c7e0eda423
+    t: La sortie dit OK, mais la colonne garde son ancien type, parce que la table a seulement été tronquée et rechargée.
+  quiz/questions/c12-q10/options/3:
+    h: 0a854a3abc
+    t: dbt te demande de confirmer le changement.
+  quiz/questions/c12-q10/prompt:
+    h: 9455c6fcf7
+    t: Tu changes `column_types` d'un seed existant de `integer` à `varchar` et tu lances `dbt seed` (sans flag). Que se passe-t-il ?
+  quiz/questions/c12-q11/explanation:
+    h: d029b10347
+    t: 'Nous avons vu une seule colonne `status;label_fr`. Pas d''erreur (A), pas de séparation (C, qui demande `delimiter: ";"`), et les lignes sont là (D).'
+  quiz/questions/c12-q11/options/0:
+    h: befb3800c1
+    t: 'Une erreur : le fichier n''est pas un CSV.'
+  quiz/questions/c12-q11/options/1:
+    h: 094279f7cc
+    t: Une table avec une seule colonne nommée `status;label_fr`.
+  quiz/questions/c12-q11/options/2:
+    h: 60183cc698
+    t: Une table avec deux colonnes, `status` et `label_fr`.
+  quiz/questions/c12-q11/options/3:
+    h: 03a435bb46
+    t: Une table vide.
+  quiz/questions/c12-q11/prompt:
+    h: 9e2554b981
+    t: 'Ton fichier seed utilise des points-virgules : `status;label_fr`. Sans aucune config, que produit `dbt seed` sur DuckDB ?'
+  quiz/questions/c12-q12/explanation:
+    h: 883ccee70b
+    t: (disponible depuis dbt 1.7 ; virgule par défaut).
+  quiz/questions/c12-q12/prompt:
+    h: edf861dfc1
+    t: 'Pour charger un CSV de seed qui utilise `|` comme séparateur, définis la config de seed \_\_\_\_\_\_`: "|"`.'
+  quiz/questions/c12-q13/explanation:
+    h: 39e76313d3
+    t: 'B décrit le `dbt seed` normal. C : `dbt seed` ne construit jamais de models ; `dbt build --full-refresh` les reconstruirait, mais c''est une autre commande.'
+  quiz/questions/c12-q13/options/0:
+    h: ce6028ac12
+    t: Il supprime la table (avec `cascade`) et la crée de nouveau.
+  quiz/questions/c12-q13/options/1:
+    h: 820ec58c26
+    t: Il tronque la table et garde sa structure.
+  quiz/questions/c12-q13/options/2:
+    h: 9c71ba13d2
+    t: Il reconstruit aussi les models qui lisent le seed.
+  quiz/questions/c12-q13/options/3:
+    h: 9060b3b910
+    t: La sortie montre `CREATE` au lieu de `INSERT`.
+  quiz/questions/c12-q13/prompt:
+    h: 2a7072d2fc
+    t: Que fait `dbt seed --full-refresh`, par rapport à `dbt seed` ?
+  quiz/questions/c12-q14/explanation:
+    h: bb5edfad49
+    t: '`dbt build` suit le DAG, donc le seed est chargé avant `dim_customers`. A : `dbt run` ignore toujours les seeds. C ne construit rien. D installe des packages.'
+  quiz/questions/c12-q14/options/0:
+    h: 6193e73926
+    t: '`dbt run --full-refresh`'
+  quiz/questions/c12-q14/options/1:
+    h: ae3017533c
+    t: '`dbt build` (il charge les seeds avant les models qui en ont besoin)'
+  quiz/questions/c12-q14/options/2:
+    h: a069cee4fd
+    t: '`dbt compile`'
+  quiz/questions/c12-q14/options/3:
+    h: f12ff7bb6f
+    t: '`dbt deps`'
+  quiz/questions/c12-q14/prompt:
+    h: c87c186ba0
+    t: Un collègue clone le projet, crée un nouveau schema de dev et lance `dbt run`. `dim_customers` échoue avec `Table with name country_regions does not exist`. Quelle est la commande correcte la plus simple pour la prochaine fois ?
+  quiz/questions/c12-q15/explanation:
+    h: b7dae56e6a
+    t: 'dbt ne stocke un hash de contenu que pour les fichiers seed de moins de 1 Mio. A serait vrai pour un petit seed. C : il n''y a pas de limite de taille, seulement des chargements plus lents. D : rien ne rend tous les models modifiés.'
+  quiz/questions/c12-q15/options/0:
+    h: f870de8df9
+    t: Le seed est listé, parce que le hash de son contenu a changé.
+  quiz/questions/c12-q15/options/1:
+    h: 1380116c7e
+    t: 'Le seed n''est pas listé : au-dessus de 1 Mio, dbt ne compare que le chemin du fichier, et il prévient qu''il ne peut pas comparer le contenu.'
+  quiz/questions/c12-q15/options/2:
+    h: e921f3f43e
+    t: 'dbt échoue : les seeds de plus de 1 Mio ne sont pas autorisés.'
+  quiz/questions/c12-q15/options/3:
+    h: 8c6388560f
+    t: Tous les models sont listés.
+  quiz/questions/c12-q15/prompt:
+    h: 48285be886
+    t: Un fichier seed fait 3 Mio. Tu changes une valeur et lances `dbt ls -s state:modified --state prod-artifacts`. Que se passe-t-il ?
+  quiz/questions/c12-q16/explanation:
+    h: 4cf7ab2afc
+    t: '`ref()` suit la target, et les analyses sont des nodes du manifest. B : les analyses ne sont jamais matérialisées. D : les analyses peuvent utiliser du Jinja, `ref()` et des macros.'
+  quiz/questions/c12-q16/options/0:
+    h: f39dfd8940
+    t: Compilée avec `--target prod`, ses appels `ref()` pointent vers les tables de prod.
+  quiz/questions/c12-q16/options/1:
+    h: 82fdbb7b68
+    t: Elle apparaît comme une table dans le warehouse après `dbt build`.
+  quiz/questions/c12-q16/options/2:
+    h: 835f4e967c
+    t: Elle est listée par `dbt ls --resource-type analysis`.
+  quiz/questions/c12-q16/options/3:
+    h: 8bdd8cacfa
+    t: Elle ne doit pas contenir de Jinja.
+  quiz/questions/c12-q16/prompt:
+    h: b25fc4368b
+    t: Quelles affirmations sur l'analysis `revenue_by_region` sont vraies ?
+  quiz/questions/c12-q17/extra/right/0:
+    h: 4249a007ac
+    t: Mettre les noms de colonnes entre guillemets à la création de la table
+  quiz/questions/c12-q17/extra/right/1:
+    h: f62bb9db36
+    t: Le caractère qui sépare les valeurs
+  quiz/questions/c12-q17/extra/right/2:
+    h: 9c975ec957
+    t: Ignorer le flag `--full-refresh` pour ce seed
+  quiz/questions/c12-q17/extra/right/3:
+    h: e9e946627a
+    t: Remplacer les types inférés de certaines colonnes
+  quiz/questions/c12-q17/options/0:
+    h: ba36af127c
+    t: '`column_types`'
+  quiz/questions/c12-q17/options/1:
+    h: 2dce620762
+    t: '`quote_columns`'
+  quiz/questions/c12-q17/options/2:
+    h: f139a55c31
+    t: '`delimiter`'
+  quiz/questions/c12-q17/options/3:
+    h: dcfcc6f393
+    t: '`full_refresh: false`'
+  quiz/questions/c12-q17/prompt:
+    h: dd258e4827
+    t: Associe chaque config de seed à son effet.
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 1003e9369f
+    t: Un seed est un petit fichier CSV statique dans `seeds/` que `dbt seed` (ou `dbt build`) charge dans une table de ton schema cible, et que les models lisent avec `ref()`, comme n'importe quel autre node du DAG.
+  title:
+    h: c6ea9f94c1
+    t: Seeds et analyses

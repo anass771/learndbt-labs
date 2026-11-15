@@ -17,8 +17,8 @@ async function login(email: string, password: string) {
   const r = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password } });
   assert.equal(r.statusCode, 200, r.body);
   const cookie = String(r.headers['set-cookie']).split(';')[0];
-  return (method: string, url: string, payload?: unknown) =>
-    app.inject({ method: method as any, url, payload: payload as any, headers: { cookie, ...(payload !== undefined || method !== 'GET' ? { 'content-type': 'application/json' } : {}) } });
+  return (method: string, url: string, payload?: unknown, extra: Record<string, string> = {}) =>
+    app.inject({ method: method as any, url, payload: payload as any, headers: { cookie, ...extra, ...(payload !== undefined || method !== 'GET' ? { 'content-type': 'application/json' } : {}) } });
 }
 
 /** The correct response for any question type (fill: the first accepted value of every blank). */
@@ -224,6 +224,27 @@ describe('learning journey', () => {
     if (other) assert.equal((await other('PATCH', `/api/me/highlights/${h.id}`, { note: 'x' })).statusCode, 404, 'highlights are private');
     await as('DELETE', `/api/me/highlights/${h.id}`);
     assert.equal((await as('GET', '/api/me/highlights')).json().highlights.length, 0);
+  });
+
+  it('serves the course content in the language of the request (translations of content/i18n)', async () => {
+    const fr = (await as('GET', '/api/lessons/c00-s01', undefined, { 'x-lang': 'fr' })).json();
+    const en = (await as('GET', '/api/lessons/c00-s01')).json();
+    assert.match(en.lesson.body_md, /^This book has one purpose/);
+    assert.match(fr.lesson.body_md, /^Ce livre a un seul but/);
+    assert.equal(fr.lesson.title, '0.1 Bienvenue, Adnane');
+    assert.ok(fr.translated && en.translated, 'chapter 0 exists in both languages');
+    // The links and the code of the lesson are untouched.
+    assert.ok(fr.lesson.body_md.includes('/app/lessons/c00-s07'));
+    // A chapter that is not translated yet comes back as written, with a flag.
+    const c1 = (await as('GET', '/api/lessons/c01-s01', undefined, { 'x-lang': 'fr' })).json();
+    assert.equal(c1.translated, false);
+    assert.equal(c1.lesson.body_md, (await as('GET', '/api/lessons/c01-s01')).json().lesson.body_md);
+    // Quiz questions: options keep their order (the answer is an index), the text follows the language.
+    const q = (await as('GET', '/api/quizzes/c00-quiz', undefined, { 'x-lang': 'fr' })).json();
+    assert.match(q.questions[0].prompt, /Quelle version de dbt/);
+    assert.deepEqual(q.questions[0].options.slice().sort(), ['Le moteur Fusion', 'dbt Core 1.11', 'dbt Core 1.12', 'dbt Core 1.7']);
+    // Modules and plans.
+    assert.equal((await as('GET', '/api/modules/c00-start-here', undefined, { 'x-lang': 'fr' })).json().module.title, 'Commencer ici');
   });
 
   it('serves the book mock exams as fixed lists of 65 questions, in book order', async () => {

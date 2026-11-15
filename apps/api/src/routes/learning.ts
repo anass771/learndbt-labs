@@ -11,6 +11,7 @@ import { celebrate } from '../services/celebrations.js';
 import { cleanGiven, isCorrect, loadQuestions, solution, toPublic } from '../services/quiz.js';
 import { todayView } from '../services/today.js';
 import { traps } from '../services/practice.js';
+import { memoryFor } from '../services/i18n-content.js';
 import { sqlPractice } from '../services/sql.js';
 import { search } from '../services/search.js';
 
@@ -239,7 +240,10 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const note = db.get("SELECT body, updated_at FROM notes WHERE user_id = ? AND ref_type = 'lesson' AND ref_id = ?", uid, id);
     const mod = db.get('SELECT id, title, phase FROM modules WHERE id = ?', l.module_id);
     const checkpoints = loadQuestions(db, json.parse<string[]>(l.checkpoints ?? '[]', [])).map(toPublic);
-    return { lesson: { id: l.id, title: l.title, kind: l.kind, minutes: l.minutes, body_md: l.body_md, module_id: l.module_id, status: progress?.status ?? 'in_progress' }, module: mod, siblings, note: note ?? null, checkpoints };
+    // The book is written in English, the SQL Bootcamp in French: a lesson is "translated" when its text exists in the language of the request.
+    const written = /^sb\d/.test(l.module_id) ? 'fr' : 'en';
+    const translated = req.lang === written || memoryFor(req.lang).has(l.body_md);
+    return { lesson: { id: l.id, title: l.title, kind: l.kind, minutes: l.minutes, body_md: l.body_md, module_id: l.module_id, status: progress?.status ?? 'in_progress' }, module: mod, siblings, note: note ?? null, checkpoints, translated, written_in: written };
   });
 
   app.get('/api/search', { preHandler: requireUser }, async (req) => {

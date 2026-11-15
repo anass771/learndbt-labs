@@ -1,0 +1,772 @@
+# Translation of c10-configuration (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c10-configuration
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: e2ac667c1e
+    t: La différence entre configs et propriétés, et les trois endroits où une config peut s'écrire.
+  intro/objectives/1:
+    h: 4089e3c66c
+    t: 'Un tour complet de `dbt_project.yml` : clés de projet, chemins, `require-dbt-version`, `vars`, les blocs de ressources (`models:`, `seeds:`, `snapshots:`, `data_tests:`, `sources:`) et le préfixe `+`.'
+  intro/objectives/2:
+    h: d89c38ea0c
+    t: La priorité des configs (quelle valeur l'emporte) et comment `tags`, `meta`, `docs`, les hooks et `grants` sont combinés au lieu d'être remplacés.
+  intro/objectives/3:
+    h: 2d1c6ca0e7
+    t: Les schemas personnalisés avec `generate_schema_name` (comportement par défaut et surcharge courante dev/prod), les databases personnalisées et les alias.
+  intro/objectives/4:
+    h: 0694d1dfd0
+    t: 'Du code conscient de l''environment : `target`, `var()` et `--vars`, `env_var()` et les variables secrètes.'
+  intro/objectives/5:
+    h: 5df26a2a22
+    t: '`tags`, `meta`, `enabled`, `docs`, les hooks (`pre-hook`, `post-hook`, `on-run-start`, `on-run-end`) et `quoting`.'
+  intro/objectives/6:
+    h: e0e18597a6
+    t: Donner aux utilisateurs l'accès aux models avec la config `grants`, par environment.
+  intro/objectives/7:
+    h: 103a33e0aa
+    t: Lire une configuration YAML imbriquée avec assurance (dictionnaires, listes, Jinja entre guillemets).
+  labs/lab-vars-envs/context:
+    h: bc858c345d
+    t: Les analystes veulent contrôler la date de début du reporting et la production doit contenir toutes les données.
+  labs/lab-vars-envs/objective:
+    h: fca4ce5c62
+    t: Utilise var() et target pour paramétrer un model, puis construis-le en prod.
+  labs/lab-vars-envs/steps/s1/checks/0/label:
+    h: 67330df3eb
+    t: var start_date déclarée
+  labs/lab-vars-envs/steps/s1/checks/1/label:
+    h: 29eab08554
+    t: le model utilise var('start_date')
+  labs/lab-vars-envs/steps/s1/checks/2/label:
+    h: ff7fdc917e
+    t: le model s'exécute
+  labs/lab-vars-envs/steps/s1/hints/0:
+    h: e15abc5a85
+    t: vars est une clé de premier niveau de dbt_project.yml.
+  labs/lab-vars-envs/steps/s1/hints/1:
+    h: 2fe6857ae2
+    t: 'En SQL, mets la var entre guillemets : ''{{ var("start_date") }}''.'
+  labs/lab-vars-envs/steps/s1/hints/2:
+    h: dc8955261d
+    t: where order_date >= '{{ var("start_date") }}'
+  labs/lab-vars-envs/steps/s1/hints/3:
+    h: 2a65d7906f
+    t: select * from {{ source('raw', 'orders') }} where order_date >= '{{ var("start_date") }}'
+  labs/lab-vars-envs/steps/s1/instructions:
+    h: 8de48e97b0
+    t: 'Ajoute `vars: { start_date: ''2023-06-01'' }` à `dbt_project.yml` et crée
+
+      `models/recent_orders.sql` qui sélectionne les commandes de `source(''raw'',''orders'')` où
+
+      `order_date >= var(''start_date'')`.'
+  labs/lab-vars-envs/steps/s1/title:
+    h: d48bc4feeb
+    t: Déclare et utilise une variable
+  labs/lab-vars-envs/steps/s2/checks/0/label:
+    h: 174c0805c0
+    t: dev.recent_orders commence en 2024
+  labs/lab-vars-envs/steps/s2/hints/0:
+    h: b712662286
+    t: --vars prend un dictionnaire.
+  labs/lab-vars-envs/steps/s2/hints/1:
+    h: 60e9796a25
+    t: Mets le dictionnaire entre apostrophes dans le shell.
+  labs/lab-vars-envs/steps/s2/hints/2:
+    h: 021173cd4c
+    t: 'dbt run -s recent_orders --vars ''{start_date: 2024-01-01}'''
+  labs/lab-vars-envs/steps/s2/hints/3:
+    h: b36811ff51
+    t: 'dbt run -s recent_orders --vars ''{"start_date": "2024-01-01"}'''
+  labs/lab-vars-envs/steps/s2/instructions:
+    h: 30bb36ed58
+    t: Lance le model avec `--vars` pour qu'il ne garde que les commandes à partir du 2024-01-01.
+  labs/lab-vars-envs/steps/s2/title:
+    h: a94d4f50f4
+    t: Surcharge la variable
+  labs/lab-vars-envs/steps/s3/checks/0/label:
+    h: 43695c26f1
+    t: prod.recent_orders existe
+  labs/lab-vars-envs/steps/s3/hints/0:
+    h: 6df0175068
+    t: Les targets se choisissent avec un flag CLI.
+  labs/lab-vars-envs/steps/s3/hints/1:
+    h: 25fef93ea6
+    t: --target prod
+  labs/lab-vars-envs/steps/s3/hints/2:
+    h: 943b8c3301
+    t: dbt run -s recent_orders --target prod
+  labs/lab-vars-envs/steps/s3/hints/3:
+    h: 943b8c3301
+    t: dbt run -s recent_orders --target prod
+  labs/lab-vars-envs/steps/s3/instructions:
+    h: 29d9ac591f
+    t: Construis `recent_orders` sur la target **prod**.
+  labs/lab-vars-envs/steps/s3/title:
+    h: 230b741514
+    t: Construis en production
+  labs/lab-vars-envs/title:
+    h: d726219705
+    t: Variables et models conscients de l'environment
+  lessons/c10-s00/body:
+    h: e5f1615af9
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.6** La différence entre *configs* et *propriétés*, et les trois endroits où une config peut s''écrire.
+
+      >
+
+      > - **EXAM 1.6** Un tour complet de `dbt_project.yml` : clés de projet, chemins, `require-dbt-version`, `vars`, les blocs de ressources (`models:`, `seeds:`, `snapshots:`, `data_tests:`, `sources:`) et le préfixe `+`.
+
+      >
+
+      > - **EXAM 1.6** La priorité des configs (quelle valeur l''emporte) et comment `tags`, `meta`, `docs`, les hooks et `grants` sont combinés au lieu d''être remplacés.
+
+      >
+
+      > - **EXAM 1.6** Les schemas personnalisés avec `generate_schema_name` (comportement par défaut et surcharge courante dev/prod), les databases personnalisées et les alias.
+
+      >
+
+      > - **EXAM 1.6** Du code conscient de l''environment : `target`, `var()` et `--vars`, `env_var()` et les variables secrètes.
+
+      >
+
+      > - **EXAM 1.6** `tags`, `meta`, `enabled`, `docs`, les hooks (`pre-hook`, `post-hook`, `on-run-start`, `on-run-end`) et `quoting`.
+
+      >
+
+      > - **EXAM 1.9** Donner aux utilisateurs l''accès aux models avec la config `grants`, par environment.
+
+      >
+
+      > - **EXAM CP0-YAML** Lire une configuration YAML imbriquée avec assurance (dictionnaires, listes, Jinja entre guillemets).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Imagine ta première semaine dans une équipe data. Tu lances `dbt run` sur ton portable, et cinq minutes plus tard un collègue demande pourquoi le tableau de bord finance montre la moitié des commandes. Ton exécution de développement a écrit dans le schema de *production*. Ou l''histoire inverse : l''équipe des tableaux de bord ne peut pas lire les nouvelles tables, parce que personne ne leur a donné le droit de faire `select`. Ces deux problèmes n''ont rien à voir avec SQL. Ce sont des problèmes de *configuration* : où dbt construit les choses, sous quel nom, pour qui, et avec quels réglages.
+
+      >
+
+      > La configuration est aussi l''une des parties les plus testées de l''examen. L''objectif 1.6 (configurations dans `dbt_project.yml`) apparaît dans de nombreuses questions, souvent caché dans d''autres sujets : une question sur les models incrémentaux peut en réalité tester la priorité, et une question sur la CI peut en réalité tester `generate_schema_name`. Les questions sont précises : « quelle valeur l''emporte ? », « quel est le nom final du schema ? », « quelle ligne est ignorée ? ». Ce chapitre te donne ces règles, et tu vérifieras chacune d''elles sur ton propre projet.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Une config dit à dbt *comment* construire une ressource (materialization, schema, tags, hooks, grants…) et peut s''écrire dans `dbt_project.yml`, dans un fichier YAML de propriétés ou dans un appel `config()`, où l''endroit le plus spécifique l''emporte. dbt construit chaque nom à partir de la target (`target.schema`, `target.name`) via des macros comme `generate_schema_name`, donc le même code peut aller dans un schema personnel en développement et dans des schemas propres en production. Les variables (`var`, `env_var`), les hooks et les grants permettent à un projet de se comporter correctement dans chaque environment sans changer le SQL.
+
+      >'
+  lessons/c10-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c10-s01/body:
+    h: 37842af8fb
+    t: "> [!ANALOGY]\n>\n> Pense à un pot de confiture maison. L'*étiquette* du pot dit ce qu'il y a dedans, qui l'a fait et quels contrôles ont été faits : c'est de l'information descriptive. Les *instructions* pour la cuisine disent comment le cuire, où le ranger (frigo ou placard) et qui peut l'ouvrir : ce sont des instructions pour le processus. Dans dbt, l'étiquette est une *propriété*, les instructions de cuisine sont une *config*.\n>\n\nUn projet dbt a deux sortes de réglages pour ses ressources (models, seeds, snapshots, tests, sources…) :\n\n- Une **config** est une instruction sur *comment dbt construit ou exécute* la ressource : sa materialization, son schema, ses tags, ses hooks, ses grants, si elle est activée. Une config peut s'écrire à **trois endroits** : `dbt_project.yml`, un bloc `config:` dans un fichier YAML de propriétés, ou un appel `config()` dans le propre fichier de la ressource.\n\n- Une **propriété** (property) *décrit* la ressource : sa description, ses colonnes, ses data tests, ses informations de version. Les propriétés s'écrivent **seulement dans des fichiers YAML de propriétés** (les fichiers `.yml` dans `models/`, `seeds/`, `snapshots/`…).\n\n|                       | **Configs**                                                                                                                                                                                                 | **Propriétés**                                                                                                                                |\n|:----------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------|\n| Ce qu'elles font          | Disent à dbt comment construire/exécuter la ressource                                                                                                                                                                      | Décrivent la ressource                                                                                                                         |\n| Exemples              | `materialized`, `schema`, `database`, `alias`, `tags`, `meta`, `enabled`, `docs`, `persist_docs`, `pre-hook`/`post-hook`, `grants`, `full_refresh`, `unique_key`, `contract`, `access`, `group`, `severity` (tests) | `description`, `columns`, `data_tests`, `versions`, `latest_version`, `constraints`, le `schema`/`identifier`/`tables` d'une source, le `type`/`maturity` d'une exposure |\n| Où                 | `dbt_project.yml`, `config:` dans un `.yml`, `config()` dans le fichier                                                                                                                                                  | Seulement dans un fichier de propriétés `.yml`                                                                                                           |\n| Héritées par les dossiers ? | Oui (hiérarchique)                                                                                                                                                                                          | Non : une entrée par ressource                                                                                                         |\n\nVoici le même model avec une config à chacun des trois endroits, et ses propriétés. Les numéros de niveau sont l'ordre de priorité de la [section 10.6](/app/lessons/c10-s06) (le niveau 1 l'emporte). Tu n'as pas besoin de le taper ; c'est une carte.\n\n**dbt_project.yml (niveau 3 : tout un dossier)**\n\n```yaml\nmodels:\n  jaffle_dbt:\n    marts:\n      +materialized: table          # config for every model in models/marts/\n```\n\n**models/marts/_marts__models.yml (niveau 2 : un model, en YAML)**\n\n```yaml\nmodels:\n  - name: fct_orders                # property: which model\n    description: One row per order  # property\n    config:                         # configs for this model only\n      tags: ['finance']\n    columns:                        # property\n      - name: order_id\n        data_tests: [unique, not_null]\n```\n\n**models/marts/fct_orders.sql (niveau 1 : à l'intérieur du fichier du model)**\n\n```sql\n{{ config(materialized='table', tags=['finance']) }}\n\nselect ...\n```\n\n> [!TIP]\n>\n> **Depuis dbt 1.10, de nombreuses anciennes propriétés « de premier niveau » sont passées sous `config:`.** Dans un fichier de propriétés, tu dois maintenant écrire `meta`, `tags`, `docs`, `group`, `access`, `freshness` et `loaded_at_field` à l'intérieur du bloc `config:` de la ressource. L'ancienne position fonctionne encore mais lève `PropertyMovedToConfigDeprecation`. dbt Core 1.11 ne vérifie ce genre de règle YAML (avec un JSON schema) que pour Snowflake, BigQuery, Databricks et Redshift, donc sur DuckDB tu ne verras pas le warning. Écris quand même la nouvelle forme : l'examen et les vrais projets l'utilisent.\n>\n\n> [!TRAP]\n>\n> **« Puis-je mettre une description dans `config()` ? »** Non. `description`, `columns` et `data_tests` sont des propriétés : elles ne vivent qu'en YAML. Un distracteur d'examen typique est `{{ config(description='…') }}`. dbt ne lève même pas d'erreur : dans notre test, la valeur a été stockée comme une config inconnue, et la vraie `description` du model n'a pas changé. En revanche, `tags` ou `materialized` peuvent être définis aux trois endroits.\n>"
+  lessons/c10-s01/title:
+    h: 821af5a185
+    t: '10.1 Configs et propriétés : deux sortes de réglages'
+  lessons/c10-s02/body:
+    h: 22d906ba0f
+    t: "Chaque projet dbt a exactement un `dbt_project.yml`, à la racine du dossier du projet. dbt le cherche dans le dossier courant (c'est pourquoi tu lances toujours dbt depuis `~/dbt-course/jaffle_dbt`), ou dans le dossier donné avec `--project-dir`. Le fichier a deux parties : des **clés au niveau du projet** (une valeur pour tout le projet) et des **blocs de ressources** (`models:`, `seeds:`…) qui définissent des configs pour des dossiers de ressources.\n\nVoici le fichier que tu auras à la fin de ce chapitre (les commentaires sont nouveaux, écrits pour ce tour ; les labs donnent le fichier exact), suivi des clés facultatives que tu dois reconnaître à l'examen.\n\n**dbt_project.yml (fin du chapitre 10, commentaires du tour)**\n\n```yaml\nname: 'jaffle_dbt'                  # REQUIRED. letters, digits, _ ; not starting with a digit\nversion: '1.0.0'                    # your own version number (informational, optional)\nprofile: 'jaffle_dbt'               # which profile of profiles.yml to use (dbt Core)\n\nmodel-paths: [\"models\"]             # where each kind of file lives (these are the defaults)\nanalysis-paths: [\"analyses\"]\ntest-paths: [\"tests\"]\nseed-paths: [\"seeds\"]\nmacro-paths: [\"macros\"]\nsnapshot-paths: [\"snapshots\"]\n\nclean-targets:                      # folders deleted by `dbt clean`\n  - \"target\"\n  - \"dbt_packages\"\n\nmodels:                             # resource block: configs for models\n  jaffle_dbt:                       # first key = the project name (above)\n    staging:                        # = the folder models/staging/\n      +materialized: view\n      +tags: ['staging']\n      +docs:\n        node_color: \"#2E7D32\"\n    intermediate:\n      +materialized: view\n      +tags: ['intermediate']\n      +docs:\n        node_color: \"#F9A825\"\n    marts:\n      +materialized: table\n      +schema: marts\n      +tags: ['marts']\n      +meta:\n        owner: analytics-engineering\n      +docs:\n        node_color: \"#1565C0\"\n      +post-hook: \"analyze {{ this }}\"\n      +grants: \"{{ {'select': ['reporter']} if target.name == 'prod' else {} }}\"\n\nvars:                               # project variables, read with var()\n  dev_start_date: '2025-01-01'\n```\n\n**Autres clés à reconnaître (pas dans notre projet)**\n\n```yaml\nconfig-version: 2                   # the only supported value; may be omitted\nrequire-dbt-version: [\">=1.11.0\", \"<2.0.0\"]   # stop if the installed dbt is outside\npackages-install-path: dbt_packages # where `dbt deps` installs packages (default)\ndocs-paths: [\"docs\"]                # where doc blocks are searched (default: all paths)\nasset-paths: [\"assets\"]             # files copied into target/ for the docs site\nquery-comment: \"run by dbt\"         # comment added to every SQL statement dbt sends\nquoting:                            # quote database/schema/identifier names?\n  identifier: true\ndispatch:                           # macro search order for packages (Chapter 11)\n  - macro_namespace: dbt_utils\n    search_order: ['jaffle_dbt', 'dbt_utils']\nflags:                              # default values for flags (Chapter 22)\n  send_anonymous_usage_stats: false\non-run-start: [\"...\"]               # SQL run once at the start of a command\non-run-end: [\"...\"]                 # SQL run once at the end of a command\ndbt-cloud:                          # used by the dbt platform CLI\n  project-id: 12345\n\nseeds:                              # resource blocks: one per resource type\n  jaffle_dbt:\n    +schema: seeds\nsnapshots:\n  jaffle_dbt:\n    +schema: snapshots\ndata_tests:                         # (the old name `tests:` is still accepted)\n  jaffle_dbt:\n    +severity: warn\nsources:\n  jaffle_dbt:\n    +enabled: true\nunit_tests:\n  jaffle_dbt:\n    +enabled: true\n```\n\n## Les clés de niveau projet, une par une\n\nVoici les vrais messages pour les erreurs les plus testables. Chaque test a changé une ligne de notre `dbt_project.yml`, lancé `dbt parse`, et remis la ligne.\n\n```bash\n$ dbt parse          # with name: 'jaffle-dbt'\n```\n\n*Résultat*\n\n```text\n22:12:59  Running with dbt=1.11.16\n22:12:59  Encountered an error:\nRuntime Error\n  at path ['name']: 'jaffle-dbt' does not match '^[^\\\\d\\\\W]\\\\w*$'\n\nError encountered in /Users/mac/dbt-course/jaffle_dbt/dbt_project.yml\n```\n\n```bash\n$ dbt parse          # with require-dbt-version: \">=1.12.0\"\n```\n\n*Résultat*\n\n```text\n22:12:46  Running with dbt=1.11.16\n22:12:46  Encountered an error:\nRuntime Error\n  This version of dbt is not supported with the 'jaffle_dbt' package.\n    Installed version of dbt: =1.11.16\n    Required version of dbt for 'jaffle_dbt': ['>=1.12.0']\n  Check for a different version of the 'jaffle_dbt' package, or run dbt again with --no-version-check\n```\n\n```bash\n$ dbt parse          # with target-path: \"target_custom\"\n```\n\n*Résultat*\n\n```text\n22:13:08  Running with dbt=1.11.16\n22:13:08  [WARNING]: Deprecated functionality\nThe `target-path` config in `dbt_project.yml` has been deprecated, and will no\nlonger be supported in a future version of dbt-core. If you wish to write dbt\nartifacts to a custom directory, please use the --target-path CLI flag or\nDBT_TARGET_PATH env var instead.\n...\n```\n\nLe warning n'arrête pas dbt : les artifacts sont vraiment allés dans `target_custom/`. Une clé dépréciée fonctionne encore aujourd'hui, mais tu dois la déplacer vers le flag CLI ou la variable d'environnement.\n\n## Blocs de ressources et chemins de ressources\n\nSous `models:` (et `seeds:`, `snapshots:`, `data_tests:`, `sources:`, `unit_tests:`…), les clés forment un **chemin de ressource** (resource path) : d'abord le **nom du projet** (ou le nom d'un package installé), puis les **dossiers** à l'intérieur de `models/`, et tu peux même descendre jusqu'à un **nom de fichier** sans son extension. Une config écrite à un niveau s'applique à chaque ressource en dessous.\n\n**dbt_project.yml (comment lire un chemin de ressource)**\n\n```yaml\nmodels:\n  +persist_docs: {relation: true}   # depth 0: every model, including packages' models\n  jaffle_dbt:                       # depth 1: every model of this project\n    +materialized: view\n    marts:                          # depth 2: models/marts/ and its sub-folders\n      +materialized: table\n      fct_monthly_revenue:          # depth 3: only models/marts/fct_monthly_revenue.sql\n        +materialized: view\n  dbt_utils:                        # an installed package (Chapter 11)\n    +enabled: true\n```\n\nNous avons essayé le niveau du nom de fichier sur notre projet : avec `fct_monthly_revenue: +materialized: view` sous `marts:`, `dbt ls` a signalé `\"materialized\":\"view\"` pour ce model alors que les autres marts restaient des tables.\n\n**Les sources suivent la même règle, avec deux niveaux de plus.** Le chemin d'une source est : le nom du projet, les dossiers du fichier YAML qui déclare la source, puis le *nom de la source*, puis le *nom de la table*. `dbt ls` le montre dans la clé `fqn` (« fully qualified name ») :\n\n```bash\n$ dbt --quiet ls --resource-type source --output json --output-keys fqn | jq -c '.fqn' | tail -1\n```\n\n*Résultat*\n\n```text\n[\"jaffle_dbt\",\"staging\",\"stripe\",\"stripe\",\"payments\"]\n```\n\nDonc `sources: jaffle_dbt: staging: stripe: stripe:` (dossier `models/staging/stripe/`, puis source `stripe`) atteint la source Stripe. Quand nous avons écrit le plus court `sources: jaffle_dbt: stripe: +meta: {…}`, dbt a affiché le warning « unused configuration paths » du piège suivant (avec la ligne `- sources.jaffle_dbt.stripe`) et n'a rien appliqué. Une config directement sous `sources: jaffle_dbt:` s'applique à chaque source du projet.\n\n> [!TIP]\n>\n> **Tiret ou underscore ?** Les clés de niveau projet utilisent des tirets (`model-paths`, `clean-targets`, `require-dbt-version`, `on-run-start`). Les configs utilisent des underscores (`full_refresh`, `on_schema_change`, `persist_docs`), avec une famille d'exceptions : `pre-hook` et `post-hook` s'écrivent avec un tiret dans `dbt_project.yml`, mais `pre_hook` et `post_hook` dans `config()` (un nom d'argument ne peut pas contenir de tiret). En YAML, dbt accepte les deux orthographes pour les hooks (nous avons testé `post-hook` et `post_hook` dans un fichier de propriétés). Blocs de ressources : `data_tests` et `unit_tests` avec des underscores, `semantic-models` et `saved-queries` avec des tirets.\n>\n\n> [!TRAP]\n>\n> **Une faute de frappe dans un chemin de ressource n'est pas une erreur.** Si un nom de dossier sous `models:` n'existe pas, dbt affiche un warning et n'applique simplement pas les configs. Nous avons renommé `marts:` en `mart:` :\n>\n> *Résultat*\n>\n> ```text\n> 22:21:31  [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.\n> There are 1 unused configuration paths:\n> - models.jaffle_dbt.mart\n> ```\n>\n> Le résultat : `fct_orders` est devenu une `view` (la valeur par défaut) dans le schema par défaut. La même chose arrive quand la première clé sous `models:` n'est pas le `name` du projet. À l'examen, les mots « unused configuration paths » veulent toujours dire « le chemin ne correspond pas à un dossier ». Tu as déjà rencontré ce warning au [chapitre 6](/app/modules/c06-first-project), quand le bloc `example:` est resté après la suppression de `models/example`.\n>"
+  lessons/c10-s02/title:
+    h: c0ebd45f56
+    t: 10.2 Un tour de dbt_project.yml
+  lessons/c10-s03/body:
+    h: 61e3a6cd86
+    t: "Dans `dbt_project.yml`, une clé sous `models:` peut être un *nom de dossier* ou un *nom de config*. Le `+` devant une clé dit « ceci est une config, pas un dossier ». Compare :\n\n```yaml\nmodels:\n  jaffle_dbt:\n    tags:                 # a FOLDER called models/tags/\n      +tags: ['x']        # the CONFIG tags, for the models of that folder\n```\n\nQuand le `+` est-il vraiment nécessaire ?\n\n- **Obligatoire** quand la valeur de la config est un **dictionnaire** (`meta`, `docs`, `persist_docs`, `grants`, `contract`…), et quand un nom de config est aussi le nom de l'un de tes dossiers. Sans le `+`, dbt lit la clé comme un dossier.\n\n- **Techniquement facultatif** pour les valeurs simples (`materialized: table`, une liste de `tags`). dbt les comprend, mais les écrire sans `+` est **déprécié** : le warning `MissingPlusPrefixDeprecation` est levé sur Snowflake, BigQuery, Databricks et Redshift (pas sur DuckDB). Écris toujours le `+`.\n\n- **Jamais** utilisé dans un appel `config()` ni dans le bloc `config:` d'un fichier YAML de propriétés : là, chaque clé est déjà une config.\n\nNous l'avons testé sur le dossier `intermediate`, en écrivant les trois configs sans `+` :\n\n**dbt_project.yml (démo, non conservée)**\n\n```yaml\nintermediate:\n  materialized: table          # DEMO: no + (a simple value)\n  tags: ['intermediate']       # DEMO: no + (a list)\n  meta:                        # DEMO: no + (a dictionary)\n    owner: platform-team\n```\n\n```bash\n$ dbt ls -s intermediate --output json --output-keys name config\n```\n\n*Résultat*\n\n```text\n22:12:32  [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.\nThere are 1 unused configuration paths:\n- models.jaffle_dbt.intermediate.meta\n...\n```\n\n```bash\n$ dbt --quiet ls -s intermediate --output json --output-keys name config | jq -c '{n: .name, m: .config.materialized, tags: .config.tags, meta: .config.meta}'\n```\n\n*Résultat*\n\n```text\n{\"n\":\"int_orders__enriched\",\"m\":\"table\",\"tags\":[\"intermediate\"],\"meta\":{}}\n{\"n\":\"int_payments__successful\",\"m\":\"ephemeral\",\"tags\":[\"intermediate\"],\"meta\":{}}\n```\n\n(`jq`, un petit outil JSON, est présenté à la [section 10.6](/app/lessons/c10-s06).) `materialized` et `tags` ont fonctionné sans `+`. Le dictionnaire `meta` non : dbt a pris `meta` pour un dossier, a prévenu d'un chemin inutilisé, et les models ont reçu un `meta` vide. Remarque aussi que `int_payments__successful` est resté `ephemeral` : son propre appel `config()` est plus spécifique que le dossier ([section 10.6](/app/lessons/c10-s06)).\n\n> [!TRAP]\n>\n> **Deux signes plus différents.** Le `+` devant une *clé* dans `dbt_project.yml` (`+materialized`) ne fait que marquer une config. Le `+` devant un *privilège* dans `grants` (`'+select': […]`) veut dire « ajoute ces bénéficiaires à la liste héritée » ([section 10.9](/app/lessons/c10-s09)). Aucun des deux ne veut dire « ajouter » pour les configs normales. Voir le piège T49 au [chapitre 27](/app/modules/c27-exam-strategy).\n>"
+  lessons/c10-s03/title:
+    h: 84506a206e
+    t: 10.3 Le préfixe +
+  lessons/c10-s04/body:
+    h: 52d8a9eeff
+    t: "Chaque relation (table ou view) que dbt crée a un nom en trois parties : `database.schema.identifier`. Par défaut :\n\n- la **database** est `target.database` (pour DuckDB, le nom du fichier sans extension : `practice`) ;\n\n- le **schema** est le **schema cible** (target schema), `target.schema`, de ton profile (`dbt_adnane` en dev, `prod` en prod) ;\n\n- l'**identifier** est le nom du model (le nom du fichier sans `.sql`).\n\nTrois configs changent ces parties : `database`, `schema` et `alias`. Chacune passe par une macro que tu peux surcharger : `generate_database_name`, `generate_schema_name` et `generate_alias_name`.\n\n## Le generate_schema_name par défaut : la concaténation\n\nQuand tu définis `+schema: marts`, tu demandes un **schema personnalisé** (custom schema). dbt ne construit *pas* dans un schema appelé `marts`. Il appelle `generate_schema_name(custom_schema_name, node)`, et la version intégrée (dans le « global project » de dbt-core) fait ceci :\n\n**dbt-core : macros/get_custom_name/get_custom_schema.sql (intégré, extrait)**\n\n```sql\n{% macro default__generate_schema_name(custom_schema_name, node) -%}\n\n    {%- set default_schema = target.schema -%}\n    {%- if custom_schema_name is none -%}\n\n        {{ default_schema }}\n\n    {%- else -%}\n\n        {{ default_schema }}_{{ custom_schema_name | trim }}\n\n    {%- endif -%}\n\n{%- endmacro %}\n```\n\nDonc le schema final est **`<target schema>_<custom schema>`** : `dbt_adnane_marts` en dev, `prod_marts` en prod. Pourquoi ? Parce que dans une équipe, chaque développeur a un schema cible personnel. Si dbt utilisait `marts` directement, l'exécution de chaque développeur écrirait dans le même schema `marts` et écraserait le travail des autres (et la production). La concaténation garde séparés les objets de chaque personne.\n\n## La surcharge courante dev/prod\n\nLa plupart des équipes veulent autre chose en production : des noms de schemas propres (`marts`, pas `prod_marts`), tandis que le développement reste dans un seul schema personnel. Tu l'obtiens en écrivant ta propre macro appelée `generate_schema_name` dans `macros/`. Quand un projet a une telle macro, dbt l'utilise à la place de celle intégrée. Voici la version de notre projet :\n\n**macros/generate_schema_name.sql**\n\n```sql\n{#\n    Common dev/prod pattern:\n    - prod target: use the custom schema as it is (marts -> marts),\n      or the target schema when the model has no custom schema (-> prod)\n    - any other target (dev, ci...): everything goes to the target schema\n      (dbt_adnane), so each developer keeps one personal schema\n#}\n{% macro generate_schema_name(custom_schema_name, node) -%}\n\n    {%- set default_schema = target.schema -%}\n\n    {%- if target.name == 'prod' and custom_schema_name is not none -%}\n\n        {{ custom_schema_name | trim }}\n\n    {%- else -%}\n\n        {{ default_schema }}\n\n    {%- endif -%}\n\n{%- endmacro %}\n```\n\n| **Model** | **Config**   | **Macro par défaut**               | **Notre surcharge**                |\n|:----------|:-------------|:--------------------------------|:--------------------------------|\n| `stg_jaffle_shop__orders` | pas de `schema` | dev : `dbt_adnane` ; prod : `prod` | dev : `dbt_adnane` ; prod : `prod` |\n| `fct_orders` | `+schema: marts`    | dev : `dbt_adnane_marts` ; prod : `prod_marts` | dev : `dbt_adnane` ; prod : `marts` |\n\n> [!DEEP]\n>\n> dbt fournit une macro toute prête avec exactement cette logique, `generate_schema_name_for_env`. Elle n'est pas utilisée par défaut. Pour l'utiliser, ton propre `generate_schema_name` l'appelle simplement :\n>\n> **macros/generate_schema_name.sql (alternative)**\n>\n> ```sql\n> {% macro generate_schema_name(custom_schema_name, node) -%}\n>     {{ generate_schema_name_for_env(custom_schema_name, node) }}\n> {%- endmacro %}\n> ```\n>\n> Les deux versions testent `target.name == 'prod'`, donc la target de production (ou le job de production sur la dbt platform) doit vraiment s'appeler `prod`. Certaines équipes testent d'autres choses, par exemple la variable de la dbt platform `DBT_CLOUD_INVOCATION_CONTEXT` ([section 10.11](/app/lessons/c10-s11)) pour garder les exécutions de CI dans leur propre schema. La macro a accès à `target`, `env_var`, `log` et aux macros du projet ; pour `var`, seules les variables globales du projet et `--vars` sont disponibles.\n>\n\n> [!TRAP]\n>\n> **Trois pièges classiques sur les schemas.** (1) `+schema: marts` avec la macro par défaut donne `<target_schema>_marts`, jamais `marts` (piège T48). (2) Une macro `generate_schema_name` qui vit *à l'intérieur d'un package installé* ne change pas les schemas de *tes* models : seule la macro du projet racine les remplace par défaut. La doc dit simplement que dbt ignore de telles macros de package ; dans notre test 1.11.16, la macro propre d'un package n'était utilisée que pour les propres models de ce package. Réponse d'examen : mets la surcharge dans le dossier `macros/` du projet racine. (3) Si ta surcharge abandonne complètement `default_schema` (en renvoyant toujours `custom_schema_name`), les développeurs écrivent de nouveau dans les mêmes schemas et s'écrasent mutuellement. Garde le schema cible dans la branche hors production.\n>\n\n## Databases et alias personnalisés\n\n`database` fonctionne comme `schema` mais sa macro par défaut, `generate_database_name`, ne **concatène pas** : une database personnalisée est utilisée *telle quelle*, et sans elle dbt utilise `target.database`. Sur DuckDB, une database est un fichier attaché, donc nous n'utilisons pas cette config dans le projet ; sur Snowflake ou BigQuery, elle est courante (par exemple, une database `analytics` séparée).\n\n`alias` change l'*identifier* (le nom de la relation) et garde le nom du model. Le `generate_alias_name` par défaut renvoie l'alias tel quel, sinon le nom du model, et pour un model versionné `<name>_v<version>` ([chapitre 17](/app/modules/c17-governance)). Nous avons essayé `{{ config(alias='monthly_revenue') }}` en haut de `fct_monthly_revenue.sql` (démo, puis retiré) :\n\n*Résultat*\n\n```text\n20:46:59  1 of 1 START sql table model dbt_adnane.monthly_revenue ........................ [RUN]\n20:46:59  1 of 1 OK created sql table model dbt_adnane.monthly_revenue ................... [OK in 0.05s]\n```\n\n```bash\n$ dbt compile --inline \"select * from {{ ref('fct_monthly_revenue') }}\"\n```\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect * from \"practice\".\"dbt_adnane\".\"monthly_revenue\"\n```\n\nTu écris toujours `ref('fct_monthly_revenue')` (le *nom du model*) ; dbt le remplace par l'*alias*. La sélection (`-s fct_monthly_revenue`) utilise aussi le nom du model. Deux models ne peuvent pas aboutir au même `database.schema.alias` : quand nous avons donné à `fct_monthly_revenue` l'alias `fct_orders`, l'analyse s'est arrêtée :\n\n*Résultat*\n\n```text\nCompilation Error\n  dbt found two resources with the database representation \"\"practice\".\"dbt_adnane\".\"fct_orders\"\".\n  dbt cannot create two resources with identical database representations. To fix this,\n  change the configuration of one of these resources:\n  - model.jaffle_dbt.fct_orders (models/marts/fct_orders.sql)\n  - model.jaffle_dbt.fct_monthly_revenue (models/marts/fct_monthly_revenue.sql)\n```\n\n> [!DBT]\n>\n> Les schemas personnalisés ne servent pas qu'aux models. `+schema` fonctionne aussi pour les seeds ([chapitre 12](/app/modules/c12-seeds-analyses)), pour les snapshots définis en YAML ([chapitre 13](/app/modules/c13-snapshots) : ils passent aussi par `generate_schema_name`) et pour les tables de lignes de tests en échec créées par `store_failures` ([chapitre 18](/app/modules/c18-data-tests)). Notre surcharge les envoie tous dans `dbt_adnane` en développement. Une exception à retenir : la config de snapshot *legacy* `target_schema` ne passe pas par la macro ; sa valeur est utilisée exactement telle qu'écrite, dans chaque environment.\n>\n\n> [!LAB|Lab pratique : schemas personnalisés : d'abord la concaténation, puis la macro dev/prod]\n>\n> **Objectifs de l'examen :** 1.6\n>\n> Pars de la fin du [chapitre 9](/app/modules/c09-modularity-refactoring). Ouvre un terminal dans `~/dbt-course/jaffle_dbt`, active l'environnement virtuel (`source ../.venv/bin/activate`) et vérifie que `git status` est propre.\n>\n> 1.  Dans `dbt_project.yml`, ajoute une ligne sous `marts:` pour que la fin du fichier se lise :\n>\n> **dbt_project.yml (fin)**\n>\n> ```yaml\n> marts:\n>   +materialized: table\n>   +schema: marts\n> ```\n>\n> 2.  Construis le projet et regarde les noms de schemas dans le log :\n>\n> ```bash\n> $ dbt run\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:17:06  Unable to do partial parsing because a project config has changed\n> 22:17:06  Found 10 models, 10 data tests, 5 sources, 500 macros\n> ...\n> 22:17:07  6 of 9 OK created sql view model dbt_adnane.int_orders__enriched ............... [OK in 0.02s]\n> 22:17:07  7 of 9 START sql table model dbt_adnane_marts.fct_monthly_revenue .............. [RUN]\n> 22:17:07  8 of 9 START sql table model dbt_adnane_marts.fct_orders ....................... [RUN]\n> 22:17:07  8 of 9 OK created sql table model dbt_adnane_marts.fct_orders .................. [OK in 0.05s]\n> 22:17:07  7 of 9 OK created sql table model dbt_adnane_marts.fct_monthly_revenue ......... [OK in 0.05s]\n> 22:17:07  9 of 9 START sql table model dbt_adnane_marts.dim_customers .................... [RUN]\n> 22:17:07  9 of 9 OK created sql table model dbt_adnane_marts.dim_customers ............... [OK in 0.02s]\n> ...\n> 22:17:07  Done. PASS=9 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=9\n> ```\n>\n> 3.  Demande à la base où sont maintenant les tables des marts :\n>\n> ```bash\n> $ dbt show --limit 10 --inline \"select table_schema, table_name from information_schema.tables where table_name in ('fct_orders', 'dim_customers', 'fct_monthly_revenue') order by 1, 2\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> Previewing inline node:\n> | table_schema     | table_name          |\n> | ---------------- | ------------------- |\n> | dbt_adnane       | dim_customers       |\n> | dbt_adnane       | fct_monthly_revenue |\n> | dbt_adnane       | fct_orders          |\n> | dbt_adnane_marts | dim_customers       |\n> | dbt_adnane_marts | fct_monthly_revenue |\n> | dbt_adnane_marts | fct_orders          |\n> ```\n>\n>     Les nouvelles tables sont dans `dbt_adnane_marts`. Les anciennes copies du [chapitre 9](/app/modules/c09-modularity-refactoring) sont toujours dans `dbt_adnane` : dbt ne supprime jamais les objets qu'il ne gère plus.\n>\n> 4.  Sans rien construire, demande où les models iraient *en production* (`dbt ls` ne lit que les configs) :\n>\n> ```bash\n> $ dbt ls --target prod --resource-type model --output json --output-keys name schema\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {\"name\": \"dim_customers\", \"schema\": \"prod_marts\"}\n> {\"name\": \"fct_monthly_revenue\", \"schema\": \"prod_marts\"}\n> {\"name\": \"fct_orders\", \"schema\": \"prod_marts\"}\n> {\"name\": \"int_orders__enriched\", \"schema\": \"prod\"}\n> ...\n> {\"name\": \"stg_stripe__payments\", \"schema\": \"prod\"}\n> ```\n>\n> 5.  Crée le fichier `macros/generate_schema_name.sql` avec le contenu montré dans la sous-section précédente (le modèle dev/prod, avec son bloc de commentaires).\n>\n> 6.  Revérifie les schemas, en dev et en prod :\n>\n> ```bash\n> $ dbt ls --resource-type model --output json --output-keys name schema\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:17:42  Unable to do partial parsing because profile has changed\n> 22:17:43  Found 10 models, 10 data tests, 5 sources, 501 macros\n> {\"name\": \"dim_customers\", \"schema\": \"dbt_adnane\"}\n> {\"name\": \"fct_monthly_revenue\", \"schema\": \"dbt_adnane\"}\n> {\"name\": \"fct_orders\", \"schema\": \"dbt_adnane\"}\n> ...\n> ```\n>\n> ```bash\n> $ dbt ls --target prod --resource-type model --output json --output-keys name schema\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {\"name\": \"dim_customers\", \"schema\": \"marts\"}\n> {\"name\": \"fct_monthly_revenue\", \"schema\": \"marts\"}\n> {\"name\": \"fct_orders\", \"schema\": \"marts\"}\n> {\"name\": \"int_orders__enriched\", \"schema\": \"prod\"}\n> ...\n> ```\n>\n>     Remarque « 501 macros » : ta macro a été ajoutée. La première ligne dit pourquoi dbt a de nouveau analysé tout le projet : ici, la target a changé depuis la commande précédente (`--target prod` à l'étape 4). Si seule la macro avait changé, la raison serait « change detected to override macro » : dbt ré-analyse tout chaque fois qu'une macro comme `generate_schema_name` est ajoutée ou modifiée, parce que le schema de chaque node en dépend.\n>\n> 7.  Reconstruis en dev avec `dbt run` : les trois marts sont de nouveau `dbt_adnane.fct_orders` et ainsi de suite (`PASS=9`).\n>\n> 8.  Supprime le schema créé à l'étape 2, que plus rien n'utilise. dbt ne doit pas tourner (DuckDB n'autorise qu'un seul écrivain) :\n>\n> ```bash\n> $ duckdb ../practice/practice.duckdb -c \"drop schema dbt_adnane_marts cascade\"\n> ```\n>\n>     La commande n'affiche rien quand elle fonctionne.\n>\n> **Résultat attendu.** Avec la macro par défaut, les marts sont allés dans `dbt_adnane_marts` (dev) et iraient dans `prod_marts` (prod). Avec ta macro, tout est dans `dbt_adnane` en dev, et prod utiliserait `marts` pour les marts et `prod` pour le reste.\n>"
+  lessons/c10-s04/title:
+    h: 0b59c9af90
+    t: 10.4 Schemas, databases et alias personnalisés
+  lessons/c10-s05/body:
+    h: fb450e5d43
+    t: "Ces quatre configs ne changent pas le SQL. Elles changent la façon dont tu *sélectionnes*, *documentes* et *actives ou désactives* des ressources.\n\n**tags.** Un **tag** (étiquette) est un mot libre attaché à une ressource. Les tags servent à la sélection : `dbt build -s tag:finance`. Tu peux les définir sur des models, seeds, snapshots, tests, sources, exposures…, à n'importe quel niveau. Une espace entre deux sélecteurs veut dire *union* (ou), une virgule veut dire *intersection* (et) ; le [chapitre 16](/app/modules/c16-commands-selection) couvre toute la syntaxe de sélection.\n\n**meta.** `meta` est un dictionnaire de toute information que tu veux garder avec une ressource : un propriétaire, un contact, un indicateur « contient des PII », un SLA. dbt lui-même n'en fait rien, mais il est sauvegardé dans `manifest.json`, affiché dans le site de documentation et lu par d'autres outils (le Catalog de la dbt platform, des catalogues de données, des scripts d'alerte). Ce sont des **métadonnées** (metadata) : des données sur tes données.\n\n**docs.** `docs` a deux clés pour le site de documentation ([chapitre 20](/app/modules/c20-documentation)) : `show` (par défaut `true` ; `false` cache le node dans les docs générées) et `node_color` (la couleur du node dans le graphe de lineage, un nom de couleur ou un code hexadécimal comme `\"#1565C0\"` ; dbt vérifie que la valeur est valide). Mets les couleurs hexadécimales entre guillemets : en YAML, un `#` sans guillemets commence un commentaire.\n\n**enabled.** `enabled: false` retire une ressource du projet comme si le fichier n'existait pas : elle n'est pas construite, pas listée, pas testée. C'est utile pour un model qui ne fonctionne que sur un warehouse, ou pour désactiver un model d'un package. Si un autre model le référence encore avec ref, l'analyse s'arrête. Nous avons désactivé `int_orders__enriched` avec `{{ config(enabled=false) }}` :\n\n*Résultat*\n\n```text\n22:15:29  Encountered an error:\nCompilation Error\n  Model 'model.jaffle_dbt.fct_monthly_revenue' (models/marts/fct_monthly_revenue.sql) depends on a node named 'int_orders__enriched' which is disabled\n```\n\nLa valeur peut être du Jinja, par exemple `+enabled: \"{{ target.name == 'prod' }}\"`. Quand nous avons désactivé `fct_monthly_revenue` à la place (il n'a pas d'enfants), `dbt ls -s marts` a simplement listé deux models et la ligne de résumé disait « Found 9 models ».\n\n> [!LAB|Lab pratique : tags, meta, couleurs de nodes et un fichier de propriétés pour les marts]\n>\n> **Objectifs de l'examen :** 1.6\n>\n> 1.  Complète le bloc `models:` de `dbt_project.yml` pour qu'il se lise exactement :\n>\n> **dbt_project.yml (bloc models)**\n>\n> ```yaml\n> models:\n>   jaffle_dbt:\n>     staging:\n>       +materialized: view\n>       +tags: ['staging']\n>       +docs:\n>         node_color: \"#2E7D32\"   # green in the docs lineage graph\n>     intermediate:\n>       +materialized: view\n>       +tags: ['intermediate']\n>       +docs:\n>         node_color: \"#F9A825\"   # yellow\n>     marts:\n>       +materialized: table\n>       +schema: marts\n>       +tags: ['marts']\n>       +meta:\n>         owner: analytics-engineering\n>       +docs:\n>         node_color: \"#1565C0\"   # blue\n> ```\n>\n> 2.  Crée le fichier de propriétés des marts. Il donne à chaque mart une description et des configs au niveau du model :\n>\n> **models/marts/_marts__models.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: fct_orders\n>     description: One row per order, with the amount paid (successful payments only).\n>     config:\n>       tags: ['finance']\n>       meta:\n>         owner: finance-team\n>         contains_pii: false\n>\n>   - name: fct_monthly_revenue\n>     description: Orders and revenue per order month and customer country (returned orders excluded).\n>     config:\n>       tags: ['finance']\n>\n>   - name: dim_customers\n>     description: One row per customer, with order history and lifetime value.\n>     config:\n>       tags: ['marketing']\n>       meta:\n>         contains_pii: true\n> ```\n>\n> 3.  Regarde les tags et le meta qui en résultent :\n>\n> ```bash\n> $ dbt ls --select marts --output json --output-keys name tags\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:18:03  Unable to do partial parsing because a project config has changed\n> 22:18:04  Found 10 models, 10 data tests, 5 sources, 501 macros\n> {\"name\": \"dim_customers\", \"tags\": [\"marts\", \"marketing\"]}\n> {\"name\": \"fct_monthly_revenue\", \"tags\": [\"marts\", \"finance\"]}\n> {\"name\": \"fct_orders\", \"tags\": [\"marts\", \"finance\"]}\n> ```\n>\n> ```bash\n> $ dbt ls --select marts --output json --output-keys name meta\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {\"name\": \"dim_customers\", \"meta\": {\"owner\": \"analytics-engineering\", \"contains_pii\": true}}\n> {\"name\": \"fct_monthly_revenue\", \"meta\": {\"owner\": \"analytics-engineering\"}}\n> {\"name\": \"fct_orders\", \"meta\": {\"owner\": \"finance-team\", \"contains_pii\": false}}\n> ```\n>\n> 4.  Sélectionne par tag : un tag, deux tags avec une espace (union), deux tags avec une virgule (intersection) :\n>\n> ```bash\n> $ dbt ls --select tag:finance\n> $ dbt ls --select tag:finance tag:marketing\n> $ dbt ls --select tag:marts,tag:finance\n> $ dbt ls --select tag:staging,tag:marts\n> ```\n>\n> *Résultat*\n>\n> ```text\n> jaffle_dbt.marts.fct_monthly_revenue\n> jaffle_dbt.marts.fct_orders\n> ---\n> jaffle_dbt.marts.dim_customers\n> jaffle_dbt.marts.fct_monthly_revenue\n> jaffle_dbt.marts.fct_orders\n> ---\n> jaffle_dbt.marts.fct_monthly_revenue\n> jaffle_dbt.marts.fct_orders\n> ---\n> 22:18:15  The selection criterion 'tag:staging,tag:marts' does not match any enabled nodes\n> 22:18:15  No nodes selected!\n> ```\n>\n>     (Les lignes `---` séparent les quatre sorties ; les premières lignes habituelles ont été retirées.)\n>\n> **Résultat attendu.** Chaque mart a son tag de dossier *et* son propre tag ; `fct_orders` a `owner: finance-team` (sa propre valeur) alors que `dim_customers` garde le propriétaire du dossier et ajoute `contains_pii`. Aucun model n'est à la fois `staging` et `marts`.\n>\n\n> [!TIP]\n>\n> `dbt ls -s tag:staging` liste aussi les dix tests `unique`/`not_null` des staging models, bien que les tests n'aient pas de tag. Ils sont ajoutés par la *sélection indirecte* : un test est sélectionné quand le model qu'il teste est sélectionné ([chapitre 16](/app/modules/c16-commands-selection)). Avec `--indirect-selection empty`, seuls les cinq models sont listés.\n>"
+  lessons/c10-s05/title:
+    h: a6639fd83b
+    t: 10.5 Tags, meta, docs et enabled
+  lessons/c10-s06/body:
+    h: 315c6bf71e
+    t: "Un model peut recevoir la même config de plusieurs endroits. La règle est courte : **l'endroit le plus spécifique l'emporte**.\n\n![Diagram](/book/figs/ch10-configuration-1.svg)\n\nDans `dbt_project.yml`, la même idée s'applique : un chemin de ressource plus profond (`marts:`) l'emporte sur un plus superficiel (`jaffle_dbt:`), et une clé de nom de fichier l'emporte sur son dossier. Les configs du projet *racine* l'emportent sur celles qu'un package installé définit pour ses propres models. Nous avons aussi vérifié qu'une valeur d'un fichier de propriétés (niveau 2) l'emporte même sur une clé de nom de fichier dans `dbt_project.yml` : le niveau 2 l'emporte toujours sur le niveau 3, quelle que soit la profondeur du chemin.\n\n## La plupart des configs sont remplacées, certaines sont combinées\n\n« L'emporte » veut dire *remplace* (la doc dbt dit *clobbers*) pour la plupart des configs : `materialized`, `schema`, `alias`, `enabled`, `full_refresh`, `unique_key`, `persist_docs`… Quelques configs sont **combinées** entre les niveaux. Nous avons vérifié chaque ligne de ce tableau avec `dbt ls` sur notre projet.\n\n| **Config**           | **Comment les niveaux sont combinés**                                                                                                               | **Ce que nous avons observé**                                                                                    |\n|:---------------------|:------------------------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------------------|\n| `tags`            | **Ajoutés** (union de listes)                                                                                                                    | dossier `marts` + model `finance` = `[\"marts\", \"finance\"]`                                                          |\n| `pre-hook`, `post-hook` | **Ajoutés** ; les hooks les moins spécifiques s'exécutent d'abord                                                                                                  | `analyze` du projet puis le post-hook propre au model                                                        |\n| `meta`            | **Fusionné clé par clé**, seulement au premier niveau (« shallow ») : un dictionnaire imbriqué est remplacé en entier                                      | dossier `sla: {hours: 24, alert: slack}` + model `sla: {hours: 6}` = `sla: {hours: 6}` (`alert` perdu)                                         |\n| `docs`            | **Fusionné clé par clé**                                                                                                                     | `node_color` du dossier + `show: false` du model = les deux                                                               |\n| `grants`            | **Par privilège** : une liste plus spécifique *remplace* la liste du même privilège ; `'+select'` y *ajoute* ; les autres privilèges sont hérités | `select` remplacé, `insert` gardé ; avec `'+select'` les bénéficiaires ont été ajoutés                              |\n| `persist_docs`            | **Remplacé** en entier (un dictionnaire, mais non fusionné)                                                                                    | dossier `{relation: true, columns: true}` + model `{columns: false}` = `{columns: false}`                                                          |\n| `quoting`, `contract` | **Fusionnés clé par clé**, comme `docs` ; de même pour `column_types` (seeds) et `freshness` (sources)                                             | dossier `contract: {enforced: false}` + model `contract: {alias_types: false}` = les deux clés ; un `warn_after` au niveau de la table a gardé le `error_after` au niveau de la source |\n| tout le reste      | **Remplacé**                                                                                                                              | `materialized: ephemeral` a battu `view` et `table`                                                                  |\n\nVoici l'expérience derrière les lignes de dictionnaires (une démo sur une copie du projet, hors de ton lab). Le dossier `marts` a reçu des `meta`, `persist_docs` et `grants` supplémentaires ; `fct_orders` a reçu ses propres valeurs dans `_marts__models.yml`, et `dim_customers` a reçu `'+select'` :\n\n**Les valeurs de la démo (niveau dossier, puis niveau model)**\n\n```yaml\n# dbt_project.yml, marts folder\n      +meta:\n        owner: analytics-engineering\n        sla: {hours: 24, alert: slack}\n      +persist_docs:\n        relation: true\n        columns: true\n      +grants:\n        select: ['reporter', 'bi_tool']\n        insert: ['loader']\n# _marts__models.yml, fct_orders config\n      meta:\n        owner: finance-team\n        contains_pii: false\n        sla: {hours: 6}\n      docs:\n        show: false\n      persist_docs:\n        columns: false\n      grants:\n        select: ['finance_analyst']\n      post_hook: \"select 'model-level hook'\"\n# _marts__models.yml, dim_customers config\n      grants:\n        +select: ['marketing_analyst']\n```\n\n```bash\n$ dbt --quiet ls -s fct_orders --output json --output-keys config | jq -c '.config | {meta, docs, persist_docs}'\n$ dbt --quiet ls -s fct_orders --output json --output-keys config | jq -c '.config | {grants, hooks: [.[\"post-hook\"][].sql]}'\n$ dbt --quiet ls -s dim_customers --output json --output-keys config | jq -c '.config | {grants}'\n```\n\n*Résultat*\n\n```text\n{\"meta\":{\"owner\":\"finance-team\",\"sla\":{\"hours\":6},\"contains_pii\":false},\"docs\":{\"show\":false,\"node_color\":\"#1565C0\"},\"persist_docs\":{\"columns\":false}}\n{\"grants\":{\"select\":[\"finance_analyst\"],\"insert\":[\"loader\"]},\"hooks\":[\"analyze {{ this }}\",\"select 'model-level hook'\"]}\n{\"grants\":{\"select\":[\"reporter\",\"bi_tool\",\"marketing_analyst\"],\"insert\":[\"loader\"]}}\n```\n\n> [!TIP]\n>\n> **Lire les configs avec `dbt ls` et `jq`.** `dbt ls --output json --output-keys config` affiche la config *finale* de chaque node sélectionné, après combinaison de tous les niveaux : la meilleure façon de répondre à « quelle valeur l'emporte ? » sur ton propre projet. `--quiet` (écrit avant `ls`) cache les lignes de log habituelles. `jq` est un petit outil qui filtre du JSON : `jq -c '.config | {materialized, tags}'` garde deux clés et affiche une ligne. Les versions récentes de macOS l'incluent (`/usr/bin/jq`) ; sinon lance `brew install jq`.\n>\n\n> [!TRAP]\n>\n> **Pièges de priorité (T46, T47).**\n>\n> - « `dbt_project.yml` est le fichier principal, donc il l'emporte. » Non : c'est l'endroit le *moins* spécifique. `config()` dans le fichier `.sql` l'emporte, puis le YAML de propriétés, puis `dbt_project.yml`.\n>\n> - « Les tags du model remplacent les tags du dossier. » Non : les tags s'ajoutent. `meta` et `docs` sont fusionnés clé par clé, mais seulement sur un niveau de profondeur : un dictionnaire imbriqué dans `meta` est remplacé, pas fusionné.\n>\n> - « `persist_docs` est un dictionnaire, donc il est fusionné comme `meta`. » Non : il est remplacé en entier. Définis les deux clés quand tu le surcharges.\n>\n\n> [!LAB|Lab pratique : prouve l'ordre de priorité (démo, puis annulation)]\n>\n> **Objectifs de l'examen :** 1.6\n>\n> Nous utilisons `fct_monthly_revenue`, qui reçoit `materialized` du dossier `marts`. Ne lance pas `dbt run` pendant ce lab : `dbt ls` suffit, et les changements sont annulés à la fin.\n>\n> 1.  Niveau 3 seulement (`dbt_project.yml` dit `table`) :\n>\n> ```bash\n> $ dbt --quiet ls -s fct_monthly_revenue --output json --output-keys config | jq -c '.config | {materialized, tags}'\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {\"materialized\":\"table\",\"tags\":[\"marts\",\"finance\"]}\n> ```\n>\n> 2.  Niveau 2 : dans `models/marts/_marts__models.yml`, ajoute une ligne dans le `config:` de `fct_monthly_revenue` :\n>\n> **models/marts/_marts__models.yml (ligne de démo)**\n>\n> ```yaml\n> - name: fct_monthly_revenue\n>   description: Orders and revenue per order month and customer country (returned orders excluded).\n>   config:\n>     tags: ['finance']\n>     materialized: view        # DEMO level 2\n> ```\n>\n>     Lance la même commande `dbt ls` :\n>\n> *Résultat*\n>\n> ```text\n> {\"materialized\":\"view\",\"tags\":[\"marts\",\"finance\"]}\n> ```\n>\n> 3.  Niveau 1 : ajoute cette ligne tout en haut de `models/marts/fct_monthly_revenue.sql` :\n>\n> ```sql\n> {{ config(materialized=\"ephemeral\", tags=[\"demo\"]) }}\n> ```\n>\n>     Lance la même commande `dbt ls` :\n>\n> *Résultat*\n>\n> ```text\n> {\"materialized\":\"ephemeral\",\"tags\":[\"marts\",\"finance\",\"demo\"]}\n> ```\n>\n> 4.  Annule la démo : supprime la ligne `materialized: view` de `_marts__models.yml` (le fichier est nouveau et pas encore commité, donc modifie-le à la main), et restaure le fichier SQL avec Git :\n>\n> ```bash\n> $ git checkout -- models/marts/fct_monthly_revenue.sql\n> $ dbt --quiet ls -s fct_monthly_revenue --output json --output-keys config | jq -c '.config | {materialized, tags}'\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {\"materialized\":\"table\",\"tags\":[\"marts\",\"finance\"]}\n> ```\n>\n> **Résultat attendu.** `materialized` a pris la valeur de l'endroit le plus spécifique à chaque fois (`table`, puis `view`, puis `ephemeral`), tandis que `tags` a collecté les valeurs des trois niveaux. Après l'annulation, tu es de retour à `table`.\n>"
+  lessons/c10-s06/title:
+    h: 4ad7a28943
+    t: '10.6 Priorité : quelle valeur l''emporte ?'
+  lessons/c10-s07/body:
+    h: 1cf06f68a7
+    t: "Le même projet s'exécute à plusieurs endroits : ton portable (target `dev`), le job de production (target `prod`), un job de CI. Trois outils Jinja permettent au code de s'adapter sans copies du SQL.\n\n## La variable target\n\n`target` décrit la connexion que dbt utilise maintenant : l'output de `profiles.yml` choisi par `target:` (ou par `--target`). Sur notre projet :\n\n```bash\n$ dbt compile --inline \"select '{{ target.name }}' as name, '{{ target.schema }}' as schema_name, '{{ target.type }}' as type, {{ target.threads }} as threads, '{{ target.database }}' as database_name, '{{ target.profile_name }}' as profile_name\"\n```\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect 'dev' as name, 'dbt_adnane' as schema_name, 'duckdb' as type, 4 as threads, 'practice' as database_name, 'jaffle_dbt' as profile_name\n```\n\n```bash\n$ dbt compile --target prod --threads 8 --inline \"select '{{ target.name }}' as name, '{{ target.schema }}' as schema_name, {{ target.threads }} as threads\"\n```\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect 'prod' as name, 'prod' as schema_name, 8 as threads\n```\n\n| **Attribut** | **Signification**                                                                                                                                                                          |\n|:--------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `target.name`     | Nom de la target active (la clé sous `outputs:`) : `dev`, `prod`, `ci`… La logique d'environment teste cela.                                                                  |\n| `target.schema`     | Le schema cible (sur BigQuery, le dataset).                                                                                                                                        |\n| `target.type`     | L'adapter : `duckdb`, `snowflake`, `bigquery`…                                                                                                                                        |\n| `target.threads`     | Nombre de threads (le flag `--threads` remplace le profile).                                                                                                                        |\n| `target.database`     | La database (DuckDB : le nom du fichier sans extension ; Snowflake : la database). Des attributs propres à l'adapter existent aussi : `target.warehouse`, `target.role`, `target.user` (Snowflake), `target.project`, `target.dataset` (BigQuery). |\n| `target.profile_name`     | Le profile utilisé (depuis `profile:` dans `dbt_project.yml`).                                                                                                                                      |\n\nL'usage classique est un **filtre réservé au dev** : en développement, lis moins de données pour aller plus vite et dépenser moins d'argent.\n\n**models/staging/jaffle_shop/stg_jaffle_shop__orders.sql (fin du fichier)**\n\n```sql\nselect * from renamed\n\n{% if target.name == 'dev' -%}\n-- dev only: work on a smaller slice of data when needed (dbt run --vars ...)\nwhere order_date >= '{{ var(\"dev_start_date\") }}'\n{%- endif %}\n```\n\n> [!TRAP]\n>\n> **`target.name` n'est pas `target.schema` (T52).** `target.name` est l'*étiquette* de l'output (`dev`) ; le schema est `target.schema` (`dbt_adnane`). Teste `target.name` pour la logique d'environment. Un piège voisin : un filtre écrit `if target.name == 'dev'` ne fait silencieusement rien pour une target appelée `development` ou `default` ; beaucoup d'équipes écrivent `if target.name != 'prod'` pour que chaque target hors production soit filtrée.\n>\n\n## Variables de projet : var() et –vars\n\nUne **variable de projet** (project variable) est une valeur nommée que tu peux changer sans modifier le SQL. Tu la lis avec `{{ var('name') }}` ou `{{ var('name', 'default') }}`. Les valeurs viennent de :\n\n1.  `--vars` en ligne de commande (priorité la plus haute). L'argument est un dictionnaire YAML dans une chaîne : `--vars '{dev_start_date: 2025-12-01}'`, ou du JSON `--vars '{\"dev_start_date\": \"2025-12-01\"}'` ; avec une seule variable, les accolades sont facultatives : `--vars 'dev_start_date: 2025-12-01'`.\n\n2.  Le bloc `vars:` du `dbt_project.yml` racine, *limité* à un projet ou un package (`vars: jaffle_dbt: {x: 1}`).\n\n3.  Le bloc `vars:` du `dbt_project.yml` racine, *global* (`vars: {x: 1}`).\n\n4.  Pour un node qui appartient à un package installé : les `vars:` du propre `dbt_project.yml` de ce package.\n\n5.  L'argument par défaut de `var()` (priorité la plus basse).\n\nSi aucun ne donne de valeur, la compilation échoue. Nous avons vérifié l'ordre sur notre projet :\n\n| **Situation (compilation de `select '{{ var('dev_start_date') }}' as d`)** | **Résultat**                                                    |\n|:------------------------------------|:--------------------------------------------------------------|\n| seulement le global `dev_start_date: '2025-01-01'`               | `'2025-01-01'`                                                     |\n| valeur globale + `jaffle_dbt: {dev_start_date: '2025-06-01'}` limité     | `'2025-06-01'`                                                     |\n| les deux + `--vars 'dev_start_date: 2025-12-01'`                    | `'2025-12-01'`                                                     |\n| valeur globale, appel `var('dev_start_date', '1999-01-01')`        | `'2025-01-01'` (la valeur par défaut n'est utilisée que quand il n'existe rien d'autre) |\n\n> [!TRAP]\n>\n> **Une variable sans valeur et sans valeur par défaut arrête la compilation (T50).**\n>\n> ```bash\n> $ dbt compile --inline \"select '{{ var('not_defined') }}' as x\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:46:25  Encountered an error:\n> Runtime Error\n>   Compilation Error in sql_operation inline_query (from remote system.sql)\n>     Required var 'not_defined' not found in config:\n>     Vars supplied to inline_query = {\n>         \"dev_start_date\": \"2025-01-01\"\n>     }\n> ```\n>\n> Avec `var('not_defined', 'fallback')`, la même commande a compilé `select 'fallback' as x`. Souviens-toi aussi que `--vars` est du YAML : `--vars '{flag: yes}'` donne le booléen `True`, pas le texte `yes` ([chapitre 5](/app/modules/c05-yaml-jinja-python)).\n>\n\n## Variables d'environnement : env_var()\n\n`env_var('NAME')` lit une variable d'environnement du shell qui lance dbt ([chapitre 2](/app/modules/c02-command-line)). Cela fonctionne partout où dbt rend du Jinja : `profiles.yml`, `dbt_project.yml`, fichiers de propriétés, models, `packages.yml`. Utilise-la pour des valeurs qui dépendent de la *machine* ou qui doivent rester hors de Git : un chemin de fichier, un nom de warehouse, un mot de passe.\n\n- `env_var('NAME', 'default')` : le second argument est utilisé quand la variable n'est pas définie.\n\n- Sans valeur par défaut, une variable manquante arrête dbt avec une *Parsing Error* : « Env var required but not provided: ’NAME”’ ».\n\n- La valeur est toujours une **chaîne**. Convertis-la quand un nombre ou un booléen est attendu : `\"{{ env_var('DBT_THREADS', 4) | int }}\"`. Dans les fichiers YAML, dbt propose aussi les filtres `as_number` et `as_bool`.\n\n- Les variables dont le nom commence par `DBT_ENV_SECRET_` sont des variables **secrètes** (secret) : dbt remplace leur valeur par `*****` dans les logs, et ne les autorise **que dans `profiles.yml` et `packages.yml`** (typiquement un mot de passe ou un token Git pour un package privé). Tu ne peux pas les passer dans des filtres (pas même `| int`) ni des macros, et une valeur de config ne peut utiliser qu'un seul secret. (La doc écrit le préfixe `DBT_ENV_SECRET` ; les vrais noms ressemblent à `DBT_ENV_SECRET_PASSWORD`.)\n\n- Les variables dont le nom commence par `DBT_ENV_CUSTOM_ENV_` sont copiées (sans le préfixe) dans la partie `metadata.env` des artifacts : une façon de marquer les exécutions avec, par exemple, un numéro de ticket.\n\nDe vraies sorties de notre projet :\n\n```bash\n$ DBT_ENV_SECRET_TOKEN=abc123 dbt compile --inline \"select '{{ env_var('DBT_ENV_SECRET_TOKEN') }}' as t\"\n```\n\n*Résultat*\n\n```text\n22:14:02  Encountered an error:\nParsing Error\n  Secret env vars are allowed only in profiles.yml or packages.yml. Found 'DBT_ENV_SECRET_TOKEN' referenced elsewhere.\n```\n\nLa même erreur est apparue quand le secret était utilisé dans une config de `dbt_project.yml`. Dans `profiles.yml`, il a été accepté, et `dbt debug` a affiché `schema: *****` au lieu de la valeur. Enfin, un nombre lu depuis l'environnement sans `| int` :\n\n**profiles.yml (démo)**\n\n```yaml\nthreads: \"{{ env_var('DBT_THREADS', 4) }}\"\n```\n\n```bash\n$ DBT_THREADS=2 dbt run -s stg_jaffle_shop__orders\n```\n\n*Résultat*\n\n```text\n22:15:07  Running with dbt=1.11.16\n22:15:07  Encountered an error:\nRuntime Error\n  at path ['threads']: '2' is not of type 'integer'\n```\n\nAvec `\"{{ env_var('DBT_THREADS', 4) | int }}\"`, l'exécution a fonctionné. (Sans la variable, la valeur par défaut `4` est un vrai entier, donc le problème n'apparaît que sur la machine où la variable est définie : un bug typique « ça marche sur mon portable ».)\n\n> [!TRAP]\n>\n> **Pièges de env_var (T51).** Une variable manquante sans valeur par défaut est une erreur, pas une chaîne vide. Les secrets (`DBT_ENV_SECRET_…`) sont refusés dans les models et dans `dbt_project.yml`. Les valeurs sont des chaînes. Et `var()` n'est pas `env_var()` : `var` lit les variables de projet (`vars:` et `--vars`), `env_var` lit l'environnement du shell.\n>\n\n> [!LAB|Lab pratique : un filtre réservé au dev avec target et vars, et env_var dans le profile]\n>\n> **Objectifs de l'examen :** 1.6\n>\n> 1.  Ajoute un bloc `vars:` à la fin de `dbt_project.yml` (à la marge gauche, pas sous `models:`) :\n>\n> **dbt_project.yml (fin)**\n>\n> ```yaml\n> vars:\n>   # first order date kept in DEV by stg_jaffle_shop__orders (2025-01-01 = keep everything)\n>   dev_start_date: '2025-01-01'\n> ```\n>\n> 2.  Ouvre `stg_jaffle_shop__orders.sql` (dans `models/staging/jaffle_shop/`) et ajoute le filtre réservé au dev à la fin, après `select * from renamed` (le code est dans la sous-section précédente : une ligne vide, puis le bloc `{% if … -%}`).\n>\n> 3.  Compile en dev, en dev avec `--vars`, et en prod, et regarde les dernières lignes :\n>\n> ```bash\n> $ dbt compile --select stg_jaffle_shop__orders\n> $ dbt compile --select stg_jaffle_shop__orders --vars '{dev_start_date: 2025-12-01}'\n> $ dbt compile --select stg_jaffle_shop__orders --target prod\n> ```\n>\n> *Résultat*\n>\n> ```text\n> ...\n> select * from renamed\n>\n> -- dev only: work on a smaller slice of data when needed (dbt run --vars ...)\n> where order_date >= '2025-01-01'\n> ---\n> ...\n> select * from renamed\n>\n> -- dev only: work on a smaller slice of data when needed (dbt run --vars ...)\n> where order_date >= '2025-12-01'\n> ---\n> ...\n> select * from renamed\n> ```\n>\n>     En prod, la clause `where` n'existe pas du tout.\n>\n> 4.  Vois l'effet sur les données en dev, avec une petite tranche puis avec la valeur par défaut :\n>\n> ```bash\n> $ dbt run --select stg_jaffle_shop__orders --vars '{dev_start_date: 2025-12-01}'\n> $ dbt show --inline \"select count(*) as n_orders, min(order_date) as first_date from {{ ref('stg_jaffle_shop__orders') }}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> | n_orders | first_date |\n> | -------- | ---------- |\n> |       33 | 2025-12-01 |\n> ```\n>\n> ```bash\n> $ dbt run --select stg_jaffle_shop__orders\n> $ dbt show --inline \"select count(*) as n_orders, min(order_date) as first_date from {{ ref('stg_jaffle_shop__orders') }}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> | n_orders | first_date |\n> | -------- | ---------- |\n> |      300 | 2025-01-05 |\n> ```\n>\n>     Termine toujours par l'exécution par défaut : les chapitres suivants attendent les 300 commandes en dev.\n>\n> 5.  Ouvre `~/.dbt/profiles.yml` et fais venir le `path` des deux outputs d'une variable d'environnement, avec notre base d'entraînement par défaut :\n>\n> **~/.dbt/profiles.yml**\n>\n> ```yaml\n> jaffle_dbt:\n>   target: dev\n>   outputs:\n>     dev:\n>       type: duckdb\n>       # DBT_DUCKDB_PATH lets CI (or a test) point to another file; the default is our practice database\n>       path: \"{{ env_var('DBT_DUCKDB_PATH', '../practice/practice.duckdb') }}\"   # relative: run dbt from jaffle_dbt\n>       schema: dbt_adnane\n>       threads: 4\n>     prod:\n>       type: duckdb\n>       path: \"{{ env_var('DBT_DUCKDB_PATH', '../practice/practice.duckdb') }}\"\n>       schema: prod\n>       threads: 4\n> ```\n>\n> 6.  Vérifie la connexion sans la variable, puis avec la variable définie pour une seule commande (sur une copie temporaire de la base) :\n>\n> ```bash\n> $ dbt debug | grep -E 'path:|Connection test|All checks'\n> $ cp ../practice/practice.duckdb ../practice/practice_copy.duckdb\n> $ DBT_DUCKDB_PATH=../practice/practice_copy.duckdb dbt debug | grep -E 'database:|path:|Connection test|All checks'\n> $ rm ../practice/practice_copy.duckdb\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:20:00    path: ../practice/practice.duckdb\n> 22:20:00    Connection test: [OK connection ok]\n> 22:20:00  All checks passed!\n> ---\n> 22:20:03    database: practice_copy\n> 22:20:03    path: ../practice/practice_copy.duckdb\n> 22:20:03    Connection test: [OK connection ok]\n> 22:20:03  All checks passed!\n> ```\n>\n>     (La ligne `python path:` que `grep` garde aussi a été retirée.) Le nom de la database suit le nom du fichier.\n>\n> 7.  Vois l'erreur pour une variable manquante sans valeur par défaut :\n>\n> ```bash\n> $ dbt compile --inline \"select '{{ env_var('DBT_NOT_SET') }}' as x\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:20:06  Running with dbt=1.11.16\n> 22:20:06  Registered adapter: duckdb=1.11.0\n> 22:20:06  Encountered an error:\n> Parsing Error\n>   Env var required but not provided: 'DBT_NOT_SET'\n> ```\n>\n> **Résultat attendu.** Le filtre n'existe qu'en dev et suit `--vars` ; le profile lit `DBT_DUCKDB_PATH` quand elle est définie et se rabat sur `../practice/practice.duckdb` sinon. Le profile est en dehors du dépôt, donc Git ne voit aucun changement venant des étapes 5–6.\n>"
+  lessons/c10-s07/title:
+    h: 22915ef213
+    t: '10.7 Du code conscient de l''environment : target, vars et env_var'
+  lessons/c10-s08/body:
+    h: 191922e9a8
+    t: "Un **hook** (crochet d'exécution) est une instruction SQL (ou une liste d'instructions) que dbt exécute à un moment fixe, autour de tes models. dbt a deux familles :\n\n|              | **`pre-hook` / `post-hook`**                                                                                     | **`on-run-start` / `on-run-end`**                                  |\n|:-------------|:--------------------------------------------------------------------------------------------------------------|:-----------------------------------------------------------|\n| Quand         | Avant / après *chaque* model, seed ou snapshot qui a la config                                             | Une fois au début / à la fin de toute la commande               |\n| Où        | Comme n'importe quelle config : `+pre-hook` dans `dbt_project.yml`, `pre_hook` (ou `pre-hook`) dans un fichier de propriétés, `config(pre_hook=…)` dans le fichier | Seulement dans `dbt_project.yml`, au niveau supérieur (pas de `+`)         |\n| Usage typique  | Un `analyze` sur une nouvelle table, la décharger, ajouter une ligne à une table d'audit                                                 | Créer une table d'audit, accorder usage sur des schemas, journaliser l'exécution |\n| Jinja utile | `{{ this }}` (la relation en cours de construction)                                                                          | `{{ invocation_id }}` ; dans `on-run-end` : `results`, `schemas`, `database_schemas`   |\n\n![Diagram](/book/figs/ch10-configuration-2.svg)\n\n## Ordre et transactions\n\nQuand plusieurs hooks s'appliquent à un model, dbt exécute : (1) les hooks des packages installés avant les hooks de ton projet, (2) les hooks de `dbt_project.yml` avant les hooks écrits dans le model lui-même, (3) les hooks d'un même endroit dans l'ordre où tu les as écrits. Les hooks sont **cumulatifs** : le hook propre d'un model ne remplace pas celui du dossier, les deux s'exécutent ([section 10.6](/app/lessons/c10-s06)).\n\nPar défaut, les hooks s'exécutent *dans la même transaction* que le model (entre `BEGIN` et `COMMIT`), sur les adapters qui utilisent des transactions (Postgres et Redshift dans la doc ; dbt-duckdb envoie aussi `BEGIN`/`COMMIT`). Certaines instructions doivent s'exécuter hors d'une transaction (`VACUUM` sur Postgres, une ligne d'audit qui doit survivre à un échec). Trois façons équivalentes existent : `before_begin(\"sql\")` / `after_commit(\"sql\")` dans `config()`, un dictionnaire `{\"sql\": \"…\", \"transaction\": False}`, ou le même dictionnaire dans `dbt_project.yml` (`sql:` et `transaction: false`). La doc dit de *ne pas* utiliser ces formes sur les plateformes où dbt n'utilise pas de transactions (Snowflake, BigQuery, Spark/Databricks).\n\nNous avons vérifié l'ordre sur DuckDB avec une démo (non conservée) : un pre-hook de projet sur le dossier `marts`, et dans `fct_orders.sql`\n\n```sql\n{{ config(pre_hook=\"select 'model pre-hook'\", post_hook=[\"select 'model post-hook 1'\", after_commit(\"select 'model post-hook 2 (after commit)'\")]) }}\n```\n\n```bash\n$ dbt run -s fct_orders        # then read logs/dbt.log\n```\n\n*Résultat*\n\n```text\n22:10:31.378316 [debug] [Thread-1 (]: On model.jaffle_dbt.fct_orders: BEGIN\n        select 'project pre-hook'\n        select 'model pre-hook'\n    create  table\n      \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\"\n    as (\n...\nalter table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" rename to \"fct_orders\"\n        analyze \"practice\".\"dbt_adnane\".\"fct_orders\"\n        select 'model post-hook 1'\n22:10:31.420356 [debug] [Thread-1 (]: On model.jaffle_dbt.fct_orders: COMMIT\n...\n      drop table if exists \"practice\".\"dbt_adnane\".\"fct_orders__dbt_backup\" cascade\n        select 'model post-hook 2 (after commit)'\n```\n\n(Extrait de `logs/dbt.log` : seules les lignes `BEGIN`/`COMMIT` et les instructions SQL sont gardées.) Tout correspond aux règles : pre-hook de projet, puis pre-hook du model, puis la table ; le post-hook de projet (`analyze`) avant le post-hook du model ; le hook `after_commit` après `COMMIT`.\n\n## Ce qui arrive quand un hook échoue, et quelles commandes exécutent les run-hooks\n\n- Un `post-hook` (ou `pre-hook`) en échec fait échouer le *model* : avec `post_hook=\"select * from\n        table_that_does_not_exist\"`, `fct_monthly_revenue` s'est terminé par `ERROR creating sql table model` et le message DuckDB `Catalog Error: Table with name table_that_does_not_exist does not exist!`.\n\n- `on-run-end` s'exécute encore quand des models ont échoué : après l'échec ci-dessus, notre hook `on-run-end` a affiché `OK hook: jaffle_dbt.on-run-end.0` (`PASS=1 … ERROR=1`). Il reçoit les échecs dans `results`, c'est pourquoi les équipes l'utilisent pour journaliser ou alerter.\n\n- Un hook `on-run-start` en échec n'arrête **pas** les models par défaut : nous avons vu `ERROR hook: jaffle_dbt.on-run-start.0`, puis le model s'est quand même construit (`PASS=1 … ERROR=1`). Le flag de comportement `skip_nodes_if_on_run_start_fails` (par défaut `false` en 1.11 ; la doc annonce `true` par défaut à partir de 1.12) change cela ([chapitre 22](/app/modules/c22-debugging)).\n\n- **Commandes qui exécutent les run hooks.** Dans nos tests dbt Core 1.11.16, `on-run-start`/`on-run-end` ont été exécutés par les commandes qui construisent ou vérifient des nodes : `dbt run`, `dbt build`, `dbt test`, `dbt seed`, `dbt snapshot`, et aussi `dbt source freshness` (flag de comportement `source_freshness_run_project_hooks`, `true` par défaut depuis 1.10). Ils n'ont *pas* été exécutés par `dbt ls`, `dbt parse`, `dbt show`, `dbt run-operation` ou `dbt debug`, ni quand rien n'était sélectionné (« Nothing to do »).\n\n- **`dbt compile` et `dbt docs generate` sont un cas particulier.** La documentation dbt les liste avec build, run, seed, snapshot et test. Dans nos tests, ils ont *compilé* les hooks (après un `dbt compile` complet, le SQL rendu est dans `target/compiled/jaffle_dbt/dbt_project.yml/hooks/`) mais ne les ont jamais envoyés à la base : aucune ligne de hook dans la sortie, aucune ligne écrite par notre hook d'audit.\n\n> [!TIP]\n>\n> **Réponse d'examen : quelles commandes utilisent `on-run-start`/`on-run-end` ?** Réponds avec la liste documentée : `dbt build`, `dbt compile`, `dbt docs generate`, `dbt run`, `dbt seed`, `dbt snapshot`, `dbt test`. Les OUI sûrs sont run, build, test, seed et snapshot. Les NON sûrs sont `dbt ls`, `dbt parse`, `dbt deps`, `dbt clean` et `dbt debug`. Si `dbt compile` ou `dbt docs generate` est une option, réponds comme la documentation (OUI) : dbt traite bien les hooks là, en les compilant. Dans un vrai projet, ne compte jamais sur `dbt compile` pour *exécuter* du SQL d'initialisation.\n>\n\n> [!TRAP]\n>\n> **Pièges des hooks (T53).** Un `pre-hook` s'exécute avant *chaque* model sur lequel il est configuré, pas une fois par exécution : mets un `+pre-hook` sur un dossier de 50 models et il s'exécute 50 fois. « Une fois par commande », c'est `on-run-start`/`on-run-end`, qui n'existent qu'au niveau supérieur de `dbt_project.yml`. Dans `config()`, écris `pre_hook`/`post_hook` avec un underscore : `config(pre-hook=\"…\")` a arrêté l'analyse avec une `Compilation Error` Jinja (« expected token ’,’, got ’=”’), parce que Jinja lit `pre-hook` comme « `pre` moins `hook` ». Et une chaîne de hook qui contient du Jinja est rendue au moment où le hook s'exécute, donc `{{ this }}` est la relation du model en cours de construction.\n>\n\n> [!LAB|Lab pratique : hooks de models et run hooks]\n>\n> **Objectifs de l'examen :** 1.6\n>\n> 1.  Dans `dbt_project.yml`, ajoute le post-hook à la fin du bloc `marts:` (il reste dans le projet) :\n>\n> **dbt_project.yml (bloc marts, fin)**\n>\n> ```yaml\n> +docs:\n>   node_color: \"#1565C0\"   # blue\n> # after each mart is built, refresh the optimizer statistics of the new table\n> +post-hook: \"analyze {{ this }}\"\n> ```\n>\n> 2.  Pour une démo que tu retireras à l'étape 7, ajoute des run hooks juste au-dessus de `models:` (à la marge gauche) :\n>\n> **dbt_project.yml (bloc de démo, au-dessus de models:)**\n>\n> ```yaml\n> # Hooks for the whole run (demo, removed at the end of this lab)\n> on-run-start:\n>   - \"create schema if not exists {{ target.schema }}\"\n>   - \"create table if not exists {{ target.schema }}.dbt_run_log (invocation_id varchar, event varchar, logged_at timestamp)\"\n>   - \"insert into {{ target.schema }}.dbt_run_log values ('{{ invocation_id }}', 'start', current_timestamp)\"\n> on-run-end:\n>   - \"insert into {{ target.schema }}.dbt_run_log values ('{{ invocation_id }}', 'end: {{ results | length }} results', current_timestamp)\"\n> ```\n>\n> 3.  Exécute le projet :\n>\n> ```bash\n> $ dbt run\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:47:25  Found 10 models, 4 operations, 10 data tests, 5 sources, 501 macros\n> ...\n> 20:47:25  1 of 3 START hook: jaffle_dbt.on-run-start.0 ................................... [RUN]\n> 20:47:25  1 of 3 OK hook: jaffle_dbt.on-run-start.0 ...................................... [OK in 0.01s]\n> 20:47:25  2 of 3 START hook: jaffle_dbt.on-run-start.1 ................................... [RUN]\n> 20:47:25  2 of 3 OK hook: jaffle_dbt.on-run-start.1 ...................................... [OK in 0.00s]\n> 20:47:25  3 of 3 START hook: jaffle_dbt.on-run-start.2 ................................... [RUN]\n> 20:47:25  3 of 3 OK hook: jaffle_dbt.on-run-start.2 ...................................... [OK in 0.00s]\n> 20:47:25\n> 20:47:25  1 of 9 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n> ...\n> 20:47:26  9 of 9 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]\n> 20:47:26\n> 20:47:26  1 of 1 START hook: jaffle_dbt.on-run-end.0 ..................................... [RUN]\n> 20:47:26  1 of 1 OK hook: jaffle_dbt.on-run-end.0 ........................................ [OK in 0.00s]\n> 20:47:26\n> 20:47:26  Finished running 4 project hooks, 3 table models, 6 view models in 0 hours 0 minutes and 0.35 seconds (0.35s).\n> ...\n> 20:47:26  Done. PASS=13 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=13\n> ```\n>\n>     Les quatre run hooks sont comptés comme des « operations » et apparaissent dans `PASS=13` (9 models + 4 hooks). Les post-hooks n'apparaissent pas comme des lignes séparées : ils font partie de chaque mart.\n>\n> 4.  Trouve les post-hooks dans le log debug :\n>\n> ```bash\n> $ grep -n \"analyze\" logs/dbt.log | tail -3\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 700:        analyze \"practice\".\"dbt_adnane\".\"fct_orders\"\n> 706:        analyze \"practice\".\"dbt_adnane\".\"fct_monthly_revenue\"\n> 832:        analyze \"practice\".\"dbt_adnane\".\"dim_customers\"\n> ```\n>\n>     Tes numéros de ligne différeront. `{{ this }}` est devenu le nom complet de chaque table.\n>\n> 5.  Lance les tests d'un model, puis compile-le :\n>\n> ```bash\n> $ dbt test --select stg_jaffle_shop__orders\n> $ dbt compile --select stg_jaffle_shop__orders\n> ```\n>\n>     `dbt test` affiche les trois lignes `on-run-start` et la ligne `on-run-end` autour des deux tests (`Finished running 4 project hooks, 2 data tests`) ; `dbt compile` n'affiche aucune ligne de hook et n'exécute aucun SQL de hook.\n>\n> 6.  Regarde ce que les run hooks ont écrit :\n>\n> ```bash\n> $ dbt show --inline \"select event, count(*) as n from {{ target.schema }}.dbt_run_log group by event order by event\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> | event          | n |\n> | -------------- | - |\n> | end: 2 results | 1 |\n> | end: 9 results | 1 |\n> | start          | 2 |\n> ```\n>\n>     Deux exécutions ont écrit des lignes (`dbt run` avec 9 résultats, `dbt test` avec 2) ; `dbt compile` n'a rien écrit.\n>\n> 7.  Retire la démo : supprime tout le bloc `on-run-start`/`on-run-end` (et sa ligne de commentaire) de `dbt_project.yml`, garde le `+post-hook`, et supprime la table de log :\n>\n> ```bash\n> $ duckdb ../practice/practice.duckdb -c \"drop table dbt_adnane.dbt_run_log\"\n> ```\n>\n> **Résultat attendu.** Les marts exécutent `analyze` après leur construction ; le projet n'a plus de run hooks. (Le [chapitre 23](/app/modules/c23-pipelines-clone) montrera que ce post-hook casse `dbt clone` sur DuckDB, et comment le corriger.)\n>"
+  lessons/c10-s08/title:
+    h: 611a79e12b
+    t: 10.8 Les hooks
+  lessons/c10-s09/body:
+    h: a69ffb301c
+    t: "Construire une table ne suffit pas : les gens et les outils doivent avoir le *droit* de la lire. Dans les bases de données, un **privilège** (privilege) (`select`, `insert`…) est donné à un **bénéficiaire** (grantee) : un utilisateur, un rôle ou un groupe. Le SQL est `grant select on analytics.fct_orders to reporter`. Depuis dbt 1.2, tu n'écris pas ce SQL toi-même : tu déclares le résultat voulu avec la config `grants`, et dbt fait correspondre la base de données.\n\n## Syntaxe\n\n`grants` est un dictionnaire : chaque clé est un privilège, chaque valeur est une liste de bénéficiaires (une seule chaîne est aussi acceptée). C'est une config normale, donc elle fonctionne aux trois niveaux, pour les **models, seeds et snapshots** :\n\n**dbt_project.yml**\n\n```yaml\nmodels:\n  jaffle_dbt:\n    marts:\n      +grants:\n        select: ['reporter', 'bi_tool']\n```\n\n**models/marts/_marts__models.yml**\n\n```yaml\n- name: fct_orders\n  config:\n    grants:\n      select: ['finance_analyst']\n```\n\n```sql\n{{ config(materialized='table', grants={'select': ['finance_analyst']}) }}\n```\n\n## Ce que dbt en fait\n\n- **Après** la construction de l'objet (une étape post-build), dbt fait en sorte que les privilèges sur cette table ou view **correspondent exactement à la config** : il exécute `grant` pour les bénéficiaires manquants et `revoke` pour ceux qui ne sont plus listés. Pour un objet qui existait déjà (une table incrémentale, par exemple), dbt lit d'abord les grants actuels et n'envoie que les différences.\n\n- **Le plus spécifique remplace le moins spécifique, par privilège.** Un `select: ['finance_analyst']` au niveau du model remplace la liste `select` du dossier ; les privilèges que le model ne mentionne pas sont toujours hérités (notre démo a gardé `insert`).\n\n- **`'+select'` ajoute au lieu de remplacer** : dossier `select: ['reporter', 'bi_tool']` + model `'+select': ['marketing_analyst']` a donné les trois bénéficiaires.\n\n- **Pas de config `grants` = dbt ne gère pas les grants** pour ce node et ne change rien (les privilèges existants restent). Pour retirer chaque bénéficiaire d'un privilège, garde la clé avec une **liste vide** : `select: []` (dbt révoque).\n\n- Les grants sur d'autres objets (schemas, databases, future grants), la sécurité par ligne ou par colonne, les masking policies : utilise des hooks (par exemple un `on-run-end` qui boucle sur `schemas`) ou les propres outils du warehouse.\n\n| **Plateforme**        | **Grants avec dbt**                                                                                                                                                                                                                                                                                 |\n|:--------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| Snowflake           | Les bénéficiaires sont des rôles (rôles de compte ; les rôles de database ne sont pas entièrement pris en charge). Avec `copy_grants: true` (par défaut `false`), une table ou view reconstruite garde les privilèges de l'objet qu'elle remplace (clause `copy grants`), et dbt prend ces grants copiés en compte quand il calcule quoi accorder ou révoquer. |\n| BigQuery            | Les privilèges sont des rôles IAM, par exemple `roles/bigquery.dataViewer` ; les bénéficiaires ont un préfixe : `user:someone@company.com`, `group:…`.                                                                                                                                                                                                      |\n| Databricks          | Activé automatiquement sur les SQL warehouses ; sur les clusters interactifs, un admin doit l'activer. Des privilèges comme `READ_METADATA` ou `USAGE` demandent des post-hooks. Apache Spark open source ne prend pas en charge `grants`.                                                                                           |\n| Redshift / Postgres | Les bénéficiaires peuvent être des utilisateurs, `group:…` ou `role:…` (Redshift).                                                                                                                                                                                                                                           |\n| DuckDB (ce livre)  | **Non pris en charge** : dbt-duckdb affiche une ligne de log et n'exécute aucun `grant` (lab ci-dessous).                                                                                                                                                                                                         |\n\n> [!TRAP]\n>\n> **Pièges des grants (T54, T55).** Les grants sont appliqués *après* la construction, jamais avant. Une liste au niveau du model remplace celle du dossier pour ce privilège sauf si tu écris `'+select'`. Supprimer la config `grants` ne révoque *rien* ; `select: []` le fait. Et le `+` de `'+select'` n'a rien à voir avec le `+` de `+grants` ([section 10.3](/app/lessons/c10-s03)).\n>\n\n## Grants par environment\n\nLes tables de production doivent être lisibles par l'outil de BI ; les tables de développement ne devraient généralement pas l'être. Comme `grants` est une config, sa valeur peut être du Jinja. Notre projet accorde `select` à `reporter` seulement sur la target `prod` :\n\n**dbt_project.yml (bloc marts)**\n\n```yaml\n+grants: \"{{ {'select': ['reporter']} if target.name == 'prod' else {} }}\"\n```\n\nLes guillemets sont obligatoires (une valeur YAML ne peut pas commencer par `{{`), et dbt rend la chaîne en un vrai dictionnaire. En dev, le résultat est `` : un dictionnaire vide veut dire « aucun privilège configuré », donc dbt ne fait rien. Une autre forme courante garde le dictionnaire et ne fait dépendre de la target que la liste : `select: \"{{ ['reporter'] if target.name == 'prod' else [] }}\"` (attention : ici dev reçoit une *liste vide*, ce qui révoque sur un vrai warehouse).\n\n> [!LAB|Lab pratique : grants sur DuckDB, puis grants réservés à prod]\n>\n> **Objectifs de l'examen :** 1.9\n>\n> 1.  Ajoute des grants simples à la fin du bloc `marts:` :\n>\n> **dbt_project.yml (bloc marts, fin)**\n>\n> ```yaml\n> +post-hook: \"analyze {{ this }}\"\n> +grants:\n>   select: ['reporter']\n> ```\n>\n> 2.  Construis les marts et cherche le message des grants :\n>\n> ```bash\n> $ dbt run --select marts\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:20:39  1 of 3 START sql table model dbt_adnane.fct_monthly_revenue .................... [RUN]\n> 22:20:39  2 of 3 START sql table model dbt_adnane.fct_orders ............................. [RUN]\n> 22:20:39  DuckDB adapter: Grants for relations are not supported by DuckDB\n> 22:20:39  2 of 3 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.08s]\n> 22:20:39  1 of 3 OK created sql table model dbt_adnane.fct_monthly_revenue ............... [OK in 0.09s]\n> ...\n> 22:20:39  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3\n> ```\n>\n> ```bash\n> $ grep -ic 'grant ' logs/dbt.log\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 0\n> ```\n>\n>     Le message est affiché une fois par exécution (pas une fois par model), il n'est pas compté dans `WARN=`, et aucune instruction `grant` n'a été envoyée. Sur Snowflake, BigQuery ou Databricks, tu verrais `grant select on … to reporter` dans `logs/dbt.log`.\n>\n> 3.  Rends les grants réservés à prod : remplace les deux lignes `+grants` par la seule ligne Jinja de la sous-section précédente.\n>\n> 4.  Vérifie la valeur résolue dans les deux targets :\n>\n> ```bash\n> $ dbt --quiet ls -s fct_orders --output json --output-keys config | jq -c '.config.grants'\n> $ dbt --quiet ls -s fct_orders --output json --output-keys config --target prod | jq -c '.config.grants'\n> ```\n>\n> *Résultat*\n>\n> ```text\n> {}\n> {\"select\":[\"reporter\"]}\n> ```\n>\n> 5.  Relance `dbt run --select marts` : `PASS=3`, et plus de message de grants en dev.\n>\n> **Résultat attendu.** Les exécutions de développement ignorent les grants ; une exécution de production demanderait `select` pour `reporter` (sur DuckDB, elle affiche la ligne « not supported », comme tu le verras au [chapitre 23](/app/modules/c23-pipelines-clone)).\n>"
+  lessons/c10-s09/title:
+    h: af13849432
+    t: '10.9 Grants : qui peut lire tes models'
+  lessons/c10-s10/body:
+    h: aa4165a909
+    t: '**quoting.** `quoting` décide si dbt écrit les noms avec des guillemets doubles (`"practice"."dbt_adnane"."fct_orders"`) ou sans. Clés : `database`, `schema`, `identifier` (`true`/`false`), dans `dbt_project.yml` pour le projet et sur les sources pour les tables brutes. La valeur par défaut est `true` pour la plupart des adapters (c''est pourquoi nos noms DuckDB sont entre guillemets) et `false` sur Snowflake. Les noms entre guillemets sont sensibles à la casse : sur Snowflake, une table créée comme `"orders"` ne peut pas être lue comme `orders` (Snowflake met en majuscules les noms sans guillemets). Ne change le quoting que si tu as une vraie raison, comme une table source dont le nom est un mot réservé ou a une casse mixte.
+
+
+      **persist_docs.** `+persist_docs: {relation: true, columns: true}` écrit tes descriptions dans le warehouse sous forme de commentaires sur les tables/views et leurs colonnes, pour que les utilisateurs de BI les voient. Il demande la forme dictionnaire (avec `+`) et il est remplacé, pas fusionné, entre les niveaux. Le [chapitre 20](/app/modules/c20-documentation) l''active.
+
+
+      **Les configs les plus courantes, par type de ressource.** Tu rencontreras chacune dans son propre chapitre ; ce tableau est ta carte.
+
+
+      | **Ressource** | **Configs (en plus de `enabled`, `tags`, `meta`, `docs`)**                                                                                                                                                                                                                                      |
+
+      |:-------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | Models       | `materialized`, `schema`, `database`, `alias`, `pre-hook`/`post-hook`, `grants`, `persist_docs`, `full_refresh` (`false` protège un model de `--full-refresh`, `true` le reconstruit toujours ; non défini, le flag décide), `unique_key`, `incremental_strategy`, `on_schema_change`, `event_time`, `contract`, `access`, `group` (chapitres 8, 14, 17) |
+
+      | Seeds        | `column_types`, `quote_columns`, `delimiter`, `schema`, `full_refresh` ([chapitre 12](/app/modules/c12-seeds-analyses))                                                                                                                                                                                                 |
+
+      | Snapshots    | `strategy`, `unique_key`, `updated_at`, `check_cols`, `hard_deletes`, `schema` ([chapitre 13](/app/modules/c13-snapshots))                                                                                                                                                                                           |
+
+      | Data tests   | `severity`, `warn_if`, `error_if`, `where`, `limit`, `store_failures`, `store_failures_as` ([chapitre 18](/app/modules/c18-data-tests))                                                                                                                                                                               |
+
+      | Sources      | `freshness`, `loaded_at_field`, `event_time` ([chapitre 21](/app/modules/c21-freshness-exposures))                                                                                                                                                                                                                  |'
+  lessons/c10-s10/title:
+    h: d849541723
+    t: 10.10 Quoting, persist_docs et autres configs
+  lessons/c10-s11/body:
+    h: fa5c9c137d
+    t: 'Tout ce qui est dans ce chapitre fonctionne de la même façon sur la dbt platform (anciennement dbt Cloud) : `dbt_project.yml`, les fichiers de propriétés, les macros et la priorité font partie du dépôt. Ce qui change, c''est d''où vient l''*environment*, parce qu''il n''y a pas de `profiles.yml` :
+
+
+      - **Développement (IDE Studio).** Tes *credentials de développement* (Account settings → Credentials → ton projet) contiennent ton schema cible personnel, par exemple `dbt_adnane`, et un champ **target name** : c''est la valeur de `target.name` dans l''IDE.
+
+
+      - **Jobs.** Un environment de déploiement contient la connexion et le schema de production. Chaque job a un champ **Target Name** dans ses réglages. Si ton `generate_schema_name` ou tes filtres testent `target.name == ''prod''`, le job de production doit définir Target Name à `prod` ; un job qui laisse une autre valeur (beaucoup de comptes montrent `default`) prend silencieusement la branche de développement de ta macro.
+
+
+      - **Variables d''environnement.** Elles sont définies dans l''interface (Orchestration → Environments → Environment variables), et leurs noms doivent commencer par `DBT_` (y compris `DBT_ENV_SECRET_` et `DBT_ENV_CUSTOM_ENV_`). Priorité, de la plus haute à la plus basse : une **surcharge de job** ou une **surcharge personnelle** (pour l''IDE), la valeur de l''**environment**, la **valeur par défaut du projet**, et enfin l''argument par défaut de `env_var()`. Les valeurs secrètes sont masquées dans l''interface et dans les logs. Après avoir changé une variable pendant une session IDE, redémarre l''IDE pour que dbt analyse de nouveau le projet.
+
+
+      - **Variables automatiques.** La platform définit `DBT_CLOUD_ENVIRONMENT_NAME`, `DBT_CLOUD_ENVIRONMENT_TYPE` (`dev`, `staging`, `prod`), `DBT_CLOUD_INVOCATION_CONTEXT` (`dev`, `staging`, `prod`, `ci`), `DBT_CLOUD_JOB_ID`, `DBT_CLOUD_RUN_ID` et, dans l''IDE, `DBT_CLOUD_GIT_BRANCH`. Elles se lisent avec `env_var()` comme n''importe quelle autre variable, par exemple `''{{ env_var("DBT_CLOUD_RUN_ID", "manual") }}'' as _audit_run_id`.
+
+
+      - **Catalog.** Le Catalog de la platform (anciennement dbt Explorer) montre les descriptions, tags et autres métadonnées sauvegardés dans le manifest, ce qui est une raison de plus de garder `tags`, `meta` et les descriptions bien rangés.
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Mon job de production construit dans `dbt_xxx_marts` ».** Scénario d''examen classique : le projet surcharge `generate_schema_name` avec un test `target.name == ''prod''`, mais le Target Name du job n''est pas `prod`. La correction est dans les réglages du job (Target Name), pas dans le SQL. La même cause racine explique un filtre réservé au dev qui s''exécute soudain en production.
+
+      >'
+  lessons/c10-s11/title:
+    h: e5343ba071
+    t: 10.11 La configuration sur la dbt platform
+  lessons/c10-s12/body:
+    h: a0b12313d5
+    t: '> [!LAB|Lab pratique : construis tout, commite et compare avec la référence]
+
+      >
+
+      > **Objectifs de l''examen :** 1.6, 1.9, CP0-GIT
+
+      >
+
+      > 1.  Ton `dbt_project.yml` doit maintenant contenir les mêmes configs que le fichier de la [section 10.2](/app/lessons/c10-s02) (bloc models avec tags, couleurs de docs, `+schema`, `+meta`, `+post-hook`, les `+grants` réservés à prod ; puis `vars:`), sans run hooks et sans lignes de démo.
+
+      >
+
+      > 2.  Construis et teste tout, puis régénère les docs (ouvre-les avec `dbt docs serve` si tu veux voir les couleurs des nodes) :
+
+      >
+
+      > ```bash
+
+      > $ dbt build
+
+      > $ dbt docs generate
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 20:49:03  Found 10 models, 10 data tests, 5 sources, 501 macros
+
+      > ...
+
+      > 20:49:04  Finished running 3 table models, 10 data tests, 6 view models in 0 hours 0 minutes and 0.40 seconds (0.40s).
+
+      > 20:49:04
+
+      > 20:49:04  Completed successfully
+
+      > 20:49:04
+
+      > 20:49:04  Done. PASS=19 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=19
+
+      > ...
+
+      > 20:49:07  Building catalog
+
+      > 20:49:07  Catalog written to /Users/mac/dbt-course/jaffle_dbt/target/catalog.json
+
+      > ```
+
+      >
+
+      > 3.  Commite :
+
+      >
+
+      > ```bash
+
+      > $ git status --short
+
+      > $ git add .
+
+      > $ git commit -m "Configuration: custom schema macro, tags, meta, node colours, vars, dev filter, post-hook, prod grants"
+
+      > ```
+
+      >
+
+      >     Avant le commit, `git status --short` liste `M dbt_project.yml`, `M models/staging/jaffle_shop/stg_jaffle_shop__orders.sql`, `?? macros/generate_schema_name.sql` et `?? models/marts/_marts__models.yml`. Ton profile a aussi changé, mais il vit dans `~/.dbt`, en dehors du dépôt.
+
+      >
+
+      > 4.  Compare avec le projet de référence (saute `git remote add` si tu as déjà ajouté le remote dans un chapitre précédent ; relance le `fetch` pour obtenir les nouveaux tags) :
+
+      >
+
+      > ```bash
+
+      > $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6
+
+      > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
+
+      > $ git diff ref-ch10 --stat
+
+      > ```
+
+      >
+
+      >     Quand nous avons suivi ces étapes, `git diff ref-ch10 --stat` n''a rien affiché : le projet était identique à la référence. Si tu vois des différences, regarde d''abord `dbt_project.yml` : une indentation ou un `+` manquant change le sens.
+
+      >
+
+      > **Résultat attendu.** `PASS=19`, un `git status` propre, et aucune différence logique avec le tag `ch10` (`git show ref-ch10:macros/generate_schema_name.sql` montre la macro de référence).
+
+      >'
+  lessons/c10-s12/title:
+    h: 084001211f
+    t: '10.12 Terminer le chapitre : construire, commiter, comparer'
+  lessons/c10-sum/body:
+    h: d54478546c
+    t: '- Les **configs** disent comment construire (`materialized`, `schema`, `tags`, hooks, `grants`…) et peuvent s''écrire dans `dbt_project.yml`, dans `config:` d''un fichier de propriétés, ou dans `config()`. Les **propriétés** (`description`, `columns`, `data_tests`) ne vivent qu''en YAML.
+
+
+      - **Priorité :** `config()` \> `config:` des propriétés \> `dbt_project.yml` (clé de fichier \> dossier plus profond \> plus superficiel ; projet racine \> packages) \> valeur par défaut.
+
+
+      - La plupart des configs sont **remplacées**. `tags` et les hooks sont **ajoutés** ; `meta` et `docs` (aussi `quoting`, `contract`, `freshness`) sont **fusionnés** clé par clé (sur un niveau de profondeur) ; `grants` sont remplacés par privilège sauf si écrits `''+select''` ; `persist_docs` est remplacé.
+
+
+      - Dans `dbt_project.yml`, `+` marque une config (obligatoire pour les dictionnaires et les noms qui entrent en conflit avec des dossiers, recommandé partout). Un chemin qui ne correspond à rien donne le warning « unused configuration paths », pas une erreur.
+
+
+      - `+schema: marts` donne `<target.schema>_marts` avec le `generate_schema_name` par défaut. Surcharge la macro dans ton projet (ou appelle `generate_schema_name_for_env`) pour obtenir `marts` en prod et un schema personnel en dev. `database` et `alias` sont utilisés tels quels.
+
+
+      - `target.name`, `target.schema`, `target.type`, `target.threads` rendent le code conscient de l''environment ; `var()` lit `vars:`/`--vars` (la CLI gagne, la valeur par défaut est en dernier, manquante = erreur de compilation).
+
+
+      - `env_var(''X'', ''default'')` lit l''environnement ; manquante sans valeur par défaut = Parsing Error ; les valeurs sont des chaînes ; `DBT_ENV_SECRET_` seulement dans `profiles.yml`/`packages.yml`, masquées dans les logs.
+
+
+      - `pre-hook`/`post-hook` s''exécutent autour de chaque model (hooks de projet d''abord, dans la transaction sauf `after_commit`) ; `on-run-start`/`on-run-end` s''exécutent une fois par commande.
+
+
+      - Les `grants` sont appliqués après la construction et ajustés exactement ; pas de config = non géré ; `select: []` révoque ; DuckDB affiche seulement « Grants for relations are not supported ». Utilise du Jinja sur `target.name` pour des grants réservés à prod.
+
+
+      - Sur la dbt platform, `target.name` vient du Target Name du job ou de tes credentials de développement, et les variables d''environnement (préfixe `DBT_`) sont définies par projet, environment, job ou utilisateur.'
+  lessons/c10-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 0f19c25afb
+    t: Chapitre 10 — Configuration
+  quiz/questions/c10-q01/explanation:
+    h: cb076b5270
+    t: 'Le fichier de propriétés (niveau 2) l''emporte sur `dbt_project.yml` (niveau 3), quelle que soit la profondeur du dossier. A : le dossier `marts` l''emporte sur le niveau du projet, mais les deux perdent face au fichier de propriétés. C : `dbt_project.yml` est l''endroit le *moins* spécifique. D : plusieurs valeurs sont normales ; dbt choisit simplement la plus spécifique.'
+  quiz/questions/c10-q01/options/0:
+    h: 60352172c5
+    t: '`table`, parce que le dossier `marts` est plus profond que le niveau du projet.'
+  quiz/questions/c10-q01/options/1:
+    h: 50e9790d50
+    t: '`view`, parce que le fichier de propriétés est plus spécifique que `dbt_project.yml`.'
+  quiz/questions/c10-q01/options/2:
+    h: 4194102bb7
+    t: '`table`, parce que `dbt_project.yml` a toujours le dernier mot.'
+  quiz/questions/c10-q01/options/3:
+    h: 8f574cbded
+    t: dbt s'arrête avec une erreur « conflicting configs ».
+  quiz/questions/c10-q01/prompt:
+    h: 0fe5877d57
+    t: '`dbt_project.yml` définit `+materialized: view` sous `models: jaffle_dbt:` et `+materialized: table` sous `marts:`. Le fichier de propriétés de `fct_orders` (dans `models/marts/`) a `config: materialized: view`. Le fichier `fct_orders.sql` n''a aucun appel `config()`. Comment `fct_orders` est-il matérialisé ?'
+  quiz/questions/c10-q02/explanation:
+    h: 52fbad059a
+    t: '`description` et `columns` sont des propriétés, seulement en YAML. B, D et E sont des configs : elles peuvent être définies dans `dbt_project.yml`, dans un bloc `config:`, ou dans `config()`.'
+  quiz/questions/c10-q02/options/0:
+    h: 464a0ae71a
+    t: '`description`'
+  quiz/questions/c10-q02/options/1:
+    h: a6267ed82c
+    t: '`tags`'
+  quiz/questions/c10-q02/options/2:
+    h: efb7d0bfc0
+    t: '`columns`'
+  quiz/questions/c10-q02/options/3:
+    h: 20377ecc75
+    t: '`materialized`'
+  quiz/questions/c10-q02/options/4:
+    h: 2bd454deef
+    t: '`grants`'
+  quiz/questions/c10-q02/prompt:
+    h: 5f7fbba3b1
+    t: Quels deux réglages ne peuvent s'écrire *que* dans un fichier YAML de propriétés, et jamais dans un appel `{{ config() }}` ?
+  quiz/questions/c10-q03/explanation:
+    h: ee07c4adb8
+    t: La macro par défaut concatène `target.schema`, un underscore et le schema personnalisé. Pas `finance` (cela demande une macro de surcharge), pas `finance_dbt_sara` (mauvais ordre).
+  quiz/questions/c10-q03/prompt:
+    h: 3e10d33b0d
+    t: 'Le schema cible d''un développeur est `dbt_sara`. Un model a `+schema: finance` et le projet utilise le `generate_schema_name` *par défaut* de dbt. Le model est construit dans le schema \_\_\_\_\_\_.'
+  quiz/questions/c10-q04/explanation:
+    h: 993177d2f4
+    t: '`target.name` est l''étiquette de l''output, `target.schema` son schema ; `var` lit les variables de projet, `env_var` lit l''environnement (chaînes seulement).'
+  quiz/questions/c10-q04/extra/right/0:
+    h: f1997cb1af
+    t: Une valeur de `--vars` ou du bloc `vars:` de `dbt_project.yml`
+  quiz/questions/c10-q04/extra/right/1:
+    h: cf4b1d951e
+    t: L'étiquette de l'output actif, comme `prod`
+  quiz/questions/c10-q04/extra/right/2:
+    h: 0de68cf3f2
+    t: Une valeur de l'environnement du shell (ou de la dbt platform), toujours une chaîne
+  quiz/questions/c10-q04/extra/right/3:
+    h: 46fd9d7dc7
+    t: Le schema de l'output actif, comme `dbt_adnane`
+  quiz/questions/c10-q04/options/0:
+    h: 6d4462e7e6
+    t: '`{{ target.name }}`'
+  quiz/questions/c10-q04/options/1:
+    h: 5a4e5d917f
+    t: '`{{ var(''start_date'') }}`'
+  quiz/questions/c10-q04/options/2:
+    h: f9b93195fb
+    t: '`{{ env_var(''DBT_WAREHOUSE'') }}`'
+  quiz/questions/c10-q04/options/3:
+    h: db1dcb3975
+    t: '`{{ target.schema }}`'
+  quiz/questions/c10-q04/prompt:
+    h: 1900615dc5
+    t: Associe chaque expression Jinja à ce qu'elle renvoie.
+  quiz/questions/c10-q05/explanation:
+    h: 39b38ba5a7
+    t: '`BEGIN` ; les hooks du projet avant les hooks propres au model ; la table ; le post-hook du projet (ici `analyze`) ; `COMMIT` ; les hooks `after_commit` s''exécutent hors de la transaction, après le commit. C''est exactement ce que `logs/dbt.log` a montré dans notre démo.'
+  quiz/questions/c10-q05/options/0:
+    h: 2a4a5894f6
+    t: '`COMMIT`'
+  quiz/questions/c10-q05/options/1:
+    h: b0d595ef4c
+    t: le post-hook du projet (`analyze …`)
+  quiz/questions/c10-q05/options/2:
+    h: ceea5878cf
+    t: '`BEGIN`'
+  quiz/questions/c10-q05/options/3:
+    h: 8d7b20505b
+    t: le pre-hook propre au model
+  quiz/questions/c10-q05/options/4:
+    h: 4cf8548594
+    t: '`create table … as (select …)`'
+  quiz/questions/c10-q05/options/5:
+    h: e0f6217c71
+    t: le pre-hook du projet
+  quiz/questions/c10-q05/options/6:
+    h: 42446ed4cc
+    t: le hook `after_commit`
+  quiz/questions/c10-q05/prompt:
+    h: 818c05dbee
+    t: '`fct_orders` a un pre-hook et un post-hook au niveau du projet (hérités de son dossier), son propre pre-hook, et son propre post-hook `after_commit()`. Mets dans l''ordre les instructions que dbt envoie pour ce model (sur un adapter avec transactions) :'
+  quiz/questions/c10-q06/explanation:
+    h: 55b6a4af9f
+    t: '`persist_docs` est une config de type dictionnaire sans `+`, donc dbt la lit comme un sous-dossier `models/marts/persist_docs/`, qui n''existe pas : chemin inutilisé, et aucun commentaire n''est persisté. Les lignes 6, 8 et 12 sont des configs correctes ; la ligne 4 est le nom du projet, comme requis.'
+  quiz/questions/c10-q06/prompt:
+    h: 72921655f7
+    t: dbt affiche « Configuration paths exist in your dbt_project.yml file which do not apply to any resources », et les tables des marts n'ont aucun commentaire dans le warehouse. Quelle ligne est la cause ?
+  quiz/questions/c10-q07/explanation:
+    h: f507080ebb
+    t: 'Une variable manquante sans valeur par défaut est une *Parsing Error* (« Env var required but not provided »), pas une chaîne vide. Les valeurs sont des chaînes : nous avons obtenu « ’2’ is not of type ’integer”’ sans `| int`. Les secrets sont autorisés dans `profiles.yml` (et `packages.yml`) et refusés ailleurs : « Secret env vars are allowed only in profiles.yml or packages.yml ».'
+  quiz/questions/c10-q07/options/0:
+    h: d8140ac5e3
+    t: Si `DBT_X` n'est pas définie, `{{ env_var('DBT_X') }}` rend une chaîne vide.
+  quiz/questions/c10-q07/options/1:
+    h: 090a46d2c3
+    t: 'La valeur est une chaîne, donc `threads: "{{ env_var(''DBT_THREADS'') }}"` a besoin de `| int`.'
+  quiz/questions/c10-q07/options/2:
+    h: 22c401308e
+    t: Une variable appelée `DBT_ENV_SECRET_PASSWORD` peut être utilisée dans `profiles.yml`.
+  quiz/questions/c10-q07/options/3:
+    h: a6e05ad17e
+    t: Une variable appelée `DBT_ENV_SECRET_TOKEN` peut être utilisée dans le SQL d'un model.
+  quiz/questions/c10-q07/prompt:
+    h: f08773685e
+    t: 'Affirmations sur `env_var()` dans dbt Core 1.11 :'
+  quiz/questions/c10-q08/explanation:
+    h: eed8af77e6
+    t: Les tags s'ajoutent à tous les niveaux. A et B oublient que les tags ne sont pas remplacés ; D ignore les niveaux plus spécifiques.
+  quiz/questions/c10-q08/options/0:
+    h: 1968a95a13
+    t: '`[''pii'']`'
+  quiz/questions/c10-q08/options/1:
+    h: 50c97ae833
+    t: '`[''finance'', ''pii'']`'
+  quiz/questions/c10-q08/options/2:
+    h: d989f9d7ca
+    t: '`[''nightly'', ''finance'', ''pii'']`'
+  quiz/questions/c10-q08/options/3:
+    h: 79dc0949d7
+    t: '`[''nightly'']`'
+  quiz/questions/c10-q08/prompt:
+    h: 703d367ac2
+    t: 'Le dossier `marts` a `+tags: [''nightly'']`. Le fichier de propriétés de `fct_orders` a `config: tags: [''finance'']`. `fct_orders.sql` commence par `{{ config(tags=[''pii'']) }}`. Quels sont les tags de `fct_orders` ?'
+  quiz/questions/c10-q09/explanation:
+    h: a9cbc0f4bc
+    t: '`meta` n''est fusionné qu''au premier niveau : `owner` est hérité, mais le dictionnaire imbriqué `sla` est remplacé en entier, donc `alert` disparaît (nous l''avons vu avec `dbt ls`). A traite `meta` comme remplacé ; B est une fusion profonde, que dbt ne fait pas ; D ignore la valeur du model.'
+  quiz/questions/c10-q09/options/0:
+    h: e7d2cedc6e
+    t: '`{sla: {hours: 6}}`'
+  quiz/questions/c10-q09/options/1:
+    h: fb34eecb93
+    t: '`{owner: data_team, sla: {hours: 6, alert: slack}}`'
+  quiz/questions/c10-q09/options/2:
+    h: 85595c9396
+    t: '`{owner: data_team, sla: {hours: 6}}`'
+  quiz/questions/c10-q09/options/3:
+    h: 3323e973c3
+    t: '`{owner: data_team, sla: {hours: 24, alert: slack}}`'
+  quiz/questions/c10-q09/prompt:
+    h: 774ebbe14a
+    t: 'Le dossier définit `+meta: {owner: data_team, sla: {hours: 24, alert: slack}}`. Un model définit `meta: {sla: {hours: 6}}`. Quel est le `meta` final du model ?'
+  quiz/questions/c10-q10/explanation:
+    h: 5039353d33
+    t: '`''+select''` ajoute les bénéficiaires du model à la liste héritée. A est le résultat *sans* le `+`. C : les configs de model ne sont pas ignorées. D : dbt applique lui-même les grants, juste après la construction.'
+  quiz/questions/c10-q10/options/0:
+    h: 0ef79216f3
+    t: Seulement `finance`.
+  quiz/questions/c10-q10/options/1:
+    h: 3caf3cedbf
+    t: '`reporter`, `bi_tool` et `finance`.'
+  quiz/questions/c10-q10/options/2:
+    h: 17b1aaa660
+    t: '`reporter` et `bi_tool` ; la config du model est ignorée.'
+  quiz/questions/c10-q10/options/3:
+    h: 0c3e9c19cc
+    t: Personne tant que quelqu'un n'a pas lancé `dbt run-operation grant`.
+  quiz/questions/c10-q10/prompt:
+    h: ba0b487d5b
+    t: '`dbt_project.yml` donne aux marts `+grants: {select: [''reporter'', ''bi_tool'']}`. `fct_orders.sql` a `{{ config(grants={''+select'': [''finance'']}) }}`. Sur Snowflake, à quels rôles dbt accorde-t-il `select` sur `fct_orders` pendant `dbt run` ?'
+  quiz/questions/c10-q11/explanation:
+    h: 151b8bd5b6
+    t: 'Une liste vide dit à dbt que personne ne doit avoir `select`, donc il révoque les grants existants. A : sans config grants, dbt cesse de gérer les grants et ne change rien. C : `''+select'': []` n''ajoute rien à la liste héritée. D : `''none''` n''est qu''un nom de bénéficiaire.'
+  quiz/questions/c10-q11/options/0:
+    h: '2942791964'
+    t: Supprimer toute la config `grants`.
+  quiz/questions/c10-q11/options/1:
+    h: 4bd8c74e89
+    t: '`grants: {select: []}`'
+  quiz/questions/c10-q11/options/2:
+    h: 928194a412
+    t: '`grants: {''+select'': []}`'
+  quiz/questions/c10-q11/options/3:
+    h: eb49bd7518
+    t: '`grants: {select: [''none'']}`'
+  quiz/questions/c10-q11/prompt:
+    h: ae5db823eb
+    t: 'Un model incrémental a `grants: {select: [''auditor'']}`. L''équipe veut que dbt retire le privilège `select` de *chaque* bénéficiaire sur cette table à la prochaine exécution. Que doit-elle écrire ?'
+  quiz/questions/c10-q12/explanation:
+    h: a81fd182c8
+    t: '`on-run-start` s''exécute une fois par commande. A et C sont des hooks de models : ils s''exécutent une fois par model (A pour chaque model du projet). D : les hooks ne sont pas découverts par le nom d''une macro.'
+  quiz/questions/c10-q12/options/0:
+    h: 0c07c7fad2
+    t: '`+pre-hook` au niveau supérieur de `models:` dans `dbt_project.yml`.'
+  quiz/questions/c10-q12/options/1:
+    h: 6f3e7a2aa6
+    t: '`on-run-start` au niveau supérieur de `dbt_project.yml`.'
+  quiz/questions/c10-q12/options/2:
+    h: 37c9091121
+    t: '`pre_hook` dans le `config()` du premier model du DAG.'
+  quiz/questions/c10-q12/options/3:
+    h: 00377e51df
+    t: Dans une macro appelée `on_run_start` dans `macros/`.
+  quiz/questions/c10-q12/prompt:
+    h: 7c72feb3ee
+    t: Tu as besoin d'une instruction SQL à exécuter exactement une fois au début de chaque `dbt build`, avant tout model. Où la mets-tu ?
+  quiz/questions/c10-q13/explanation:
+    h: 30ad623d17
+    t: (underscore). Dans `dbt_project.yml` tu écris `+post-hook` ; dans `config()`, un tiret n'est pas valide dans un nom d'argument (Jinja lit `post-hook` comme une soustraction et l'analyse s'arrête avec une Compilation Error).
+  quiz/questions/c10-q13/prompt:
+    h: 6faaaaf962
+    t: Dans un model, `{{ config(______="analyze {{ this }}") }}` exécute l'instruction après la construction du model. Écris l'argument nommé.
+  quiz/questions/c10-q14/explanation:
+    h: df293cafc5
+    t: '`--vars` a la priorité la plus haute. A : la valeur par défaut de `var()` n''est utilisée que quand aucune définition n''existe. B : la valeur du projet perd face à la CLI. D : plusieurs définitions sont normales ; la priorité tranche.'
+  quiz/questions/c10-q14/options/0:
+    h: dab2b03c16
+    t: '`2024-01-01`'
+  quiz/questions/c10-q14/options/1:
+    h: b23979a63a
+    t: '`2025-01-01`'
+  quiz/questions/c10-q14/options/2:
+    h: d489af1a9b
+    t: '`2026-01-01`'
+  quiz/questions/c10-q14/options/3:
+    h: 617ac34f92
+    t: 'Une erreur de compilation : la variable est définie deux fois.'
+  quiz/questions/c10-q14/prompt:
+    h: d93d6c5b4d
+    t: '`dbt_project.yml` a `vars: {start_date: ''2025-01-01''}`. Un model utilise `{{ var(''start_date'', ''2024-01-01'') }}`. Tu lances `dbt run --vars ''{start_date: 2026-01-01}''`. Quelle date est compilée ?'
+  quiz/questions/c10-q15/explanation:
+    h: d036f09caa
+    t: 'Les deux implémentent le modèle dev/prod (B utilise le `generate_schema_name_for_env` intégré de dbt). C donne `dbt_<user>_marts` et `prod_marts`. D : un `generate_schema_name` dans un package ne s''applique pas à tes models (la doc dit qu''il est ignoré ; au mieux il sert aux propres models de ce package). E ne change que le schema cible de prod : les models sans schema personnalisé atterriraient aussi dans `marts` (et, avec la macro par défaut, les marts dans `marts_marts`) ; cela ne fait rien pour dev.'
+  quiz/questions/c10-q15/options/0:
+    h: 3774530f5f
+    t: Une macro `generate_schema_name` dans ton projet qui renvoie `custom_schema_name` quand `target.name == 'prod'` et `target.schema` sinon.
+  quiz/questions/c10-q15/options/1:
+    h: 0e19f7a48d
+    t: Une macro `generate_schema_name` dans ton projet qui appelle `{{ generate_schema_name_for_env(custom_schema_name, node) }}`.
+  quiz/questions/c10-q15/options/2:
+    h: 6b828f5395
+    t: '`+schema: marts` avec le `generate_schema_name` par défaut de dbt.'
+  quiz/questions/c10-q15/options/3:
+    h: 3775e5d039
+    t: La même macro de surcharge, mais placée dans un package installé.
+  quiz/questions/c10-q15/options/4:
+    h: c2fdb3e326
+    t: '`schema: marts` dans l''output `prod` de `profiles.yml`.'
+  quiz/questions/c10-q15/prompt:
+    h: 21dd905d9d
+    t: Tu veux les marts dans un schema appelé `marts` en production, et chaque model de chaque développeur dans le schema cible propre à ce développeur. Quelles deux solutions fonctionnent ?
+  quiz/questions/c10-q16/explanation:
+    h: afafeb4fe7
+    t: 'Les noms n''autorisent que des lettres, des chiffres et des underscores (nous avons obtenu « ’jaffle-dbt’ does not match » suivi du motif des noms valides). `require-dbt-version` a arrêté dbt avec « This version of dbt is not supported ». `target-path` a affiché le warning de dépréciation. `config-version: 1` a donné « Got an unexpected project version=1, expected 2 ».'
+  quiz/questions/c10-q16/options/0:
+    h: ae89e5bdde
+    t: '`name: ''jaffle-shop''` est un nom de projet valide.'
+  quiz/questions/c10-q16/options/1:
+    h: 0320d36f04
+    t: 'Avec `require-dbt-version: ">=1.12.0"`, dbt 1.11 s''arrête avant de rien faire.'
+  quiz/questions/c10-q16/options/2:
+    h: e8b541cacd
+    t: '`target-path` dans `dbt_project.yml` est déprécié ; utilise `--target-path` ou `DBT_TARGET_PATH`.'
+  quiz/questions/c10-q16/options/3:
+    h: 9e7e1c33c8
+    t: '`config-version: 1` est toujours pris en charge pour les vieux projets.'
+  quiz/questions/c10-q16/prompt:
+    h: 0d2cbe9815
+    t: 'Affirmations sur `dbt_project.yml` dans dbt Core 1.11 :'
+  quiz/questions/c10-q17/explanation:
+    h: 4879020ff9
+    t: 'La macro teste `target.name` ; sur la platform il vient du Target Name du job, donc le job a pris la branche « else » (le schema cible). A : `database` n''a aucun rapport. C : la platform utilise les mêmes macros. D : `target` n''est pas une var.'
+  quiz/questions/c10-q17/options/0:
+    h: 37cc05dfe4
+    t: 'La config `+schema: marts` a aussi besoin d''une config `database`.'
+  quiz/questions/c10-q17/options/1:
+    h: 1036e33c43
+    t: Le réglage *Target Name* du job n'est pas `prod`.
+  quiz/questions/c10-q17/options/2:
+    h: '5963673107'
+    t: La dbt platform ignore les macros de `macros/`.
+  quiz/questions/c10-q17/options/3:
+    h: ddd6a5a9d1
+    t: 'Le job doit lancer `dbt run --vars ''{target: prod}''`.'
+  quiz/questions/c10-q17/prompt:
+    h: 498972d7d3
+    t: Sur la dbt platform, le projet surcharge `generate_schema_name` avec un test `target.name == 'prod'`. Le job de production construit les marts dans le schema cible de l'environment `analytics` au lieu de `marts`. Quelle est la cause la plus probable ?
+  quiz/questions/c10-q18/explanation:
+    h: 3fe5bb59f2
+    t: 'Tu fais toujours `ref` du nom du model ; dbt renvoie la relation, qui utilise l''alias. A : `ref(''monthly_revenue'')` échoue, aucun model n''a ce nom. B ignore l''alias. D : `ref` n''a pas d''argument `alias`.'
+  quiz/questions/c10-q18/options/0:
+    h: d904a0df76
+    t: '`ref(''monthly_revenue'')` → `dbt_adnane.monthly_revenue`'
+  quiz/questions/c10-q18/options/1:
+    h: 7e03ed05f7
+    t: '`ref(''fct_monthly_revenue'')` → `dbt_adnane.fct_monthly_revenue`'
+  quiz/questions/c10-q18/options/2:
+    h: 5a5473cfb1
+    t: '`ref(''fct_monthly_revenue'')` → `dbt_adnane.monthly_revenue`'
+  quiz/questions/c10-q18/options/3:
+    h: bd45e3de39
+    t: '`ref(''fct_monthly_revenue'', alias=true)` → `dbt_adnane.monthly_revenue`'
+  quiz/questions/c10-q18/prompt:
+    h: 489dd35919
+    t: Le fichier `fct_monthly_revenue.sql` commence par `{{ config(alias='monthly_revenue') }}`. Un autre model en a besoin. Que écris-tu, et vers quelle relation (schema.table) cela compile-t-il en dev ?
+  quiz/questions/c10-q19/explanation:
+    h: 11de745d5b
+    t: 'Un chemin inconnu n''est qu''un warning (« unused configuration paths »), et les models sans config reçoivent la valeur par défaut `view`. A : ce n''est pas une erreur d''analyse. B : dbt ne devine jamais. D : dbt ne crée jamais de dossiers dans `models/`.'
+  quiz/questions/c10-q19/options/0:
+    h: 54ca5a5018
+    t: Une erreur d'analyse qui nomme la ligne.
+  quiz/questions/c10-q19/options/1:
+    h: 395d59831f
+    t: dbt devine le dossier et construit des tables.
+  quiz/questions/c10-q19/options/2:
+    h: 147b1b02fd
+    t: Un warning sur des chemins de configuration inutilisés ; les marts sont construits comme des views (la valeur par défaut).
+  quiz/questions/c10-q19/options/3:
+    h: 29af70fd0d
+    t: dbt crée un dossier vide `models/mart/`.
+  quiz/questions/c10-q19/prompt:
+    h: d4016ed1fa
+    t: 'Sous `models: jaffle_dbt:`, un développeur écrit `mart:` au lieu de `marts:` au-dessus de `+materialized: table`. Que se passe-t-il au prochain `dbt run` ?'
+  quiz/questions/c10-q20/explanation:
+    h: b60fe1a3e8
+    t: '(la doc l''écrit `DBT_ENV_SECRET` ; les deux réponses désignent le même préfixe). (`DBT_ENV_CUSTOM_ENV_` est l''autre préfixe spécial : copié dans les métadonnées des artifacts.)'
+  quiz/questions/c10-q20/prompt:
+    h: 33c7879924
+    t: Les variables d'environnement dont le nom commence par \_\_\_\_\_\_ sont masquées en `*****` dans les logs et ne peuvent être utilisées que dans `profiles.yml` et `packages.yml`.
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: cf5b5021a1
+    t: Une config dit à dbt comment construire une ressource (materialization, schema, tags, hooks, grants…) et peut s'écrire dans `dbt_project.yml`, dans un fichier YAML de propriétés ou dans un appel `config()`, où l'endroit le plus spécifique l'emporte.
+  title:
+    h: 754164850f
+    t: Configuration

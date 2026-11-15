@@ -182,7 +182,8 @@ def join_blocks(bs):
 
 
 # ── Checks ──────────────────────────────────────────────────────────
-INLINE = re.compile(r'(?<!\\)`[^`\n]+`')
+# a code span opens with n backticks and closes with exactly n backticks (CommonMark); a backslash escapes a backtick
+INLINE = re.compile(r'(?<![`\\])(`+)(?!`)[^\n]+?(?<!`)\1(?!`)')
 FENCED = re.compile(r'(^|\n)\s*(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\s*\2', re.M)
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 JINJA = re.compile(r'\{\{.*?\}\}|\{%.*?%\}', re.S)
@@ -192,8 +193,7 @@ LIST = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s', re.M)
 
 def problems(src, dst, kind):
     p = []
-    # `` is a LaTeX opening quote left in the source text, not a code span: ignore it
-    if sorted(INLINE.findall(re.sub(FENCED, '', src.replace('``', '')))) != sorted(INLINE.findall(re.sub(FENCED, '', dst.replace('``', '')))): p.append('inline code spans differ')
+    if sorted([m.group(0) for m in INLINE.finditer(re.sub(FENCED, '', src))]) != sorted([m.group(0) for m in INLINE.finditer(re.sub(FENCED, '', dst))]): p.append('inline code spans differ')
     if [m.group(0).strip() for m in FENCED.finditer(src)] != [m.group(0).strip() for m in FENCED.finditer(dst)]: p.append('fenced code differs')
     if sorted(LINK.findall(src)) != sorted(LINK.findall(dst)): p.append('links differ')
     if sorted(JINJA.findall(re.sub(FENCED, '', re.sub(INLINE, '', src)))) != sorted(JINJA.findall(re.sub(FENCED, '', re.sub(INLINE, '', dst)))): p.append('Jinja differs')

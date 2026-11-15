@@ -182,7 +182,7 @@ def join_blocks(bs):
 
 
 # ── Checks ──────────────────────────────────────────────────────────
-INLINE = re.compile(r'`[^`\n]+`')
+INLINE = re.compile(r'(?<!\\)`[^`\n]+`')
 FENCED = re.compile(r'(^|\n)\s*(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\s*\2', re.M)
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 JINJA = re.compile(r'\{\{.*?\}\}|\{%.*?%\}', re.S)

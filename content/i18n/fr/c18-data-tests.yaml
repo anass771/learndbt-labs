@@ -1,0 +1,866 @@
+# Translation of c18-data-tests (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c18-data-tests
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 14298f10b1
+    t: 'Les sortes de tests dbt : les quatre tests génériques intégrés, les singular tests, les tests génériques personnalisés et les tests de paquets (dbt_utils, dbt_expectations), et en quoi ils diffèrent des unit tests (chapitre 19).'
+  intro/objectives/1:
+    h: 9425026fb7
+    t: 'Tester des hypothèses : quoi tester à chaque couche, et que faire quand un test échoue (corriger les données, `severity`, `warn_if`/`error_if`, `where`).'
+  intro/objectives/2:
+    h: 8b50921be9
+    t: Où les tests s'exécutent dans le workflow (`dbt test`, `dbt build`, développement, CI, jobs de production) et chaque configuration de test (`severity`, `limit`, `fail_calc`, `store_failures`, `store_failures_as`, tags…).
+  intro/objectives/3:
+    h: 8411085ee6
+    t: 'Ce que fait `dbt build` après un test en échec : le `SKIP` des nodes en aval, et pourquoi un warning ne saute rien.'
+  intro/objectives/4:
+    h: b50fe07e05
+    t: Utiliser les tests génériques d'un paquet avec son namespace (`dbt_utils.accepted_range`).
+  intro/objectives/5:
+    h: 4905e16a3e
+    t: La syntaxe `arguments:` de dbt 1.10+ et le warning de dépréciation de l'ancien style.
+  labs/lab-testing/context:
+    h: 937c5e2099
+    t: Un dashboard a montré des commandes dupliquées la semaine dernière. Ajoute des tests pour que cela n'arrive plus jamais.
+  labs/lab-testing/objective:
+    h: 83c217fb6b
+    t: Ajoute des tests génériques, singular et unit, et fais passer dbt build.
+  labs/lab-testing/steps/s1/checks/0/label:
+    h: ee5a97cbac
+    t: 4 tests génériques sur stg_orders
+  labs/lab-testing/steps/s1/checks/1/label:
+    h: 1b99e9bb4f
+    t: les models se construisent et les tests passent
+  labs/lab-testing/steps/s1/hints/0:
+    h: 4242dea927
+    t: Les tests se déclarent sous les colonnes dans un fichier YAML de models.
+  labs/lab-testing/steps/s1/hints/1:
+    h: dc5fd61002
+    t: 'accepted_values a besoin de la liste complète : completed, returned, pending, cancelled.'
+  labs/lab-testing/steps/s1/hints/2:
+    h: 524d876f53
+    t: 'relationships a besoin de `to: ref(''stg_customers'')` et `field: customer_id`.'
+  labs/lab-testing/steps/s1/hints/3:
+    h: 9a8c86495e
+    t: "version: 2\nmodels:\n  - name: stg_orders\n    columns:\n      - name: order_id\n        data_tests: [unique, not_null]\n      - name: status\n        data_tests:\n          - accepted_values:\n              arguments: { values: [completed, returned, pending, cancelled] }\n      - name: customer_id\n        data_tests:\n          - relationships:\n              arguments: { to: ref('stg_customers'), field: customer_id }\n"
+  labs/lab-testing/steps/s1/instructions:
+    h: 0c52833add
+    t: 'Dans `models/staging/_models.yml`, ajoute `unique` + `not_null` sur `stg_orders.order_id`,
+
+      `accepted_values` sur `status` et un test `relationships` de `stg_orders.customer_id` vers
+
+      `stg_customers.customer_id`.'
+  labs/lab-testing/steps/s1/title:
+    h: 0aa6ab9f86
+    t: Tests génériques
+  labs/lab-testing/steps/s2/checks/0/label:
+    h: 13654dbe18
+    t: le singular test fait ref à stg_payments
+  labs/lab-testing/steps/s2/checks/1/label:
+    h: 15ba89c710
+    t: le singular test passe
+  labs/lab-testing/steps/s2/hints/0:
+    h: 691d5e3018
+    t: Un singular test est un select qui renvoie les lignes en échec.
+  labs/lab-testing/steps/s2/hints/1:
+    h: eaae2ebcd4
+    t: select * from {{ ref('stg_payments') }} where ...
+  labs/lab-testing/steps/s2/hints/2:
+    h: 6cd8e36ad2
+    t: where amount <= 0
+  labs/lab-testing/steps/s2/hints/3:
+    h: 037e4d4f18
+    t: select * from {{ ref('stg_payments') }} where amount <= 0
+  labs/lab-testing/steps/s2/instructions:
+    h: 1da479cc82
+    t: Crée `tests/assert_positive_payments.sql` qui renvoie les paiements avec `amount <= 0`.
+  labs/lab-testing/steps/s2/title:
+    h: 047f02191c
+    t: Un singular test
+  labs/lab-testing/steps/s3/checks/0/label:
+    h: f733e1a2d9
+    t: unit test défini sur stg_payments
+  labs/lab-testing/steps/s3/checks/1/label:
+    h: f5c192f669
+    t: dbt build passe
+  labs/lab-testing/steps/s3/hints/0:
+    h: 9ebe19b480
+    t: unit_tests est une clé de premier niveau dans un fichier YAML.
+  labs/lab-testing/steps/s3/hints/1:
+    h: e6e5ed9271
+    t: 'given : input source(''raw'', ''payments'') avec des lignes.'
+  labs/lab-testing/steps/s3/hints/2:
+    h: 34c70d3b46
+    t: 'expect : des lignes avec payment_id et amount seulement.'
+  labs/lab-testing/steps/s3/hints/3:
+    h: df7c4262c6
+    t: "unit_tests:\n  - name: test_amount_in_euros\n    model: stg_payments\n    given:\n      - input: source('raw', 'payments')\n        rows: [{ id: 1, order_id: 1, payment_method: cash, amount_cents: 1250 }]\n    expect:\n      rows: [{ payment_id: 1, amount: 12.5 }]\n"
+  labs/lab-testing/steps/s3/instructions:
+    h: 17df89dccf
+    t: 'Ajoute un unit test `test_amount_in_euros` sur `stg_payments` qui prouve que `amount_cents: 1250`
+
+      devient `amount: 12.5`. Lance `dbt build`.'
+  labs/lab-testing/steps/s3/title:
+    h: 2c23349617
+    t: Un unit test
+  labs/lab-testing/title:
+    h: b17d3fdaa5
+    t: Rends le pipeline des commandes digne de confiance
+  lessons/c18-s00/body:
+    h: 575aebb4f5
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 5.1** Les sortes de tests dbt : les quatre tests génériques intégrés, les singular tests, les tests génériques personnalisés et les tests de paquets (dbt_utils, dbt_expectations), et en quoi ils diffèrent des unit tests ([chapitre 19](/app/modules/c19-unit-tests)).
+
+      >
+
+      > - **EXAM 5.2** Tester des hypothèses : quoi tester à chaque couche, et que faire quand un test échoue (corriger les données, `severity`, `warn_if`/`error_if`, `where`).
+
+      >
+
+      > - **EXAM 5.3** Où les tests s''exécutent dans le workflow (`dbt test`, `dbt build`, développement, CI, jobs de production) et chaque configuration de test (`severity`, `limit`, `fail_calc`, `store_failures`, `store_failures_as`, tags…).
+
+      >
+
+      > - **EXAM 4.1** Ce que fait `dbt build` après un test en échec : le `SKIP` des nodes en aval, et pourquoi un warning ne saute rien.
+
+      >
+
+      > - **EXAM 1.7** Utiliser les tests génériques d''un paquet avec son namespace (`dbt_utils.accepted_range`).
+
+      >
+
+      > - **EXAM 3.3** La syntaxe `arguments:` de dbt 1.10+ et le warning de dépréciation de l''ancien style.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Chaque model que tu as écrit depuis le [chapitre 7](/app/modules/c07-models-sources-dag) repose sur des *hypothèses*. Tu as supposé que `orders.id` est unique, que `status` n''a que cinq valeurs, que chaque commande appartient à un vrai client, que le montant d''une commande égale la somme de ses paiements réussis. Personne n''a écrit ces hypothèses, et personne ne les vérifie. Un jour l''application de la boutique envoie une ligne étrange, le dashboard de chiffre d''affaires est faux, et l''équipe finance le trouve avant toi.
+
+      >
+
+      > Les *data tests* dbt transforment chaque hypothèse en une petite requête qui s''exécute chaque fois que ton projet s''exécute. Dans ce chapitre tu en ajoutes 31 au projet d''entraînement (il termine le chapitre avec 45), et l''un d''eux trouve un vrai problème dans les données : la commande 159 pointe vers un client qui n''existe pas. Tu apprendras à lire l''échec, à l''investiguer, et à choisir la bonne réaction.
+
+      >
+
+      > Pour l''examen, le sujet 5 (« Implementing dbt tests ») est l''un des plus gros. Beaucoup de questions montrent un fichier YAML ou un log et demandent « quel test ? », « que se passe-t-il maintenant ? » ou « comment le configurer ? ». Les détails comptent : les clés exactes, les défauts, et ce que fait `dbt build` après un échec.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un data test est une requête `select` qui renvoie les lignes qui enfreignent une règle : zéro ligne veut dire PASS, une ou plusieurs lignes veulent dire un échec. Tu attaches des tests génériques (les quatre intégrés, les tiens, ou ceux d''un paquet) aux models, sources, seeds et snapshots en YAML, et tu écris des singular tests comme fichiers SQL dans `tests/`. Des configurations comme `severity`, `warn_if`/`error_if`, `where` et `store_failures` décident de la gravité d''un échec, et dans `dbt build` un test qui échoue avec la sévérité `error` fait sauter à dbt les models qui dépendent des données testées.
+
+      >'
+  lessons/c18-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c18-s01/body:
+    h: 6bc2f6c550
+    t: "> [!ANALOGY]\n>\n> Pense à une boulangerie. En bout de chaîne, un inspecteur regarde chaque pain et met les mauvais (brûlés, trop petits, sans sel) sur un plateau spécial. Si le plateau est vide à la fin, la fournée est bonne. S'il y a des pains sur le plateau, l'inspecteur sonne une cloche. Un data test dbt est cet inspecteur : il met les *mauvaises lignes* sur le plateau, et dbt les compte.\n>\n\nUn **data test** est une **assertion** sur tes données, écrite comme une requête SQL qui sélectionne les lignes qui *enfreignent* la règle. La règle « `order_id` n'est jamais NULL » devient :\n\n**l'idée d'un test not_null**\n\n```sql\nselect order_id\nfrom dbt_adnane.stg_jaffle_shop__orders\nwhere order_id is null      -- the \"bad\" rows\n```\n\nSi la requête renvoie 0 ligne, l'assertion est vraie et le test passe. Si elle renvoie 3 lignes, le test échoue avec « 3 results ». C'est l'idée la plus importante du chapitre : **un test renvoie des lignes en échec, pas vrai ou faux**.\n\n> [!TIP]\n>\n> **Quelles données testes-tu ?** Tes données brutes sont dans l'état du *jour 2* : tu as appliqué `labs/updates/day2.sql` au [chapitre 14](/app/modules/c14-incremental-microbatch) et tu ne les as pas réinitialisées depuis. Chaque nombre de ce chapitre vient de cet état : 100 clients (4 sans email, 9 qui n'ont jamais commandé), 320 commandes (plus aucune commande `placed`) et 371 paiements. Avec les données du jour 1 (un `setup.sql` neuf), certains comptes diffèrent : 5 clients sans email et 11 sans aucune commande.\n>\n\n## Comment dbt exécute un test\n\nQuand tu lances `dbt test` (ou `dbt build`), dbt fait trois choses pour chaque test :\n\n1.  Il rend la requête du test (Jinja, `ref`, `source`) et l'écrit dans `target/compiled/`.\n\n2.  Il enveloppe la requête dans une petite requête de comptage et l'écrit dans `target/run/`.\n\n3.  Il exécute la requête de comptage et compare le nombre avec les seuils du test.\n\nVoici la vraie requête enveloppée du test `not_null` sur `stg_jaffle_shop__orders.order_id`, tirée de `target/run/` (lignes vides retirées) :\n\n**target/run/.../not_null_stg_jaffle_shop__orders_order_id.sql**\n\n```sql\n    select\n      count(*) as failures,\n      count(*) != 0 as should_warn,\n      count(*) != 0 as should_error\n    from (\nselect order_id\nfrom \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\"\nwhere order_id is null\n    ) dbt_internal_test\n```\n\nLis-la de l'intérieur vers l'extérieur. La requête interne est le test : elle renvoie les mauvaises lignes. La requête externe calcule trois valeurs : `failures` (combien de lignes), `should_warn` et `should_error` (deux réponses vrai/faux). Le `count(*)` et les deux `!= 0` sont les valeurs par défaut de trois configurations que tu rencontreras à la [section 18.8](/app/lessons/c18-s08) : `fail_calc`, `warn_if` et `error_if`.\n\nLe résultat d'un test est l'un de ces statuts :\n\n| **Statut dans le log** | **Signification**                                                                                              |\n|:----------------------|:---------------------------------------------------------------------------------------------------------|\n| `PASS`            | La requête a renvoyé 0 ligne en échec (plus exactement : les conditions d'erreur et de warning sont toutes deux fausses).          |\n| `FAIL 3`            | La condition d'erreur est vraie (défaut : `failures != 0`) ; ici 3 lignes en échec. La commande sort avec le code 1.   |\n| `WARN 3`            | Seule la condition de warning est vraie (par exemple avec `severity: warn`). La commande sort avec le code 0.            |\n| `ERROR`            | Le test *n'a pas pu s'exécuter* : une erreur Jinja, une colonne manquante, une erreur de syntaxe SQL. Ce n'est pas un problème de données. |\n| `SKIP`            | Dans `dbt build`, un parent du test a échoué ou a été sauté, donc le test ne s'est pas exécuté.                      |\n\n> [!TRAP]\n>\n> **« Le test a renvoyé vrai, donc il a passé. »** Non. Un test dbt ne renvoie jamais vrai ou faux : il renvoie des lignes, et dbt les compte. `FAIL 24` veut dire « la requête a renvoyé 24 lignes » (avec le `fail_calc` par défaut). Et `ERROR` n'est pas un plus gros `FAIL` : il veut dire que le test lui-même est cassé (voir le piège T119 au [chapitre 27](/app/modules/c27-exam-strategy)).\n>\n\n## Les sortes de tests\n\ndbt a deux grandes familles de tests. Les **data tests** vérifient les vraies données qui sont dans le warehouse. Les **unit tests** vérifient la *logique* d'un model avec de petites fausses entrées que tu écris toi-même ; ils sont le sujet du [chapitre 19](/app/modules/c19-unit-tests). À l'intérieur des data tests, il y a deux formes :\n\n- Un **test générique** est un test avec des paramètres, écrit une fois et réutilisé sur beaucoup de colonnes. Tu l'*attaches* à une colonne ou à un model dans un fichier YAML : `- unique`. dbt remplit le model et la colonne pour toi.\n\n- Un **singular test** (test singulier) est un fichier SQL dans le dossier `tests/` qui vérifie une situation précise. Il n'est pas réutilisé et n'est pas déclaré en YAML.\n\n![Diagram](/book/figs/ch18-data-tests-1.svg)\n\nUn test est un **node** du DAG, comme un model. Ses parents sont les models, sources, seeds ou snapshots que sa requête lit. C'est pourquoi `dbt build` peut exécuter chaque test juste après son parent et avant les enfants ([section 18.9](/app/lessons/c18-s09)).\n\n> [!TIP]\n>\n> En YAML, la clé est `data_tests:`. Elle s'appelait `tests:` avant dbt 1.8, et `tests:` est toujours accepté comme alias. Tu peux utiliser l'un ou l'autre, mais **pas les deux sur la même colonne ou le même model**. Nous l'avons essayé, et dbt a refusé de parser le projet : `Invalid test config: cannot have both 'tests' and 'data_tests' defined`. Dans les vieux projets et le vieux matériel d'examen, tu verras `tests:` ; dans ce livre nous écrivons `data_tests:`.\n>"
+  lessons/c18-s01/title:
+    h: ca29e1628a
+    t: 18.1 Ce qu'est un data test
+  lessons/c18-s02/body:
+    h: b462d65eb7
+    t: "dbt vient avec exactement quatre tests génériques. Apprends leurs noms par cœur ; l'examen liste souvent un cinquième nom qui n'existe pas (piège T118).\n\n| **Test**   | **Échoue pour chaque…**                                                      | **Arguments**                   |\n|:-----------|:--------------------------------------------------------------------------|:--------------------------------|\n| `unique` | valeur qui apparaît plus d'une fois dans la colonne (les valeurs NULL sont ignorées) | aucun                            |\n| `not_null` | ligne où la colonne est NULL                                              | aucun                            |\n| `accepted_values` | valeur distincte non NULL qui n'est pas dans la liste                           | `values`, `quote` facultatif |\n| `relationships` | valeur non NULL de la colonne qui n'a pas de correspondance dans un autre model           | `to`, `field`          |\n\nTu les attaches dans un fichier de propriétés, sous une colonne (pour les tests de colonne) ou directement sous le model (pour les tests sur toute la table, comme les tests multi-colonnes de la [section 18.7](/app/lessons/c18-s07)). Tu as déjà `unique` et `not_null` sur chaque clé primaire depuis le [chapitre 7](/app/modules/c07-models-sources-dag) :\n\n**models/staging/jaffle_shop/_jaffle_shop__models.yml (extrait)**\n\n```yaml\n- name: stg_jaffle_shop__orders\n  columns:\n    - name: order_id\n      description: Primary key of the order.\n      data_tests:\n        - unique\n        - not_null\n```\n\n`data_tests:` est une *liste* (chaque élément commence par un tiret). Un test sans arguments est juste son nom. Ces deux tests ensemble protègent la **clé primaire** du model : une ligne par commande, et jamais de commande sans identifiant.\n\n## Tests avec arguments : la syntaxe 1.10+\n\n`accepted_values` a besoin d'une liste de valeurs. Avant dbt 1.10, tu écrivais les arguments directement sous le nom du test. Depuis dbt 1.10 les arguments vont sous une clé nommée `arguments:`, et les configurations du test ([section 18.8](/app/lessons/c18-s08)) vont sous une clé sœur nommée `config:`.\n\n0.48\n\n**ancien style (déprécié)**\n\n```yaml\n- name: status\n  data_tests:\n    - accepted_values:\n        values: ['placed', 'shipped']\n        severity: warn\n```\n\n0.48\n\n**style 1.10+**\n\n```yaml\n- name: status\n  data_tests:\n    - accepted_values:\n        arguments:\n          values: ['placed', 'shipped']\n        config:\n          severity: warn\n```\n\nLe nouveau style supprime une ambiguïté : dans l'ancien style, dbt devait deviner quelles clés étaient des arguments du test et lesquelles étaient des configurations. L'ancien style fonctionne encore dans dbt 1.11, mais dbt affiche un warning de dépréciation. Tu le verras dans le lab à la fin de cette section :\n\n**dbt parse –no-partial-parse, avec l'ancien style**\n\n```text\n22:09:13  [WARNING][MissingArgumentsPropertyInGenericTestDeprecation]: Deprecated\nfunctionality\nFound top-level arguments to test `accepted_values` defined on\n'stg_jaffle_shop__orders' in package 'jaffle_dbt'\n(models/staging/jaffle_shop/_jaffle_shop__models.yml). Arguments to generic\ntests should be nested under the `arguments` property.\n```\n\n> [!TRAP]\n>\n> **Deux clés, deux rôles.** `arguments:` contient les entrées du test (`values`, `quote`, `to`, `field`, `min_value`, `expression`…). `config:` contient le comportement (`severity`, `where`, `warn_if`, `store_failures`…). L'ancien style est un *warning*, pas une erreur : le test s'exécute toujours (nous l'avons vérifié : `PASS`). Une question d'examen qui dit « le test est désactivé » ou « dbt refuse de s'exécuter » est fausse (piège T120).\n>\n\n## accepted_values\n\n**models/staging/jaffle_shop/_jaffle_shop__models.yml (extrait)**\n\n```yaml\n- name: status\n  description: Order status (placed, shipped, completed, return_pending, returned).\n  data_tests:\n    - accepted_values:\n        arguments:\n          values: ['placed', 'shipped', 'completed', 'return_pending', 'returned']\n```\n\nTrois détails valent la peine d'être connus.\n\n**1. Une ligne en échec par valeur fausse distincte.** Le test compilé regroupe la colonne et garde les valeurs qui ne sont pas dans la liste. Nous l'avons essayé avec une liste qui oublie `return_pending` et `returned` :\n\n**target/compiled/.../accepted_values_stg_jaffle_sho_ae65ba2c55b7467c3aa7315d19f96acd.sql**\n\n```sql\nwith all_values as (\n\n    select\n        status as value_field,\n        count(*) as n_records\n\n    from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\"\n    group by status\n\n)\n\nselect *\nfrom all_values\nwhere value_field not in (\n    'placed','shipped','completed'\n)\n```\n\n**dbt test –select \"stg_jaffle_shop__orders,test_name:accepted_values\" –store-failures**\n\n```text\n22:09:39  1 of 1 FAIL 2 accepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed  [FAIL 2 in 0.04s]\n```\n\n**les lignes en échec stockées**\n\n```text\n+----------------+-----------+\n| value_field    | n_records |\n+----------------+-----------+\n| return_pending |        12 |\n| returned       |        18 |\n+----------------+-----------+\n```\n\n30 commandes ont un statut en dehors de la liste, mais le test dit `FAIL 2` : deux valeurs fausses *distinctes*. Cela compte quand tu utilises des seuils comme `error_if: \">10\"` ([section 18.8](/app/lessons/c18-s08)) : ils comptent les lignes renvoyées par le test, pas les mauvaises lignes du model. Le test `unique` fonctionne de la même façon : une ligne par valeur dupliquée, avec son `n_records`.\n\n**2. NULL n'est pas vérifié.** Le test utilise `value_field not in (...)`. Pour une valeur NULL cette condition est inconnue, pas vraie, donc NULL n'apparaît jamais dans les lignes en échec ([chapitre 4](/app/modules/c04-sql)). Si une colonne ne doit pas être NULL, ajoute aussi un test `not_null`.\n\n**3. Guillemets.** Par défaut chaque valeur est écrite entre apostrophes. Pour des nombres ou des booléens, mets `quote: false` sous `arguments:` pour que `values: [1, 2, 3]` compile en `not in (1,2,3)`. Fais attention au YAML lui-même ([chapitre 5](/app/modules/c05-yaml-jinja-python)) : pour le lecteur YAML de dbt, `yes` et `no` sans guillemets sont des booléens, pas du texte. Nous avons essayé `values: [yes, no]` : le test compilé contenait `not in ('True','False')`. Écris `values: ['yes', 'no']` (piège T18).\n\n## relationships\n\nLe test `relationships` vérifie l'**intégrité référentielle** : chaque valeur d'une colonne du model *enfant* doit exister dans une colonne d'un model *parent*. Une ligne enfant sans parent est une **orpheline**.\n\n**models/staging/jaffle_shop/_jaffle_shop__models.yml (extrait)**\n\n```yaml\n- name: customer_id\n  description: The customer who placed the order.\n  data_tests:\n    - not_null\n    - relationships:\n        arguments:\n          to: ref('stg_jaffle_shop__customers')\n          field: customer_id\n```\n\nLe test vit sur la colonne **enfant** (`stg_jaffle_shop__orders.customer_id`). `to` est le parent (un `ref()` ou un `source()`), et `field` est la colonne du parent. La requête compilée est un anti-join, exactement comme celui que tu as écrit au [chapitre 4](/app/modules/c04-sql) :\n\n**target/compiled/.../relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c.sql**\n\n```sql\nwith child as (\n    select customer_id as from_field\n    from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\"\n    where customer_id is not null\n),\n\nparent as (\n    select customer_id as to_field\n    from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__customers\"\n)\n\nselect\n    from_field\n\nfrom child\nleft join parent\n    on child.from_field = parent.to_field\n\nwhere parent.to_field is null\n```\n\nRemarque `where customer_id is not null` : comme `accepted_values`, `relationships` ignore les valeurs NULL. Une commande sans client passe ce test ; le test `not_null` à côté attrape ce cas. Le test demande seulement « une correspondance existe-t-elle ? » : un client qui apparaît deux fois dans le parent ne le fait pas échouer (c'est le rôle de `unique` sur la clé du parent). Remarque aussi que ce test lit **deux** models. Il a deux parents dans le DAG, ce qui a un effet surprenant dans `dbt build` ([section 18.9](/app/lessons/c18-s09)).\n\n> [!TRAP]\n>\n> **De quel côté écris-tu un test relationships ?** Sur la colonne enfant, celle qui *pointe* vers le parent : `orders.customer_id` avec `to: ref('customers')` et `field: customer_id`. L'écrire sur le parent (« chaque client a une commande ») teste une autre règle, et elle échouerait sur les clients qui n'ont jamais commandé (9 d'entre eux dans tes données du jour 2) (piège T124).\n>\n\n## Comment dbt nomme les tests génériques\n\ndbt construit un nom à partir du test, du model, de la colonne et des arguments. Tu utilises ce nom pour sélectionner le test (`dbt test --select <name>`). Quand le nom est très long, le *fichier* dans `target/` et la table des échecs stockés reçoivent un nom plus court avec un hash, mais le test garde son long nom :\n\n**noms de tests générés par dbt**\n\n```text\nnot_null_stg_jaffle_shop__orders_order_id\naccepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed__return_pending__returned\nrelationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_\n   -> file and table name: relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c\n```\n\nTu peux choisir un nom lisible avec la clé `name:`, au même niveau que `arguments:` et `config:`. Deux tests du même type avec les mêmes arguments sur la même colonne reçoivent le même nom généré (les configs n'en font pas partie), donc l'un d'eux *a besoin* d'un `name:`. Nous avons essayé deux tests `not_null` sur `payment_id`, le second avec `severity: warn` : le parsing s'est arrêté avec `dbt found two data_tests with the name \"not_null_stg_stripe__payments_payment_id\"`.\n\n**un nom de test personnalisé et une description**\n\n```yaml\n- name: email\n  data_tests:\n    - not_null:\n        name: customer_email_is_known\n        description: We want an email for every customer (for the newsletter).\n        config:\n          severity: warn\n```\n\nNous l'avons exécuté dans le lab *Joue avec les configurations de test* ([section 18.8](/app/lessons/c18-s08)) : le log montre `WARN 4 customer_email_is_known`, la description est sauvegardée dans `manifest.json`, et `dbt test --select customer_email_is_known` le sélectionne.\n\n> [!LAB|Lab pratique : tes premiers tests génériques, et un vrai échec]\n>\n> **Objectifs de l'examen :** 5.1, 5.2, 3.3, 4.1\n>\n> **Objectif :** ajouter des tests `accepted_values`, `not_null` et `relationships` aux models de staging, voir le warning de dépréciation de l'ancienne syntaxe, et regarder un test en échec arrêter une partie du DAG.\n>\n> **Étape 1.** Ouvre ton projet (il est à la fin du [chapitre 17](/app/modules/c17-governance), tag `ch17`) :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ source ../.venv/bin/activate\n> $ git status --short          # nothing printed = clean\n> ```\n>\n> Ne réinitialise pas les données brutes : les résultats attendus ci-dessous ont été produits sur les données du jour 2 (astuce de la [section 18.1](/app/lessons/c18-s01)).\n>\n> **Étape 2.** Dans `models/staging/jaffle_shop/_jaffle_shop__models.yml`, sous la colonne `status` de `stg_jaffle_shop__orders`, ajoute le test dans l'*ancien* style (exprès) :\n>\n> ```yaml\n> - name: status\n>   description: Order status (placed, shipped, completed, return_pending, returned).\n>   data_tests:\n>     - accepted_values:\n>         values: ['placed', 'shipped', 'completed', 'return_pending', 'returned']\n> ```\n>\n> Lance `dbt parse --no-partial-parse` (un parsing complet montre chaque dépréciation). Tu obtiens le warning `MissingArgumentsPropertyInGenericTestDeprecation` montré à la [section 18.2.1](/app/lessons/c18-s02), suivi de :\n>\n> *Résultat*\n>\n> ```text\n> 22:09:13  [WARNING][DeprecationsSummary]: Deprecated functionality\n> Summary of encountered deprecations:\n> - MissingArgumentsPropertyInGenericTestDeprecation: 1 occurrence\n> ```\n>\n> Le test fonctionne toujours : `dbt test --select stg_jaffle_shop__orders` se termine par `Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3`.\n>\n> **Étape 3.** Corrige : mets la liste sous `arguments:`.\n>\n> ```yaml\n> - accepted_values:\n>     arguments:\n>       values: ['placed', 'shipped', 'completed', 'return_pending', 'returned']\n> ```\n>\n> `dbt parse --no-partial-parse` n'affiche maintenant que trois lignes, sans aucun warning :\n>\n> *Résultat*\n>\n> ```text\n> 22:09:26  Running with dbt=1.11.16\n> 22:09:26  Registered adapter: duckdb=1.11.0\n> 22:09:27  Performance info: /Users/mac/dbt-course/jaffle_dbt/target/perf_info.json\n> ```\n>\n> **Étape 4.** Dans le même fichier, donne à la colonne `customer_id` de `stg_jaffle_shop__orders` deux tests :\n>\n> ```yaml\n> - name: customer_id\n>   description: The customer who placed the order.\n>   data_tests:\n>     - not_null\n>     - relationships:\n>         arguments:\n>           to: ref('stg_jaffle_shop__customers')\n>           field: customer_id\n> ```\n>\n> Dans `models/staging/stripe/_stripe__models.yml`, ajoute une nouvelle entrée de colonne `payment_method` (entre `payment_id` et `status`) et un test sur `status` :\n>\n> **models/staging/stripe/_stripe__models.yml (extrait)**\n>\n> ```yaml\n> - name: payment_method\n>   description: How the customer paid.\n>   data_tests:\n>     - accepted_values:\n>         arguments:\n>           values: ['credit_card', 'coupon', 'bank_transfer', 'gift_card']\n> - name: status\n>   description: success or fail. Only successful payments count as revenue.\n>   data_tests:\n>     - accepted_values:\n>         arguments:\n>           values: ['success', 'fail']\n> ```\n>\n> **Étape 5.** Lance les tests des deux models :\n>\n> ```bash\n> $ dbt test --select stg_jaffle_shop__orders stg_stripe__payments\n> ```\n>\n> **Résultat attendu** (début du log retiré) :\n>\n> *Résultat*\n>\n> ```text\n> 22:10:15  Found 15 models, 2 analyses, 1 seed, 19 data tests, 2 snapshots, 5 sources, 669 macros, 2 groups\n> ...\n> 22:10:16  7 of 9 FAIL 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [FAIL 1 in 0.04s]\n> ...\n> 22:10:16  Completed with 1 error, 0 partial successes, and 0 warnings:\n> 22:10:16\n> 22:10:16  Failure in test relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_ (models/staging/jaffle_shop/_jaffle_shop__models.yml)\n> 22:10:16    Got 1 result, configured to fail if != 0\n> 22:10:16\n> 22:10:16    compiled code at target/compiled/jaffle_dbt/models/staging/jaffle_shop/_jaffle_shop__models.yml/relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c.sql\n> 22:10:16\n> 22:10:16  Done. PASS=8 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=9\n> ```\n>\n> Huit tests passent. Le test `relationships` échoue avec *1 result* : une valeur de `customer_id` n'a pas de client. `echo $?` affiche `1` : un test en échec fait échouer la commande, ce que regarde un ordonnanceur ou un job de CI.\n>\n> **Étape 6.** Regarde maintenant ce qu'un échec fait dans `dbt build`. Construis le model des commandes et tout ce qui est en aval :\n>\n> ```bash\n> $ dbt build --select stg_jaffle_shop__orders+\n> ```\n>\n> **Résultat attendu** (filtré) :\n>\n> *Résultat*\n>\n> ```text\n> 22:10:24  1 of 16 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ........... [OK in 0.09s]\n> ...\n> 22:10:24  5 of 16 FAIL 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [FAIL 1 in 0.08s]\n> 22:10:24  6 of 16 PASS unique_stg_jaffle_shop__orders_order_id ........................... [PASS in 0.02s]\n> 22:10:24  7 of 16 START sql table model dbt_adnane.fct_order_items ....................... [RUN]\n> 22:10:24  8 of 16 SKIP relation dbt_adnane.int_orders__enriched .......................... [SKIP]\n> 22:10:24  9 of 16 SKIP relation dbt_adnane.fct_monthly_revenue ........................... [SKIP]\n> 22:10:24  10 of 16 SKIP relation dbt_adnane.fct_orders ................................... [SKIP]\n> 22:10:24  11 of 16 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]\n> 22:10:24  12 of 16 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]\n> 22:10:24  13 of 16 SKIP relation dbt_adnane.customer_segments ............................ [SKIP]\n> 22:10:24  14 of 16 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]\n> 22:10:24  15 of 16 SKIP test unique_customer_segments_customer_id ........................ [SKIP]\n> 22:10:24  7 of 16 OK created sql table model dbt_adnane.fct_order_items .................. [OK in 0.06s]\n> 22:10:24  16 of 16 START sql microbatch model dbt_adnane.fct_order_items_daily ........... [RUN]\n> ...\n> 22:10:24  Done. PASS=7 WARN=0 ERROR=1 SKIP=8 NO-OP=0 TOTAL=16\n> ```\n>\n> La view a été construite, ses tests se sont exécutés, le test `relationships` a échoué, et dbt a sauté 8 nodes. Mais `fct_order_items` et `fct_order_items_daily` ont été construits. Pourquoi ? Garde la question en tête ; la [section 18.9](/app/lessons/c18-s09) explique la règle. Ne commite pas encore : le lab suivant gère l'échec.\n>"
+  lessons/c18-s02/title:
+    h: efa0631cb8
+    t: 18.2 Les quatre tests génériques intégrés
+  lessons/c18-s03/body:
+    h: 84c12a55c6
+    t: "Un test en échec est une *information*, pas un ennemi. Avant de changer quoi que ce soit, trouve **quelles lignes** échouent et **pourquoi**. Puis décide si les données sont fausses, si le model est faux, ou si ton hypothèse était fausse.\n\n## Étape 1 : lis le log\n\nLe résumé à la fin du log te donne trois faits :\n\n- le test et le fichier où il est défini : `Failure in test relationships_…` suivi de `(models/staging/jaffle_shop/_jaffle_shop__models.yml)` ;\n\n- le nombre et la règle : `Got 1 result, configured to fail if != 0` (le `error_if` par défaut) ;\n\n- le chemin de la requête compilée : `compiled code at target/compiled/…`.\n\n## Étape 2 : regarde les lignes en échec\n\nOuvre le fichier compilé et exécute sa requête (dans le CLI DuckDB, avec `dbt show --inline`, ou dans l'IDE Studio). Plus facile encore : demande à dbt de **stocker les lignes en échec** dans une table, avec le flag `--store-failures` (ou la config `store_failures: true`).\n\n```bash\n$ dbt test --select test_name:relationships --store-failures\n```\n\n*Résultat*\n\n```text\n22:10:50  1 of 1 FAIL 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [FAIL 1 in 0.04s]\n...\n22:10:50    See test failures:\n  -------------------------------------------------------------------------------------------------------\n  select * from \"practice\".\"dbt_adnane\".\"relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c\"\n  -------------------------------------------------------------------------------------------------------\n```\n\n`test_name:relationships` est une méthode de sélection qui choisit chaque test de type `relationships` (nous n'en avons qu'un), ce qui t'évite de taper le long nom. dbt a créé une table nommée d'après le test et affiché la requête pour la lire :\n\n```bash\n$ dbt show --inline 'select * from dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| from_field |\n| ---------- |\n|        101 |\n```\n\nLa valeur orpheline est le client 101. De quelle commande s'agit-il ?\n\n```bash\n$ dbt show --inline \"select order_id, customer_id, order_date, status from {{ ref('stg_jaffle_shop__orders') }} where customer_id = 101\"\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| order_id | customer_id | order_date | status    |\n| -------- | ----------- | ---------- | --------- |\n|      159 |         101 | 2025-08-14 | completed |\n```\n\nLa commande 159 appartient au client 101, et la table des clients s'arrête à 100. C'est un bug de l'application de la boutique, pas de ton model. Tu as trouvé la même orpheline au [chapitre 4](/app/modules/c04-sql) avec un LEFT JOIN, et au [chapitre 9](/app/modules/c09-modularity-refactoring) comme la ligne avec un pays NULL dans `fct_monthly_revenue`. Maintenant un test la trouve automatiquement, chaque jour.\n\n## Où les lignes en échec sont-elles stockées ?\n\nPar défaut, dbt stocke les échecs de tests dans un schema nommé `<target schema>_dbt_test__audit`, dans une table (ou view) nommée d'après le test. Avec le schema cible `dbt_adnane`, cela donne `dbt_adnane_dbt_test__audit`. Nous l'avons vérifié en retirant un instant notre macro personnalisée (lab de la [section 18.8](/app/lessons/c18-s08)) :\n\n**avec le generate_schema_name par défaut**\n\n```text\nselect * from \"practice\".\"dbt_adnane_dbt_test__audit\".\"customer_email_is_known\"\n```\n\nDans notre projet les échecs sont allés dans `dbt_adnane` à la place. Pourquoi ? `dbt_test__audit` est un *schema personnalisé* (la valeur par défaut de la config `schema` des tests), et il passe par `generate_schema_name` comme tout schema personnalisé. La macro que tu as écrite au [chapitre 10](/app/modules/c10-configuration) ignore les schemas personnalisés en dehors de la production. En production elle les garde. `dbt ls` montre le nom de la table (`alias`) et le schema des échecs stockés, en dev et en prod (`-q` cache les lignes de log) :\n\n```bash\n$ dbt -q ls --select test_name:relationships --output json --output-keys alias schema\n{\"alias\": \"relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c\", \"schema\": \"dbt_adnane\"}\n$ dbt -q ls --select test_name:relationships --target prod --output json --output-keys alias schema\n{\"alias\": \"relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c\", \"schema\": \"dbt_test__audit\"}\n```\n\n> [!TRAP]\n>\n> **Où vont les échecs stockés ?** Pas à côté du model. La réponse d'examen est le défaut : un schema avec le suffixe `_dbt_test__audit` (`dbt_adnane_dbt_test__audit` pour notre target de dev), une table par test, nommée d'après le test. Tu peux changer le schema avec la config `schema` du test, et le nom avec `alias`. Un `generate_schema_name` au niveau du projet change le résultat, comme dans notre projet. Chaque nouvelle exécution **remplace** la table, même quand le test passe, donc ce n'est pas un historique d'échecs (piège T123).\n>\n\n## Étape 3 : choisis une réaction\n\nIci la cause racine est en dehors de ton projet. L'équipe de l'application a ouvert le ticket APP-123 et corrigera la table des clients. D'ici là, le test échoue tous les jours et bloque une partie du DAG. Tu as quatre réactions possibles :\n\n| **Réaction**            | **Comment**                                                               | **Quand c'est juste**                                                                                                   |\n|:------------------------|:----------------------------------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------|\n| Corriger la cause           | Corriger le système source, ou corriger ton model si le bug est le tien. | Toujours la première question. La meilleure correction est en amont.                                                                   |\n| `severity: warn`              | Le test n'échoue jamais, il avertit seulement.                                  | Un problème connu et accepté qui doit rester visible mais ne doit rien bloquer.                                          |\n| `where`              | Le test ignore certaines lignes : `where: \"order_id <> 159\"`.                               | Des lignes *hors du périmètre* de la règle (données de test, anciennes périodes). Dangereux pour de vrais problèmes : ils deviennent invisibles. |\n| `warn_if` / `error_if` | Avertir pour quelques échecs, échouer pour beaucoup : `warn_if: \">0\"`, `error_if: \">10\"`.       | Un petit problème connu qui ne doit pas grossir. Un saut soudain arrête quand même le pipeline.                                      |\n\nLes vraies sorties des trois configurations suivent ; tu les reproduiras dans le lab à la fin de cette section.\n\n**Option A, severity warn.**\n\n```yaml\n- relationships:\n    arguments:\n      to: ref('stg_jaffle_shop__customers')\n      field: customer_id\n    config:\n      severity: warn\n```\n\n*Résultat*\n\n```text\n22:11:14  1 of 1 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.02s]\n...\n22:11:14  Got 1 result, configured to warn if != 0\n...\n22:11:14  Done. PASS=0 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n```\n\n**Option B, where.** La config ci-dessous donne `PASS` :\n\n```yaml\nconfig:\n  where: \"order_id <> 159\"   # known orphan, ticket APP-123\n```\n\nRegarde comment dbt l'a appliquée dans la requête compilée : le *model testé* est remplacé par une sous-requête filtrée.\n\n**target/compiled/... (avec where)**\n\n```sql\nwith child as (\n    select customer_id as from_field\n    from (select * from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\" where order_id <> 159) dbt_subquery\n    where customer_id is not null\n),\n```\n\nSeul le model sur lequel le test est défini est filtré ; le parent dans `to` est lu en entier. Et le model lui-même n'est pas changé du tout : la commande 159 est toujours dans `stg_jaffle_shop__orders`.\n\n**Option C, seuils (celle que nous gardons).**\n\n```yaml\nconfig:\n  # known orphan (order 159, ticket APP-123): warn for a few, fail for many\n  warn_if: \">0\"\n  error_if: \">10\"\n```\n\n*Résultat*\n\n```text\n22:11:27  1 of 1 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.03s]\n...\n22:11:27  Got 1 result, configured to warn if >0\n```\n\nAvec 1 ligne en échec : `error_if` (`1 > 10`) est faux, `warn_if` (`1 > 0`) est vrai, donc le test avertit. Si un jour 50 commandes n'ont pas de client, `error_if` devient vrai et le test échoue : un problème nouveau et plus gros arrête le pipeline. C'est pourquoi nous la préférons à l'option A. Écris la raison (le ticket) dans un commentaire YAML : le prochain développeur doit savoir pourquoi le test n'est pas strict.\n\n> [!TRAP]\n>\n> **`where` filtre le test, pas le model** (piège T122). Le model contient toujours les lignes exclues, et les dashboards les montrent toujours. Et `severity: warn` n'est pas « réparé » : le problème est toujours là, il cesse seulement de bloquer. Les questions d'examen aiment proposer « ajouter une clause `where` » comme réponse à un vrai problème de qualité de données. C'est la bonne réponse seulement quand les lignes sont vraiment hors du périmètre de la règle.\n>\n\n> [!LAB|Lab pratique : investigue et gère la commande orpheline]\n>\n> **Objectifs de l'examen :** 5.2, 5.3, 4.1\n>\n> **Objectif :** trouver la ligne en échec, essayer trois configurations, et garder les seuils.\n>\n> **Étape 1.** Stocke les lignes en échec et lis-les :\n>\n> ```bash\n> $ dbt test --select test_name:relationships --store-failures\n> $ dbt show --inline 'select * from dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'\n> ```\n>\n> **Résultat attendu :** `FAIL 1`, puis une ligne avec `from_field` = 101 (sorties à la [section 18.3](/app/lessons/c18-s03)). Trouve la commande avec la deuxième commande `dbt show` de cette section : la commande 159.\n>\n> **Étape 2.** Option A : ajoute `config:` avec `severity: warn` sous le test `relationships` (à la même indentation que `arguments:`). Lance `dbt test --select test_name:relationships`. **Résultat attendu :** `WARN 1`, `Got 1 result, configured to warn if != 0`, et `echo $?` affiche `0`.\n>\n> **Étape 3.** Option B : remplace `severity: warn` par `where: \"order_id <> 159\"   # known orphan, ticket APP-123`. Lance la même commande. **Résultat attendu :** `PASS` (`Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1`). Ouvre le fichier compilé (chemin affiché par une exécution en échec, ou cherche `dbt_subquery` dans `target/compiled/`) et trouve la sous-requête filtrée.\n>\n> **Étape 4.** Option C, la version finale. Remplace la ligne `where` par le commentaire et les deux seuils :\n>\n> **models/staging/jaffle_shop/_jaffle_shop__models.yml (version finale du test)**\n>\n> ```yaml\n> - relationships:\n>     arguments:\n>       to: ref('stg_jaffle_shop__customers')\n>       field: customer_id\n>     config:\n>       # known orphan (order 159, ticket APP-123): warn for a few, fail for many\n>       warn_if: \">0\"\n>       error_if: \">10\"\n> ```\n>\n> Relance le test. **Résultat attendu :** `WARN 1` et `Got 1 result, configured to warn if >0`.\n>\n> **Étape 5.** Relance le build de l'étape 6 du premier lab ([section 18.2](/app/lessons/c18-s02)) :\n>\n> ```bash\n> $ dbt build --select stg_jaffle_shop__orders+\n> ```\n>\n> **Résultat attendu** (fin du log) :\n>\n> *Résultat*\n>\n> ```text\n> 22:11:31  5 of 16 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.06s]\n> ...\n> 22:11:32  14 of 16 OK created python table model dbt_adnane.customer_segments ............ [OK in 0.52s]\n> ...\n> 22:11:32  Completed with 1 warning:\n> ...\n> 22:11:32  Done. PASS=15 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=16\n> ```\n>\n> Un warning ne saute rien : les 16 nodes se sont exécutés.\n>\n> **Étape 6.** Nettoie la table créée à l'étape 1 (ferme d'abord toute session DuckDB ; dbt ne doit pas être en cours d'exécution) :\n>\n> ```bash\n> $ duckdb ../practice/practice.duckdb -c \"drop table dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c\"\n> ```\n>"
+  lessons/c18-s03/title:
+    h: ef9304cf96
+    t: 18.3 Lire un échec et gérer un problème connu
+  lessons/c18-s04/body:
+    h: 25543070c1
+    t: "Les tests génériques ne sont pas que pour les models. Tu peux les attacher aux **sources**, **seeds** et **snapshots** avec exactement la même syntaxe. Ces quatre (models, sources, seeds, snapshots) sont les ressources qui peuvent avoir des data tests ; une analysis, par exemple, ne le peut pas, parce qu'elle n'est jamais construite.\n\n## Sources : tester à la porte\n\nUne source est une donnée que dbt ne contrôle pas. Si une table brute contient soudain des ids dupliqués, chaque model construit dessus est faux. Un test sur la source attrape le problème *à la porte*, avant qu'il ne se propage, et le message d'échec pointe vers le vrai coupable (les données brutes), pas vers un model cinq étapes plus loin.\n\n**models/staging/jaffle_shop/_jaffle_shop__sources.yml (extrait)**\n\n```yaml\nsources:\n  - name: jaffle_shop\n    schema: jaffle_shop\n    tables:\n      - name: customers\n        description: One row per customer account.\n        columns:\n          - name: id\n            data_tests:\n              - unique\n              - not_null\n```\n\nLes colonnes sont les noms *bruts* (`id`, pas `customer_id`). dbt nomme ces tests avec le préfixe `source_` : `source_unique_jaffle_shop_customers_id`. Sélectionne tous les tests de toutes les sources avec la méthode `source:` :\n\n```bash\n$ dbt test --select \"source:*\"\n```\n\n*Résultat*\n\n```text\n22:11:50  1 of 10 START test source_not_null_jaffle_shop_customers_id .................... [RUN]\n...\n22:11:50  10 of 10 PASS source_unique_stripe_payments_id ................................. [PASS in 0.02s]\n...\n22:11:50  Done. PASS=10 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=10\n```\n\n> [!TRAP]\n>\n> **Mets tes sélecteurs entre guillemets dans zsh.** Sur macOS le shell est zsh, et `*` est un joker pour les noms de fichiers. Sans guillemets, `dbt test --select source:*` s'arrête avant même que dbt démarre : `zsh: no matches found: source:*`. Écris `\"source:*\"`. C'est une règle du shell, pas de dbt, mais elle coûte beaucoup de temps aux débutants.\n>\n\nDans `dbt build`, les tests d'une source s'exécutent *en premier*, avant tout model qui lit la source, et un test de source en échec (sévérité `error`) saute ces models. Nous l'avons vérifié avec un test de source qui échoue exprès (non gardé) : un test `accepted_values` sur le `orders.status` brut avec seulement deux valeurs.\n\n**dbt build –select \"source:jaffle_shop.orders+\" (filtré)**\n\n```text\n23:05:46  1 of 33 FAIL 3 source_accepted_values_jaffle_shop_orders_status__placed__shipped  [FAIL 3 in 0.04s]\n23:05:46  4 of 33 SKIP relation dbt_adnane.stg_jaffle_shop__orders ....................... [SKIP]\n...\n23:05:46  Done. PASS=2 WARN=0 ERROR=1 SKIP=30 NO-OP=0 TOTAL=33\n```\n\nLa view de staging et les 29 nodes en dessous ont été sautés : les mauvaises données brutes ont été arrêtées à la porte.\n\n## Seeds\n\nAu [chapitre 12](/app/modules/c12-seeds-analyses) tu as déjà donné au seed `country_regions` deux tests dans `seeds/_seeds.yml` : `unique` et `not_null` sur `country`. Un seed est un fichier que tu maintiens à la main, donc une faute de frappe (le même pays deux fois) est facile. Dans `dbt build`, le seed est chargé, puis ses tests s'exécutent, puis les models qui le lisent.\n\n## Snapshots\n\nUne table de snapshot a un historique ([chapitre 13](/app/modules/c13-snapshots)), donc « unique » demande de l'attention : un client apparaît une fois par version. La surrogate key `dbt_scd_id` doit être unique, et la clé métier doit être unique *parmi les lignes courantes*, ce qui est un usage parfait de `where`. Nous avons essayé ceci (cela ne fait pas partie du projet de référence) :\n\n**snapshots/snapshots.yml (expérience, non gardée)**\n\n```yaml\nsnapshots:\n  - name: customers_snapshot\n    relation: source('jaffle_shop', 'customers')\n    config:\n      schema: snapshots\n      unique_key: id\n      strategy: check\n      check_cols: ['email', 'country']\n    columns:\n      - name: dbt_scd_id\n        data_tests:\n          - unique\n      - name: id\n        data_tests:\n          - unique:\n              config:\n                where: \"dbt_valid_to is null\"   # one CURRENT row per customer\n```\n\n*Résultat*\n\n```text\n22:15:04  2 of 3 PASS unique_customers_snapshot_dbt_scd_id ............................... [PASS in 0.05s]\n22:15:04  3 of 3 PASS unique_customers_snapshot_id ....................................... [PASS in 0.05s]\n```"
+  lessons/c18-s04/title:
+    h: 6289838e55
+    t: 18.4 Tester les sources, seeds et snapshots
+  lessons/c18-s05/body:
+    h: 7527a67476
+    t: "Certaines règles sont trop spécifiques pour un test générique. « Le montant d'une commande égale la somme de ses quatre colonnes de méthodes de paiement *et* la somme de ses paiements réussis » fait intervenir deux models et un calcul. Pour une telle règle tu écris un **singular test** : un fichier `.sql` dans le dossier `tests/` (les `test-paths` de `dbt_project.yml`).\n\n- Le fichier contient **un** `select` qui renvoie les lignes en échec. Zéro ligne = PASS.\n\n- Le **nom du fichier est le nom du test** : `tests/assert_payments_match_order_totals.sql` est le test `assert_payments_match_order_totals`. Une habitude courante est le préfixe `assert_`.\n\n- Utilise `ref()` et `source()`, jamais des noms de tables écrits en dur : ils créent les arêtes du DAG, donc dbt sait quand exécuter le test.\n\n- Ne termine **pas** la requête par un point-virgule. dbt enveloppe ta requête dans une sous-requête ([section 18.1](/app/lessons/c18-s01)), et le point-virgule la casse. Nous avons essayé : `ERROR` avec `Parser Error: syntax error at or near \";\"`.\n\n- Ne le déclare **pas** dans le YAML d'un model : dbt le trouve automatiquement. (Tu peux le documenter, voir plus bas.)\n\nVoici les deux singular tests du projet de référence :\n\n**tests/assert_payments_match_order_totals.sql**\n\n```sql\n-- Singular test: for every order, the amount in fct_orders must equal\n--   (1) the sum of its 4 payment-method columns, and\n--   (2) the sum of its successful payments in stg_stripe__payments.\n-- The test FAILS if this query returns at least one row.\n\nwith\n\norders as (\n\n    select * from {{ ref('fct_orders') }}\n\n),\n\npayments as (\n\n    select\n        order_id,\n        sum(amount) as paid_amount\n    from {{ ref('stg_stripe__payments') }}\n    where status = 'success'\n    group by order_id\n\n)\n\nselect\n    orders.order_id,\n    orders.amount,\n    orders.bank_transfer_amount + orders.coupon_amount\n        + orders.credit_card_amount + orders.gift_card_amount as sum_of_methods,\n    coalesce(payments.paid_amount, 0) as paid_amount\n\nfrom orders\nleft join payments\n    on orders.order_id = payments.order_id\nwhere orders.amount <> orders.bank_transfer_amount + orders.coupon_amount\n                       + orders.credit_card_amount + orders.gift_card_amount\n   or orders.amount <> coalesce(payments.paid_amount, 0)\n```\n\n**tests/assert_paid_orders_match_items.sql**\n\n```sql\n-- Singular test: when an order is paid, the payments must equal the total of\n-- its order lines (quantity x unit price). Returns the orders that do not match.\n\nwith\n\nitems as (\n\n    select\n        order_id,\n        sum(line_amount) as items_amount\n    from {{ ref('fct_order_items') }}\n    group by order_id\n\n)\n\nselect\n    orders.order_id,\n    orders.amount,\n    items.items_amount\n\nfrom {{ ref('fct_orders') }} as orders\ninner join items\n    on orders.order_id = items.order_id\nwhere orders.amount > 0\n  and orders.amount <> items.items_amount\n```\n\nCe sont des tests de *réconciliation* : deux façons indépendantes de calculer le même nombre doivent concorder. Ils attrapent les bugs de ta propre logique (une mauvaise jointure, un filtre oublié) qu'aucun test de colonne ne peut voir. Pour en voir un échouer, nous avons retiré un instant le filtre `where status = 'success'`, pour que les tentatives de paiement échouées soient comptées aussi :\n\n**dbt test –select assert_payments_match_order_totals –store-failures (expérience)**\n\n```text\n22:12:06  1 of 1 FAIL 24 assert_payments_match_order_totals .............................. [FAIL 24 in 0.05s]\n...\n22:12:06  Failure in test assert_payments_match_order_totals (tests/assert_payments_match_order_totals.sql)\n22:12:06    Got 24 results, configured to fail if != 0\n22:12:06\n22:12:06    compiled code at target/compiled/jaffle_dbt/tests/assert_payments_match_order_totals.sql\n...\n```\n\n**select * from dbt_adnane.assert_payments_match_order_totals order by order_id (premières lignes)**\n\n```text\n+----------+--------+----------------+-------------+\n| order_id | amount | sum_of_methods | paid_amount |\n+----------+--------+----------------+-------------+\n|       27 |  23.40 |          23.40 |       46.80 |\n|       40 |   4.50 |           4.50 |        9.00 |\n...\n```\n\n24 commandes avaient une tentative de paiement échouée, et le test les a montrées chacune avec les deux montants côte à côte. Les bons singular tests **renvoient les colonnes dont tu as besoin pour investiguer**, pas seulement un id.\n\n## Configurer et documenter un singular test\n\nUn singular test n'a pas d'entrée YAML pour ses configs, donc tu les définis dans un bloc `config()` en haut du fichier. Tu peux quand même lui donner une description dans un fichier YAML sous `tests/`, avec la clé de premier niveau `data_tests:`. Nous avons essayé les deux :\n\n**tests/assert_orders_are_not_in_the_future.sql (expérience, non gardée)**\n\n```sql\n{{ config(severity='warn', tags=['finance']) }}\n\n-- An order date after today is a sign of a broken clock in the shop application.\nselect order_id, order_date\nfrom {{ ref('stg_jaffle_shop__orders') }}\nwhere order_date > current_date\n```\n\n**tests/_singular_tests.yml (expérience, non gardée)**\n\n```yaml\nversion: 2\n\ndata_tests:\n  - name: assert_orders_are_not_in_the_future\n    description: No order can be dated after today.\n```\n\nLe test s'est exécuté (`PASS`), et `manifest.json` contenait la description, `severity: warn` et le tag `finance`.\n\n> [!LAB|Lab pratique : teste les sources et écris deux singular tests]\n>\n> **Objectifs de l'examen :** 5.1, 5.2\n>\n> **Étape 1.** Dans `models/staging/jaffle_shop/_jaffle_shop__sources.yml`, donne à chacune des quatre tables une entrée `columns:` pour `id` avec `unique` et `not_null` (même schéma que `customers` à la [section 18.4](/app/lessons/c18-s04)). Pour `orders`, la clé `columns:` vient après son bloc `config:` existant :\n>\n> ```yaml\n> - name: orders\n>   description: One row per order. user_id points to customers.id.\n>   config:\n>     event_time: order_date   # used by microbatch and --sample\n>   columns:\n>     - name: id\n>       data_tests:\n>         - unique\n>         - not_null\n> ```\n>\n> Fais la même chose pour `payments` dans `models/staging/stripe/_stripe__sources.yml` (après son bloc `config:` avec `event_time: created`).\n>\n> **Étape 2.** Lance `dbt test --select \"source:*\"`. **Résultat attendu :** `Done. PASS=10 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=10`.\n>\n> **Étape 3.** Crée les deux fichiers `tests/assert_payments_match_order_totals.sql` et `tests/assert_paid_orders_match_items.sql` avec le contenu montré à la [section 18.5](/app/lessons/c18-s05).\n>\n> **Étape 4.** Lance seulement les singular tests :\n>\n> ```bash\n> $ dbt test --select test_type:singular\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 22:11:53  Found 1 seed, 2 snapshots, 31 data tests, 15 models, 2 analyses, 5 sources, 669 macros, 2 groups\n> ...\n> 22:11:54  1 of 2 PASS assert_paid_orders_match_items ..................................... [PASS in 0.08s]\n> 22:11:54  2 of 2 PASS assert_payments_match_order_totals ................................. [PASS in 0.09s]\n> ...\n> 22:11:54  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n> Le projet a maintenant 31 data tests. Les deux réconciliations tiennent : l'argent est cohérent entre les paiements, les méthodes de paiement et les lignes de commande.\n>\n> **Étape 5 (facultative).** Casse le premier test exprès comme dans l'expérience ci-dessus (mets en commentaire `where status = 'success'`), lance-le avec `--store-failures`, regarde les lignes, puis annule ton changement (`git restore` ne fonctionne pas sur un nouveau fichier, donc modifie-le pour le remettre) et supprime la table `dbt_adnane.assert_payments_match_order_totals` avec le CLI DuckDB.\n>"
+  lessons/c18-s05/title:
+    h: 5669bf3582
+    t: 18.5 Singular tests
+  lessons/c18-s06/body:
+    h: c17156155d
+    t: "Notre projet a plusieurs colonnes d'argent et de quantité qui doivent être positives : `stg_stripe__payments.amount`, `stg_jaffle_shop__products.price`, `stg_jaffle_shop__order_items.quantity`, et `fct_orders.amount` (où 0 est permis, pour une commande pas encore payée). Écrire quatre singular tests répéterait le même SQL quatre fois. Un **test générique personnalisé** est la réponse DRY : écris la règle une fois, avec des paramètres, et attache-la en YAML comme un test intégré.\n\n**tests/generic/test_is_positive.sql**\n\n```sql\n{#\n    Custom generic test: fails for every row where the column is not positive.\n    Use allow_zero: true to accept 0 (for example an order that is not paid yet).\n#}\n{% test is_positive(model, column_name, allow_zero=false) %}\n\nselect *\nfrom {{ model }}\nwhere {{ column_name }} {{ '<' if allow_zero else '<=' }} 0\n\n{% endtest %}\n```\n\nLis-le ligne par ligne :\n\n- `{% test is_positive(…) %} … {% endtest %}` définit un bloc de test. C'est une sorte spéciale de macro. **Le nom du test est le nom du bloc** : `is_positive`.\n\n- `model` et `column_name` sont les deux arguments standards. dbt les remplit depuis l'endroit où tu attaches le test. `model` s'appelle toujours `model`, même quand le test est sur une source, un seed ou un snapshot. Un test qui ne concerne pas une seule colonne (un test au niveau model) n'a simplement pas d'argument `column_name`.\n\n- `allow_zero=false` est un argument supplémentaire avec une valeur par défaut. En YAML tu le passes sous `arguments:`.\n\n- Le corps est une requête de test normale : elle renvoie les lignes en échec.\n\nAttache-le en YAML comme n'importe quel test générique :\n\n**models/marts/_marts__models.yml (extrait)**\n\n```yaml\n- name: amount\n  description: Total of the successful payments, in dollars (0 when not paid yet).\n  data_tests:\n    - is_positive:\n        arguments:\n          allow_zero: true\n```\n\nPour `stg_stripe__payments.amount` (sans argument) la requête compilée est :\n\n**target/compiled/.../is_positive_stg_stripe__payments_amount.sql**\n\n```sql\nselect *\nfrom \"practice\".\"dbt_adnane\".\"stg_stripe__payments\"\nwhere amount <= 0\n```\n\net pour `fct_orders.amount` avec `allow_zero: true` la condition devient `amount < 0`. Les noms des tests montrent l'argument : `is_positive_stg_stripe__payments_amount` et `is_positive_fct_orders_True__amount`.\n\n**Où un test générique peut-il vivre ?** Dans le dossier spécial `tests/generic/` (à l'intérieur de tes `test-paths`), ou dans `macros/`. Nous avons déplacé un instant le fichier vers `macros/test_is_positive.sql` : les quatre tests ont toujours passé. Préfère `tests/generic/` : cela garde les tests avec les tests. Le nom de fichier `test_is_positive.sql` n'est qu'une convention ; dbt ne le lit pas.\n\n> [!TRAP]\n>\n> **Le préfixe `test_` ne fait pas partie du nom.** À l'intérieur de dbt, un bloc de test nommé `is_positive` devient une macro appelée `test_is_positive`. Si tu écris `- test_is_positive` en YAML, dbt rajoute le préfixe et cherche `test_test_is_positive`. Nous l'avons essayé :\n>\n> *Résultat*\n>\n> ```text\n> 22:12:28  4 of 5 ERROR test_is_positive_stg_stripe__payments_amount ...................... [ERROR in 0.05s]\n> ...\n>   'test_test_is_positive' is undefined. This can happen when calling a macro that does not exist. Check for typos and/or install package dependencies with \"dbt deps\".\n> ```\n>\n> Écris `- is_positive`. Et les tests génériques personnalisés ne vivent pas dans `models/` (piège T125).\n>\n\n> [!TRAP]\n>\n> **Renvoie les lignes en échec, pas un compte.** Un corps de test comme `select count(*) as n_bad from … where amount <= 0` renvoie toujours *une* ligne, même quand `n_bad` vaut 0, et dbt compte les lignes. Nous l'avons essayé comme singular test sur `stg_stripe__payments`, où aucun montant n'est négatif ou nul : `FAIL 1`, `Got 1 result`. Renvoie les mauvaises lignes elles-mêmes (`select * … where …`). Si tu veux vraiment un agrégat, dis à dbt comment le lire : avec `fail_calc: \"sum(n_bad)\"` ([section 18.8](/app/lessons/c18-s08)) la même requête a passé.\n>\n\n> [!DEEP]\n>\n> Deux autres choses que tu peux faire avec les blocs de test, toutes deux documentées par dbt Labs :\n>\n> - Un appel `config()` à l'intérieur du bloc définit des configs par défaut pour chaque usage du test, par exemple `{{ config(severity = 'warn') }}`. Un `config:` sur une instance de test en YAML l'emporte toujours.\n>\n> - Si tu définis un bloc de test avec le nom d'un test intégré (`{% test unique(model, column_name) %}`), dbt utilise ta version à la place de celle intégrée dans ton projet.\n>\n> Avant dbt 1.0, les tests génériques s'écrivaient `{% macro test_is_positive(model, column_name) %}`. Tu peux encore rencontrer cette forme dans de vieux projets ; elle fonctionne de la même façon.\n>"
+  lessons/c18-s06/title:
+    h: 1a736f0018
+    t: 18.6 Tests génériques personnalisés
+  lessons/c18-s07/body:
+    h: f1f6a05565
+    t: "Tu as installé `dbt_utils` au [chapitre 11](/app/modules/c11-jinja-macros-packages). En plus des macros, il embarque 16 tests génériques. Tu les utilises avec le nom du paquet comme **namespace** : `dbt_utils.accepted_range`, pas `accepted_range` (piège T57). Les arguments vont sous `arguments:` comme pour tout test générique.\n\n| **Test dbt_utils** (arguments principaux)                         | **Échoue quand…**                                                                     |\n|:------------------------------------------------------------|:------------------------------------------------------------------------------------|\n| `unique_combination_of_columns` (`combination_of_columns`)                                     | une combinaison de colonnes n'est pas unique (le grain d'une table à clé composite). |\n| `expression_is_true` (`expression`)                                     | une expression SQL est fausse pour certaines lignes (une règle métier sur une ligne).               |\n| `accepted_range` (`min_value`, `max_value`, `inclusive`)             | une valeur est en dehors d'une plage.                                                         |\n| `not_null_proportion` (`at_least`, `at_most`)                         | la part de valeurs non NULL est trop petite (ou trop grande).                             |\n| `not_accepted_values` (`values`)                                     | une valeur interdite apparaît (l'opposé de `accepted_values`).                             |\n| `relationships_where` (`to`, `field`, `from_condition`, `to_condition`) | comme `relationships`, avec des filtres des deux côtés.                                        |\n| `equal_rowcount`, `fewer_rows_than` (`compare_model`)                         | deux models n'ont pas les nombres de lignes attendus.                                     |\n| `equality` (`compare_model`)                                     | deux models ne contiennent pas les mêmes lignes.                                            |\n| `recency` (`datepart`, `field`, `interval`)             | la ligne la plus récente est trop ancienne.                                                          |\n| `at_least_one`, `not_constant`, `not_empty_string`                          | une colonne est entièrement NULL, n'a qu'une seule valeur, ou contient des chaînes vides.           |\n| `cardinality_equality`, `mutually_exclusive_ranges`, `sequential_values`                          | les valeurs distinctes diffèrent entre models, des plages se chevauchent, des valeurs ne sont pas consécutives.  |\n\nLe projet de référence en utilise trois, dans `models/marts/_marts__models.yml` et dans `models/marts/dim_customers.yml` :\n\n**models/marts/_marts__models.yml (extrait)**\n\n```yaml\n- name: fct_order_items\n  description: One row per order line (order x product), with the line amount in dollars.\n  config:\n    ...\n  data_tests:\n    - dbt_utils.unique_combination_of_columns:\n        arguments:\n          combination_of_columns: ['order_id', 'product_id']\n    - dbt_utils.expression_is_true:\n        arguments:\n          expression: \"line_amount = quantity * unit_price\"\n  columns:\n    - name: order_item_key\n      description: Surrogate key (hash of order_id and product_id).\n      data_tests:\n        - unique\n        - not_null\n    - name: quantity\n      data_tests:\n        - dbt_utils.accepted_range:\n            arguments:\n              min_value: 1\n              max_value: 10\n```\n\nLes deux premiers tests sont des tests **au niveau du model** : ils sont écrits sous le model, pas sous une colonne, parce qu'ils impliquent plusieurs colonnes. `accepted_range` est un test de colonne. Son nom dans le log montre les arguments : `dbt_utils_accepted_range_fct_order_items_quantity__10__1`.\n\n**Le même test de grain sans paquet.** Un test générique intégré peut aussi s'écrire au niveau du model, avec la propriété `column_name` définie à une *expression* SQL : dbt teste alors l'expression comme si c'était une colonne. Nous l'avons essayé (non gardé) :\n\n**models/marts/_marts__models.yml (expérience, non gardée)**\n\n```yaml\n- name: fct_order_items\n  data_tests:\n    - unique:\n        name: order_items_grain\n        column_name: \"order_id || '-' || product_id\"\n```\n\nLe test a passé sans aucun warning de dépréciation (`column_name` fonctionne aussi sous `arguments:`), et la requête compilée regroupait par `order_id || '-' || product_id`. Avec `column_name: \"order_id\"` seul il a échoué (`FAIL 194` : beaucoup de commandes ont plusieurs lignes). `unique_combination_of_columns` dit la même chose plus clairement ; avec l'expression, certains warehouses demandent un cast en texte avant de concaténer des nombres ou des dates.\n\nComme autre exemple, nous avons essayé `not_null_proportion` sur l'email des clients (96 clients sur 100 ont un email dans nos données) :\n\n**expérience, non gardée**\n\n```yaml\n- name: email\n  data_tests:\n    - dbt_utils.not_null_proportion:\n        arguments:\n          at_least: 0.95\n```\n\n*Résultat*\n\n```text\n22:15:04  1 of 3 PASS dbt_utils_not_null_proportion_stg_jaffle_shop__customers_0_95__email  [PASS in 0.05s]\n```\n\nCela exprime une hypothèse plus douce que `not_null` : « presque chaque client donne un email ».\n\n## dbt_expectations\n\nL'autre paquet de tests célèbre est **dbt_expectations**, inspiré de la bibliothèque Python Great Expectations. Il offre environ 60 tests avec des noms longs et explicites : `expect_column_values_to_be_between`, `expect_column_values_to_match_regex`, `expect_table_row_count_to_be_between`, `expect_column_pair_values_A_to_be_greater_than_B`, `expect_row_values_to_have_recent_data`… Le paquet original a été publié par Calogica. Il est maintenant maintenu par **Metaplane**, et sur dbt Hub son nom est `metaplane/dbt_expectations` (version 0.10.10 quand ce livre a été écrit ; il supporte DuckDB). Tu l'installerais ainsi ; nous ne l'avons *pas* ajouté au projet d'entraînement :\n\n**packages.yml (exemple seulement)**\n\n```yaml\npackages:\n  - package: metaplane/dbt_expectations\n    version: [\">=0.10.0\", \"<0.11.0\"]\n```\n\n**un test dbt_expectations (exemple seulement)**\n\n```yaml\n- name: amount\n  data_tests:\n    - dbt_expectations.expect_column_values_to_be_between:\n        arguments:\n          min_value: 0\n          max_value: 10000\n```\n\nSes tests de dates ont aussi besoin d'une variable `'dbt_date:time_zone'` dans `dbt_project.yml`. Pour l'examen, retiens l'idée : les tests de paquets sont des tests génériques, utilisés avec le namespace du paquet, après `dbt deps`.\n\n> [!LAB|Lab pratique : un test générique personnalisé et des tests de paquets]\n>\n> **Objectifs de l'examen :** 5.1, 1.7, 5.2\n>\n> **Étape 1.** Crée le dossier `tests/generic/` et le fichier `tests/generic/test_is_positive.sql` montré à la [section 18.6](/app/lessons/c18-s06).\n>\n> **Étape 2.** Attache `- is_positive` (sans argument) à trois colonnes de staging :\n>\n> - dans `_jaffle_shop__models.yml`, une nouvelle entrée de colonne pour `stg_jaffle_shop__order_items` : `- name: quantity`, `description: Number of units of the product.`, et le test ;\n>\n> - dans le même fichier, sous la colonne existante `price` de `stg_jaffle_shop__products` ;\n>\n> - dans `_stripe__models.yml`, sous la colonne existante `amount`.\n>\n> Par exemple :\n>\n> ```yaml\n> - name: price\n>   description: Unit price in dollars.\n>   data_tests:\n>     - is_positive\n> ```\n>\n> Lance `dbt test --select test_name:is_positive`. **Résultat attendu :** `Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3`.\n>\n> **Étape 3.** Dans `models/marts/_marts__models.yml` :\n>\n> - sous `fct_orders`, après son bloc `config:` (après `meta:`), ajoute :\n>\n> ```yaml\n> columns:\n>   - name: order_id\n>     description: Primary key of the order.\n>     data_tests:\n>       - unique\n>       - not_null\n>   - name: amount\n>     description: Total of the successful payments, in dollars (0 when not paid yet).\n>     data_tests:\n>       - is_positive:\n>           arguments:\n>             allow_zero: true\n> ```\n>\n> - sous `fct_monthly_revenue`, après son bloc `config:`, ajoute un test au niveau du model :\n>\n> ```yaml\n> data_tests:\n>   - dbt_utils.unique_combination_of_columns:\n>       arguments:\n>         combination_of_columns: ['order_month', 'country']\n> ```\n>\n> - sous `fct_order_items`, après son bloc `config:`, ajoute les `data_tests:` et `columns:` montrés à la [section 18.7](/app/lessons/c18-s07).\n>\n> **Étape 4.** Dans `models/marts/dim_customers.yml`, sous la colonne `lifetime_value` (après ses `constraints:`), ajoute :\n>\n> ```yaml\n> data_tests:\n>   - dbt_utils.accepted_range:\n>       arguments:\n>         min_value: 0\n> ```\n>\n> `dim_customers` a deux versions ([chapitre 17](/app/modules/c17-governance)), donc ce seul test devient deux tests, un par version.\n>\n> **Étape 5.** Compte les tests :\n>\n> ```bash\n> $ dbt ls --resource-type test --output name\n> ```\n>\n> **Résultat attendu :** `Found 1 seed, 2 snapshots, 45 data tests, 15 models, …` et 45 noms, dont :\n>\n> *Résultat*\n>\n> ```text\n> dbt_utils_accepted_range_dim_customers_v1_lifetime_value__0\n> dbt_utils_accepted_range_dim_customers_v2_lifetime_value__0\n> dbt_utils_accepted_range_fct_order_items_quantity__10__1\n> dbt_utils_expression_is_true_fct_order_items_line_amount_quantity_unit_price\n> dbt_utils_unique_combination_of_columns_fct_monthly_revenue_order_month__country\n> dbt_utils_unique_combination_of_columns_fct_order_items_order_id__product_id\n> is_positive_fct_orders_True__amount\n> is_positive_stg_jaffle_shop__order_items_quantity\n> is_positive_stg_jaffle_shop__products_price\n> is_positive_stg_stripe__payments_amount\n> ```\n>\n> **Étape 6.** Construis tout :\n>\n> ```bash\n> $ dbt build\n> ```\n>\n> **Résultat attendu** (filtré) :\n>\n> *Résultat*\n>\n> ```text\n> 22:12:57  Found 1 seed, 2 snapshots, 45 data tests, 15 models, 2 analyses, 5 sources, 670 macros, 2 groups\n> ...\n> 22:12:58  26 of 62 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.03s]\n> ...\n> 22:12:59  Finished running 2 incremental models, 1 seed, 2 snapshots, 5 table models, 45 data tests, 7 view models in 0 hours 0 minutes and 2.21 seconds (2.21s).\n> 22:12:59\n> 22:12:59  Completed with 1 warning:\n> ...\n> 22:12:59  Done. PASS=61 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=62\n> ```\n>\n> 62 nodes : 14 models (le model ephemeral ne s'exécute pas seul), 2 snapshots, 1 seed et 45 tests. Un warning connu, rien de sauté. (`670 macros` : ton bloc de test compte comme une macro.)\n>\n> **Étape 7.** Commite, puis compare avec la référence :\n>\n> ```bash\n> $ git add .\n> $ git commit -m \"Data tests: generic, singular, custom generic, dbt_utils and source tests\"\n> $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> $ git diff ref-ch18 --stat\n> ```\n>\n> **Attendu :** `git diff ref-ch18 --stat` n'affiche rien. Si un fichier apparaît, lance `git diff ref-ch18 -- <file>` et cherche les différences de noms, d'arguments et de configs (les commentaires et lignes vides ne comptent pas).\n>"
+  lessons/c18-s07/title:
+    h: 5a2101fd06
+    t: 18.7 Tests de paquets
+  lessons/c18-s08/body:
+    h: c5b87f2438
+    t: "Tu as utilisé `severity`, `where`, `warn_if` et `error_if`. Voici la liste complète des configurations qu'accepte un data test, avec leurs défauts. Mémorise les défauts : l'examen les aime.\n\n| **Config**                         | **Défaut**                            | **Ce qu'elle fait**                                                                                             |\n|:-----------------------------------|:---------------------------------------|:-------------------------------------------------------------------------------------------------------------|\n| `severity`                         | `error`                             | `error` ou `warn`. Avec `warn`, le test ne peut que PASS ou WARN.                                   |\n| `error_if`                         | `\"!=0\"`                             | Condition sur le nombre d'échecs qui fait échouer le test. Une chaîne avec une comparaison : `\">10\"`, `\">=100\"`. |\n| `warn_if`                         | `\"!=0\"`                             | Condition qui fait avertir le test (vérifiée quand la condition d'erreur est fausse).                              |\n| `fail_calc`                         | `count(*)`                             | L'expression SQL qui calcule le nombre d'échecs à partir des lignes en échec, p. ex. `\"sum(n_records)\"`.                   |\n| `limit`                         | aucun                                   | Renvoie au plus N lignes en échec. Le compte est calculé sur ces lignes, donc il change le résultat !               |\n| `where`                         | aucun                                   | Filtre le model testé avant la logique du test : `\"order_date >= '2025-01-01'\"`.                                                  |\n| `store_failures`                         | `false`                             | Enregistre les lignes en échec dans une table (comme le flag `--store-failures`).                                             |\n| `store_failures_as`                         | `ephemeral`                             | `table`, `view` ou `ephemeral` (rien de stocké). L'emporte sur `store_failures`.                                 |\n| `schema`, `alias`, `database` | `dbt_test__audit`, nom du test, database cible | Où vont les échecs stockés (utilisé seulement quand des échecs sont stockés).                                           |\n| `enabled`                         | `true`                             | `false` retire le test du projet.                                                                |\n| `tags`, `meta`             | aucun                                   | Étiquettes pour la sélection (`tag:`) et métadonnées libres.                                                         |\n\nDeux clés ressemblent à des configs mais sont des *propriétés* d'un test générique, écrites à côté de `arguments:` : `name` (un nom de test personnalisé) et `description`.\n\n## Comment severity, error_if et warn_if fonctionnent ensemble\n\ndbt calcule le nombre d'échecs avec `fail_calc`, puis décide :\n\n- Avec `severity: error` (le défaut) : si `error_if` est vrai, le résultat est `FAIL`. Sinon, si `warn_if` est vrai, `WARN`. Sinon `PASS`.\n\n- Avec `severity: warn` : `error_if` est **ignoré**. Si `warn_if` est vrai, `WARN`, sinon `PASS`.\n\n| **Nombre d'échecs** | **Tous les défauts** | `warn_if: \">0\"` et `error_if: \">10\"` | `severity: warn` et `error_if: \">10\"` |\n|:------------------|:-----------------|:--------------------------|:--------------------------|\n| 0                 | PASS             | PASS                      | PASS                      |\n| 1 (notre orpheline)    | FAIL             | WARN                      | WARN                      |\n| 50                | FAIL             | FAIL                      | WARN                      |\n\n> [!TRAP]\n>\n> **Les seuils sont des chaînes avec un opérateur** (piège T121). `error_if: \">10\"` veut dire « plus de 10 ». Écris les guillemets en YAML (une valeur qui commence par `>` a un sens spécial en YAML). Les deux seuils valent `\"!=0\"` par défaut, donc définir seulement `warn_if: \">0\"` ne change rien : `error_if` vaut toujours `\"!=0\"` et 1 ligne est toujours une erreur. Et avec `severity: warn`, aucun seuil ne peut produire une erreur.\n>\n\n## fail_calc et limit changent le compte\n\nLe nombre d'échecs n'est pas toujours « le nombre de mauvaises lignes du model ». C'est `fail_calc` appliqué aux lignes *renvoyées par le test*. Dans le lab à la fin de cette section nous avons donné à `stg_jaffle_shop__orders.customer_id` un test `unique` nommé `one_order_per_customer` (une hypothèse fausse exprès : beaucoup de clients commandent plusieurs fois).\n\n**fail_calc par défaut : count(*) = nombre d'ids de clients dupliqués**\n\n```text\n22:14:17  2 of 2 WARN 80 one_order_per_customer .......................................... [WARN 80 in 0.03s]\n```\n\n**fail_calc: \"sum(n_records)\" = nombre de commandes de ces clients**\n\n```text\n22:14:28  1 of 1 WARN 308 one_order_per_customer ......................................... [WARN 308 in 0.04s]\n```\n\nLe test `unique` renvoie une ligne par valeur dupliquée avec une colonne `n_records`. `count(*)` compte 80 clients ; `sum(n_records)` compte leurs 308 commandes. Choisis le `fail_calc` qui correspond à ton seuil. Un avertissement de la documentation dbt : si le test ne renvoie aucune ligne, `sum()` renvoie NULL et dbt produit une erreur ; une forme sûre est `\"case when count(*) > 0 then sum(n_records) else 0 end\"`.\n\n`limit` plafonne les lignes en échec : le test not_null sur email a trouvé 4 lignes, et avec `limit: 2` il a rapporté `WARN 2`. C'est utile avec `store_failures` sur une énorme table (tu ne veux pas enregistrer 10 millions de lignes), mais ce n'est **pas** un seuil.\n\n## Où définir les configs, et laquelle l'emporte\n\nIl y a trois endroits :\n\n1.  Sur un test générique, en YAML, sous `config:` (tu l'as fait).\n\n2.  En SQL avec `{{ config(…) }}` : en haut d'un fichier de singular test, ou à l'intérieur d'un bloc `{% test %}` (un défaut pour chaque usage de ce test générique).\n\n3.  Pour beaucoup de tests à la fois, dans `dbt_project.yml`, sous la clé de premier niveau `data_tests:`, avec le préfixe `+` et le chemin du dossier. Pour les tests génériques, le dossier est celui du *fichier YAML* qui définit le test.\n\n**dbt_project.yml (expérience, non gardée)**\n\n```yaml\ndata_tests:\n  jaffle_dbt:\n    staging:\n      +severity: warn       # every test defined under models/staging/ ...\n```\n\nL'endroit le plus spécifique l'emporte : le `config:` YAML d'un test l'emporte sur le `config()` de son bloc générique, qui l'emporte sur `dbt_project.yml`. Pour un singular test, son propre `config()` l'emporte sur `dbt_project.yml`. Nous l'avons vérifié : avec le bloc ci-dessus, `one_order_per_customer` (sans sévérité propre) est devenu un warning, mais `customer_email_is_known`, qui dit `severity: error` dans son YAML, a quand même échoué :\n\n**dbt test –select customer_email_is_known one_order_per_customer**\n\n```text\n22:14:17  1 of 2 FAIL 4 customer_email_is_known .......................................... [FAIL 4 in 0.03s]\n22:14:17  2 of 2 WARN 80 one_order_per_customer .......................................... [WARN 80 in 0.03s]\n...\n22:14:17  Done. PASS=0 WARN=1 ERROR=1 SKIP=0 NO-OP=0 TOTAL=2\n```\n\n## Stocker les échecs comme table ou comme view\n\n`store_failures: true` (ou le flag `--store-failures` sur `dbt test` ou `dbt build`) enregistre les lignes en échec comme **table**. `store_failures_as: view` crée plutôt une **view** : aucune donnée n'est copiée, et la view montre toujours les lignes en échec actuelles. `store_failures_as: ephemeral` (le défaut) ne stocke rien. Quand les deux clés sont définies, `store_failures_as` l'emporte. Nous avons essayé `store_failures_as: view` sur `one_order_per_customer` :\n\n*Résultat*\n\n```text\n+--------------+------------------------+------------+\n| table_schema | table_name             | table_type |\n+--------------+------------------------+------------+\n| dbt_adnane   | one_order_per_customer | VIEW       |\n+--------------+------------------------+------------+\n```\n\nLes échecs sont stockés aussi pour les warnings, pas seulement pour les erreurs. Pour un test `not_null`, dbt stocke les lignes en échec *entières* (`select *`), pas seulement la colonne, donc tu peux voir qui sont les quatre clients sans email.\n\n## Transformer les warnings en erreurs\n\nLe flag global `--warn-error` fait de chaque warning une erreur pour une commande. C'est utile en CI, où tu peux vouloir « pas de nouveau warning » comme règle. Avec lui, le test en warning `one_order_per_customer` est devenu `FAIL 308` et la commande est sortie avec le code 1. (Le [chapitre 22](/app/modules/c22-debugging) montre `--warn-error-options`, qui ne promeut que certaines sortes de warnings.)\n\n> [!LAB|Lab pratique : joue avec les configurations de test (et annule tout)]\n>\n> **Objectifs de l'examen :** 5.2, 5.3\n>\n> **Objectif :** voir chaque config de tes propres yeux. Rien dans ce lab n'est gardé : à la fin, `git status` doit être propre.\n>\n> **Étape 1.** Dans `_jaffle_shop__models.yml`, donne à la colonne `email` de `stg_jaffle_shop__customers` le test `customer_email_is_known` de la [section 18.2](/app/lessons/c18-s02) (avec `severity: warn`). Lance `dbt test --select customer_email_is_known`. **Attendu :** `WARN 4 customer_email_is_known` et `Got 4 results, configured to warn if != 0`.\n>\n> **Étape 2.** Ajoute `limit: 2` sous `severity: warn` et relance. **Attendu :** `WARN 2`.\n>\n> **Étape 3.** Remplace `severity: warn` et `limit: 2` par `severity: error`. Sous `customer_id` de `stg_jaffle_shop__orders`, ajoute un premier test :\n>\n> ```yaml\n> - unique:\n>     name: one_order_per_customer\n> ```\n>\n> À la fin de `dbt_project.yml`, ajoute le bloc `data_tests:` montré plus haut (`+severity: warn` pour `staging`). Lance `dbt test --select customer_email_is_known one_order_per_customer`. **Attendu :** `FAIL 4` pour le premier (sa propre config l'emporte) et `WARN 80` pour le second (la config du projet s'applique).\n>\n> **Étape 4.** Donne à `one_order_per_customer` un `config:` avec `fail_calc: \"sum(n_records)\"` et `store_failures_as: view`. Lance-le seul. **Attendu :** `WARN 308` et une requête `See test failures` sur `\"practice\".\"dbt_adnane\".\"one_order_per_customer\"`.\n>\n> **Étape 5.** Regarde le schema d'audit par défaut. Sors la macro de schema personnalisé du projet pour une commande, puis remets-la :\n>\n> ```bash\n> $ mv macros/generate_schema_name.sql /tmp/\n> $ dbt test --select customer_email_is_known --store-failures\n> $ mv /tmp/generate_schema_name.sql macros/\n> ```\n>\n> **Attendu :** `FAIL 4`, et la requête pour lire les échecs utilise le schema d'audit par défaut : `\"practice\".\"dbt_adnane_dbt_test__audit\".\"customer_email_is_known\"`.\n>\n> **Étape 6.** Lance `dbt test --select one_order_per_customer --warn-error`. **Attendu :** `FAIL 308`, code de sortie 1.\n>\n> **Étape 7.** Annule tout et supprime les objets que tu as créés :\n>\n> ```bash\n> $ git restore .\n> $ git status --short          # must print nothing\n> $ duckdb ../practice/practice.duckdb -c \"drop view dbt_adnane.one_order_per_customer; drop schema dbt_adnane_dbt_test__audit cascade;\"\n> ```\n>"
+  lessons/c18-s08/title:
+    h: 312b501710
+    t: 18.8 Configurations de test
+  lessons/c18-s09/body:
+    h: f1682fca6a
+    t: '`dbt test` n''exécute que des tests ; il ne construit rien et ne saute jamais un test parce qu''un autre a échoué. `dbt build` est différent : il exécute seeds, snapshots, models *et* leurs tests dans l''ordre du DAG, et **un test est une barrière**. dbt exécute chaque test juste après le node qu''il teste, et les enfants de ce node attendent le résultat :
+
+
+      - test `PASS` ou `WARN` : les enfants s''exécutent ;
+
+
+      - test `FAIL` (sévérité `error`) ou `ERROR` : les enfants, et tout ce qui est en dessous, reçoivent `SKIP`.
+
+
+      L''idée est simple : si les données de `stg_jaffle_shop__orders` sont fausses, ne dépense pas d''argent à construire de faux marts par-dessus. Les branches indépendantes du DAG continuent. (Avec `--fail-fast`, dbt arrête tout au premier échec : [chapitre 23](/app/modules/c23-pipelines-clone).)
+
+
+      ## La règle pour un test à deux parents
+
+
+      Rappelle-toi la surprise du premier lab ([section 18.2](/app/lessons/c18-s02)) : le test `relationships` en échec a sauté `int_orders__enriched` et les marts en dessous, mais *pas* `fct_order_items`, qui lit aussi `stg_jaffle_shop__orders`. La raison est que ce test a deux parents (les commandes *et* les clients). Dans dbt 1.11, un test ne bloque que les nodes qui dépendent de **tous** les parents du test (directement ou via d''autres models). `int_orders__enriched` lit les commandes et les clients, donc il attend le test. `fct_order_items` lit les commandes, les order items et les produits, mais pas les clients, donc il n''attend pas. (Quand un parent d''un test est lui-même construit sur l''autre parent, la règle veut simplement dire : les nodes en dessous du parent le plus bas attendent.)
+
+
+      ![Diagram](/book/figs/ch18-data-tests-2.svg)
+
+
+      Pour le test habituel avec **un** parent (`unique`, `not_null`, `accepted_values`…), la règle veut simplement dire : chaque enfant attend. Nous l''avons vérifié à la fin du deuxième lab, avant que les tests des marts existent (donc 16 nodes), en faisant échouer le test `accepted_values` (et le test relationships seulement avertir) : cette fois `fct_order_items` et `fct_order_items_daily` ont été sautés aussi.
+
+
+      **dbt build –select stg_jaffle_shop__orders+ avec un test à un seul parent en échec (filtré)**
+
+
+      ```text
+
+      22:10:36  2 of 16 FAIL 2 accepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed  [FAIL 2 in 0.05s]
+
+      22:10:36  5 of 16 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.04s]
+
+      ...
+
+      22:10:36  7 of 16 SKIP relation dbt_adnane.fct_order_items ............................... [SKIP]
+
+      22:10:36  8 of 16 SKIP relation dbt_adnane.int_orders__enriched .......................... [SKIP]
+
+      22:10:36  9 of 16 SKIP relation dbt_adnane.fct_order_items_daily ......................... [SKIP]
+
+      ...
+
+      22:10:36  Done. PASS=4 WARN=1 ERROR=1 SKIP=10 NO-OP=0 TOTAL=16
+
+      ```
+
+
+      > [!TRAP]
+
+      >
+
+      > **FAIL bloque, WARN ne bloque pas** (piège T30). Dans `dbt build`, un test de sévérité `error` qui échoue saute tout ce qui est en aval du model testé ; un test qui avertit ne bloque rien. Dans `dbt run` il n''y a aucun test, donc rien n''est jamais sauté à cause de la qualité des données. Remarque aussi les compteurs : dans la ligne de résumé, un test échoué est compté dans `ERROR=`, mais dans `run_results.json` son statut est `fail`, pas `error`, ce qui compte pour les sélecteurs `result:` du [chapitre 24](/app/modules/c24-state-defer-retry).
+
+      >
+
+
+      > [!TIP]
+
+      >
+
+      > Pour construire sans exécuter aucun test (rarement une bonne idée), utilise `dbt build --exclude-resource-type test`. Pour n''exécuter que les tests de ce que tu viens de construire, utilise `dbt test --select my_model`. La commande de développement habituelle est `dbt build --select my_model+` : ton model, ses tests, et tout ce qui en dépend.
+
+      >'
+  lessons/c18-s09/title:
+    h: e3dabc8a36
+    t: 18.9 Les tests dans dbt build
+  lessons/c18-s10/body:
+    h: 9d791767bc
+    t: 'Toutes les méthodes de sélection du [chapitre 16](/app/modules/c16-commands-selection) fonctionnent sur les tests. Voici celles faites pour les tests :
+
+
+      | **Sélecteur**               | **Sélectionne**                                                           |
+
+      |:---------------------------|:----------------------------------------------------------------------|
+
+      | `--select test_type:generic`                 | les tests génériques (intégrés, personnalisés et de paquets) : 43 dans notre projet |
+
+      | `--select test_type:singular`                 | les singular tests (`tests/*.sql`) : 2                                        |
+
+      | `--select test_type:data`                 | tous les data tests (génériques + singular) : 45                               |
+
+      | `--select test_type:unit`                 | les unit tests ([chapitre 19](/app/modules/c19-unit-tests))                |
+
+      | `--select test_name:relationships`                 | chaque test d''un type générique (`test_name:is_positive`, `test_name:unique`…)              |
+
+      | `--select "source:*"` avec `dbt test` | les tests des sources                                              |
+
+      | `--select <test name>`                 | un test, par son nom (généré ou personnalisé)                           |
+
+      | `--resource-type test`                 | ne garde que les data tests dans une sélection (`dbt ls`, `dbt build`)         |
+
+      | `--exclude-resource-type test`                 | tout sauf les data tests                                          |
+
+
+      **dbt ls –select "test_type:generic,stg_stripe__payments" (intersection avec une virgule)**
+
+
+      ```text
+
+      jaffle_dbt.staging.stripe.accepted_values_stg_stripe__payments_payment_method__credit_card__coupon__bank_transfer__gift_card
+
+      jaffle_dbt.staging.stripe.accepted_values_stg_stripe__payments_status__success__fail
+
+      jaffle_dbt.staging.stripe.is_positive_stg_stripe__payments_amount
+
+      jaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id
+
+      jaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id
+
+      ```
+
+
+      ## Sélection indirecte
+
+
+      Quand tu sélectionnes un *model*, dbt sélectionne aussi ses tests. C''est la **sélection indirecte**. Mais quels tests ? Un test peut lire plusieurs models (un test `relationships`, un singular test). Le flag `--indirect-selection` décide :
+
+
+      | **Mode**             | **Un test est sélectionné quand…**                                           |
+
+      |:---------------------|:-----------------------------------------------------------------------|
+
+      | `eager` (défaut) | *n''importe lequel* de ses parents est sélectionné.                                      |
+
+      | `cautious`           | *tous* ses parents sont sélectionnés.                                     |
+
+      | `buildable`           | tous ses parents sont sélectionnés, ou sont des ancêtres des nodes sélectionnés.  |
+
+      | `empty`           | jamais : aucun test n''est sélectionné indirectement (seulement les tests que tu sélectionnes par nom). |
+
+
+      Avec le défaut, sélectionner `stg_jaffle_shop__orders` sélectionne aussi le test `relationships`, dont l''autre parent est le model des clients. Avec `cautious`, ce test disparaît :
+
+
+      **dbt ls –select stg_jaffle_shop__orders –resource-type test**
+
+
+      ```text
+
+      jaffle_dbt.staging.jaffle_shop.accepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed__return_pending__returned
+
+      jaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_customer_id
+
+      jaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_order_id
+
+      jaffle_dbt.staging.jaffle_shop.relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_
+
+      jaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__orders_order_id
+
+      ```
+
+
+      **pareil avec –indirect-selection cautious**
+
+
+      ```text
+
+      jaffle_dbt.staging.jaffle_shop.accepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed__return_pending__returned
+
+      jaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_customer_id
+
+      jaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_order_id
+
+      jaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__orders_order_id
+
+      ```
+
+
+      Avec `empty`, `dbt build --select stg_jaffle_shop__orders --indirect-selection empty` a construit la view et n''a exécuté *aucun* test (`TOTAL=1`).
+
+
+      > [!TRAP]
+
+      >
+
+      > **« `dbt test -s my_model` n''exécute que les tests écrits sous `my_model`. »** Faux avec le mode `eager` par défaut (piège T91). Dans notre projet, `dbt test --select stg_stripe__payments` a aussi exécuté le singular test `assert_payments_match_order_totals`, parce que ce test lit `stg_stripe__payments`. Le même mécanisme explique une surprise de tag : `dbt ls --select tag:finance --resource-type test` a listé les tests des models taggés `finance`, bien que ces tests n''aient pas de tag (leur liste `tags` est vide dans `manifest.json`). Avec `--indirect-selection empty`, seul le test qui avait vraiment le tag `finance` est resté : l''expérience `assert_orders_are_not_in_the_future` de la [section 18.5](/app/lessons/c18-s05). (Dans ton projet, qui ne garde pas ce test, la même commande ne liste rien.)
+
+      >'
+  lessons/c18-s10/title:
+    h: 04b43baec2
+    t: 18.10 Sélectionner des tests
+  lessons/c18-s11/body:
+    h: 1aa014c408
+    t: 'Tu pourrais mettre `unique` et `not_null` sur chaque colonne de chaque model. Ton projet serait lent, tes logs seraient pleins de warnings, et bientôt personne ne les lirait. Tester, c''est tester des **hypothèses** : écris ce que tu crois des données, et teste-le *là où cela peut casser*.
+
+
+      ## Quoi tester à chaque couche
+
+
+      | **Couche**    | **Hypothèses à tester**                                                                 | **Tests typiques**                                                                                                                         |
+
+      |:-------------|:----------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | Sources      | Les données brutes sont ce que tu attends : les clés sont uniques et présentes, les données sont récentes.       | `unique` + `not_null` sur les clés brutes ; source freshness ([chapitre 21](/app/modules/c21-freshness-exposures)).                               |
+
+      | Staging      | Chaque model a un grain propre ; les codes ont des valeurs connues ; les clés étrangères pointent vers quelque chose. | tests de clé primaire, `accepted_values`, `relationships`, `not_null` sur les colonnes requises, `is_positive`.                                                    |
+
+      | Intermediate | Les jointures et agrégations n''ont pas changé le grain.                                        | `unique` sur la clé après une jointure ; comparaisons de nombres de lignes.                                                                                |
+
+      | Marts        | Les règles métier et les nombres que les gens lisent.                                            | singular tests de réconciliation, `expression_is_true`, `accepted_range`, `unique_combination_of_columns` ; contrats et contraintes ([chapitre 17](/app/modules/c17-governance)). |
+
+
+      Pourquoi tester les sources *et* les models de staging, alors que `stg_jaffle_shop__orders.order_id` n''est que `orders.id` renommé ? Parce qu''ils répondent à des questions différentes. Le test de source dit « les données brutes sont cassées » et arrête tout à la porte. Le test de staging protège le contrat de ton model : si un jour quelqu''un ajoute une jointure au model de staging, un doublon apparaît là, pas dans la source. Le même raisonnement explique `unique` sur `fct_orders.order_id` : c''est un model *incrémental*, et une mauvaise logique incrémentale pourrait insérer une commande deux fois. **Répète un test quand quelque chose entre les deux endroits peut casser la règle** ; ne le répète pas sinon.
+
+
+      ## Tester des hypothèses, sans sur-tester
+
+
+      - **Chaque test doit avoir une raison.** Si tu ne peux pas dire quelle erreur le test attraperait, supprime-le.
+
+
+      - **Chaque échec doit avoir un propriétaire et une action.** Un test qui échoue tous les jours et que tout le monde ignore est pire que pas de test : il apprend à l''équipe à ignorer les échecs. C''est ce qu''on appelle la **lassitude face aux alertes** (alert fatigue).
+
+
+      - **Préfère attraper les problèmes tôt.** Un problème attrapé à la source ne se propage pas à chaque enfant (piège T131).
+
+
+      - **Utilise la sévérité et les seuils à dessein.** `warn` pour les problèmes connus et acceptés (avec un commentaire et un ticket) ; `error` pour tout ce qui doit arrêter le pipeline.
+
+
+      - **Les tests et les contraintes sont complémentaires.** Une contrainte appliquée ([chapitre 17](/app/modules/c17-governance)) arrête les mauvaises lignes *pendant* l''écriture de la table, sur les plateformes qui l''appliquent. Un test vérifie *après* la construction, sur toutes les plateformes et toutes les matérialisations (piège T99).
+
+
+      ## Les tests dans le workflow de développement
+
+
+      ![Diagram](/book/figs/ch18-data-tests-3.svg)
+
+
+      - **En développement**, exécute les tests de ce que tu changes, et de ses enfants, avant de commiter (`dbt build --select my_model+`). Un test en échec maintenant te coûte deux minutes ; en production il coûte un dashboard faux.
+
+
+      - **En CI**, chaque pull request construit et teste les models modifiés et leurs enfants dans un schema séparé (`state:modified+` et `--defer`, [chapitres 24](/app/modules/c24-state-defer-retry) et [25](/app/modules/c25-environments-ci)). Un test qui échoue rend la vérification de CI rouge, et la pull request ne peut pas être fusionnée.
+
+
+      - **En production**, un job planifié exécute `dbt build`, donc chaque model est testé juste après sa construction et les mauvaises données n''atteignent pas les marts. Les échecs et warnings envoient des notifications. `store_failures` aide la personne d''astreinte à investiguer vite.
+
+
+      > [!DBT]
+
+      >
+
+      > **Dans la dbt platform.** Dans l''**IDE Studio** tu tapes les mêmes commandes dans la barre de commande (`dbt build --select my_model+`, `dbt test --select ...`) ou tu utilises le bouton de build du fichier ouvert ; le panneau de résultats montre chaque test avec son statut, et tu peux ouvrir son SQL compilé. Un **job** est une liste de commandes (par exemple `dbt build`) exécutées dans un environment selon un horaire ou sur une pull request ; un réglage du job exécute `dbt source freshness` d''abord, et des notifications (email, Slack) peuvent être envoyées quand une exécution échoue ou avertit. Un échec de test fait échouer l''exécution du job, exactement comme le code de sortie 1 que tu as vu dans le terminal. **dbt Catalog** (anciennement dbt Explorer) montre, pour chaque model, ses tests et le statut de leur dernière exécution, pour que les consommateurs voient s''ils peuvent faire confiance à un model.
+
+      >'
+  lessons/c18-s11/title:
+    h: d3674bf3c0
+    t: 18.11 Une stratégie de test
+  lessons/c18-sum/body:
+    h: 9e02b7efb0
+    t: '- Un data test est un `select` qui renvoie les **lignes en échec** : 0 ligne = PASS. dbt l''enveloppe dans une requête qui calcule `failures`, `should_warn` et `should_error`. `ERROR` veut dire que le test n''a pas pu s''exécuter.
+
+
+      - Quatre tests génériques intégrés : `unique`, `not_null`, `accepted_values` (`values`, `quote`), `relationships` (`to`, `field`, sur la colonne *enfant*). `accepted_values` et `relationships` ignorent les valeurs NULL.
+
+
+      - Depuis dbt 1.10 : arguments sous `arguments:`, configs sous `config:` ; l''ancien style s''exécute encore mais lève `MissingArgumentsPropertyInGenericTestDeprecation`. `data_tests:` est la clé (`tests:` est un alias ; jamais les deux).
+
+
+      - Les data tests fonctionnent sur les models, sources, seeds et snapshots (pas sur les analyses). Les singular tests sont des fichiers `.sql` dans `tests/` (nom de fichier = nom du test, pas de point-virgule). Les tests génériques personnalisés sont des blocs `{% test name(model, column_name, …) %}` dans `tests/generic/` ou `macros/` ; les tests de paquets utilisent leur namespace (`dbt_utils.accepted_range`) ; dbt_expectations est maintenant `metaplane/dbt_expectations`.
+
+
+      - Défauts : `severity: error`, `warn_if` et `error_if` `"!=0"`, `fail_calc: count(*)`. Avec `error`, dbt vérifie `error_if` puis `warn_if` ; avec `warn`, `error_if` est ignoré. Les seuils sont des chaînes comme `">10"`.
+
+
+      - `where` filtre le model testé à l''intérieur du test seulement ; `limit` plafonne les lignes et change le compte ; `store_failures` enregistre les lignes en échec dans `<schema>_dbt_test__audit` par défaut (remplacé à chaque exécution) ; `store_failures_as` : table, view, ephemeral.
+
+
+      - Les configs se définissent dans le `config:` YAML, dans `config()` en SQL, ou dans `dbt_project.yml` sous `data_tests:` ; le plus spécifique l''emporte.
+
+
+      - Dans `dbt build`, un test en échec (sévérité error) **saute** ce qui dépend du model testé (pour un test multi-parents : de tous ses parents) ; un warning ne saute rien. `dbt test` sort avec 1 sur FAIL et 0 sur WARN.
+
+
+      - Sélectionne avec `test_type:generic|singular|data|unit`, `test_name:`, `"source:*"` ; sélection indirecte `eager` (défaut), `cautious`, `buildable`, `empty`.
+
+
+      - Stratégie : tester les hypothèses là où elles peuvent casser, tôt (sources, clés de staging), et les règles métier dans les marts ; exécuter les tests en développement, en CI sur chaque pull request, et dans chaque `dbt build` de production.'
+  lessons/c18-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 44a7a0e578
+    t: Chapitre 18 — Data tests
+  quiz/questions/c18-q01/explanation:
+    h: 5185367d94
+    t: 'Un test renvoie des lignes en échec ; 3 lignes et le `error_if` par défaut (`!=0`) donnent `FAIL 3`. A : s''exécuter sans erreur n''est pas passer. C : un warning demande `severity: warn` ou un seuil. D : `ERROR` veut dire que la requête n''a pas pu s''exécuter.'
+  quiz/questions/c18-q01/options/0:
+    h: 3e7bbc7cca
+    t: '`PASS`, parce que la requête s''est exécutée sans erreur.'
+  quiz/questions/c18-q01/options/1:
+    h: 43f1bcb75e
+    t: '`FAIL 3`'
+  quiz/questions/c18-q01/options/2:
+    h: 85c8c3c617
+    t: '`WARN 3`'
+  quiz/questions/c18-q01/options/3:
+    h: 47e8fd0ebc
+    t: '`ERROR`'
+  quiz/questions/c18-q01/prompt:
+    h: a7b210c0b1
+    t: Un singular test renvoie 3 lignes quand dbt l'exécute. Toutes les configs ont leurs valeurs par défaut. Que montre le log ?
+  quiz/questions/c18-q02/explanation:
+    h: 19537bad52
+    t: Les quatre tests intégrés sont `unique`, `not_null`, `accepted_values`, `relationships`. B n'existe pas (`not_empty_string` est un test dbt_utils). D est un test dbt_utils (`dbt_utils.expression_is_true`). E est le test personnalisé de notre projet.
+  quiz/questions/c18-q02/options/0:
+    h: 59f6d742ee
+    t: '`accepted_values`'
+  quiz/questions/c18-q02/options/1:
+    h: 976ecae838
+    t: '`not_empty`'
+  quiz/questions/c18-q02/options/2:
+    h: ce57d792af
+    t: '`relationships`'
+  quiz/questions/c18-q02/options/3:
+    h: ecbcfa7ee1
+    t: '`expression_is_true`'
+  quiz/questions/c18-q02/options/4:
+    h: 0388cb11e1
+    t: '`is_positive`'
+  quiz/questions/c18-q02/prompt:
+    h: 007f7452da
+    t: Lesquels sont deux tests génériques intégrés de dbt ?
+  quiz/questions/c18-q03/explanation:
+    h: aaed5cea80
+    t: et **`config`**. Les entrées du test vont sous `arguments:` ; le comportement (`severity`, `where`, seuils) sous `config:`.
+  quiz/questions/c18-q03/prompt:
+    h: 9f50d860d3
+    t: Dans dbt 1.10 et suivants, la liste de valeurs d'un test `accepted_values` s'écrit sous la clé \_\_\_\_\_\_, et sa `severity` sous la clé \_\_\_\_\_\_.
+  quiz/questions/c18-q04/explanation:
+    h: 5a3769d391
+    t: '`values` est un argument écrit directement sous le nom du test (ancien style). Les lignes 12–13 sont correctes : `config:` est le bon endroit pour `severity`. La ligne 7 est un test sans arguments.'
+  quiz/questions/c18-q04/prompt:
+    h: 38281a0326
+    t: Quelle ligne fait afficher à dbt 1.11 `MissingArgumentsPropertyInGenericTestDeprecation` ?
+  quiz/questions/c18-q05/explanation:
+    h: eaeaf89308
+    t: Remarque que `limit` change le compte (ce n'est pas un seuil), et que `where` ne filtre que les lignes que le test lit, pas le model.
+  quiz/questions/c18-q05/extra/right/0:
+    h: ca5344b2d1
+    t: Renvoie au plus N lignes en échec, et le compte est calculé dessus
+  quiz/questions/c18-q05/extra/right/1:
+    h: b93826a85d
+    t: Le pire résultat possible devient WARN
+  quiz/questions/c18-q05/extra/right/2:
+    h: dc4bf864a8
+    t: Filtre le model testé avant la logique du test
+  quiz/questions/c18-q05/extra/right/3:
+    h: a030076c59
+    t: Enregistre les lignes en échec dans une table
+  quiz/questions/c18-q05/extra/right/4:
+    h: e152512814
+    t: L'expression qui transforme les lignes en échec en nombre d'échecs
+  quiz/questions/c18-q05/options/0:
+    h: 65a66d3574
+    t: '`where`'
+  quiz/questions/c18-q05/options/1:
+    h: 83898c1752
+    t: '`limit`'
+  quiz/questions/c18-q05/options/2:
+    h: 45f4b5873a
+    t: '`fail_calc`'
+  quiz/questions/c18-q05/options/3:
+    h: babda8e7d7
+    t: '`store_failures`'
+  quiz/questions/c18-q05/options/4:
+    h: 726dff458e
+    t: '`severity: warn`'
+  quiz/questions/c18-q05/prompt:
+    h: 299aeee95c
+    t: Associe chaque configuration à son effet.
+  quiz/questions/c18-q06/explanation:
+    h: a9c30bb771
+    t: Lis le log, regarde les lignes, comprends la cause, puis décide, puis vérifie. Configurer le test avant de connaître la cause (A en premier) cache les problèmes.
+  quiz/questions/c18-q06/options/0:
+    h: 0a4f75bbac
+    t: 'Choisis la réaction : corriger la cause en amont, ou configurer le test (avec un commentaire et un ticket).'
+  quiz/questions/c18-q06/options/1:
+    h: 720eac9828
+    t: Lis la ligne de résumé `Got 1 result, configured to fail if != 0` et le chemin du code compilé.
+  quiz/questions/c18-q06/options/2:
+    h: 001a606e08
+    t: Relance le test avec `--store-failures` et interroge la table.
+  quiz/questions/c18-q06/options/3:
+    h: 19e83ff738
+    t: Trouve la cause des lignes orphelines dans les données brutes.
+  quiz/questions/c18-q06/options/4:
+    h: 6e6cdcd78d
+    t: Relance `dbt build` et vérifie que rien n'est sauté.
+  quiz/questions/c18-q06/prompt:
+    h: d69393fafd
+    t: 'Un test `relationships` échoue en production. Mets dans l''ordre les étapes d''une bonne réaction :'
+  quiz/questions/c18-q07/explanation:
+    h: c72a160f86
+    t: 'Avec la sévérité `error`, dbt vérifie `error_if` d''abord (7 \> 10 est faux), puis `warn_if` (7 \> 0 est vrai) : `WARN 7`. Un warning sort avec le code 0 et ne saute rien. D : sans `error_if`, son défaut `!=0` est vrai pour 7 lignes, donc le résultat serait `FAIL 7`.'
+  quiz/questions/c18-q07/options/0:
+    h: 544936b490
+    t: Le résultat est `WARN 7`.
+  quiz/questions/c18-q07/options/1:
+    h: 3f0de60190
+    t: '`dbt test` sort avec le code 1.'
+  quiz/questions/c18-q07/options/2:
+    h: 5bcb2a0b82
+    t: Dans `dbt build`, les enfants du model testé sont sautés.
+  quiz/questions/c18-q07/options/3:
+    h: e636e386ae
+    t: 'Écrire seulement `warn_if: ">0"` (sans `error_if`) donnerait le même résultat.'
+  quiz/questions/c18-q07/prompt:
+    h: debb01f1b6
+    t: 'Un test a `warn_if: ">0"` et `error_if: ">10"` avec la sévérité par défaut. Il renvoie 7 lignes.'
+  quiz/questions/c18-q08/explanation:
+    h: cf8d119075
+    t: 'Le test renvoie une ligne par valeur fausse distincte : `return_pending` et `returned`. A compte les lignes du model (cela demanderait `fail_calc: "sum(n_records)"`). C et D : il y a deux valeurs fausses et la sévérité par défaut est `error`.'
+  quiz/questions/c18-q08/options/0:
+    h: 87686acc63
+    t: '`FAIL 30`'
+  quiz/questions/c18-q08/options/1:
+    h: 180d02976b
+    t: '`FAIL 2`'
+  quiz/questions/c18-q08/options/2:
+    h: 4ab64f10e4
+    t: '`FAIL 1`'
+  quiz/questions/c18-q08/options/3:
+    h: 1b40096e9f
+    t: '`WARN 2`'
+  quiz/questions/c18-q08/prompt:
+    h: f1417a3054
+    t: '`accepted_values` sur `status` liste `[''placed'', ''shipped'', ''completed'']`. Le model a 12 lignes avec `return_pending` et 18 avec `returned`. Que montre le log ?'
+  quiz/questions/c18-q09/explanation:
+    h: 8446aa9929
+    t: Le test va sur la colonne enfant qui pointe vers le parent. A teste la règle inverse (chaque commande a un paiement), qui échoue pour les commandes non payées. C est impossible à maintenir. D vérifie l'unicité, pas l'existence (et des paiements peuvent partager une commande).
+  quiz/questions/c18-q09/options/0:
+    h: 455bd251b6
+    t: 'Sur `stg_jaffle_shop__orders.order_id` : `relationships` avec `to: ref(''stg_stripe__payments'')`, `field: order_id`.'
+  quiz/questions/c18-q09/options/1:
+    h: c091b1bf76
+    t: 'Sur `stg_stripe__payments.order_id` : `relationships` avec `to: ref(''stg_jaffle_shop__orders'')`, `field: order_id`.'
+  quiz/questions/c18-q09/options/2:
+    h: c12f099e84
+    t: 'Sur `stg_stripe__payments.order_id` : `accepted_values` avec la liste de tous les ids de commande.'
+  quiz/questions/c18-q09/options/3:
+    h: 0302fcf2c0
+    t: 'Sur les deux models : `unique` sur `order_id`.'
+  quiz/questions/c18-q09/prompt:
+    h: 74f7fb8c6c
+    t: Tu veux vérifier que chaque paiement pointe vers une commande existante. Qu'écris-tu ?
+  quiz/questions/c18-q10/explanation:
+    h: 288cfaac3c
+    t: Un test en échec avec la sévérité `error` saute les enfants du model testé dans `dbt build`. A n'est vrai que pour `dbt run` (pas de tests) ou pour les warnings. C n'existe pas. D est le comportement de `--fail-fast` seulement. (Pour un test à deux parents, seuls les nodes qui dépendent des deux parents attendent, comme nous l'avons vu avec le test relationships.)
+  quiz/questions/c18-q10/options/0:
+    h: b051f555ad
+    t: 'Il est construit normalement : les tests n''arrêtent jamais les models.'
+  quiz/questions/c18-q10/options/1:
+    h: 2eca198df5
+    t: Il est sauté (`SKIP`).
+  quiz/questions/c18-q10/options/2:
+    h: 755f0f70f3
+    t: Il est construit, puis supprimé à la fin de l'exécution.
+  quiz/questions/c18-q10/options/3:
+    h: 404e105323
+    t: Toute l'exécution s'arrête immédiatement, y compris les branches indépendantes.
+  quiz/questions/c18-q10/prompt:
+    h: 560ee16f4c
+    t: Pendant `dbt build`, `not_null_stg_jaffle_shop__orders_order_id` échoue (sévérité par défaut). Qu'arrive-t-il à `fct_order_items`, qui lit `stg_jaffle_shop__orders` ?
+  quiz/questions/c18-q11/explanation:
+    h: bac800dc32
+    t: 'Par défaut : schema `<target schema>_dbt_test__audit`, une table par test, nommée d''après le test. A : dbt ne change jamais le model testé. C : il n''y a pas de table partagée. D : `run_results.json` garde le compte, pas les lignes.'
+  quiz/questions/c18-q11/options/0:
+    h: b25378b5e8
+    t: Dans une nouvelle colonne de `dbt_sara.stg_orders`.
+  quiz/questions/c18-q11/options/1:
+    h: 058f3fdde0
+    t: Dans la table `dbt_sara_dbt_test__audit.unique_stg_orders_order_id`.
+  quiz/questions/c18-q11/options/2:
+    h: d3e44dd143
+    t: Dans la table `dbt_test__audit.failures`, partagée par tous les tests.
+  quiz/questions/c18-q11/options/3:
+    h: 3da5851dcb
+    t: 'Nulle part dans le warehouse : seulement dans `target/run_results.json`.'
+  quiz/questions/c18-q11/prompt:
+    h: 47e7d8605f
+    t: Un projet utilise le `generate_schema_name` par défaut, et le schema de la target dev est `dbt_sara`. Où `dbt test --store-failures` enregistre-t-il les lignes en échec de `unique_stg_orders_order_id` ?
+  quiz/questions/c18-q12/explanation:
+    h: efe684a296
+    t: Le nom du bloc. `test_not_negative` ferait chercher à dbt `test_test_not_negative`.
+  quiz/questions/c18-q12/prompt:
+    h: '3372300346'
+    t: Un test générique personnalisé est défini avec `{% test not_negative(model, column_name) %}` dans le fichier `tests/generic/test_not_negative.sql`. En YAML tu l'attaches avec la ligne `- ______`.
+  quiz/questions/c18-q13/explanation:
+    h: e15dec197a
+    t: '`tests/generic/` (dans les chemins de tests) et `macros/` fonctionnent tous deux ; nous avons testé les deux. A, C et D ne sont pas parcourus pour des blocs de test.'
+  quiz/questions/c18-q13/options/0:
+    h: 1ec17e7d0f
+    t: Dans `models/generic/`.
+  quiz/questions/c18-q13/options/1:
+    h: fc06476df0
+    t: Dans `tests/generic/` ou dans `macros/`.
+  quiz/questions/c18-q13/options/2:
+    h: 701317150d
+    t: Seulement dans `analyses/`.
+  quiz/questions/c18-q13/options/3:
+    h: 562f35ecd7
+    t: Dans `seeds/`, à côté des données qu'il teste.
+  quiz/questions/c18-q13/prompt:
+    h: 477263cb50
+    t: Où peux-tu mettre un bloc `{% test %}` pour que dbt le trouve ?
+  quiz/questions/c18-q14/explanation:
+    h: a979049652
+    t: 'Les tests se configurent sous la clé de premier niveau `data_tests:` de `dbt_project.yml`, et la config la plus spécifique (le YAML propre au test) l''emporte. C : `models:` configure les models, pas les tests. D : il n''y a pas de flag `--severity`. E est l''inverse de la règle de précédence.'
+  quiz/questions/c18-q14/options/0:
+    h: 170d3a83e6
+    t: 'Ajoute à `dbt_project.yml` : `data_tests:` / `jaffle_dbt:` / `staging:` / `+severity: warn`.'
+  quiz/questions/c18-q14/options/1:
+    h: eb1249a2da
+    t: 'Un test avec `config: severity: error` dans son propre YAML garde la sévérité `error`.'
+  quiz/questions/c18-q14/options/2:
+    h: 9a76eeff84
+    t: Le bloc doit être écrit sous la clé `models:` de `dbt_project.yml`.
+  quiz/questions/c18-q14/options/3:
+    h: ea1c52f844
+    t: Le flag de commande `--severity warn` fait la même chose pour une exécution.
+  quiz/questions/c18-q14/options/4:
+    h: 6f76420345
+    t: Le bloc du projet l'emporte sur la config YAML de chaque test.
+  quiz/questions/c18-q14/prompt:
+    h: 0f1893e62d
+    t: Tu veux que chaque test défini dans le dossier `staging` soit un warning, sauf les tests qui définissent leur propre sévérité. Quelles deux affirmations sont vraies ?
+  quiz/questions/c18-q15/explanation:
+    h: df235b3677
+    t: 'Le compte est calculé sur les 2 lignes au plus renvoyées, et le `error_if` par défaut est `!=0` : `FAIL 2`. A ignore `limit`. C confond `limit` avec un seuil. D : rien ne définit une sévérité warning.'
+  quiz/questions/c18-q15/options/0:
+    h: 6df9ba497d
+    t: '`FAIL 4`'
+  quiz/questions/c18-q15/options/1:
+    h: 180d02976b
+    t: '`FAIL 2`'
+  quiz/questions/c18-q15/options/2:
+    h: ef564273b6
+    t: '`PASS`, parce que `limit` autorise jusqu''à 2 échecs.'
+  quiz/questions/c18-q15/options/3:
+    h: 1b40096e9f
+    t: '`WARN 2`'
+  quiz/questions/c18-q15/prompt:
+    h: 4bcd62bb2e
+    t: 'Un test `not_null` trouve 4 lignes. Sa seule config est `limit: 2`. Quel est le résultat ?'
+  quiz/questions/c18-q16/explanation:
+    h: a46d7b66d3
+    t: 'Les singular tests sont trouvés automatiquement dans `tests/`. Écrire le nom sous les `data_tests:` d''un model est même une erreur : dbt cherche un test *générique* de ce nom (nous avons obtenu `''test_assert_…'' is undefined`). Un point-virgule casse la sous-requête que dbt construit autour de la requête (nous avons obtenu une `Parser Error`). `ref()`/`source()` créent les arêtes du DAG, et `{{ config(severity=''warn'') }}` fonctionne en haut du fichier.'
+  quiz/questions/c18-q16/options/0:
+    h: e080ab9a00
+    t: C'est un fichier `.sql` dans `tests/`, et le nom du fichier est le nom du test.
+  quiz/questions/c18-q16/options/1:
+    h: 4fba9944a2
+    t: Il doit être déclaré sous `data_tests:` dans le YAML du model qu'il teste.
+  quiz/questions/c18-q16/options/2:
+    h: 677edd42a0
+    t: Sa requête peut se terminer par un point-virgule.
+  quiz/questions/c18-q16/options/3:
+    h: 68ca4b1650
+    t: Il peut utiliser `ref()` et `source()`.
+  quiz/questions/c18-q16/options/4:
+    h: fc94277813
+    t: Il peut définir sa sévérité avec un bloc `config()`.
+  quiz/questions/c18-q16/prompt:
+    h: b6fa4cee4d
+    t: 'À propos des singular tests :'
+  quiz/questions/c18-q17/explanation:
+    h: 723179dd30
+    t: 'Teste une hypothèse une fois, là où elle peut casser, et le plus tôt possible. A crée du bruit et des exécutions lentes. C attrape le problème trop tard, après sa propagation. D : les contrats vérifient les noms et types de colonnes (et les contraintes), pas des listes de valeurs.'
+  quiz/questions/c18-q17/options/0:
+    h: edf1e9505e
+    t: Sur chaque model qui a une colonne `status`, pour être sûr.
+  quiz/questions/c18-q17/options/1:
+    h: f4948cca0f
+    t: Une fois, là où la colonne est nettoyée (le model de staging), plus la source si les codes bruts comptent.
+  quiz/questions/c18-q17/options/2:
+    h: 6e5796a0ef
+    t: Seulement dans les marts, parce que c'est ce que les gens lisent.
+  quiz/questions/c18-q17/options/3:
+    h: 4b740e5dda
+    t: 'Nulle part : un contrat de model vérifie les valeurs.'
+  quiz/questions/c18-q17/prompt:
+    h: 7fec649828
+    t: Où doit aller le test « `status` n'a que cinq valeurs connues » dans un projet avec des sources, des models de staging et des marts ?
+  quiz/questions/c18-q18/explanation:
+    h: 1a03c31a8f
+    t: 'Avec `eager`, un test est sélectionné quand n''importe lequel de ses parents est sélectionné ; `assert_payments_match_order_totals` lit `stg_stripe__payments` et `fct_orders`. A : les tests `test_type:unit` d''autres models ne sont pas sélectionnés. C : les tests de sources ne sont sélectionnés qu''avec des sélecteurs `source:`. D n''existe pas.'
+  quiz/questions/c18-q18/options/0:
+    h: 0f64d1dc3b
+    t: dbt a aussi exécuté un unit test d'un autre model.
+  quiz/questions/c18-q18/options/1:
+    h: b5d3a66176
+    t: La sélection indirecte (`eager`) a aussi sélectionné un singular test qui lit `stg_stripe__payments`.
+  quiz/questions/c18-q18/options/2:
+    h: 1f652eb1c2
+    t: dbt a aussi exécuté les tests de la source `stripe`.
+  quiz/questions/c18-q18/options/3:
+    h: 82a97755fa
+    t: Le flag `--select` ajoute toujours un test au hasard.
+  quiz/questions/c18-q18/prompt:
+    h: a8c7266c02
+    t: '`dbt test --select stg_stripe__payments` exécute 6 tests, mais seulement 5 tests sont écrits sous ce model. Pourquoi ?'
+  quiz/questions/c18-q19/explanation:
+    h: 56d37aa623
+    t: Le grain est une combinaison de deux colonnes. A vérifie une règle au niveau de la ligne (`line_amount = quantity * unit_price`). C vérifie une plage d'une colonne. D vérifie l'existence dans un autre model.
+  quiz/questions/c18-q19/options/0:
+    h: 29337ab838
+    t: '`dbt_utils.expression_is_true`'
+  quiz/questions/c18-q19/options/1:
+    h: 029a9d0b85
+    t: '`dbt_utils.unique_combination_of_columns`'
+  quiz/questions/c18-q19/options/2:
+    h: 87823642da
+    t: '`dbt_utils.accepted_range`'
+  quiz/questions/c18-q19/options/3:
+    h: ce57d792af
+    t: '`relationships`'
+  quiz/questions/c18-q19/prompt:
+    h: '2555603080'
+    t: Quel test protège le grain de `fct_order_items` (une ligne par commande et par produit) ?
+  quiz/questions/c18-q20/explanation:
+    h: 5cdeeae16f
+    t: 'Avec `severity: warn`, `error_if` est ignoré et `warn_if` (défaut `!=0`) est vrai. A demanderait la sévérité `error`. C : il y a des lignes en échec. D : le test s''est exécuté correctement.'
+  quiz/questions/c18-q20/options/0:
+    h: 3f3b1b7e6e
+    t: '`FAIL 50`'
+  quiz/questions/c18-q20/options/1:
+    h: b086da64fc
+    t: '`WARN 50`'
+  quiz/questions/c18-q20/options/2:
+    h: 67a7f1bab9
+    t: '`PASS`'
+  quiz/questions/c18-q20/options/3:
+    h: 47e8fd0ebc
+    t: '`ERROR`'
+  quiz/questions/c18-q20/prompt:
+    h: 115e13ad92
+    t: 'Un test a `severity: warn` et `error_if: ">10"`. Il renvoie 50 lignes. Quel est le résultat ?'
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: dd5b13a76b
+    t: 'Un data test est une requête `select` qui renvoie les lignes qui enfreignent une règle : zéro ligne veut dire PASS, une ou plusieurs lignes veulent dire un échec.'
+  title:
+    h: 237bdc67b3
+    t: Data tests

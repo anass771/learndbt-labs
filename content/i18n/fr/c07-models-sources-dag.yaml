@@ -1,0 +1,687 @@
+# Translation of c07-models-sources-dag (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c07-models-sources-dag
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 375ebd7ba4
+    t: 'Identifier et vérifier les dépendances aux objets bruts : déclarer des sources (`name`, `database`, `schema`, `tables`, `identifier`, `description`, `loader`, `quoting`), `source()`, et vérifier que les tables brutes existent vraiment.'
+  intro/objectives/1:
+    h: a1cec9e97b
+    t: 'Un flux logique de models et un DAG propre : `ref()`, sources → staging → marts, conventions de nommage, parents et enfants, amont et aval, pourquoi les noms de tables écrits en dur cassent l''ordre.'
+  intro/objectives/2:
+    h: bc75fefe27
+    t: 'Les commandes du travail quotidien : `dbt run`, `dbt build`, `dbt compile`, `dbt ls`, `dbt show`, `dbt docs generate` / `serve` (détails au chapitre 16 et au chapitre 20).'
+  intro/objectives/3:
+    h: 7e75186652
+    t: 'Aperçu : les tests `unique` et `not_null` sur les primary keys (traitement complet au chapitre 18).'
+  intro/objectives/4:
+    h: 0b791e1177
+    t: 'Aperçu : les messages d''erreur d''un `ref` manquant, d''une source inconnue, d''un cycle et d''un point-virgule final.'
+  labs/lab-staging-models/context:
+    h: 80ff70a451
+    t: 'Les tables brutes Northwind sont chargées dans le schema `raw`. Construis une couche staging propre et une première
+
+      table de faits, reliées avec `source()` et `ref()`.'
+  labs/lab-staging-models/objective:
+    h: 42444e1abc
+    t: Déclare des sources, crée des staging models et un mart orders.
+  labs/lab-staging-models/steps/s1/checks/0/label:
+    h: 182f007f7b
+    t: source raw déclarée
+  labs/lab-staging-models/steps/s1/checks/1/label:
+    h: 333363cef5
+    t: orders, customers, payments déclarées
+  labs/lab-staging-models/steps/s1/hints/0:
+    h: a1df03f6dd
+    t: 'Le fichier commence par `version: 2` et une liste `sources:`.'
+  labs/lab-staging-models/steps/s1/hints/1:
+    h: 9f12e912e0
+    t: Chaque source a un `name`, un `schema` et une liste `tables` d'éléments `- name:`.
+  labs/lab-staging-models/steps/s1/hints/2:
+    h: 50b28c8841
+    t: 'L''indentation compte : tables est sous l''élément de source.'
+  labs/lab-staging-models/steps/s1/hints/3:
+    h: f4ddf7d9df
+    t: "version: 2\nsources:\n  - name: raw\n    schema: raw\n    tables:\n      - name: orders\n      - name: customers\n      - name: payments\n"
+  labs/lab-staging-models/steps/s1/instructions:
+    h: 85b2a122e0
+    t: 'Crée `models/staging/_sources.yml` qui déclare une source nommée `raw` (schema `raw`) avec les
+
+      tables `orders`, `customers` et `payments`.'
+  labs/lab-staging-models/steps/s1/title:
+    h: f5987d811f
+    t: Déclare les sources
+  labs/lab-staging-models/steps/s2/checks/0/label:
+    h: 7578c5854c
+    t: stg_orders dépend de la source raw.orders
+  labs/lab-staging-models/steps/s2/checks/1/label:
+    h: dac7136ba6
+    t: stg_customers dépend de la source raw.customers
+  labs/lab-staging-models/steps/s2/checks/2/label:
+    h: '3005261308'
+    t: stg_payments dépend de la source raw.payments
+  labs/lab-staging-models/steps/s2/hints/0:
+    h: f3783a1354
+    t: Utilise `{{ source('raw', 'orders') }}` dans la clause from.
+  labs/lab-staging-models/steps/s2/hints/1:
+    h: 1172d59aee
+    t: 'Alias : `id as order_id`, etc. Garde les autres colonnes.'
+  labs/lab-staging-models/steps/s2/hints/2:
+    h: 251075ad61
+    t: '`amount_cents / 100.0 as amount` convertit en euros.'
+  labs/lab-staging-models/steps/s2/hints/3:
+    h: 4b88cb3ef7
+    t: '-- models/staging/stg_payments.sql
+
+      select id as payment_id, order_id, payment_method, amount_cents / 100.0 as amount, created_at
+
+      from {{ source(''raw'', ''payments'') }}
+
+      '
+  labs/lab-staging-models/steps/s2/instructions:
+    h: b23c5a2ba0
+    t: 'Crée `stg_orders`, `stg_customers` et `stg_payments` dans `models/staging/`.
+
+      Chacun doit utiliser `source()`. Renomme `id` en `order_id`, `customer_id`, `payment_id`, et convertis
+
+      `amount_cents` en `amount` en euros dans `stg_payments`.'
+  labs/lab-staging-models/steps/s2/title:
+    h: baa9da5493
+    t: Crée les staging models
+  labs/lab-staging-models/steps/s3/checks/0/label:
+    h: d156c3339b
+    t: fct_orders fait un ref vers les deux staging models
+  labs/lab-staging-models/steps/s3/checks/1/label:
+    h: 34a3c9737e
+    t: fct_orders a 250 lignes (pas de fan-out)
+  labs/lab-staging-models/steps/s3/hints/0:
+    h: 3d3623020a
+    t: Agrège les paiements par commande avant de joindre pour éviter les doublons.
+  labs/lab-staging-models/steps/s3/hints/1:
+    h: 1faaa7ebfd
+    t: Utilise un left join pour garder les commandes annulées sans paiement.
+  labs/lab-staging-models/steps/s3/hints/2:
+    h: c24a2fe27d
+    t: '`+fct_orders` sélectionne le model et tous ses parents.'
+  labs/lab-staging-models/steps/s3/hints/3:
+    h: 246a8ffb38
+    t: 'with orders as (select * from {{ ref(''stg_orders'') }}),
+
+      payments as (select order_id, sum(amount) as amount from {{ ref(''stg_payments'') }} group by 1)
+
+      select o.order_id, o.customer_id, o.order_date, o.status, coalesce(p.amount, 0) as amount
+
+      from orders o left join payments p using (order_id)
+
+      '
+  labs/lab-staging-models/steps/s3/instructions:
+    h: 71560cea44
+    t: 'Crée `models/marts/fct_orders.sql` qui joint `stg_orders` et `stg_payments` agrégé avec
+
+      `ref()`, en exposant `order_id`, `customer_id`, `order_date`, `status`, `amount`. Lance
+
+      `dbt run -s +fct_orders`.'
+  labs/lab-staging-models/steps/s3/title:
+    h: db42a9eafd
+    t: Construis fct_orders avec ref()
+  labs/lab-staging-models/title:
+    h: 52117497fb
+    t: Construis ta première couche staging
+  lessons/c07-s00/body:
+    h: 0cd6188752
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.1** Identifier et vérifier les dépendances aux objets bruts : déclarer des sources (`name`, `database`, `schema`, `tables`, `identifier`, `description`, `loader`, `quoting`), `source()`, et vérifier que les tables brutes existent vraiment.
+
+      >
+
+      > - **EXAM 1.5** Un flux logique de models et un DAG propre : `ref()`, sources → staging → marts, conventions de nommage, parents et enfants, amont et aval, pourquoi les noms de tables écrits en dur cassent l''ordre.
+
+      >
+
+      > - **EXAM 1.4** Les commandes du travail quotidien : `dbt run`, `dbt build`, `dbt compile`, `dbt ls`, `dbt show`, `dbt docs generate` / `serve` (détails au chapitre 16 et au chapitre 20).
+
+      >
+
+      > - **EXAM 5.1** Aperçu : les tests `unique` et `not_null` sur les primary keys (traitement complet au chapitre 18).
+
+      >
+
+      > - **EXAM 3.1** Aperçu : les messages d''erreur d''un `ref` manquant, d''une source inconnue, d''un cycle et d''un point-virgule final.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Au [chapitre 4](/app/modules/c04-sql), tu as écrit une longue requête qui lisait trois tables brutes et produisait le rapport clients. Elle marchait, mais les noms de tables étaient écrits à la main, les étapes de nettoyage étaient cachées dans des CTEs, et personne ne pouvait les réutiliser. Dans ce chapitre, la même logique devient un petit projet dbt : les tables brutes sont déclarées une seule fois comme *sources*, chacune reçoit un *staging model* qui la nettoie, et deux models métier, `fct_orders` et `dim_customers`, sont construits par-dessus avec `ref()`. dbt sait alors comment tout est connecté et le construit dans le bon ordre, à chaque fois.
+
+      >
+
+      > C''est le cœur de dbt et du thème d''examen 1. Les questions sur les sources (« vers quoi ce `source()` compile-t-il ? »), sur les noms de tables écrits en dur (« pourquoi ce model s''est-il exécuté avant son parent ? »), sur le DAG (« quels models sont en aval ? ») et sur le nommage et les couches apparaissent dans toutes les versions de l''examen. Ce sont des points faciles une fois que tu as construit le DAG de tes propres mains.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un model est un `select` dans un fichier `.sql` ; dbt le transforme en view ou en table du même nom. Les models ne lisent les tables brutes que via `source()`, qui pointe vers des tables déclarées en YAML, et ne lisent d''autres models que via `ref()`, pour que dbt puisse dessiner le DAG, le graphe de qui dépend de qui. dbt construit le DAG à partir de ces deux seules fonctions, exécute les models dans son ordre, et résout chaque nom pour l''environment courant ; un nom de table tapé à la main est invisible pour dbt et casse tout cela.
+
+      >'
+  lessons/c07-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c07-s01/body:
+    h: 0182c4f3ba
+    t: 'Un **model** est un fichier dans `models/` qui contient **un** seul `select`. C''est tout. Quand tu lances dbt, le model devient un objet dans le warehouse (une view, une table… le chapitre 8 explique les choix), et l''objet porte le même nom que le fichier :
+
+
+      ![Diagram](/book/figs/ch07-models-sources-dag-1.svg)
+
+
+      Les règles d''un model SQL :
+
+
+      - **Seulement un `select`.** Pas de `create`, pas d''`insert`, pas de `drop` : dbt écrit le DDL autour de ta requête.
+
+
+      - **Pas de point-virgule à la fin.** dbt place ton `select` *à l''intérieur* de sa propre instruction (`create view … as ( … );`). Un point-virgule au milieu la casse. Tu verras la vraie erreur à la [section 7.6](/app/lessons/c07-s06).
+
+
+      - **Le nom du fichier est le nom du model.** Il doit être unique dans tout le projet, quel que soit le dossier. Nous avons copié `fct_orders.sql` dans `models/staging/` et `dbt parse` a refusé : `dbt found two models with the name "fct_orders"`, parce que `ref("fct_orders")` ne saurait pas lequel utiliser. Le nom du model est aussi le nom de l''objet dans le warehouse.
+
+
+      - **Les CTEs sont les bienvenues.** Le modèle CTE dbt du [chapitre 4](/app/modules/c04-sql) (CTEs d''import, CTEs logiques, `final`) est le style maison de presque tous les projets dbt, et celui que nous utilisons.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Un model est une fiche de recette. La fiche dit quoi faire avec les ingrédients (`select … from …`). Elle ne dit pas « achète une poêle » ni « allume le four » : la cuisine (dbt et le warehouse) sait le faire. Et quand une recette utilise le résultat d''une autre recette (« prends la sauce tomate de la fiche 12 »), elle nomme l''autre fiche, elle ne décrit pas une casserole sur une étagère. C''est exactement ce que fait `ref()`.
+
+      >'
+  lessons/c07-s01/title:
+    h: 373340be12
+    t: 7.1 Ce qu'est un model
+  lessons/c07-s02/body:
+    h: 22dcadb81f
+    t: "## Pourquoi déclarer des sources ?\n\ndbt ne charge pas de données. D'autres outils (Fivetran, Airbyte, un script Python, ou notre `setup.sql`) copient les données des applications dans le warehouse, dans des schemas *bruts* : `jaffle_shop` et `stripe` dans notre base. dbt démarre de là.\n\nTu pourrais écrire `from jaffle_shop.orders` dans un model, et cela marcherait. Mais dbt ne saurait pas que le model dépend de données brutes. À la place, tu *déclares* chaque table brute une fois, dans un fichier YAML, et tu la lis avec la fonction Jinja `source()`. Les avantages :\n\n- la table brute devient un node du DAG : tu peux voir quels models l'utilisent, et les sélectionner (`source:stripe+`) ;\n\n- son emplacement est écrit à **un** seul endroit : si l'outil de chargement déplace la table vers un autre schema, tu changes une ligne de YAML ;\n\n- tu peux la décrire, la tester (chapitre 18) et vérifier sa freshness (chapitre 21).\n\n## Nos deux fichiers de sources\n\ndbt trouve les sources dans n'importe quel fichier YAML sous `models/`, sous la clé `sources:`. Nous suivons la convention courante : un fichier par source, dans le dossier staging de cette source, appelé `_<source>__sources.yml` (l'underscore initial garde les fichiers YAML en haut de la liste du dossier).\n\n**models/staging/jaffle_shop/_jaffle_shop__sources.yml**\n\n```yaml\nversion: 2\n\nsources:\n  - name: jaffle_shop\n    description: Raw data copied every night from the Jaffle Shop web application.\n    schema: jaffle_shop   # same as the source name, so this line is optional\n    tables:\n      - name: customers\n        description: One row per customer account.\n      - name: orders\n        description: One row per order. user_id points to customers.id.\n      - name: order_items\n        description: One row per product line inside an order.\n      - name: products\n        description: The product catalogue. Prices are in cents.\n```\n\n**models/staging/stripe/_stripe__sources.yml**\n\n```yaml\nversion: 2\n\nsources:\n  - name: stripe\n    description: Raw data from Stripe, our payment provider.\n    tables:\n      - name: payments\n        description: One row per payment attempt. Amounts are in cents.\n```\n\nUne **source** (`jaffle_shop`) est un groupe de tables brutes, généralement tout ce qu'un outil de chargement amène d'un système. Chaque élément sous `tables:` est une **table source**. La première ligne `version: 2` est un reste des anciennes versions de dbt ; elle est facultative dans dbt 1.11, mais tu la verras dans la plupart des projets.\n\n## source() et ce vers quoi il compile\n\nDans un model, tu écris `{{ source('jaffle_shop', 'orders') }}` : deux arguments, le *nom de la source* et le *nom de la table*, tous deux tels que déclarés en YAML. dbt remplace l'appel par le nom complet de la table :\n\n![Diagram](/book/figs/ch07-models-sources-dag-2.svg)\n\n- **database** : sans clé `database:`, la database de la target courante (`practice` pour nous).\n\n- **schema** : sans clé `schema:`, **le nom de la source**. Notre source `stripe` n'a pas de ligne `schema:`, donc dbt utilise le schema `stripe`.\n\n- **identifier** : sans clé `identifier:`, le `name` de la table.\n\nTu peux le vérifier à tout moment avec `dbt compile` ([section 7.7](/app/lessons/c07-s07)). Le staging model compilé montre `select * from \"practice\".\"jaffle_shop\".\"orders\"`.\n\n> [!TRAP]\n>\n> **Deux arguments, toujours.** `source('orders')` est faux ; il te faut `source('jaffle_shop', 'orders')` (piège T38). `ref()` est différent : il prend généralement un argument, le nom du model (piège T37 : les deux fonctions ne sont pas interchangeables). **Le schema par défaut est le nom de la source, pas le schema de ta target** (piège T39). Sans `schema:`, la source `stripe` est lue depuis le schema `stripe`, jamais depuis `dbt_adnane`.\n>\n\n## Quand les noms diffèrent : schema et identifier\n\nDans de vrais warehouses, les noms bruts sont souvent moches (`raw_shopify_v2`, `ORDERS_EXPORT_2024`). Tu choisis un nom propre pour `source()` et tu le fais correspondre à l'emplacement réel. Nous l'avons testé avec un fichier temporaire :\n\n**models/staging/_demo_sources.yml (temporaire, non commité)**\n\n```yaml\nversion: 2\n\nsources:\n  - name: shop_raw            # the name you type in source()\n    schema: jaffle_shop       # the real schema in the database\n    tables:\n      - name: raw_orders      # the name you type in source()\n        identifier: orders    # the real table name\n```\n\n**Résultat : dbt compile –inline \"select count(*) as n from {{ source('shop_raw', 'raw_orders') }\\**\n\n```text\n20:39:35  Found 7 models, 10 data tests, 1 sql operation, 6 sources, 500 macros\n...\nCompiled inline node is:\nselect count(*) as n from \"practice\".\"jaffle_shop\".\"orders\"\n```\n\nLes noms dans `source()` (`shop_raw`, `raw_orders`) n'apparaissent jamais dans le SQL ; le vrai schema et le vrai identifier, si. Et `dbt show` avec la même requête affiche `n = 300` : les 300 commandes sont réellement lues. Maintenant, retire la ligne `schema:` et utilise une table nommée `orders` : le schema se rabat sur le nom de la source, `shop_raw`, qui n'existe pas :\n\n**Résultat : sans schema:, dbt show –inline \"select count(*) as n from {{ source('shop_raw', 'orders') }\\**\n\n```text\n20:39:43  Encountered an error:\nRuntime Error\n  Runtime Error in sql_operation inline_query (from remote system.sql)\n    Catalog Error: Table with name \"shop_raw.orders\" does not exist because schema \"shop_raw\" does not exist.\n\n    LINE 4:   select count(*) as n from \"practice\".\"shop_raw\".\"orders\"\n                                        ^\n```\n\n## Toutes les propriétés d'une source\n\n| **Clé**   | **Niveau**             | **Signification**                                                                                           |\n|:----------|:----------------------|:------------------------------------------------------------------------------------------------------|\n| `name` | source, table         | Obligatoire. Les noms que tu utilises dans `source('<source>', '<table>')`.                                                             |\n| `description` | source, table, column | Texte libre (Markdown) affiché dans la documentation.                                                      |\n| `database` | source                | Database (ou project, catalog) des tables brutes. Par défaut : la database de la target.                       |\n| `schema` | source                | Schema (ou dataset) des tables brutes. Par défaut : le `name` de la source.                                 |\n| `identifier` | table                 | Vrai nom de table dans le warehouse. Par défaut : le `name` de la table.                                       |\n| `loader` | source                | Texte libre qui dit quel outil charge les données (`fivetran`, `airbyte`…). Documentation seulement.               |\n| `quoting` | source, table         | `database`, `schema`, `identifier` : `true` ou `false`, selon que dbt met les noms entre guillemets doubles. |\n| `tables` | source                | La liste des tables sources.                                                                            |\n| `columns` | table                 | Noms de colonnes avec descriptions et data tests.                                                        |\n| `data_tests` | table, column         | Tests sur les données brutes (chapitre 18).                                                                   |\n| `config` | source, table         | `enabled`, `tags`, `meta`, `freshness`, `loaded_at_field`, `event_time`… (chapitres 10, 16, 21).              |\n\nUn dernier test montre `database`, `loader` et `quoting` ensemble. Avec `database: archive`, `loader: nightly_copy_script` et `quoting: {identifier: false}` sur la source `shop_raw`, le même `source('shop_raw', 'raw_orders')` compile vers :\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect count(*) as n from \"archive\".\"jaffle_shop\".orders\n```\n\nLa database a changé, l'identifier a perdu ses guillemets, et `loader` n'a rien changé dans le SQL (il n'apparaît que dans la documentation). Le quoting compte sur Snowflake, où les noms entre guillemets deviennent sensibles à la casse : **la valeur par défaut est `false` sur Snowflake et `true` sur la plupart des autres adapters**, DuckDB inclus. Tu as rarement besoin de la changer.\n\n> [!DEEP]\n>\n> Depuis dbt 1.10, `freshness`, `loaded_at_field`, `meta` et `tags` d'une source appartiennent à `config:`. L'ancien emplacement (directement sous la source ou la table) fonctionne encore mais est déprécié. Sur Snowflake, BigQuery, Databricks et Redshift, dbt 1.11 affiche un warning de dépréciation pour l'ancien emplacement ; avec DuckDB, dbt saute cette vérification, donc tu ne verrais rien. Écris la nouvelle forme dès le départ.\n>\n\n> [!LAB|Lab pratique : déclare les deux sources]\n>\n> **Objectifs de l'examen :** 1.1, CP0-YAML\n>\n> **Objectif :** dbt connaît les cinq tables brutes. Pas encore de model.\n>\n> 1.  Va dans ton projet et crée les dossiers :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ source ../.venv/bin/activate\n> (.venv) $ mkdir -p models/staging/jaffle_shop models/staging/stripe models/marts\n> ```\n>\n> 2.  Crée `models/staging/jaffle_shop/_jaffle_shop__sources.yml` et `models/staging/stripe/_stripe__sources.yml` avec le contenu ci-dessus.\n>\n> 3.  Liste les sources que dbt a trouvées. Dans zsh, mets le sélecteur entre guillemets, parce que `*` serait développé par le shell :\n>\n> ```bash\n> (.venv) $ dbt ls --select \"source:*\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:13:20  Running with dbt=1.11.16\n> 22:13:20  Registered adapter: duckdb=1.11.0\n> 22:13:20  Found 5 sources, 500 macros\n> source:jaffle_dbt.jaffle_shop.customers\n> source:jaffle_dbt.jaffle_shop.order_items\n> source:jaffle_dbt.jaffle_shop.orders\n> source:jaffle_dbt.jaffle_shop.products\n> source:jaffle_dbt.stripe.payments\n> ```\n>\n>     Le nom complet d'une source est `source:<project>.<source>.<table>`. `dbt ls --resource-type source` donne la même liste.\n>\n> **Résultat attendu :** 5 sources, 0 model. Rien n'a été construit : déclarer une source ne crée rien dans le warehouse.\n>"
+  lessons/c07-s02/title:
+    h: e62c48085f
+    t: '7.2 Les sources : déclarer les données brutes'
+  lessons/c07-s03/body:
+    h: 520b9ecc51
+    t: "L'objectif d'examen 1.1 dit *identifier et vérifier* les dépendances aux objets bruts. Identifier, c'est ce que tu viens de faire : déclarer des sources et utiliser `source()`. Vérifier, c'est contrôler que ce que tu as déclaré existe vraiment dans le warehouse, avec les noms que tu crois, et trouver les models qui lisent des données brutes sans le dire à dbt.\n\n## dbt ne vérifie pas qu'une table source existe\n\nCela surprend beaucoup de monde. Nous avons changé `- name: payments` en `- name: payment` (une faute de frappe) dans `_stripe__sources.yml` :\n\n- `dbt parse` réussit, et `dbt ls -s source:stripe` affiche tranquillement `source:jaffle_dbt.stripe.payment` ;\n\n- `dbt compile --inline \"select * from {{ source('stripe', 'payment') }}\"` réussit et affiche `select * from \"practice\".\"stripe\".\"payment\"` ;\n\n- ce n'est que quand le warehouse exécute la requête qu'elle échoue :\n\n**Résultat : dbt show –inline \"select * from {{ source('stripe', 'payment') }\\**\n\n```text\nRuntime Error\n  Runtime Error in sql_operation inline_query (from remote system.sql)\n    Catalog Error: Table with name payment does not exist!\n    Did you mean \"payments\"?\n\n    LINE 4:   select * from \"practice\".\"stripe\".\"payment\"\n                            ^\n```\n\ndbt lit ton YAML ; il ne le compare pas avec le warehouse. Une déclaration de source est une *promesse*, et tu dois la vérifier. (DuckDB appelle cela une *Catalog Error* dans une *Runtime Error* ; sur Snowflake ou BigQuery, le même problème apparaît comme une *Database Error* disant que l'objet n'existe pas ou n'est pas autorisé.)\n\n## Une routine de vérification\n\n1.  **Ce que dbt sait :** `dbt ls --select \"source:*\"` (les tables déclarées).\n\n2.  **Ce que le warehouse a :** demande à l'information schema, via dbt :\n\n```bash\n(.venv) $ dbt show --inline \"select table_schema, table_name from information_schema.tables where table_schema in ('jaffle_shop', 'stripe') order by 1, 2\"\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| table_schema | table_name  |\n| ------------ | ----------- |\n| jaffle_shop  | customers   |\n| jaffle_shop  | order_items |\n| jaffle_shop  | orders      |\n| jaffle_shop  | products    |\n| stripe       | payments    |\n```\n\n    Compare les deux listes : mêmes schemas, mêmes noms (ou le bon `identifier`).\n\n3.  **dbt peut-il le lire ?** Interroge chaque source via `source()`, pour que la déclaration elle-même soit testée :\n\n```bash\n(.venv) $ dbt show --inline \"select count(*) as n from {{ source('stripe', 'payments') }}\"\n...\n|   n |\n| --- |\n| 341 |\n```\n\n4.  **Ce qui va réellement s'exécuter :** `dbt compile` sur un model montre les vrais noms de relations (database, schema, identifier).\n\n5.  **Qui en dépend :** `dbt ls --select \"source:stripe+\"` liste chaque node en aval de la table brute ([section 7.5](/app/lessons/c07-s05)).\n\n6.  **Plus tard, automatiquement :** les tests sur les sources (chapitre 18) et `dbt source freshness` (chapitre 21) contrôlent les données brutes à chaque exécution.\n\n> [!TIP]\n>\n> `dbt show` fonctionne sur les models, pas sur les sources : `dbt show --select source:jaffle_shop.orders` répond `Nothing to do. Try checking your model configs and model specification args`. Utilise plutôt `--inline` avec `source()`. `dbt show` affiche 5 lignes par défaut (`--limit` pour le changer), coupe les longues valeurs à 20 caractères, et ne sauvegarde rien (piège T32).\n>\n\n## Trouver les dépendances brutes cachées\n\nLe problème inverse : un model qui lit une table brute *sans* `source()`, par exemple `from stripe.payments`. dbt ne peut pas voir cette dépendance. Pour trouver de tels models :\n\n- cherche dans le code : `grep -rn \"from stripe\\.|from jaffle_shop\\.\" models/` ;\n\n- regarde les parents que dbt connaît. Pour un model avec seulement des noms écrits en dur, le manifest dit `\"depends_on\": {\"nodes\": []}` et `dbt ls --select +my_model` ne liste que le model lui-même ([section 7.9](/app/lessons/c07-s09)) ;\n\n- dans le graphe de lineage ([section 7.8](/app/lessons/c07-s08)), un tel model flotte seul, sans flèche entrante."
+  lessons/c07-s03/title:
+    h: 0fa49e4960
+    t: 7.3 Vérifier les dépendances aux objets bruts
+  lessons/c07-s04/body:
+    h: db9c1a566d
+    t: "## Ce que fait un staging model\n\nUn staging model est le *seul* model qui lit une table source. Il rend la table brute agréable à utiliser, et rien de plus :\n\n| **À faire en staging**                                             | **À ne pas faire en staging**                         |\n|:--------------------------------------------------------------|:-------------------------------------------------|\n| renommer des colonnes (`id` → `order_id`, `user_id` → `customer_id`) | joindre avec d'autres tables                           |\n| caster des types (centimes → dollars en décimal)                     | agréger (`group by`)                            |\n| nettoyage léger (`lower(email)`)                                    | logique métier (« chiffre d'affaires », « client actif »)    |\n| catégorisation simple (`case when`)                             | filtrer des lignes dont le métier peut avoir besoin plus tard |\n\nLa règle est **un staging model par table source**, en relation un-à-un. Tout autre model lit le staging model, jamais la table brute. Donc si la table brute change (une colonne renommée, un nouveau format), tu corriges un seul fichier. Les staging models sont généralement des views : elles sont peu coûteuses, toujours à jour, et personne ne les interroge directement.\n\n## Nommage et dossiers\n\nLa convention que tu rencontreras dans la plupart des projets (et dans les questions d'examen) est :\n\n![Diagram](/book/figs/ch07-models-sources-dag-3.svg)\n\n- `stg_` dit la couche. Autres préfixes : `int_` pour les models intermédiaires (chapitre 9), `fct_` pour les faits et `dim_` pour les dimensions (les marts, [chapitre 1](/app/modules/c01-data-world)).\n\n- Un **double underscore** sépare la source de l'entité. Les noms de sources contiennent souvent des underscores simples (`jaffle_shop`), donc `stg_jaffle_shop__orders` reste lisible : source `jaffle_shop`, entité `orders`.\n\n- Un dossier par source sous `models/staging/`, avec ses deux fichiers YAML : `_<source>__sources.yml` (les tables brutes) et `_<source>__models.yml` (descriptions et tests des staging models).\n\n**models/ à la fin de ce chapitre**\n\n```text\nmodels/\n|-- staging/\n|   |-- jaffle_shop/\n|   |   |-- _jaffle_shop__sources.yml\n|   |   |-- _jaffle_shop__models.yml\n|   |   |-- stg_jaffle_shop__customers.sql\n|   |   |-- stg_jaffle_shop__order_items.sql\n|   |   |-- stg_jaffle_shop__orders.sql\n|   |   `-- stg_jaffle_shop__products.sql\n|   `-- stripe/\n|       |-- _stripe__sources.yml\n|       |-- _stripe__models.yml\n|       `-- stg_stripe__payments.sql\n`-- marts/\n    |-- dim_customers.sql\n    `-- fct_orders.sql\n```\n\nCes noms sont des conventions, pas des règles de dbt : dbt accepterait `orders_clean.sql` dans n'importe quel dossier. Mais l'examen les utilise, et un relecteur te demandera de les suivre. Les noms de dossiers comptent pour dbt d'une façon : les configs de `dbt_project.yml` sont données par dossier (chapitre 8).\n\n## Deux staging models en détail\n\nChaque staging model a la même forme : une CTE d'import qui lit la source, une CTE qui renomme et caste, et un `select` final.\n\n**models/staging/jaffle_shop/stg_jaffle_shop__orders.sql**\n\n```sql\nwith\n\nsource as (\n\n    select * from {{ source('jaffle_shop', 'orders') }}\n\n),\n\nrenamed as (\n\n    select\n        id as order_id,\n        user_id as customer_id,\n        order_date,\n        status,\n        _loaded_at as loaded_at\n\n    from source\n\n)\n\nselect * from renamed\n```\n\n**models/staging/stripe/stg_stripe__payments.sql**\n\n```sql\nwith\n\nsource as (\n\n    select * from {{ source('stripe', 'payments') }}\n\n),\n\nrenamed as (\n\n    select\n        id as payment_id,\n        orderid as order_id,\n        paymentmethod as payment_method,\n        status,\n        -- cents -> dollars, stored as an exact decimal (not a float)\n        cast(amount / 100 as decimal(16, 2)) as amount,\n        created as created_at,\n        _loaded_at as loaded_at\n\n    from source\n\n)\n\nselect * from renamed\n```\n\n- Chaque colonne reçoit un nom clair. Les primary keys s'appellent `<entity>_id` (`order_id`, `payment_id`), pour qu'une jointure se lise naturellement : `orders.order_id = payments.order_id`.\n\n- L'argent : Stripe stocke les centimes sous forme d'entiers. Nous divisons par 100 et castons en `decimal(16, 2)`, un type exact. Dans DuckDB, `amount / 100` garde déjà les centimes, parce qu'il renvoie un nombre à virgule flottante (type `DOUBLE`), et `//` est la division entière ; sur d'autres warehouses, la division entière peut perdre les centimes (`1250 / 100 = 12` sur Postgres ou SQL Server). Le `cast` rend le résultat identique partout.\n\n- Au chapitre 11, l'expression `cast(amount / 100 as decimal(16, 2))` devient une macro, `cents_to_dollars`, parce qu'elle est répétée dans `stg_jaffle_shop__products`.\n\n## Les fichiers de propriétés : descriptions et premiers tests\n\nChaque dossier staging a un fichier `_<source>__models.yml`. Il décrit les models et leurs colonnes, et met deux tests sur chaque primary key : `unique` (pas de doublons) et `not_null` (pas de valeurs manquantes).\n\n**models/staging/stripe/_stripe__models.yml**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: stg_stripe__payments\n    description: One row per payment attempt, amount in dollars.\n    columns:\n      - name: payment_id\n        description: Primary key of the payment.\n        data_tests:\n          - unique\n          - not_null\n      - name: status\n        description: success or fail. Only successful payments count as revenue.\n      - name: amount\n        description: Amount in dollars.\n```\n\ndbt transforme chaque test en une requête qui renvoie les lignes *en échec*. Un test réussit quand sa requête renvoie zéro ligne. Voici le test `unique` compilé de `stg_jaffle_shop__orders` :\n\n**target/compiled/.../_jaffle_shop__models.yml/unique_stg_jaffle_shop__orders_order_id.sql**\n\n```sql\nselect\n    order_id as unique_field,\n    count(*) as n_records\n\nfrom \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\"\nwhere order_id is not null\ngroup by order_id\nhaving count(*) > 1\n```\n\nC'est tout ce dont tu as besoin pour l'instant. Le chapitre 18 explique les quatre generic tests intégrés, leurs arguments et leurs configs.\n\n> [!DBT]\n>\n> Pourquoi tester la primary key de chaque staging model ? Parce que chaque jointure suivante s'appuie dessus. Si `order_id` avait un doublon, `fct_orders` doublerait silencieusement une partie du chiffre d'affaires (le fan-out du [chapitre 4](/app/modules/c04-sql)). Deux lignes de YAML protègent tout le DAG.\n>\n\n> [!LAB|Lab pratique : écris les cinq staging models]\n>\n> **Objectifs de l'examen :** 1.1, 1.5, 5.1\n>\n> 1.  Crée `stg_jaffle_shop__orders.sql` et `stg_stripe__payments.sql` comme ci-dessus, et `_stripe__models.yml` comme ci-dessus.\n>\n> 2.  Crée les trois autres staging models dans `models/staging/jaffle_shop/` :\n>\n> **models/staging/jaffle_shop/stg_jaffle_shop__customers.sql**\n>\n> ```sql\n> with\n>\n> source as (\n>\n>     select * from {{ source('jaffle_shop', 'customers') }}\n>\n> ),\n>\n> renamed as (\n>\n>     select\n>         id as customer_id,\n>         first_name,\n>         last_name,\n>         lower(email) as email,\n>         country,\n>         signup_date\n>\n>     from source\n>\n> )\n>\n> select * from renamed\n> ```\n>\n> **models/staging/jaffle_shop/stg_jaffle_shop__order_items.sql**\n>\n> ```sql\n> with\n>\n> source as (\n>\n>     select * from {{ source('jaffle_shop', 'order_items') }}\n>\n> ),\n>\n> renamed as (\n>\n>     select\n>         id as order_item_id,\n>         order_id,\n>         product_id,\n>         quantity\n>\n>     from source\n>\n> )\n>\n> select * from renamed\n> ```\n>\n> **models/staging/jaffle_shop/stg_jaffle_shop__products.sql**\n>\n> ```sql\n> with\n>\n> source as (\n>\n>     select * from {{ source('jaffle_shop', 'products') }}\n>\n> ),\n>\n> renamed as (\n>\n>     select\n>         id as product_id,\n>         name as product_name,\n>         category,\n>         -- cents -> dollars, stored as an exact decimal (not a float)\n>         cast(price_cents / 100 as decimal(16, 2)) as price\n>\n>     from source\n>\n> )\n>\n> select * from renamed\n> ```\n>\n> 3.  Crée le fichier de propriétés des models `jaffle_shop` :\n>\n> **models/staging/jaffle_shop/_jaffle_shop__models.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: stg_jaffle_shop__customers\n>     description: One row per customer, cleaned (email in lower case).\n>     columns:\n>       - name: customer_id\n>         description: Primary key of the customer.\n>         data_tests:\n>           - unique\n>           - not_null\n>       - name: email\n>         description: Email address in lower case. NULL when the customer gave none.\n>\n>   - name: stg_jaffle_shop__orders\n>     description: One row per order.\n>     columns:\n>       - name: order_id\n>         description: Primary key of the order.\n>         data_tests:\n>           - unique\n>           - not_null\n>       - name: customer_id\n>         description: The customer who placed the order.\n>       - name: status\n>         description: Order status (placed, shipped, completed, return_pending, returned).\n>       - name: loaded_at\n>         description: When the row was loaded into the warehouse.\n>\n>   - name: stg_jaffle_shop__order_items\n>     description: One row per product line inside an order.\n>     columns:\n>       - name: order_item_id\n>         description: Primary key of the order item.\n>         data_tests:\n>           - unique\n>           - not_null\n>\n>   - name: stg_jaffle_shop__products\n>     description: One row per product, price in dollars.\n>     columns:\n>       - name: product_id\n>         description: Primary key of the product.\n>         data_tests:\n>           - unique\n>           - not_null\n>       - name: price\n>         description: Unit price in dollars.\n> ```\n>\n> 4.  Ferme toute session CLI DuckDB ([chapitre 6](/app/modules/c06-first-project), le verrou de fichier), puis construis les models :\n>\n> ```bash\n> (.venv) $ dbt run\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:14:40  Running with dbt=1.11.16\n> 22:14:40  Registered adapter: duckdb=1.11.0\n> 22:14:40  Found 5 models, 10 data tests, 5 sources, 500 macros\n> 22:14:40\n> 22:14:40  Concurrency: 4 threads (target='dev')\n> 22:14:40\n> 22:14:40  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n> 22:14:40  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]\n> 22:14:40  3 of 5 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]\n> 22:14:40  4 of 5 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]\n> 22:14:40  3 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ............ [OK in 0.10s]\n> 22:14:40  5 of 5 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]\n> 22:14:40  1 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.16s]\n> 22:14:40  2 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__order_items ....... [OK in 0.16s]\n> 22:14:40  4 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__products .......... [OK in 0.21s]\n> 22:14:40  5 of 5 OK created sql view model dbt_adnane.stg_stripe__payments ............... [OK in 0.12s]\n> 22:14:40\n> 22:14:40  Finished running 5 view models in 0 hours 0 minutes and 0.42 seconds (0.42s).\n> 22:14:40\n> 22:14:40  Completed successfully\n> 22:14:40\n> 22:14:40  Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=5\n> ```\n>\n>     Les cinq models sont indépendants les uns des autres, donc avec 4 threads dbt en démarre quatre à la fois, et le cinquième dès qu'un thread est libre. L'ordre de tes lignes OK peut différer : c'est normal pour des models indépendants.\n>\n> 5.  Lance les tests : `dbt test`. **Attendu :** `Found 5 models, 10 data tests, 5 sources` et `Done. PASS=10 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=10`.\n>\n> 6.  Regarde le résultat d'un model :\n>\n> ```bash\n> (.venv) $ dbt show --select stg_stripe__payments\n> ```\n>\n> *Résultat*\n>\n> ```text\n> Previewing node 'stg_stripe__payments':\n> | payment_id | order_id | payment_method | status  | amount | created_at | ... |\n> | ---------- | -------- | -------------- | ------- | ------ | ---------- | --- |\n> |          1 |        1 | coupon         | success |    5.0 | 2025-01-05 | ... |\n> |          2 |        1 | credit_card    | success |   25.2 | 2025-01-05 | ... |\n> |          3 |        2 | credit_card    | success |   19.5 | 2025-01-06 | ... |\n> |          4 |        3 | credit_card    | success |   43.5 | 2025-01-11 | ... |\n> |          5 |        4 | credit_card    | success |    7.5 | 2025-01-12 | ... |\n> ```\n>\n>     Les montants sont maintenant en dollars (`dbt show` affiche les décimaux sans zéros finaux : `5.0` est `5.00`). La commande 1 a été payée avec un coupon et une carte : une commande, deux paiements. Souviens-t'en pour `fct_orders`.\n>\n> **État final attendu :** 5 views dans `dbt_adnane`, 10 tests qui réussissent.\n>"
+  lessons/c07-s04/title:
+    h: 02b768d196
+    t: '7.4 Staging models : une copie propre par table brute'
+  lessons/c07-s05/body:
+    h: af0a4b8fd2
+    t: "## ref() : pointer vers un autre model\n\n`{{ ref('stg_jaffle_shop__orders') }}` veut dire « la relation construite par le model `stg_jaffle_shop__orders`, où qu'elle soit dans l'environment courant ». À la compilation, dbt le remplace par le nom complet. Dans `dim_customers` (écrit plus bas), les deux appels `ref()` compilent vers :\n\n**target/compiled/jaffle_dbt/models/marts/dim_customers.sql (début)**\n\n```sql\nwith\n\ncustomers as (\n\n    select * from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__customers\"\n\n),\n\norders as (\n\n    select * from \"practice\".\"dbt_adnane\".\"fct_orders\"\n\n),\n...\n```\n\nLance le même projet avec `--target prod` et le même `ref()` compile vers `\"practice\".\"prod\".\"fct_orders\"`. Tu n'écris jamais un nom de schema dans un model : `ref()` s'adapte tout seul au développement, à la CI et à la production.\n\n`ref()` fonctionne pour les models, les seeds (chapitre 12) et les snapshots (chapitre 13). Deux autres formes existent : `ref('package_name', 'model_name')` pour un model d'un package installé ou d'un autre projet (chapitres 11 et 17), et `ref('dim_customers', v=2)` pour une version de model (chapitre 17).\n\n## Le DAG\n\nChaque `ref()` et chaque `source()` est une flèche d'un parent vers un enfant. Ensemble, ils forment le **DAG** du projet (*Directed Acyclic Graph*) : *orienté* parce que chaque flèche a un sens (des données que tu lis vers le model qui les lit), *acyclique* parce qu'en suivant les flèches on ne peut jamais revenir à son point de départ. Voici notre projet à la fin du chapitre :\n\n![Diagram](/book/figs/ch07-models-sources-dag-4.svg)\n\nLe vocabulaire, utilisé dans les questions d'examen et dans la documentation :\n\n- Un **node** (nœud) est tout ce qui est dans le graphe : un model, une source, un seed, un snapshot, un test, une exposure.\n\n- Un **parent** est un node qu'un model lit directement (`stg_jaffle_shop__orders` est un parent de `fct_orders`) ; un **enfant** (child) est un node qui le lit directement (`dim_customers` est un enfant de `fct_orders`).\n\n- **Upstream** (en amont) veut dire « du côté des sources » : tous les parents, les parents des parents, et ainsi de suite. **Downstream** (en aval) veut dire « du côté des models finaux » : tous les enfants, leurs enfants, et ainsi de suite. `stripe.payments` est en amont de `dim_customers` ; `dim_customers` est en aval de `stripe.payments`.\n\n- Un model qu'aucun autre model ne lit est une *feuille* (leaf). Nos feuilles sont `dim_customers` et, pour l'instant, les staging models des lignes de commande et des produits (leurs tests ne comptent pas). Les sources sont les *racines*.\n\n## Comment dbt trouve les flèches, et l'ordre de construction\n\ndbt ne lit pas ton SQL pour trouver les tables dans les clauses `from`. Pendant l'analyse, il *rend* le Jinja de chaque model, et chaque appel à `ref()` et `source()` est enregistré. Le résultat est stocké dans le manifest ; `dbt ls` peut l'afficher :\n\n**Résultat : dbt ls -s dim_customers –output json –output-keys \"name depends_on\"**\n\n```text\n{\"name\": \"dim_customers\", \"depends_on\": {\"macros\": [], \"nodes\": [\"model.jaffle_dbt.stg_jaffle_shop__customers\", \"model.jaffle_dbt.fct_orders\"]}}\n```\n\nÀ partir de ces listes, dbt calcule un **ordre topologique** : un ordre dans lequel chaque node vient après tous ses parents. `dbt run` le suit : les cinq staging models d'abord (en parallèle, jusqu'au nombre de threads), puis `fct_orders` dès que ses deux parents sont finis, puis `dim_customers`. Plus de threads font tourner en même temps des branches indépendantes ; ils ne changent jamais l'ordre entre un parent et son enfant (piège T114).\n\n> [!DEEP]\n>\n> Comme les dépendances sont trouvées quand dbt *analyse* le fichier, un `ref()` caché dans une condition Jinja fausse au moment de l'analyse n'est pas vu. Nous avons testé un model dont le seul `ref('fct_orders')` était dans `{% if execute %}` : ce model a échoué avec une erreur de compilation, `dbt was unable to infer all dependencies for the model \"zz_hidden_ref\". This typically happens when ref() is placed within a\n> conditional block.` et dbt a proposé la correction : un commentaire SQL en haut du fichier, `-- depends_on: {{ ref('fct_orders') }}`. dbt lit le `ref()` dans le commentaire pendant l'analyse, ajoute la flèche, et l'exécution a réussi. Tu rencontreras ce cas de nouveau avec les models incrémentaux (chapitre 14).\n>\n\n## Lire le DAG avec dbt ls\n\n`dbt ls --select` accepte des *graph operators*. Le chapitre 16 les couvre tous ; ceux-ci suffisent aujourd'hui :\n\n| **Sélecteur** | **Sélectionne**                                                      |\n|:-------------|:-----------------------------------------------------------------|\n| `+dim_customers`    | `dim_customers` et tout ce qui est **en amont** (tous ses ancêtres)        |\n| `stg_jaffle_shop__orders+`    | le model et tout ce qui est **en aval** (tous ses descendants)    |\n| `1+dim_customers`    | le model et ses parents **directs** seulement (un niveau)            |\n| `source:stripe+`    | tout ce qui est en aval de la source `stripe` (toutes ses tables)   |\n| `source:jaffle_shop.orders+`    | tout ce qui est en aval d'**une** table source, écrite `<source name>.<table name>` |\n\nDans un sélecteur, une source s'écrit toujours avec les noms du fichier YAML : le `name` de la source et le `name` de la table, jamais le `schema` ni l'`identifier`. Avec le fichier de démo `shop_raw` de la [section 7.2](/app/lessons/c07-s02), `dbt ls --select \"source:shop_raw.raw_orders\"` a affiché `source:jaffle_dbt.shop_raw.raw_orders`, alors que `\"source:shop_raw.orders\"` (l'identifier) a donné `The selection criterion 'source:shop_raw.orders' does not match any enabled nodes`.\n\n**Résultat : dbt ls –select +dim_customers**\n\n```text\n20:39:00  Found 7 models, 10 data tests, 5 sources, 500 macros\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.stripe.stg_stripe__payments\nsource:jaffle_dbt.jaffle_shop.customers\nsource:jaffle_dbt.jaffle_shop.orders\nsource:jaffle_dbt.stripe.payments\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__customers_customer_id\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_order_id\njaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__customers_customer_id\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__orders_order_id\njaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id\n```\n\nLe `+` à gauche veut dire « et mes ancêtres » (piège T87 : il ne sélectionne pas les enfants). La liste contient les models, les trois sources qu'ils lisent, et les tests attachés à ces models : les tests sont aussi des nodes. Ajoute `--resource-type` pour ne garder qu'un type de node. « De quelles tables brutes `dim_customers` a-t-il besoin, à n'importe quelle distance ? » se résout en une ligne :\n\n**Résultat : dbt ls –select +dim_customers –resource-type source (lignes de log retirées)**\n\n```text\nsource:jaffle_dbt.jaffle_shop.customers\nsource:jaffle_dbt.jaffle_shop.orders\nsource:jaffle_dbt.stripe.payments\n```\n\nLe SQL compilé de `dim_customers` ne te le dirait pas : il ne montre que ses parents directs (`stg_jaffle_shop__customers` et `fct_orders`), pas les tables brutes derrière eux.\n\n**Résultat : dbt ls –select stg_jaffle_shop__orders+ (lignes de log retirées)**\n\n```text\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__orders_order_id\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__orders_order_id\n```\n\n**Résultat : dbt ls –select 1+dim_customers –resource-type model (lignes de log retirées)**\n\n```text\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\n```\n\nAvec `1+`, `stg_jaffle_shop__orders` et `stg_stripe__payments` disparaissent : ce sont des grands-parents, pas des parents. Et `dbt ls --select \"source:stripe+\" --resource-type model` répond `stg_stripe__payments`, `fct_orders` et `dim_customers` : les trois models affectés si les données Stripe sont en retard ou fausses."
+  lessons/c07-s05/title:
+    h: b30504eb96
+    t: 7.5 ref() et le DAG
+  lessons/c07-s06/body:
+    h: 3242fa1159
+    t: "La couche staging est prête. Maintenant les models métier, issus du lab final du [chapitre 4](/app/modules/c04-sql). Cette requête faisait trois choses à la fois : elle nettoyait les tables brutes (désormais le travail des staging models), elle additionnait les paiements réussis par commande, et elle résumait les commandes par client. Nous séparons les deux dernières en deux marts :\n\n- `fct_orders` : une table de faits, **une ligne par commande**, avec `amount` = le total des paiements réussis de la commande.\n\n- `dim_customers` : une dimension, **une ligne par client**, avec le résumé des commandes et la lifetime value.\n\n**models/marts/fct_orders.sql**\n\n```sql\nwith\n\norders as (\n\n    select * from {{ ref('stg_jaffle_shop__orders') }}\n\n),\n\npayments as (\n\n    select * from {{ ref('stg_stripe__payments') }}\n\n),\n\norder_payments as (\n\n    select\n        order_id,\n        sum(amount) as amount\n\n    from payments\n    where status = 'success'\n    group by order_id\n\n),\n\nfinal as (\n\n    select\n        orders.order_id,\n        orders.customer_id,\n        orders.order_date,\n        orders.status,\n        coalesce(order_payments.amount, 0) as amount\n\n    from orders\n    left join order_payments\n        on orders.order_id = order_payments.order_id\n\n)\n\nselect * from final\n```\n\n**models/marts/dim_customers.sql**\n\n```sql\nwith\n\ncustomers as (\n\n    select * from {{ ref('stg_jaffle_shop__customers') }}\n\n),\n\norders as (\n\n    select * from {{ ref('fct_orders') }}\n\n),\n\ncustomer_orders as (\n\n    select\n        customer_id,\n        min(order_date) as first_order_date,\n        max(order_date) as most_recent_order_date,\n        count(order_id) as number_of_orders,\n        sum(amount) as lifetime_value\n\n    from orders\n    group by customer_id\n\n),\n\nfinal as (\n\n    select\n        customers.customer_id,\n        customers.first_name,\n        customers.last_name,\n        customers.email,\n        customers.country,\n        customer_orders.first_order_date,\n        customer_orders.most_recent_order_date,\n        coalesce(customer_orders.number_of_orders, 0) as number_of_orders,\n        coalesce(customer_orders.lifetime_value, 0) as lifetime_value\n\n    from customers\n    left join customer_orders\n        on customers.customer_id = customer_orders.customer_id\n\n)\n\nselect * from final\n```\n\nCompare avec le [chapitre 4](/app/modules/c04-sql) :\n\n- Les CTEs d'import ne lisent plus de tables brutes : elles font un `ref()` vers des staging models, qui ont déjà renommé les colonnes et converti les centimes en dollars. Plus de `/ 100` ici.\n\n- Les paiements sont agrégés *par commande* avant la jointure (le piège du fan-out du [chapitre 4](/app/modules/c04-sql)), une seule fois, dans `fct_orders`. `dim_customers` réutilise `fct_orders` au lieu de répéter cette logique : un premier aperçu de la modularité (chapitre 9).\n\n- `dim_customers` garde chaque client (`left join` + `coalesce`), y compris les 11 qui n'ont jamais commandé.\n\n- Pas d'`order by` (trier une view ou une table n'a pas de sens ; trie quand tu l'interroges) et **pas de point-virgule**.\n\n> [!TRAP]\n>\n> **Retire le point-virgule.** Ton fichier du chapitre 4 se terminait par `select * from final;` pour le CLI DuckDB. Dans un model dbt, cela échoue, parce que dbt place ta requête à l'intérieur de `create view … as ( … );`. Nous l'avons essayé sur `dim_customers` :\n>\n> *Résultat*\n>\n> ```text\n> 22:17:57  Failure in model dim_customers (models/marts/dim_customers.sql)\n> 22:17:57    Runtime Error in model dim_customers (models/marts/dim_customers.sql)\n>   Parser Error: syntax error at or near \";\"\n>\n>   LINE 52: select * from final;\n>                               ^\n> ```\n>\n> La ligne 52 est une ligne de l'instruction *compilée*, pas de ton fichier : dbt a ajouté des lignes autour de ta requête. Les autres warehouses donnent une erreur de syntaxe similaire.\n>\n\n> [!LAB|Lab pratique : construis les marts et vérifie les chiffres]\n>\n> **Objectifs de l'examen :** 1.4, 1.5, CP0-SQL\n>\n> 1.  Crée `models/marts/fct_orders.sql` et `models/marts/dim_customers.sql` comme ci-dessus.\n>\n> 2.  Construis tout, models et tests, avec une seule commande :\n>\n> ```bash\n> (.venv) $ dbt build\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:38:47  Found 7 models, 10 data tests, 5 sources, 500 macros\n> 20:38:47\n> 20:38:47  Concurrency: 4 threads (target='dev')\n> 20:38:47\n> 20:38:47  1 of 17 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]\n> 20:38:47  2 of 17 START sql view model dbt_adnane.stg_jaffle_shop__order_items ........... [RUN]\n> 20:38:47  3 of 17 START sql view model dbt_adnane.stg_jaffle_shop__orders ................ [RUN]\n> 20:38:47  4 of 17 START sql view model dbt_adnane.stg_jaffle_shop__products .............. [RUN]\n> ...\n> 20:38:48  5 of 17 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.12s]\n> ...\n> 20:38:48  14 of 17 PASS not_null_stg_stripe__payments_payment_id ......................... [PASS in 0.03s]\n> 20:38:48  16 of 17 START sql view model dbt_adnane.fct_orders ............................ [RUN]\n> 20:38:48  16 of 17 OK created sql view model dbt_adnane.fct_orders ....................... [OK in 0.02s]\n> 20:38:48  17 of 17 START sql view model dbt_adnane.dim_customers ......................... [RUN]\n> 20:38:48  17 of 17 OK created sql view model dbt_adnane.dim_customers .................... [OK in 0.02s]\n> 20:38:48\n> 20:38:48  Finished running 10 data tests, 7 view models in 0 hours 0 minutes and 0.38 seconds (0.38s).\n> 20:38:48\n> 20:38:48  Completed successfully\n> 20:38:48\n> 20:38:48  Done. PASS=17 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=17\n> ```\n>\n>     17 nodes : 7 models et 10 tests. `fct_orders` n'a démarré qu'après que *ses deux parents et leurs tests* ont réussi.\n>\n> 3.  Regarde les premiers clients :\n>\n> ```bash\n> (.venv) $ dbt show --inline \"select customer_id, number_of_orders, lifetime_value from {{ ref('dim_customers') }} order by customer_id\" --limit 10\n> ```\n>\n> *Résultat*\n>\n> ```text\n> Previewing inline node:\n> | customer_id | number_of_orders | lifetime_value |\n> | ----------- | ---------------- | -------------- |\n> |           1 |                3 |           46.7 |\n> |           2 |                3 |           65.5 |\n> |           3 |                3 |           24.8 |\n> |           4 |                5 |           67.5 |\n> |           5 |                3 |           57.8 |\n> |           6 |                3 |           81.4 |\n> |           7 |                1 |            6.0 |\n> |           8 |                2 |           21.5 |\n> |           9 |                1 |           40.0 |\n> |          10 |                1 |           28.0 |\n> ```\n>\n>     Les mêmes valeurs que le rapport du chapitre 4.\n>\n> 4.  Lance les vérifications professionnelles du [chapitre 4](/app/modules/c04-sql) sur les deux marts :\n>\n> ```bash\n> (.venv) $ dbt show --inline \"select count(*) as n_customers, sum(number_of_orders) as total_orders, sum(lifetime_value) as total_lifetime_value, count(*) filter (where number_of_orders = 0) as customers_without_orders from {{ ref('dim_customers') }}\"\n> (.venv) $ dbt show --inline \"select count(*) as n_orders, sum(amount) as total_amount from {{ ref('fct_orders') }}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> Previewing inline node:\n> | n_customers | total_orders | total_lifetime_value | customers_without... |\n> | ----------- | ------------ | -------------------- | -------------------- |\n> |         100 |          299 |              4,988.4 |                   11 |\n>\n> Previewing inline node:\n> | n_orders | total_amount |\n> | -------- | ------------ |\n> |      300 |      5,004.4 |\n> ```\n>\n> **Résultat attendu :** 100 clients, 299 commandes, 4988.4 dollars, 11 clients sans commande, exactement comme au chapitre 4 ; et `fct_orders` a les 300 commandes et 5004.4 dollars. La différence (1 commande, 16.0 dollars) est toujours la commande 159 du client inconnu 101 : `fct_orders` la garde, `dim_customers` ne peut pas la rattacher à un client. Un test `relationships` la signalera au chapitre 18.\n>"
+  lessons/c07-s06/title:
+    h: 8ebc7f0e68
+    t: '7.6 Les marts : fct_orders et dim_customers'
+  lessons/c07-s07/body:
+    h: 8f56740306
+    t: "| **Commande** | **Ce qu'elle fait ici**                                                                                                                                                                                           |\n|:------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `dbt run`   | Construit les models sélectionnés (views et tables) dans l'ordre du DAG. Ne lance aucun test (piège T28).                                                                                                                            |\n| `dbt test`   | Lance les data tests (et les unit tests, chapitre 19) des nodes sélectionnés. Ne construit rien.                                                                                                                         |\n| `dbt build`   | Lance ensemble les models, les data tests, les seeds et les snapshots (et les unit tests, chapitre 19), dans l'ordre du DAG : les data tests d'un model s'exécutent juste après lui (ses unit tests juste avant), et ses enfants les attendent. |\n| `dbt compile`   | Rend les nodes sélectionnés dans `target/compiled/`. Avec un model ou `--inline`, affiche aussi le SQL. Ne construit rien.                                                                                                    |\n| `dbt ls`   | Liste les ressources qu'une sélection désigne. Ne construit rien et ne se connecte pas pour exécuter des requêtes.                                                                                                               |\n| `dbt show`   | Compile un model (ou du SQL `--inline`), l'exécute, et affiche les premières lignes (5 par défaut). Ne sauvegarde rien.                                                                                                          |\n| `dbt docs generate`   | Écrit les fichiers du site de documentation dans `target/` ([section 7.8](/app/lessons/c07-s08)).                                                                                                                       |\n\n## dbt compile pour un model\n\nQuand tu sélectionnes un model, `dbt compile` affiche son SQL compilé : la façon la plus rapide de voir ce que `source()` et `ref()` sont devenus.\n\n**Résultat : dbt compile –select stg_stripe__payments**\n\n```text\n20:38:53  Concurrency: 4 threads (target='dev')\n20:38:53\nCompiled node 'stg_stripe__payments' is:\nwith\n\nsource as (\n\n    select * from \"practice\".\"stripe\".\"payments\"\n\n),\n...\n```\n\n## dbt build : pourquoi l'ordre compte\n\nDans la sortie de `dbt build` du dernier lab, les dix tests des staging models se sont exécutés *avant* que `fct_orders` démarre. C'est tout l'intérêt de `build` : si `unique_stg_jaffle_shop__orders_order_id` avait échoué, dbt aurait *sauté* `fct_orders` et `dim_customers` (`SKIP` dans le résumé) au lieu de construire des marts sur des données dupliquées. `dbt run` suivi de `dbt test` ne peut pas faire cela : il construit tout d'abord et teste après. Les chapitres 16 et 18 y reviennent ; retiens pour l'instant que `build` = les models *et* leurs tests, entrelacés dans l'ordre du DAG.\n\n## Sélectionner un dossier\n\n`dbt run --select staging` construit les cinq staging models. Cela marche parce que le nom du dossier fait partie du nom complet de chaque model (`jaffle_dbt.staging.stripe.stg_stripe__payments`, tel que l'affiche `dbt ls`). La forme explicite est `--select path:models/staging`. Le chapitre 16 liste toutes les méthodes de sélection."
+  lessons/c07-s07/title:
+    h: 7742a833d4
+    t: 7.7 Les commandes de ce chapitre
+  lessons/c07-s08/body:
+    h: 478798d0b9
+    t: 'Le **lineage** (lignage) est le chemin des données depuis les sources jusqu''aux models finaux : le DAG dessiné comme une image. dbt Core le dessine dans son site de documentation. Deux commandes (le chapitre 20 couvre la documentation en profondeur) :
+
+
+      **Résultat : dbt docs generate**
+
+
+      ```text
+
+      20:39:20  Running with dbt=1.11.16
+
+      20:39:20  Registered adapter: duckdb=1.11.0
+
+      20:39:20  Found 7 models, 10 data tests, 5 sources, 500 macros
+
+      20:39:20
+
+      20:39:20  Concurrency: 4 threads (target=''dev'')
+
+      20:39:20
+
+      20:39:21  Building catalog
+
+      20:39:21  Catalog written to /Users/mac/dbt-course/jaffle_dbt/target/catalog.json
+
+      ```
+
+
+      `dbt docs generate` compile le projet et demande au warehouse les colonnes et les types de chaque relation ; il écrit `catalog.json` et le fichier du site web `index.html` à côté de `manifest.json` dans `target/`. Il n''ouvre **rien** (piège T36). Pour regarder le site, lance le petit serveur web local :
+
+
+      **Résultat : dbt docs serve**
+
+
+      ```text
+
+      22:15:43  Running with dbt=1.11.16
+
+      Serving docs at 8080
+
+      To access from your browser, navigate to: http://localhost:8080
+
+
+      Press Ctrl+C to exit.
+
+      ```
+
+
+      Ton navigateur ouvre `http://localhost:8080` (utilise `--port` pour choisir un autre port, `--no-browser` pour ne pas l''ouvrir). Clique sur n''importe quel model, puis sur le bouton rond *lineage* en bas à droite : le graphe de ce chapitre apparaît, les sources en vert. Le terminal reste occupé tant que le serveur tourne ; arrête-le avec `Ctrl+C` avant de continuer.
+
+
+      > [!DBT]
+
+      >
+
+      > Dans la **dbt platform**, tu ne lances pas de serveur. L''**IDE Studio** a un onglet **Lineage** sous l''éditeur qui montre le graphe autour du model ouvert (par défaut deux niveaux en amont et deux niveaux en aval, le sélecteur `2+model+2`). Pour tout le projet, la platform propose **Catalog** (anciennement appelé dbt Explorer) : lineage, descriptions, colonnes, résultats de tests et exécutions récentes pour chaque ressource. Catalog est alimenté par des jobs : il te faut un environment de déploiement de production ou de staging et au moins une exécution de job réussie dedans (chapitre 25) ; les jobs de CI ne le mettent pas à jour, et il fait partie des plans payants (Starter et Enterprise), pas du plan Developer gratuit.
+
+      >'
+  lessons/c07-s08/title:
+    h: 06887fac17
+    t: '7.8 Voir le lineage : dbt docs et Catalog'
+  lessons/c07-s09/body:
+    h: abb5ae86a1
+    t: "Cette histoire apparaît, sous bien des déguisements, dans les questions d'examen. Vivons-la une fois.\n\nLina, une nouvelle analyste, ajoute un model de rapport. Elle sait que `fct_orders` existe dans le schema de développement, donc elle écrit son nom directement :\n\n**models/marts/rpt_orders_by_status.sql (démo, ne pas commiter)**\n\n```sql\n-- DEMO ONLY (do not commit): a hard-coded table name instead of ref()\nselect\n    status,\n    count(*) as number_of_orders,\n    sum(amount) as amount\nfrom dbt_adnane.fct_orders\ngroup by status\n```\n\nSur son portable, ça marche : `fct_orders` a été construit hier. Puis un collègue lance le projet sur un schema *neuf et vide* (comme le fait la CI, chapitre 25). Nous l'avons reproduit sur une copie neuve de la base d'entraînement :\n\n**Résultat : dbt run sur une base vide**\n\n```text\n22:16:34  Found 8 models, 10 data tests, 5 sources, 500 macros\n22:16:34\n22:16:34  Concurrency: 4 threads (target='dev')\n22:16:34\n22:16:34  1 of 8 START sql view model dbt_adnane.rpt_orders_by_status .................... [RUN]\n22:16:34  2 of 8 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n22:16:34  3 of 8 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]\n22:16:34  4 of 8 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]\n22:16:34  2 of 8 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.12s]\n22:16:34  1 of 8 ERROR creating sql view model dbt_adnane.rpt_orders_by_status ........... [ERROR in 0.13s]\n...\n22:16:34  7 of 8 START sql view model dbt_adnane.fct_orders .............................. [RUN]\n22:16:34  7 of 8 OK created sql view model dbt_adnane.fct_orders ......................... [OK in 0.02s]\n22:16:34  8 of 8 START sql view model dbt_adnane.dim_customers ........................... [RUN]\n22:16:34  8 of 8 OK created sql view model dbt_adnane.dim_customers ...................... [OK in 0.01s]\n...\n22:16:35  Failure in model rpt_orders_by_status (models/marts/rpt_orders_by_status.sql)\n22:16:35    Runtime Error in model rpt_orders_by_status (models/marts/rpt_orders_by_status.sql)\n  Catalog Error: Table with name fct_orders does not exist!\n  Did you mean \"jaffle_shop.orders\"?\n\n  LINE 10: from dbt_adnane.fct_orders\n...\n22:16:35  Done. PASS=7 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=8\n```\n\nLis l'ordre : le rapport a démarré **en premier** (`1 of 8`), en même temps que les staging models, bien avant `fct_orders` (`7 of 8`). Pour dbt, le rapport n'avait *aucun parent*, donc il pouvait démarrer tout de suite. `dbt ls` et le manifest le confirment :\n\n**Résultat : dbt ls –select +rpt_orders_by_status**\n\n```text\n22:36:12  Found 8 models, 10 data tests, 5 sources, 500 macros\njaffle_dbt.marts.rpt_orders_by_status\n```\n\n**Résultat : dbt ls –select rpt_orders_by_status –output json –output-keys \"name depends_on\"**\n\n```text\n{\"name\": \"rpt_orders_by_status\", \"depends_on\": {\"macros\": [], \"nodes\": []}}\n```\n\nLe pire : un second `dbt run` sur la même base *réussit* (`fct_orders` existe maintenant), donc le bug semble aléatoire. Et il y a un second bug silencieux : avec `--target prod`, le rapport lirait toujours `dbt_adnane.fct_orders`, la table de *développement*, et publierait des chiffres de développement en production.\n\nLa correction tient en une ligne : `from {{ ref('fct_orders') }}`. Sur une nouvelle base vide, à nouveau :\n\n**Résultat : dbt run après la correction (lignes START seulement)**\n\n```text\n22:16:52  1 of 8 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n22:16:52  2 of 8 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]\n22:16:52  3 of 8 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]\n22:16:52  4 of 8 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]\n22:16:52  5 of 8 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]\n22:16:52  6 of 8 START sql view model dbt_adnane.fct_orders .............................. [RUN]\n22:16:52  7 of 8 START sql view model dbt_adnane.dim_customers ........................... [RUN]\n22:16:52  8 of 8 START sql view model dbt_adnane.rpt_orders_by_status .................... [RUN]\n22:16:52  Done. PASS=8 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=8\n```\n\nMaintenant le rapport attend `fct_orders`, `dbt ls --select +rpt_orders_by_status` liste ses quatre models en amont, et `dbt compile --select rpt_orders_by_status --target prod` montre `from \"practice\".\"prod\".\"fct_orders\"`.\n\n> [!TRAP]\n>\n> Un nom de table écrit en dur compile et s'exécute, donc dbt ne donne *aucune erreur* à son sujet. Ce que tu perds (piège T37) :\n>\n> - **l'ordre** : le model peut s'exécuter avant (ou en parallèle de) celui qu'il lit, et échouer ou lire d'anciennes données ;\n>\n> - **les environments** : le nom ne change pas avec la target, donc dev, CI et prod lisent la même table ;\n>\n> - **le lineage et la sélection** : le model manque dans `+model`, `source:x+`, le graphe des docs et Catalog ;\n>\n> - **les autres fonctionnalités** : `--empty`, `--defer` et la sélection par state (chapitres 16 et 24) ne fonctionnent qu'avec `ref()` et `source()`.\n>\n> La réponse d'examen est toujours la même : remplace le nom par `ref()` (un model, un seed ou un snapshot) ou `source()` (une table brute).\n>\n\n> [!TRAP]\n>\n> Lire une source directement dans un mart (`{{ source('stripe', 'payments') }}` dans `fct_orders`) est *autorisé* par dbt : ce n'est pas une erreur (piège T40 au [chapitre 27](/app/modules/c27-exam-strategy)). C'est un défaut de conception : le nettoyage du staging model est sauté ou répété, et le DAG reçoit des flèches qui sautent une couche. Le flux propre est **sources → staging → (intermediate) → marts**, jamais à l'envers (un staging model ne doit pas faire de `ref()` vers un mart). Le chapitre 9 transforme ces règles en checklist.\n>"
+  lessons/c07-s09/title:
+    h: 95cd53c0d0
+    t: '7.9 Le scénario classique : un nom de table écrit en dur'
+  lessons/c07-s10/body:
+    h: ad02e58627
+    t: "Les erreurs dans dbt viennent en deux familles, et la famille te dit où regarder (le chapitre 22 va beaucoup plus loin) :\n\n- **Les erreurs trouvées par dbt** pendant l'analyse ou la compilation (*Compilation Error*, *Found a cycle*). dbt s'arrête *avant de rien exécuter* : aucun model n'est construit, pas même ceux sans problème. Le message nomme le fichier.\n\n- **Les erreurs renvoyées par le warehouse** pendant l'exécution (*Runtime Error* avec *Catalog Error*, *Parser Error*… sur DuckDB, *Database Error* sur la plupart des autres warehouses). Seuls le model en échec et ses enfants sont touchés ; le reste de l'exécution continue.\n\nNous avons produit chaque erreur ci-dessous exprès dans le projet, après un commit, puis annulé la modification avec `git restore models` (tu feras la même chose dans le lab à la fin de cette section).\n\n## Un ref() vers un model qui n'existe pas\n\nUne faute de frappe : `ref('stg_stripe_payments')` (un seul underscore) dans `fct_orders`.\n\n*Résultat*\n\n```text\n22:15:57  Running with dbt=1.11.16\n22:15:57  Registered adapter: duckdb=1.11.0\n22:15:57  Encountered an error:\nCompilation Error\n  Model 'model.jaffle_dbt.fct_orders' (models/marts/fct_orders.sql) depends on a node named 'stg_stripe_payments' which was not found\n```\n\nToute la commande s'arrête (exit code 2), même `dbt run --select stg_jaffle_shop__orders`, parce que le projet ne peut pas être analysé. Corrige le nom (`dbt ls --resource-type model` liste les vrais noms), ou crée le model manquant.\n\n## Un source() qui n'est pas déclaré\n\n`source('jaffle_shop', 'order')` au lieu de `'orders'` dans `stg_jaffle_shop__orders` :\n\n*Résultat*\n\n```text\n22:16:02  Encountered an error:\nCompilation Error\n  Model 'model.jaffle_dbt.stg_jaffle_shop__orders' (models/staging/jaffle_shop/stg_jaffle_shop__orders.sql) depends on a source named 'jaffle_shop.order' which was not found\n```\n\nLe message donne `source_name.table_name` : compare-le avec les clés `name` de ton YAML de sources. Ne le confonds pas avec l'erreur d'*exécution* de la [section 7.3](/app/lessons/c07-s03), où la source *est* déclarée mais où la table n'existe pas dans le warehouse.\n\n## Une dépendance circulaire\n\nNous avons ajouté `customers as (select * from {{ ref('dim_customers') }})` à `fct_orders`, alors que `dim_customers` fait déjà un ref de `fct_orders` :\n\n*Résultat*\n\n```text\n22:16:11  Encountered an error:\nFound a cycle: model.jaffle_dbt.dim_customers --> model.jaffle_dbt.fct_orders\n22:16:11  Traceback (most recent call last):\n  ...\nRuntimeError: Found a cycle: model.jaffle_dbt.dim_customers --> model.jaffle_dbt.fct_orders\n```\n\nUn DAG doit être *acyclique* : si A a besoin de B et que B a besoin de A, il n'existe aucun ordre pour les construire (piège T41 : dbt ne « les exécute pas deux fois »). `dbt run`, `dbt ls` et `dbt compile` s'arrêtent tous avec ce message. Détail intéressant : `dbt parse` seul a réussi, parce que le cycle est détecté quand dbt relie le graphe, après l'analyse. La correction est une correction de conception : décide quel model est en amont, et déplace la logique partagée dans un model que les deux peuvent référencer avec `ref()` (chapitre 9).\n\n## Résumé des erreurs\n\n| **Erreur**                    | **Le message commence par**                           | **Quand / ce qui est construit**                    |\n|:-------------------------------|:--------------------------------------------------|:--------------------------------------------|\n| `ref()` vers un model inconnu  | `Compilation Error … depends on a node named … which was not found`                                         | analyse ; rien n'est construit                   |\n| `source()` non déclaré         | `Compilation Error … depends on a source named … which was not found`                                         | analyse ; rien n'est construit                   |\n| deux models se référencent mutuellement      | `Found a cycle: … --> …`                                         | liaison du graphe ; rien n'est construit             |\n| source déclarée, table manquante | `Runtime Error … Catalog Error: Table with name … does not exist`                                         | exécution ; ce model échoue, les enfants sont sautés |\n| point-virgule à la fin           | `Runtime Error … Parser Error: syntax error at or near \";\"`                                         | exécution ; ce model échoue, les enfants sont sautés |\n| nom de table écrit en dur          | aucun message, ou une erreur d'exécution sur un schema vide | exécution ; mauvais ordre, mauvais environment     |\n\n> [!LAB|Lab pratique : commite, casse, lis, corrige]\n>\n> **Objectifs de l'examen :** 1.1, 1.5, 3.1\n>\n> 1.  Assure-toi que ton travail est sauvegardé et que l'exécution est verte : `dbt build` se termine par `PASS=17`. Puis **commite maintenant**, avant de rien casser : Git ne peut annuler tes expériences que si la bonne version est commitée ([chapitre 3](/app/modules/c03-git)).\n>\n> ```bash\n> (.venv) $ git status --short\n> ?? models/\n> (.venv) $ git add .\n> (.venv) $ git commit -m \"Add sources, staging models, fct_orders and dim_customers\"\n> [main 170c057] Add sources, staging models, fct_orders and dim_customers\n>  11 files changed, 289 insertions(+)\n>  ...\n> ```\n>\n>     (Ton hash de commit sera différent.)\n>\n> 2.  **Ref manquant.** Dans `fct_orders.sql`, change `ref('stg_stripe__payments')` en `ref('stg_stripe_payments')`. Lance `dbt run`. **Attendu :** `Compilation Error … depends on a node named 'stg_stripe_payments' which was not found`, et aucun model construit. Annule la modification avec `git restore models` (il remet la version commitée de chaque fichier de `models/`) ; `git status` doit dire `nothing to commit, working tree clean`.\n>\n> 3.  **Cycle.** Dans `fct_orders.sql`, ajoute une CTE d'import `customers as (select * from {{ ref('dim_customers') }}),` après la CTE `payments`. Lance `dbt ls`. **Attendu :** `Found a cycle: model.jaffle_dbt.dim_customers --> model.jaffle_dbt.fct_orders`. Puis lance `dbt parse`. **Attendu :** il réussit (les cycles sont trouvés après l'analyse). Annule la modification : `git restore models`.\n>\n> 4.  **Nom écrit en dur.** Crée `models/marts/rpt_orders_by_status.sql` avec la version écrite en dur ci-dessus. Lance `dbt ls --select +rpt_orders_by_status`. **Attendu :** une ligne, le model seul. Pour voir le bug d'ordre, vide d'abord ton schema de développement (dbt reconstruit tout dedans), avec le CLI DuckDB fermé ensuite :\n>\n> ```bash\n> (.venv) $ duckdb ../practice/practice.duckdb\n> D drop schema dbt_adnane cascade;\n> D .quit\n> (.venv) $ dbt run\n> ```\n>\n>     **Attendu :** `rpt_orders_by_status` démarre parmi les premiers nodes et échoue avec `Table with name fct_orders does not exist` ; `PASS=7 … ERROR=1`. (Si ton portable est très rapide ou très lent, le timing peut différer, mais le rapport n'attend jamais `fct_orders`.)\n>\n> 5.  Remplace `dbt_adnane.fct_orders` par `{{ ref('fct_orders') }}`. Lance `dbt ls --select +rpt_orders_by_status --resource-type model`. **Attendu :** quatre lignes : le rapport, `fct_orders`, `stg_jaffle_shop__orders` et `stg_stripe__payments`. Puis supprime la démo : `rm models/marts/rpt_orders_by_status.sql`. Si une exécution ultérieure a construit sa view, supprime-la : ouvre le CLI, `drop view if exists dbt_adnane.rpt_orders_by_status;`, `.quit`.\n>\n> 6.  Vérification finale : `dbt build`. **Attendu :** `Done. PASS=17 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=17`. Puis `git status`. **Attendu :** `nothing to commit, working tree clean` : les expériences sont annulées et le fichier de démo a disparu, donc le commit de l'étape 1 est l'état final de ce chapitre.\n>\n> 7.  Pousse sur GitHub :\n>\n> ```bash\n> (.venv) $ git push\n> ```\n>\n>     Saute cette étape si tu n'as pas créé le dépôt GitHub au [chapitre 6](/app/modules/c06-first-project). Sans remote `origin`, Git répond `fatal: The current branch main has no upstream branch.` et suggère `git push --set-upstream reference main` : ne suis **pas** ce conseil, le remote `reference` est la copie en lecture seule de la bible.\n>\n> 8.  **Compare avec la référence** (le remote `reference` du [chapitre 6](/app/modules/c06-first-project)) :\n>\n> ```bash\n> (.venv) $ git diff ref-ch07 --stat\n> ```\n>\n>     **Attendu :** aucune sortie. Si un fichier est listé, `git diff ref-ch07 -- models/` montre les lignes qui diffèrent. Les différences dans les descriptions ou les lignes vides sont acceptables ; les différences dans les noms de colonnes, les noms de models ou les appels `ref()` ne le sont pas, parce que les chapitres suivants s'appuient dessus.\n>\n> **État final attendu :** 7 views dans `dbt_adnane` (`dbt show --inline \"select table_schema, table_type, count(*) as n from\n> information_schema.tables where table_schema = 'dbt_adnane' group by all\"` affiche `| dbt_adnane | VIEW | 7 |`), deux commits dans `git log --oneline`, et un projet identique au tag `ch07`.\n>"
+  lessons/c07-s10/title:
+    h: a322688a6d
+    t: 7.10 Les erreurs courantes et comment les lire
+  lessons/c07-s11/body:
+    h: 39841fe921
+    t: 'Tout ce qui est dans ce chapitre fonctionne de la même façon dans l''IDE Studio ; seuls les boutons changent :
+
+
+      - Crée des fichiers et des dossiers depuis l''explorateur de fichiers (le menu **…** à côté d''un dossier : *Create file*, *Create folder*).
+
+
+      - **Preview** exécute le model ouvert ou un morceau de SQL sélectionné et montre les lignes dans l''onglet **Results** (comme `dbt show`, jusqu''à 500 lignes par défaut). **Compile** montre le SQL compilé dans l''onglet **Compiled code** (comme `dbt compile --select`).
+
+
+      - **Build** a un menu : build, run ou test du model ouvert ; pour d''autres sélections, tape la commande dans la barre de commande (`dbt build --select +dim_customers`).
+
+
+      - L''onglet **Lineage** dessine le DAG autour du model ouvert ; Catalog montre tout le projet une fois qu''un job de production a tourné.
+
+
+      - Version control : crée une branche (par exemple `feature/staging-models`), **Commit and sync**, puis ouvre une pull request.
+
+
+      Les fichiers YAML, le SQL, les appels `ref()` et `source()`, les conventions de dossiers et les messages d''erreur sont exactement les mêmes.'
+  lessons/c07-s11/title:
+    h: 3d517bfa7c
+    t: 7.11 Le même travail dans la dbt platform
+  lessons/c07-sum/body:
+    h: 9cbb7409f1
+    t: '- Un model est un `select` dans un fichier `.sql` sous `models/`, sans DDL et sans point-virgule final ; le nom de son fichier est son nom unique et le nom de la relation que dbt construit.
+
+
+      - Les tables brutes sont déclarées sous `sources:` en YAML et lues avec `source(''<source>'', ''<table>'')` : database = database de la target, schema = `name` de la source, identifier = `name` de la table, sauf si `database`, `schema` ou `identifier` disent autre chose. `loader` est de la documentation ; `quoting` contrôle les guillemets doubles.
+
+
+      - dbt ne vérifie jamais qu''une table source déclarée existe : vérifie avec `dbt show --inline` via `source()`, l''information schema, et plus tard les tests de sources et la freshness.
+
+
+      - Staging : un model par table source, renommer et caster seulement, nommé `stg_<source>__<entity>s`, un dossier par source avec `_<source>__sources.yml` et `_<source>__models.yml`. Les marts (`fct_`, `dim_`) font `ref()` vers le staging et vers d''autres marts.
+
+
+      - `ref()` pointe vers un model, un seed ou un snapshot dans l''environment courant et crée une arête du DAG ; dbt trouve les arêtes pendant l''analyse, à partir de `ref()` et `source()` seulement.
+
+
+      - Le DAG donne l''ordre de construction : les parents avant les enfants ; les threads ne font que paralléliser des branches indépendantes. Parent/enfant = direct ; amont/aval = tous les niveaux. `+model`, `model+`, `1+model`, `source:x+` le lisent.
+
+
+      - Un nom de table écrit en dur compile et s''exécute, mais casse l''ordre, les environments, le lineage et la sélection : remplace-le par `ref()` ou `source()`.
+
+
+      - Un ref manquant, une source non déclarée et des cycles arrêtent dbt avant que quoi que ce soit s''exécute ; une table brute manquante ou un point-virgule échoue à l''exécution sur un seul model.
+
+
+      - `dbt build` entrelace models et tests dans l''ordre du DAG ; `dbt docs generate` écrit des fichiers, `dbt docs serve` les montre ; la platform montre le lineage dans l''IDE Studio et dans Catalog.'
+  lessons/c07-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 6ef3418e20
+    t: Chapitre 7 — Models, ref, sources et le DAG
+  quiz/questions/c07-q01/explanation:
+    h: 07d123adb7
+    t: Sans `schema`, le schema est le nom de la source (`crm`) ; sans `database`, la database de la target (`analytics`) ; l'`identifier` remplace le nom de la table. A oublie l'identifier. C utilise le schema de la target, ce que les sources ne font jamais. D met les noms aux mauvais endroits.
+  quiz/questions/c07-q01/options/0:
+    h: 1adc6b3e7e
+    t: '`analytics.crm.accounts`'
+  quiz/questions/c07-q01/options/1:
+    h: 0b3a35146b
+    t: '`analytics.crm.accounts_v2`'
+  quiz/questions/c07-q01/options/2:
+    h: 823d6a1df8
+    t: '`analytics.dbt_adnane.accounts_v2`'
+  quiz/questions/c07-q01/options/3:
+    h: ccb8bcfd77
+    t: '`crm.accounts.accounts_v2`'
+  quiz/questions/c07-q01/prompt:
+    h: c8bb4ae05d
+    t: "Ce fichier est la seule déclaration de la source `crm`. La database de la target est `analytics`. Vers quoi `{{ source('crm', 'accounts') }}` compile-t-il (sans tenir compte des guillemets) ?\n\n```yaml\nsources:\n  - name: crm\n    tables:\n      - name: accounts\n        identifier: accounts_v2\n```"
+  quiz/questions/c07-q02/explanation:
+    h: b3593470c4
+    t: 'Par exemple `source(''stripe'', ''payments'')` : source `stripe`, table `payments`.'
+  quiz/questions/c07-q02/prompt:
+    h: ccf850f8d2
+    t: '`source()` prend deux arguments : le nom de la source et le nom de la \_\_\_\_\_\_, tous deux tels qu''écrits dans le fichier YAML.'
+  quiz/questions/c07-q03/explanation:
+    h: 78838e7c86
+    t: '`raw_payments.refunds` est du texte simple pour dbt. La ligne 2 (`ref`) et la ligne 8 (`source`) créent toutes deux des arêtes.'
+  quiz/questions/c07-q03/prompt:
+    h: 11a7873d09
+    t: Quelle ligne ne crée *aucune* dépendance dans le DAG ?
+  quiz/questions/c07-q04/explanation:
+    h: 7850b5de93
+    t: 'Sans `ref()`, le rapport n''a pas de parent dans le DAG et peut démarrer en premier ; au second passage, la table existe, ce qui cache le bug. A : les threads ne créent pas de dépendances. C : `fct_sales` est un model, donc `ref()` est la bonne fonction, pas `source()`. D : dbt crée les tables dans l''ordre quand les dépendances sont déclarées.'
+  quiz/questions/c07-q04/options/0:
+    h: f886824235
+    t: Le warehouse était lent ; ajoute plus de threads.
+  quiz/questions/c07-q04/options/1:
+    h: b5f324abb1
+    t: dbt ne sait pas que `rpt_daily_sales` dépend de `fct_sales`, donc il peut l'exécuter en premier ; utilise `ref('fct_sales')`.
+  quiz/questions/c07-q04/options/2:
+    h: 3da252f853
+    t: '`fct_sales` doit être déclarée comme source.'
+  quiz/questions/c07-q04/options/3:
+    h: d0dc25faca
+    t: Les schemas de CI ne contiennent jamais de tables au premier passage ; c'est normal.
+  quiz/questions/c07-q04/prompt:
+    h: 26a099a840
+    t: Un model `rpt_daily_sales` contient `from analytics.fct_sales`. Dans un tout nouveau schema de CI, le premier `dbt build` échoue sur `rpt_daily_sales` avec « table does not exist » ; le second build réussit. Quelle est la meilleure explication ?
+  quiz/questions/c07-q05/explanation:
+    h: da0a5aaa06
+    t: 'Renommer et caster sont le travail du staging. B et D sont de la logique métier et de l''agrégation (marts ou models intermédiaires). E : les staging models lisent chacun une table source, pas d''autres staging models.'
+  quiz/questions/c07-q05/options/0:
+    h: 35d8e959d2
+    t: Renommer `id` en `customer_id`.
+  quiz/questions/c07-q05/options/1:
+    h: d0a7703183
+    t: Joindre orders avec payments pour calculer le chiffre d'affaires.
+  quiz/questions/c07-q05/options/2:
+    h: 8249683ff1
+    t: Convertir un montant en centimes en montant décimal en dollars.
+  quiz/questions/c07-q05/options/3:
+    h: 38b597f1bc
+    t: Agréger les paiements par client.
+  quiz/questions/c07-q05/options/4:
+    h: 5fbda932e9
+    t: Lire un autre staging model avec `ref()` pour l'enrichir.
+  quiz/questions/c07-q05/prompt:
+    h: dae4ee85fa
+    t: Quelles deux pratiques ont leur place dans un staging model ?
+  quiz/questions/c07-q06/extra/right/0:
+    h: 536a42caea
+    t: Une ligne par commande, construite à partir de deux staging models
+  quiz/questions/c07-q06/extra/right/1:
+    h: dac50f03fe
+    t: Déclare les tables brutes Stripe
+  quiz/questions/c07-q06/extra/right/2:
+    h: ae70ed19d3
+    t: Descriptions et tests du staging model Stripe
+  quiz/questions/c07-q06/extra/right/3:
+    h: 8c5e7a0107
+    t: Le seul model qui lit `source('stripe', 'payments')`
+  quiz/questions/c07-q06/options/0:
+    h: 51a2bcbbaf
+    t: '`_stripe__sources.yml`'
+  quiz/questions/c07-q06/options/1:
+    h: d304236d34
+    t: '`_stripe__models.yml`'
+  quiz/questions/c07-q06/options/2:
+    h: e00d7b060b
+    t: '`stg_stripe__payments.sql`'
+  quiz/questions/c07-q06/options/3:
+    h: 5bbad0b3fc
+    t: '`fct_orders.sql`'
+  quiz/questions/c07-q06/prompt:
+    h: 4e6dc52ab7
+    t: Associe chaque fichier à son rôle dans notre projet.
+  quiz/questions/c07-q07/explanation:
+    h: 7b99fabbc3
+    t: Déclare la table, vérifie qu'elle existe via `source()`, écris le staging model, ajoute ses tests, construis-le (models et tests). D pourrait aussi venir après A, mais vérifier la déclaration avant d'écrire du SQL fait gagner du temps.
+  quiz/questions/c07-q07/options/0:
+    h: bbc4e71815
+    t: Écrire `stg_stripe__refunds.sql` avec `source('stripe', 'refunds')`.
+  quiz/questions/c07-q07/options/1:
+    h: d0969bab4e
+    t: Ajouter `refunds` sous `tables:` dans `_stripe__sources.yml`.
+  quiz/questions/c07-q07/options/2:
+    h: 27e1eb8dee
+    t: Lancer `dbt build --select stg_stripe__refunds`.
+  quiz/questions/c07-q07/options/3:
+    h: e2705919fc
+    t: La vérifier avec `dbt show --inline "select count(*) from {{ source('stripe', 'refunds') }}"`.
+  quiz/questions/c07-q07/options/4:
+    h: 7b43ec24ec
+    t: Ajouter `unique` et `not_null` sur `refund_id` dans `_stripe__models.yml`.
+  quiz/questions/c07-q07/prompt:
+    h: 0df411b889
+    t: Une nouvelle table brute `stripe.refunds` est arrivée. Mets les étapes dans un ordre sensé.
+  quiz/questions/c07-q08/explanation:
+    h: 1c7526343d
+    t: 'B : `ref()` devient la relation construite pour la target de cette commande (`dbt_adnane` en dev, `prod` avec `--target prod`). Les tables brutes se lisent avec `source()`. dbt trouve les dépendances à partir des appels `ref()` et `source()` pendant l''analyse, pas à partir des clauses `from` (c''est pourquoi les noms écrits en dur sont invisibles).'
+  quiz/questions/c07-q08/options/0:
+    h: 07dc99d64f
+    t: Il crée une arête entre deux nodes du DAG.
+  quiz/questions/c07-q08/options/1:
+    h: 589f0c9261
+    t: Il compile vers la relation de ce model dans l'environment courant (target).
+  quiz/questions/c07-q08/options/2:
+    h: a2f8325dda
+    t: C'est la bonne fonction pour lire une table brute déclarée sous `sources:`.
+  quiz/questions/c07-q08/options/3:
+    h: 923ff9e2c9
+    t: dbt trouve les dépendances en lisant les clauses `from` du SQL.
+  quiz/questions/c07-q08/prompt:
+    h: c95ed21f17
+    t: 'Affirmations sur `ref()` :'
+  quiz/questions/c07-q09/explanation:
+    h: 4fcfbabd5d
+    t: 'Un `ref()` inconnu est une erreur de compilation : dbt ne peut pas analyser le projet, donc il ne construit rien, quelle que soit la sélection. A : la sélection n''aide pas. C : `ref()` pointe vers un model, pas vers une table que tu crées à la main. D : les erreurs de `ref()` parlent de nodes ; une source manquante donne « depends on a source named ».'
+  quiz/questions/c07-q09/options/0:
+    h: 40cb3f484e
+    t: Seul `fct_orders` échoue ; `stg_customers` est construit.
+  quiz/questions/c07-q09/options/1:
+    h: 90977ab764
+    t: 'Rien n''est construit : le projet ne peut pas être analysé tant que le `ref()` dans `fct_orders.sql` n''est pas corrigé.'
+  quiz/questions/c07-q09/options/2:
+    h: 71c29d4212
+    t: Le warehouse n'a pas de table `stg_order` ; crée-la à la main.
+  quiz/questions/c07-q09/options/3:
+    h: b69453156f
+    t: La source `stg_order` manque dans le YAML des sources.
+  quiz/questions/c07-q09/prompt:
+    h: a2bad4b085
+    t: '`dbt run --select stg_customers` s''arrête avec `Compilation Error … depends on a node named ''stg_order'' which was not found`, dans `fct_orders.sql`. Qu''est-ce qui est vrai ?'
+  quiz/questions/c07-q10/explanation:
+    h: 570aadff0d
+    t: Un DAG ne peut pas contenir de cycle ; dbt refuse de s'exécuter. A est le piège T41. C serait une erreur de nom en double. D est normal et autorisé.
+  quiz/questions/c07-q10/options/0:
+    h: 0122ffc9ca
+    t: Les deux models seront construits deux fois, une fois dans chaque ordre.
+  quiz/questions/c07-q10/options/1:
+    h: b195ef972a
+    t: Les deux models dépendent l'un de l'autre via `ref()`, donc aucun ordre de construction n'existe.
+  quiz/questions/c07-q10/options/2:
+    h: bd224a5bc8
+    t: Les deux models ont le même nom dans des dossiers différents.
+  quiz/questions/c07-q10/options/3:
+    h: e2ec0ad2ef
+    t: Les models lisent la même table source.
+  quiz/questions/c07-q10/prompt:
+    h: ea168d0681
+    t: 'dbt affiche `Found a cycle: model.shop.dim_customers --> model.shop.fct_orders`. Que cela signifie-t-il ?'
+  quiz/questions/c07-q11/explanation:
+    h: 146b31befd
+    t: 'Le SQL a été compilé avec les noms déclarés ; le warehouse n''a pas trouvé la table. dbt ne vérifie pas les sources par rapport au warehouse avant d''exécuter. A : un mauvais schema de target affecterait les models, pas le schema brut d''une source. C : le model a été trouvé et exécuté. D : une table brute doit être lue avec `source()`.'
+  quiz/questions/c07-q11/options/0:
+    h: 070c3d0ec6
+    t: 'Dans `profiles.yml` : le schema est faux.'
+  quiz/questions/c07-q11/options/1:
+    h: 3ae805081f
+    t: 'Dans le YAML des sources : le `name` de la table (ou l''`identifier`) ne correspond pas à la vraie table.'
+  quiz/questions/c07-q11/options/2:
+    h: 87cfe8726b
+    t: 'Dans `dbt_project.yml` : `model-paths` est faux.'
+  quiz/questions/c07-q11/options/3:
+    h: f06194a195
+    t: 'Dans le staging model : il doit utiliser `ref()` au lieu de `source()`.'
+  quiz/questions/c07-q11/prompt:
+    h: 2dcc396381
+    t: '`dbt parse` et `dbt compile` réussissent, mais `dbt run` échoue sur un staging model avec `Catalog Error: Table with name payment does not exist! Did you mean "payments"?`. Où est l''erreur la plus probable ?'
+  quiz/questions/c07-q12/prompt:
+    h: 1899dbe711
+    t: Dans un YAML de sources, la propriété de table \_\_\_\_\_\_ donne le vrai nom de la table quand il diffère du `name` utilisé dans `source()`.
+  quiz/questions/c07-q13/explanation:
+    h: 5ff87e5a00
+    t: '`+` à droite sélectionne le model et tous ses descendants, et les tests qui leur sont attachés. A décrit `+stg…` (en amont). C oublie `dim_customers` (un petit-enfant). D : `stg_jaffle_shop__customers` et les autres ne sont pas en aval.'
+  quiz/questions/c07-q13/options/0:
+    h: 4fc05502e2
+    t: Seulement `stg_jaffle_shop__orders` et la source `jaffle_shop.orders`.
+  quiz/questions/c07-q13/options/1:
+    h: 50c2a6f33a
+    t: '`stg_jaffle_shop__orders`, ses tests, `fct_orders` et `dim_customers`.'
+  quiz/questions/c07-q13/options/2:
+    h: b98911a33e
+    t: '`stg_jaffle_shop__orders` et `fct_orders` seulement.'
+  quiz/questions/c07-q13/options/3:
+    h: 9e54eb0e0c
+    t: Chaque model du projet.
+  quiz/questions/c07-q13/prompt:
+    h: 3eae15893a
+    t: 'Dans notre projet, que liste cette commande ?
+
+
+      ```bash
+
+      $ dbt ls --select stg_jaffle_shop__orders+
+
+      ```'
+  quiz/questions/c07-q14/explanation:
+    h: 5ff5870c79
+    t: 'A : `dbt run` crée aussi des views. C : toute commande qui se connecte a besoin d''un profile. D : l''ordre est l''ordre du DAG, jamais alphabétique.'
+  quiz/questions/c07-q14/options/0:
+    h: 209ba8effa
+    t: '`dbt build` est la seule commande qui crée des views.'
+  quiz/questions/c07-q14/options/1:
+    h: b60c3113f2
+    t: Les tests s'exécutent juste après chaque model, donc les enfants d'un model dont un test échoue sont sautés au lieu d'être construits sur de mauvaises données.
+  quiz/questions/c07-q14/options/2:
+    h: 841d06d4f4
+    t: '`dbt build` n''a pas besoin de profile.'
+  quiz/questions/c07-q14/options/3:
+    h: df9988b64d
+    t: '`dbt build` exécute les models dans l''ordre alphabétique, ce qui est plus rapide.'
+  quiz/questions/c07-q14/prompt:
+    h: 5ca66f1235
+    t: Quel est le principal avantage de `dbt build` par rapport à `dbt run` suivi de `dbt test` ?
+  quiz/questions/c07-q15/explanation:
+    h: 37b947c90e
+    t: Le point-virgule termine l'instruction à l'intérieur du `create … as ( … )` de dbt, ce qui donne une erreur de syntaxe. Retire-le.
+  quiz/questions/c07-q15/prompt:
+    h: d95099737c
+    t: Ce model échoue à l'exécution avec une erreur de syntaxe. Quelle ligne en est la cause ?
+  quiz/questions/c07-q16/explanation:
+    h: 3566df497b
+    t: '`generate` écrit les fichiers, `serve` démarre un serveur web local (piège T36). C affiche du JSON, pas une image. D : ce flag n''existe pas.'
+  quiz/questions/c07-q16/options/0:
+    h: de23cc449a
+    t: '`dbt docs generate` seulement ; il ouvre le navigateur.'
+  quiz/questions/c07-q16/options/1:
+    h: 76a60bdb41
+    t: '`dbt docs generate`, puis `dbt docs serve`.'
+  quiz/questions/c07-q16/options/2:
+    h: 70cf3d72d5
+    t: '`dbt ls --output json`.'
+  quiz/questions/c07-q16/options/3:
+    h: 5688fb641d
+    t: '`dbt compile --lineage`.'
+  quiz/questions/c07-q16/prompt:
+    h: 66a7dc0f6b
+    t: Tu veux voir le graphe de lineage de ton projet dbt Core dans un navigateur. Que lances-tu ?
+  quiz/questions/c07-q17/explanation:
+    h: f05fa4b021
+    t: Un nom écrit en dur ne crée pas d'arête, donc Catalog ne peut pas connecter les deux models.
+  quiz/questions/c07-q17/options/0:
+    h: 9042dbb9c2
+    t: L'IDE Studio montre un onglet Lineage pour le model ouvert.
+  quiz/questions/c07-q17/options/1:
+    h: e828158a9e
+    t: Catalog a besoin d'au moins une exécution de job réussie dans un environment de production ou de staging.
+  quiz/questions/c07-q17/options/2:
+    h: fcbe58b4cb
+    t: Un model qui lit `analytics.fct_orders` par son nom apparaît connecté à `fct_orders` dans Catalog.
+  quiz/questions/c07-q17/options/3:
+    h: 1be1525aa2
+    t: Catalog s'appelait autrefois dbt Explorer.
+  quiz/questions/c07-q17/prompt:
+    h: 06c0c0bc44
+    t: 'Affirmations sur le lineage dans la dbt platform :'
+  quiz/questions/c07-q18/explanation:
+    h: bd2320bb88
+    t: 'Les deux regardent le vrai warehouse. A, C et E ne vérifient jamais que la table existe : parse et compile ne lisent que tes fichiers, et debug ne teste que la connexion.'
+  quiz/questions/c07-q18/options/0:
+    h: 47a826e782
+    t: '`dbt parse` réussit.'
+  quiz/questions/c07-q18/options/1:
+    h: 0f62ebbca1
+    t: '`dbt show --inline "select count(*) from {{ source(''jaffle_shop'', ''orders'') }}"` renvoie un nombre.'
+  quiz/questions/c07-q18/options/2:
+    h: c23ba344a3
+    t: '`dbt debug` dit `All checks passed!`.'
+  quiz/questions/c07-q18/options/3:
+    h: f37ce94ba7
+    t: Comparer `dbt ls --select "source:*"` avec une requête sur `information_schema.tables`.
+  quiz/questions/c07-q18/options/4:
+    h: 57f22e5f7c
+    t: '`dbt compile` affiche `"practice"."jaffle_shop"."orders"`.'
+  quiz/questions/c07-q18/prompt:
+    h: f954d256b3
+    t: Quelles deux actions *vérifient* réellement que la source déclarée `jaffle_shop.orders` correspond à une table existante ?
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 3ba073418c
+    t: Un model est un `select` dans un fichier `.sql` ; dbt le transforme en view ou en table du même nom.
+  title:
+    h: 48ab458d99
+    t: Models, ref, sources et le DAG

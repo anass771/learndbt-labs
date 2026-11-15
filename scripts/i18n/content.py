@@ -183,7 +183,7 @@ def join_blocks(bs):
 
 # ── Checks ──────────────────────────────────────────────────────────
 # a code span opens with n backticks and closes with exactly n backticks (CommonMark); a backslash escapes a backtick
-INLINE = re.compile(r'(?<![`\\])(`+)(?!`)[^\n]+?(?<!`)\1(?!`)')
+INLINE = re.compile(r'(?<![`\\])(`+)(?!`)(?:[^\n]|\n(?![ \t>]*\n))+?(?<!`)\1(?!`)')
 FENCED = re.compile(r'(^|\n)\s*(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\s*\2', re.M)
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 JINJA = re.compile(r'\{\{.*?\}\}|\{%.*?%\}', re.S)

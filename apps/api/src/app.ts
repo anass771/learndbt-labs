@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import { translateDeep } from './services/i18n-content.js';
 import { toLang } from './i18n.js';
 import cookie from '@fastify/cookie';
 import { Db } from './db.js';
@@ -28,6 +29,9 @@ export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
     // The language of the browser (header of every call), else the one of the account.
     req.lang = toLang(req.headers['x-lang'] ?? req.user?.locale);
   });
+
+  // The course content comes back in the language of the request (translations in content/i18n).
+  app.addHook('preSerialization', async (req, _reply, payload) => (req.url.startsWith('/api/') && !req.url.startsWith('/api/admin') && payload && typeof payload === 'object' ? translateDeep(payload, req.lang) : payload));
 
   // Basic CSRF protection for cookie-authenticated mutations: require a JSON content type
   // (cross-site HTML forms cannot send it without a CORS preflight, which we never allow).

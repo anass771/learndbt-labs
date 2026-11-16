@@ -1007,6 +1007,8 @@ export const FR: Record<string, string> = {
   "Theme": "Thème",
   "There is no question on this objective yet.": "Il n'y a pas encore de question sur cet objectif.",
   "This attempt is still in progress.": "Cet essai est encore en cours.",
+  "This lesson is not translated into English yet: it is shown in French.": "Cette leçon n'est pas encore traduite en anglais : elle s'affiche en français.",
+  "This lesson is not translated into French yet: it is shown in English. The terms you point at are still explained in French.": "Cette leçon n'est pas encore traduite en français : elle s'affiche en anglais. Les termes que tu survoles restent expliqués en français.",
   "This module has no lab.": "Ce module n'a pas de lab.",
   "This permanently deletes your account, your progress and your VS Code environment. It cannot be undone.": "Cela supprime définitivement ton compte, ta progression et ton environnement VS Code. Impossible d'annuler.",
   "This sets your starting point. You can change it later.": "Cela définit ton point de départ. Tu pourras le changer plus tard.",

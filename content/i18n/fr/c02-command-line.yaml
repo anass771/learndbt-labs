@@ -1,0 +1,784 @@
+# Translation of c02-command-line (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c02-command-line
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: b7c7056179
+    t: 'Utiliser un terminal avec assurance : passer d''un dossier à l''autre, gérer des fichiers, lire les sorties.'
+  intro/objectives/1:
+    h: e76aacc3bb
+    t: dbt se pilote avec des commandes (`dbt build`, `dbt run`, `dbt test`, …) et des flags tapés dans un terminal.
+  intro/objectives/2:
+    h: 4785e153d7
+    t: Lire les messages et les erreurs affichés dans le terminal, et comprendre les exit codes.
+  intro/objectives/3:
+    h: bd0a22bd7b
+    t: Les variables d'environnement, la base de `env_var()` dans les configurations dbt.
+  intro/objectives/4:
+    h: f4eafca8fd
+    t: 'Installation : construire le workspace (`~/dbt-course`) avec dbt Core 1.11, DuckDB et la base d''entraînement utilisée dans tout le livre.'
+  labs/lab-c02-command-line/context:
+    h: 5a59d666c2
+    t: 'Voici le lab principal du chapitre 2 du livre, exécuté dans le workspace de ta plateforme. Les outils sont déjà installés
+
+      (dbt Core 1.11 et le CLI DuckDB 1.5), donc tu sautes Homebrew, `uv` et l''environnement virtuel et tu passes directement
+
+      aux données d''entraînement.'
+  labs/lab-c02-command-line/objective:
+    h: 5ffe470635
+    t: Construis practice.duckdb à partir de setup.sql, note les versions de tes outils et explore les fichiers CSV avec le shell.
+  labs/lab-c02-command-line/steps/s1/checks/0/label:
+    h: 296b5ced7b
+    t: practice.duckdb a été créé
+  labs/lab-c02-command-line/steps/s1/checks/1/label:
+    h: cfa1c81aa6
+    t: jaffle_shop.orders a 300 lignes
+  labs/lab-c02-command-line/steps/s1/checks/2/label:
+    h: d9cee141ca
+    t: stripe.payments a 341 lignes
+  labs/lab-c02-command-line/steps/s1/checks/3/label:
+    h: 17b2ca4a3a
+    t: notes.txt montre dbt Core 1.11
+  labs/lab-c02-command-line/steps/s1/checks/4/label:
+    h: d9a9ca981e
+    t: notes.txt montre DuckDB 1.5
+  labs/lab-c02-command-line/steps/s1/hints/0:
+    h: bbc4c57abc
+    t: 'Exécute d''abord `ls` : tu dois être dans le dossier qui contient `setup.sql` et `data/`.'
+  labs/lab-c02-command-line/steps/s1/hints/1:
+    h: 6566a6e693
+    t: 'Si DuckDB dit que le fichier est verrouillé, une session interactive est encore ouverte : tape `.quit` dedans.'
+  labs/lab-c02-command-line/steps/s1/hints/2:
+    h: 077fcd0562
+    t: '`>` remplace un fichier, `>>` ajoute à sa fin : la deuxième commande doit utiliser `>>`.'
+  labs/lab-c02-command-line/steps/s1/instructions:
+    h: 98bdfdab6c
+    t: "**Tiré du livre — Crée ~/dbt-course avec dbt 1.11, DuckDB et la base d'entraînement**\n\n**Objectifs de l'examen :** CP0-CLI\n\n1.  **Ouvre un terminal** et va dans ton dossier personnel : `cd`, puis `pwd`. Attendu : `/Users/<your-name>`.\n\n2.  **Vérifie les outils.** Exécute `brew --version`, `uv --version` et `git --version`. Chacun doit afficher une version. Si `uv` manque : `brew install uv`. Si `git --version` ouvre une fenêtre qui propose d'installer les *command line developer tools*, accepte et attends la fin de l'installation, puis relance la commande.\n\n3.  **Installe DuckDB :** `brew install duckdb`, puis `duckdb --version`. Attendu : un numéro de version comme `v1.5.6` (1.5 ou plus récent convient).\n\n4.  **Crée le workspace :**\n\n```bash\n$ mkdir -p ~/dbt-course/practice\n$ cd ~/dbt-course\n```\n\n5.  **Crée et active l'environnement virtuel :**\n\n```bash\n$ uv venv --python 3.12 .venv\n$ source .venv/bin/activate\n```\n\n    Attendu : le prompt commence maintenant par `(.venv)`.\n\n6.  **Installe dbt :**\n\n```bash\n(.venv) $ uv pip install \"dbt-core~=1.11.0\" \"dbt-duckdb~=1.11.0\"\n(.venv) $ dbt --version\n```\n\n    Attendu : `installed: 1.11.x` sous Core et `duckdb: 1.11.x` sous Plugins.\n\n7.  **Aligne les versions de DuckDB** ([section 2.8.4](/app/lessons/c02-s08)) : exécute `duckdb --version`, puis `uv pip install \"duckdb==X.Y.Z\"` avec ce numéro. Attendu : `python -c \"import duckdb; print(duckdb.__version__)\"` affiche le même numéro.\n\n8.  **Copie les données d'entraînement** du dossier bible vers ton workspace :\n\n```bash\n(.venv) $ cp -R ~/Documents/Adnane/dbt-bible/labs/data ~/dbt-course/practice/\n(.venv) $ cp ~/Documents/Adnane/dbt-bible/labs/setup.sql ~/dbt-course/practice/\n(.venv) $ cd ~/dbt-course/practice\n(.venv) $ ls\ndata      setup.sql\n```\n\n9.  **Construis la base d'entraînement.** Le signe `<` envoie le contenu de `setup.sql` dans DuckDB, qui crée le fichier `practice.duckdb` :\n\n```bash\n(.venv) $ duckdb practice.duckdb < setup.sql\n```\n\n    Attendu : DuckDB affiche une table avec le nombre de lignes de chaque table (ton écran dessine le cadre avec de plus jolies lignes et montre aussi les types de colonnes sous les noms de colonnes) :\n\n*Résultat*\n\n```text\n+-------------------------+--------+\n| table_name              | n_rows |\n+-------------------------+--------+\n| jaffle_shop.customers   |    100 |\n| jaffle_shop.orders      |    300 |\n| jaffle_shop.order_items |    606 |\n| jaffle_shop.products    |     12 |\n| stripe.payments         |    341 |\n+-------------------------+--------+\n```\n\n10. **Ouvre la base de façon interactive** et explore :\n\n```bash\n(.venv) $ duckdb practice.duckdb\nD .tables\nD select count(*) from jaffle_shop.orders;\nD .quit\n```\n\n    Le prompt `D` est DuckDB qui attend du SQL. `.tables` liste les cinq tables (customers, order_items, orders, payments, products) ; le `count(*)` renvoie 300 ; `.quit` (ou `Ctrl+D`) te ramène au shell. Les commandes qui commencent par un point sont les commandes d'aide propres à DuckDB ; tout le reste est du SQL et doit se terminer par `;`.\n\n11. **Note ta configuration** dans `~/dbt-course/notes.txt` :\n\n```bash\n(.venv) $ cd ~/dbt-course\n(.venv) $ dbt --version > notes.txt\n(.venv) $ duckdb --version >> notes.txt\n(.venv) $ cat notes.txt\n```\n\n**État final attendu :** `~/dbt-course/` contient `.venv/`, `notes.txt` et `practice/` (avec `data/`, `setup.sql` et `practice.duckdb`). Si quelque chose s'est mal passé, utilise le tableau de dépannage ci-dessous. Tu peux reconstruire la base à tout moment en refaisant l'étape 9.\n\n> [!NOTE|Sur cette plateforme]\n> Sur la plateforme, les étapes 1 à 7 sont déjà faites pour toi : `dbt --version` affiche 1.11 et `duckdb --version`\n> affiche 1.5. Ce dossier de lab joue le rôle de `~/dbt-course/practice` et contient déjà `data/` et\n> `setup.sql`. Fais les étapes **9, 10 et 11**, adaptées :\n> \n> ```bash\n> duckdb practice.duckdb < setup.sql      # step 9: build the database\n> duckdb practice.duckdb                  # step 10: .tables, a count(*), then .quit\n> dbt --version > notes.txt               # step 11: write down your setup\n> duckdb --version >> notes.txt\n> cat notes.txt\n> ```"
+  labs/lab-c02-command-line/steps/s1/title:
+    h: 8e9a9b7277
+    t: Construis la base d'entraînement
+  labs/lab-c02-command-line/steps/s2/checks/0/label:
+    h: c738fe92cb
+    t: la colonne du montant
+  labs/lab-c02-command-line/steps/s2/checks/1/label:
+    h: 8f165816a8
+    t: l'unité du montant
+  labs/lab-c02-command-line/steps/s2/checks/2/label:
+    h: 53c66453d0
+    t: les lignes de payments.csv qui contiennent fail
+  labs/lab-c02-command-line/steps/s2/checks/3/label:
+    h: ae1c31e2d5
+    t: headers.txt a été supprimé (étape 5)
+  labs/lab-c02-command-line/steps/s2/hints/0:
+    h: 3b265e74ab
+    t: '`head -5 data/payments.csv` montre l''en-tête et les premières lignes.'
+  labs/lab-c02-command-line/steps/s2/hints/1:
+    h: 1b8bcae733
+    t: '`grep -c fail data/payments.csv` compte les lignes qui correspondent.'
+  labs/lab-c02-command-line/steps/s2/hints/2:
+    h: 7443b77685
+    t: '`rm headers.txt` supprime le fichier : il n''y a pas de Corbeille dans le terminal.'
+  labs/lab-c02-command-line/steps/s2/instructions:
+    h: cfbf7bd7f0
+    t: "**Tiré du livre — Explore les fichiers d'entraînement**\n\n**Objectifs de l'examen :** CP0-CLI\n\n**Objectif :** t'entraîner à naviguer et à lire des fichiers. Fais ce lab *après* le lab principal ([section 2.9](/app/lessons/c02-s09)), ou directement dans `~/Documents/Adnane/dbt-bible/labs`.\n\n1.  Fais un `cd` dans le dossier qui contient `data/` et vérifie avec `pwd`.\n\n2.  Affiche les 5 premières lignes de `payments.csv`. Quelle colonne contient le montant, et dans quelle unité ?\n\n3.  Compte combien de lignes de `payments.csv` contiennent `fail`.\n\n4.  Écris la ligne d'en-tête de chaque fichier CSV dans un seul fichier avec `head -1 data/*.csv > headers.txt`, puis lis-le avec `cat`.\n\n5.  Supprime `headers.txt` avec `rm` (vérifie d'abord le nom !).\n\n**Résultat attendu :** le montant est dans la colonne `amount`, en centimes (2520 = 25,20) ; `grep -c fail data/payments.csv` affiche `24` ; `headers.txt` contient une petite ligne de titre (`==> data/customers.csv <==`) suivie de l'en-tête de chaque fichier.\n\n> [!NOTE|Sur cette plateforme]\n> Ici, le dossier qui contient `data/` est ce dossier de lab. Écris tes réponses aux étapes 2 et 3 dans un nouveau fichier\n> **`answers.yml`** :\n> \n> ```yaml\n> amount_column: …     # the column of payments.csv that holds the amount\n> amount_unit: …       # dollars or cents?\n> fail_lines: …        # the number printed by grep -c\n> ```\n> \n> Ensuite, fais les étapes 4 et 5 : crée `headers.txt`, lis-le avec `cat`, et supprime-le avec `rm`."
+  labs/lab-c02-command-line/steps/s2/title:
+    h: 56936e4ceb
+    t: Explore les fichiers d'entraînement
+  labs/lab-c02-command-line/title:
+    h: 8f3845c055
+    t: Construis la base d'entraînement et explore les fichiers
+  lessons/c02-s00/body:
+    h: d38fa2f168
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM CP0-CLI** Utiliser un terminal avec assurance : passer d''un dossier à l''autre, gérer des fichiers, lire les sorties.
+
+      >
+
+      > - **EXAM 1.4** dbt se pilote avec des commandes (`dbt build`, `dbt run`, `dbt test`, …) et des flags tapés dans un terminal.
+
+      >
+
+      > - **EXAM 3.1** Lire les messages et les erreurs affichés dans le terminal, et comprendre les exit codes.
+
+      >
+
+      > - **EXAM 1.6** Les variables d''environnement, la base de `env_var()` dans les configurations dbt.
+
+      >
+
+      > - **Installation :** construire le workspace (`~/dbt-course`) avec dbt Core 1.11, DuckDB et la base d''entraînement utilisée dans tout le livre.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > dbt Core n''a aucun bouton. Tu lui parles en tapant des commandes comme `dbt build --select stg_orders+` dans un terminal. Même dans la dbt platform, où il existe un IDE web, tu tapes les mêmes commandes dbt dans une barre de commande, et les jobs sont définis comme des listes de commandes.
+
+      >
+
+      > Beaucoup de questions d''examen montrent une commande et demandent ce qu''elle fait, ou montrent la sortie d''un terminal et demandent ce qui s''est mal passé. Si le terminal te paraît étrange ou effrayant, chacune de ces questions devient plus difficile qu''elle ne devrait l''être. Dans ce chapitre, tu apprends la vingtaine de commandes dont tu as vraiment besoin, et tu construis le workspace que tu utiliseras pour tous les labs de ce livre.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Le terminal est une fenêtre de texte où tu tapes une commande, tu appuies sur `Enter` et tu lis la réponse. Chaque commande s''exécute *dans un dossier* (le répertoire courant), donc savoir où tu te trouves est la première compétence. Avec une poignée de commandes pour les dossiers, les fichiers, les variables d''environnement et les environnements Python, tu peux installer dbt et l''utiliser comme un professionnel.
+
+      >'
+  lessons/c02-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c02-s01/body:
+    h: a8429223bd
+    t: 'Trois mots sont souvent confondus :
+
+
+      - Le **terminal** est l''application-fenêtre. Sur un Mac : appuie sur `Cmd+Space`, tape `Terminal`, appuie sur `Enter`. (D''autres applications de terminal existent, comme iTerm2 ou le terminal intégré à VS Code ; elles fonctionnent toutes de la même façon.)
+
+
+      - Le **shell** (interpréteur de commandes) est le programme à l''intérieur de la fenêtre qui lit ce que tu tapes et l''exécute. Sur un Mac récent, le shell est **zsh**. Sur Linux, c''est souvent **bash**. Pour tout ce livre, ils se comportent de la même façon.
+
+
+      - Le **prompt** (invite de commande) est le court texte que le shell affiche quand il t''attend, par exemple `mac@MacBook-Air ~ %`. Il montre généralement ton nom d''utilisateur, le nom de l''ordinateur et le dossier courant (~ veut dire ton dossier personnel).
+
+
+      > [!TIP]
+
+      >
+
+      > Dans ce livre, les commandes sont affichées dans des cadres sombres et commencent par `$ `. **Ne tape pas le `$`** : il veut seulement dire « tape ce qui suit ». Les lignes sans `$` sont ce que l''ordinateur te répond. Le texte après un signe `#` est une explication pour toi : ne le tape pas non plus (voir le piège de la [section 2.2](/app/lessons/c02-s02)).
+
+      >
+
+
+      ```bash
+
+      $ echo "Hello dbt"
+
+      Hello dbt
+
+      ```
+
+
+      Tu viens d''exécuter ta première commande : `echo` réaffiche le texte que tu lui donnes. La plupart des commandes ont la même forme :
+
+
+      `command  -options  arguments`e.g.`ls -la data`218X
+
+
+      La *commande* est le programme, les *options* (aussi appelées *flags*) changent son comportement et commencent par `-` ou `--`, et les *arguments* disent sur quoi agir.
+
+
+      > [!DBT]
+
+      >
+
+      > Chaque commande dbt a exactement cette forme : `dbt` est le programme, `run` ou `build` est une sous-commande, et des flags comme `--select`, `--exclude`, `--full-refresh`, `--target`, `--empty` ou `--threads` changent son comportement. Le chapitre 16 est entièrement consacré à ces flags, parce que l''examen les adore.
+
+      >'
+  lessons/c02-s01/title:
+    h: 67fb60b329
+    t: 2.1 Terminal, shell et prompt
+  lessons/c02-s02/body:
+    h: 32967b799e
+    t: 'Tes fichiers sont organisés en arbre de **dossiers** (aussi appelés **répertoires**). À tout moment, le shell se « tient » dans un dossier : le **répertoire de travail courant** (current working directory).
+
+
+      ![Diagram](/book/figs/ch02-command-line-1.svg)
+
+
+      Un **chemin** (path) est l''adresse d''un fichier ou d''un dossier.
+
+
+      - Un **chemin absolu** part de la racine `/` : `/Users/mac/dbt-course/practice`. Il fonctionne depuis n''importe où.
+
+
+      - Un **chemin relatif** part de l''endroit où tu es maintenant : si tu es dans `/Users/mac/dbt-course`, alors `practice/setup.sql` signifie `/Users/mac/dbt-course/practice/setup.sql`.
+
+
+      - Noms spéciaux : `~` = ton dossier personnel (`/Users/mac`), `.` = le dossier courant, `..` = le dossier parent (un niveau au-dessus).
+
+
+      ## Les trois commandes de navigation
+
+
+      ```bash
+
+      $ pwd                      # print working directory: where am I?
+
+      /Users/mac
+
+      $ cd dbt-course            # change directory (relative path)
+
+      $ pwd
+
+      /Users/mac/dbt-course
+
+      $ cd ..                    # go up one level
+
+      $ cd ~/dbt-course/practice # absolute path using ~
+
+      $ cd -                     # go back to the previous folder
+
+      ~
+
+      $ cd                       # cd alone = go home
+
+      ```
+
+
+      Et `ls` liste ce qui se trouve dans un dossier :
+
+
+      ```bash
+
+      $ cd ~/dbt-course
+
+      $ ls
+
+      notes.txt  practice
+
+      $ ls -la
+
+      total 0
+
+      drwxr-xr-x@  5 mac  staff  160 Oct 21 19:40 .
+
+      drwxr-x---+ 42 mac  staff 1344 Oct 21 19:40 ..
+
+      drwxr-xr-x@  7 mac  staff  224 Oct 21 19:40 .venv
+
+      -rw-r--r--@  1 mac  staff    0 Oct 21 19:40 notes.txt
+
+      drwxr-xr-x@  5 mac  staff  160 Oct 21 19:40 practice
+
+      ```
+
+
+      Lis le format long (`-l`) de gauche à droite : un `d` au début veut dire *directory* ; puis les permissions, un nombre de liens, le propriétaire (`mac`) et le groupe (`staff`), la taille en octets, la date et le nom. L''option `-a` (« all ») montre aussi les **fichiers cachés** : les noms qui commencent par un point, comme `.venv` (tu le créeras dans ce chapitre).
+
+
+      > [!TRAP]
+
+      >
+
+      > Le signe `#` commence un *commentaire* : tout ce qui suit est ignoré. Nous utilisons des commentaires dans ce livre pour expliquer les commandes, donc **tape seulement la partie avant `#`**. Attention : sur un Mac, par défaut, zsh ne traite *pas* `#` comme un commentaire quand tu tapes des commandes à la main. Si tu copies une ligne entière comme `pwd # where am I?`, zsh donne une erreur. Pour que zsh accepte ces commentaires, exécute ceci une fois, puis ouvre un nouveau terminal :
+
+      >
+
+      > ```bash
+
+      > $ echo ''setopt interactivecomments'' >> ~/.zshrc
+
+      > ```
+
+      >
+
+      > Tu verras le même signe de commentaire `#` dans les fichiers YAML ([chapitre 5](/app/modules/c05-yaml-jinja-python)), qui sont partout dans dbt.
+
+      >'
+  lessons/c02-s02/title:
+    h: b474cb52f3
+    t: 2.2 Où suis-je ? Dossiers et chemins
+  lessons/c02-s03/body:
+    h: 74d5638180
+    t: "| **Commande**         | **Ce qu'elle fait**                                                                                           |\n|:--------------------|:-----------------------------------------------------------------------------------------------------------|\n| `mkdir notes`            | Crée un dossier. `mkdir -p a/b/c` crée d'un coup tous les dossiers parents manquants et ne se plaint pas s'ils existent. |\n| `touch file.txt`            | Crée un fichier vide (ou met à jour sa date s'il existe).                                                    |\n| `cp a.txt b.txt`            | Copie un fichier. `cp -R folder new_folder` copie un dossier entier (récursif).                                                   |\n| `mv old.txt new.txt`            | Déplace *ou renomme* un fichier ou un dossier.                                                                         |\n| `rm file.txt`            | Supprime un fichier. `rm -r folder` supprime un dossier et tout ce qu'il contient.                                            |\n| `cat file.txt`            | Affiche le fichier en entier.                                                                                      |\n| `less file.txt`            | Lit un long fichier page par page (`Space` page suivante, `q` quitter).                                         |\n| `head -3 f` / `tail -2 f` | Les 3 premières lignes / les 2 dernières lignes d'un fichier.                                                                    |\n| `wc -l file.csv`            | Compte les lignes (*word count*, `-l` = lignes).                                                              |\n\n> [!TRAP]\n>\n> `rm` n'utilise **pas** la Corbeille. Un fichier supprimé est perdu. N'exécute jamais `rm -rf` avec un chemin que tu n'as pas vérifié deux fois, et jamais avec `~` ou `/`. Dans le doute, exécute d'abord `ls` sur le même chemin pour voir ce qui serait supprimé.\n>\n\nRegardons les données d'entraînement avec ces commandes (tu les copieras dans ton workspace pendant le lab principal de ce chapitre) :\n\n```bash\n$ cd ~/dbt-course/practice\n$ ls data\ncustomers.csv  order_items.csv  orders.csv  payments.csv  products.csv\n$ head -3 data/orders.csv\nid,user_id,order_date,status,_loaded_at\n1,51,2025-01-05,completed,2025-01-06 02:51:00\n2,85,2025-01-06,completed,2025-01-06 23:55:00\n$ tail -2 data/customers.csv\n99,Olivia,Brown,OLIVIA.BROWN99@EXAMPLE.COM,Morocco,2024-02-27\n100,Mehdi,Bernard,mehdi.bernard100@example.com,Morocco,2024-05-05\n$ wc -l data/*.csv\n     101 data/customers.csv\n     607 data/order_items.csv\n     301 data/orders.csv\n     342 data/payments.csv\n      13 data/products.csv\n    1364 total\n```\n\nUn fichier CSV (« comma-separated values », valeurs séparées par des virgules) est une table écrite sous forme de texte : la première ligne est l'en-tête avec les noms des colonnes, et chaque ligne suivante est une ligne de données. C'est pourquoi `wc -l` annonce 301 pour `orders.csv` : 300 commandes plus 1 ligne d'en-tête.\n\n> [!TIP]\n>\n> Remarque le client 99 : l'e-mail est en majuscules. Les données brutes sont souvent désordonnées comme ça. Les nettoyer (par exemple avec `lower(email)`) est le travail des models *staging* que tu construiras dans la partie II.\n>"
+  lessons/c02-s03/title:
+    h: bb01994d7f
+    t: 2.3 Créer, copier, déplacer et supprimer
+  lessons/c02-s04/body:
+    h: 4030d5ac9c
+    t: "## grep : trouver les lignes qui contiennent un mot\n\n```bash\n$ grep -c \"placed\" data/orders.csv      # -c = count the matching lines\n10\n$ grep \"coffee\" data/products.csv\n1,Espresso,coffee,250\n2,Cappuccino,coffee,380\n3,Flat White,coffee,400\n4,Cold Brew,coffee,450\n```\n\n## Les jokers (wildcards)\n\nL'étoile `*` veut dire « n'importe quels caractères ». Le shell remplace le motif par chaque nom correspondant avant d'exécuter la commande.\n\n```bash\n$ ls data/p*          # every name in data/ that starts with p\ndata/payments.csv  data/products.csv\n```\n\n## Pipes et redirection\n\n- Le **pipe** (tube) `|` envoie la sortie d'une commande dans la commande suivante.\n\n- `>` écrit la sortie dans un fichier (en **remplaçant** le fichier).\n\n- `>>` ajoute la sortie à la fin d'un fichier (**ajout**).\n\n```bash\n$ grep \"placed\" data/orders.csv | head -3\n288,24,2025-12-21,placed,2025-12-21 22:15:00\n289,70,2025-12-21,placed,2025-12-22 02:25:00\n290,72,2025-12-21,placed,2025-12-21 15:10:00\n$ echo \"first line\" > notes.txt\n$ echo \"second line\" >> notes.txt\n$ cat notes.txt\nfirst line\nsecond line\n```\n\n> [!TRAP]\n>\n> `>` remplace silencieusement tout le fichier. Si tu voulais ajouter une ligne et que tu as tapé `>` au lieu de `>>`, l'ancien contenu est perdu. La même logique apparaît dans dbt : une materialization `table` remplace la table à chaque exécution, alors qu'un model `incremental` *ajoute* de nouvelles lignes (chapitre 14).\n>\n\n## Des astuces de vitesse que tu utiliseras tous les jours\n\n| **Touche / commande**    | **Effet**                                                                                    |\n|:---------------------|:----------------------------------------------------------------------------------------------|\n| `Tab`             | Complète automatiquement un nom de fichier, de dossier ou de commande. Appuie dessus tout le temps : ça évite les fautes de frappe. |\n| `Up` / `Down`  | Parcourt les commandes que tu as tapées avant.                                                   |\n| `history`             | Affiche la liste des commandes précédentes.                                                           |\n| `Ctrl+C`             | Arrête la commande en cours (par exemple un `dbt build` lancé par erreur).                     |\n| `Ctrl+A` / `Ctrl+E`  | Va au début / à la fin de la ligne.                                                      |\n| `clear` ou `Cmd+K` | Nettoie l'écran.                                                                             |\n\n> [!LAB|Lab pratique : explore les fichiers d'entraînement]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c02-command-line) — étape « Explore les fichiers d'entraînement ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-CLI\n>\n> **Objectif :** t'entraîner à naviguer et à lire des fichiers. Fais ce lab *après* le lab principal ([section 2.9](/app/lessons/c02-s09)), ou directement dans `~/Documents/Adnane/dbt-bible/labs`.\n>\n> 1.  Fais un `cd` dans le dossier qui contient `data/` et vérifie avec `pwd`.\n>\n> 2.  Affiche les 5 premières lignes de `payments.csv`. Quelle colonne contient le montant, et dans quelle unité ?\n>\n> 3.  Compte combien de lignes de `payments.csv` contiennent `fail`.\n>\n> 4.  Écris la ligne d'en-tête de chaque fichier CSV dans un seul fichier avec `head -1 data/*.csv > headers.txt`, puis lis-le avec `cat`.\n>\n> 5.  Supprime `headers.txt` avec `rm` (vérifie d'abord le nom !).\n>\n> **Résultat attendu :** le montant est dans la colonne `amount`, en centimes (2520 = 25,20) ; `grep -c fail data/payments.csv` affiche `24` ; `headers.txt` contient une petite ligne de titre (`==> data/customers.csv <==`) suivie de l'en-tête de chaque fichier.\n>"
+  lessons/c02-s04/title:
+    h: 8c879730a0
+    t: 2.4 Chercher et combiner des commandes
+  lessons/c02-s05/body:
+    h: 4115efba54
+    t: 'Les fichiers dont le nom commence par un point sont cachés dans un `ls` normal et dans le Finder (dans le Finder, `Cmd+Shift+.` les affiche). Les outils s''en servent pour leurs réglages. Tu rencontreras ceux-ci :
+
+
+      | **Élément caché** | **Rôle**                                                                      |
+
+      |:----------------|:------------------------------------------------------------------------------|
+
+      | `.venv/`        | Ton environnement virtuel Python (ce chapitre).                               |
+
+      | `.git/`        | L''historique complet d''un dépôt git ([chapitre 3](/app/modules/c03-git)).     |
+
+      | `.gitignore`        | Une liste de fichiers que git doit ignorer, comme `target/` ou `.venv/`.                   |
+
+      | `~/.dbt/`        | Le dossier par défaut de `profiles.yml`, tes paramètres de connexion dbt (chapitre 6).    |
+
+      | `~/.zshrc`        | Le fichier de réglages que zsh lit à l''ouverture d''un terminal.                            |
+
+      | `.env`        | Un endroit courant pour garder les variables d''environnement d''un projet (ne le commite jamais). |
+
+
+      > [!DBT]
+
+      >
+
+      > dbt crée plusieurs dossiers dans un projet : `target/` (le SQL compilé et les artifacts JSON), `logs/` (le détail dans `dbt.log`) et `dbt_packages/` (les packages installés). Ils sont *générés*, donc le `.gitignore` d''un projet dbt les liste normalement. Quand tu débogueras (chapitre 22), tu ouvriras `target/compiled/` et `logs/dbt.log` avec les commandes de ce chapitre.
+
+      >'
+  lessons/c02-s05/title:
+    h: d11f66fa7c
+    t: 2.5 Fichiers et dossiers cachés
+  lessons/c02-s06/body:
+    h: c27ffe8698
+    t: 'Une **variable d''environnement** est une valeur nommée que le shell donne à chaque programme qu''il lance. Certaines existent déjà :
+
+
+      ```bash
+
+      $ echo $HOME
+
+      /Users/mac
+
+      $ echo $SHELL
+
+      /bin/zsh
+
+      ```
+
+
+      Tu peux créer les tiennes avec `export`. Elle vit jusqu''à la fermeture de cette fenêtre de terminal :
+
+
+      ```bash
+
+      $ export DBT_DEMO_SECRET="abc123"
+
+      $ echo "My secret is $DBT_DEMO_SECRET"
+
+      My secret is abc123
+
+      ```
+
+
+      ## PATH : comment le shell trouve les programmes
+
+
+      Quand tu tapes `dbt`, comment le shell sait-il quel programme exécuter ? Il cherche dans les dossiers listés dans la variable `PATH`, dans l''ordre, et exécute la première correspondance. `which` te dit quel fichier a été trouvé :
+
+
+      ```bash
+
+      $ which git
+
+      /usr/bin/git
+
+      $ which python3
+
+      /opt/homebrew/bin/python3
+
+      ```
+
+
+      Si une commande affiche `command not found`, le programme n''est soit pas installé, soit pas dans un dossier de ton `PATH`. Avec dbt, la raison habituelle est simplement que l''environnement virtuel n''est pas activé ([section 2.8](/app/lessons/c02-s08)).
+
+
+      ## Pourquoi les secrets vont dans des variables d''environnement
+
+
+      Les mots de passe et les tokens ne doivent jamais être écrits dans des fichiers qui vont dans git : quiconque peut lire le dépôt les verrait. L''habitude professionnelle est de garder le secret dans une variable d''environnement et de laisser l''outil la lire à l''exécution.
+
+
+      > [!DBT]
+
+      >
+
+      > dbt lit les variables d''environnement avec la fonction Jinja `env_var(''NAME'')`, par exemple dans `profiles.yml` : `password: "{{ env_var(''DBT_ENV_SECRET_PASSWORD'') }}"`. Les variables dont le nom commence par `DBT_ENV_SECRET_` bénéficient d''une protection spéciale : dbt masque leur valeur dans les logs. Tu utiliseras `env_var()` aux chapitres 6 et 10, et la dbt platform te permet de définir des variables d''environnement par environment (chapitre 25).
+
+      >
+
+
+      > [!TIP]
+
+      >
+
+      > Pour garder une variable dans chaque nouveau terminal, ajoute la ligne `export` à la fin de `~/.zshrc` et ouvre un nouveau terminal. Fais-le seulement pour des réglages sans danger ; pour de vrais mots de passe, préfère un gestionnaire de mots de passe ou l''outil de secrets de ton entreprise.
+
+      >'
+  lessons/c02-s06/title:
+    h: 9d3f956ec1
+    t: 2.6 Variables d'environnement
+  lessons/c02-s07/body:
+    h: 6ddfd3177d
+    t: '## L''aide
+
+
+      Presque toutes les commandes s''expliquent elles-mêmes :
+
+
+      ```bash
+
+      $ dbt --help             # list of dbt sub-commands and global options
+
+      $ dbt run --help         # options of one sub-command
+
+      $ man ls                 # the manual page of ls (q to quit)
+
+      ```
+
+
+      ## Les exit codes
+
+
+      Quand une commande se termine, elle renvoie un petit nombre au shell : l''**exit code** (code de sortie). **0 veut dire succès ; tout autre nombre veut dire échec.** La variable spéciale `$?` contient l''exit code de la dernière commande :
+
+
+      ```bash
+
+      $ ls data
+
+      customers.csv  order_items.csv  orders.csv  payments.csv  products.csv
+
+      $ echo $?
+
+      0
+
+      $ ls nofolder
+
+      ls: nofolder: No such file or directory
+
+      $ echo $?
+
+      1
+
+      ```
+
+
+      L''opérateur `&&` exécute la deuxième commande seulement si la première a réussi (exit code 0) :
+
+
+      ```bash
+
+      $ dbt build && echo "All good, ready to deploy"
+
+      ```
+
+
+      > [!DBT]
+
+      >
+
+      > dbt renvoie l''exit code 0 quand tout a réussi et un code non nul quand un model, un test ou un autre node a échoué (ou quand il n''a même pas pu démarrer, par exemple `dbt debug` hors d''un projet renvoie 1). Les orchestrateurs et les systèmes de CI (GitHub Actions, la dbt platform) utilisent ce nombre pour décider si un job a réussi ou échoué, et s''il faut arrêter un pipeline. Note que `dbt retry` (chapitre 24) n''utilise pas l''exit code : il lit le fichier `target/run_results.json`, écrit par la commande précédente, pour trouver ce qui a échoué.
+
+      >
+
+
+      > [!TRAP]
+
+      >
+
+      > Un *warning* dbt (par exemple un test configuré avec `severity: warn`) ne fait pas renvoyer de code d''échec à dbt. Seuls les erreurs et les échecs le font. L''exception est le flag `--warn-error`, qui transforme les warnings en erreurs (chapitre 22). Souviens-t''en quand une question demande si un job « échoue ».
+
+      >'
+  lessons/c02-s07/title:
+    h: 4294a1cbd5
+    t: 2.7 Obtenir de l'aide et lire les exit codes
+  lessons/c02-s08/body:
+    h: 5e4b0549b8
+    t: "## Homebrew\n\n**Homebrew** (gestionnaire de paquets) est le package manager de macOS : une commande installe un outil et le place dans ton `PATH`.\n\n```bash\n$ brew --version            # is Homebrew installed?\n$ brew install duckdb       # the DuckDB command-line tool\n$ brew install uv           # only if \"uv --version\" does not work\n$ duckdb --version\n```\n\nSi `brew` lui-même est absent, installe-le en suivant l'instruction d'une ligne sur `brew.sh`. À la fin, l'installateur affiche *Next steps* : exécute les commandes qu'il montre (elles ajoutent `brew` à ton `PATH`), puis ouvre un nouveau terminal.\n\n## Pourquoi un environnement virtuel ?\n\n> [!ANALOGY]\n>\n> Imagine une seule boîte à outils partagée pour tous les travaux d'une maison. Le plombier remplace ton marteau par un plus lourd, et le lendemain le travail du menuisier se passe mal. Un **environnement virtuel** est une boîte à outils privée pour un projet : la version exacte de Python et la version exacte de dbt dont il a besoin, sans toucher aux autres projets ni au système.\n>\n\nUn **environnement virtuel** (« venv ») est un dossier (nous l'appelons `.venv`) qui contient son propre Python et ses propres packages installés. Nous le créons avec `uv`, un outil moderne et rapide pour les packages Python :\n\n```bash\n$ cd ~/dbt-course\n$ uv venv --python 3.12 .venv\nUsing CPython 3.12.13\nCreating virtual environment at: .venv\nActivate with: source .venv/bin/activate\n$ source .venv/bin/activate\n(.venv) $ which python\n/Users/mac/dbt-course/.venv/bin/python\n```\n\nAprès `source .venv/bin/activate`, le prompt commence par `(.venv)` : l'environnement est *actif* dans ce terminal, et son dossier `bin/` est en premier dans ton `PATH`. Tape `deactivate` pour en sortir. Tu dois le réactiver dans chaque nouvelle fenêtre de terminal.\n\n> [!TRAP]\n>\n> Sur un Mac, hors d'un environnement virtuel, la commande est `python3` ; `python` seul peut afficher `command not found`. Dans un venv actif, les deux fonctionnent. Si `dbt` répond `command not found`, regarde le prompt : pas de `(.venv)` veut dire que tu as oublié `source .venv/bin/activate`.\n>\n\n## Installer dbt Core 1.11 avec l'adapter DuckDB\n\n```bash\n(.venv) $ uv pip install \"dbt-core~=1.11.0\" \"dbt-duckdb~=1.11.0\"\nResolved 54 packages in 17ms\nInstalled 54 packages in 229ms\n + agate==1.9.1\n ...\n(.venv) $ dbt --version\nCore:\n  - installed: 1.11.16\n  - latest:    1.12.6  - Update available!\n\n  Your version of dbt-core is out of date!\n  You can find instructions for upgrading here:\n  https://docs.getdbt.com/docs/installation\n\nPlugins:\n  - duckdb: 1.11.0 - Up to date!\n```\n\nTrois détails à comprendre :\n\n- `~=1.11.0` veut dire « version 1.11.*n'importe quoi*, mais pas 1.12 ». Nous **fixons** (pin) 1.11 volontairement parce que **l'examen est basé sur dbt Core 1.11**. Le message « Update available » est normal : ignore-le. (Tes numéros de patch exacts, comme `1.11.16`, peuvent être différents.)\n\n- dbt est fait de deux morceaux : `dbt-core` (le moteur) et un **adapter** pour ta plateforme (`dbt-duckdb`, `dbt-snowflake`, …). L'adapter est listé sous « Plugins ».\n\n- Nous utilisons **Python 3.12**, pas le tout dernier Python. dbt 1.11 prend officiellement en charge Python 3.10 à 3.13 ; une version de Python toute neuve peut casser certaines dépendances de dbt.\n\n## Une seule version de DuckDB partout\n\nTu as maintenant DuckDB en double : l'**outil en ligne de commande** de Homebrew (`duckdb`) et la **bibliothèque Python** que `dbt-duckdb` a installée dans ton venv. Ils sont installés par deux outils différents, donc ils peuvent avoir des versions différentes. Cela compte : un fichier de base écrit par un DuckDB *plus récent* ne peut pas être ouvert par un plus ancien. Au chapitre 6, dbt (la bibliothèque) créera des fichiers de base que tu voudras ouvrir avec l'outil en ligne de commande. Nous rendons donc les deux versions égales :\n\n```bash\n(.venv) $ duckdb --version\n# read the version number at the start, for example v1.5.6\n(.venv) $ uv pip install \"duckdb==1.5.6\"    # use YOUR number, without the \"v\"\n(.venv) $ python -c \"import duckdb; print(duckdb.__version__)\"\n1.5.6\n```\n\nLa dernière commande affiche la version de la bibliothèque Python : ce doit être le même numéro que `duckdb --version`. dbt 1.11 fonctionne avec n'importe quel DuckDB récent, donc choisir la version de Homebrew est sans risque.\n\n> [!TIP]\n>\n> Si tu vois un jour `The database file was created with a newer version of DuckDB`, c'est que les deux versions sont de nouveau différentes (par exemple après `brew upgrade`). Compare `duckdb --version` avec `uv pip show duckdb` et refais l'étape `uv pip install \"duckdb==...\"` avec le numéro de l'outil en ligne de commande.\n>\n\n> [!DEEP]\n>\n> Sans `uv`, la méthode classique utilise le module `venv` de Python et `pip` (il faut que Python 3.12 soit déjà installé, par exemple avec `brew install python@3.12`) :\n>\n> ```bash\n> $ python3.12 -m venv .venv\n> $ source .venv/bin/activate\n> (.venv) $ python -m pip install \"dbt-core~=1.11.0\" \"dbt-duckdb~=1.11.0\"\n> ```\n>\n> Le résultat est le même ; `uv` est simplement plus rapide et peut télécharger pour toi la bonne version de Python.\n>\n\n## Un éditeur de code (recommandé)\n\nTu peux écrire du SQL et du YAML dans n'importe quel éditeur de texte, mais **VS Code** te facilite la vie (couleurs, arborescence de fichiers, terminal intégré). Installe-le avec `brew install --cask visual-studio-code`. Dans VS Code, ouvre la palette de commandes (`Cmd+Shift+P`) et lance *Shell Command: Install \\`code’ command in PATH*; ensuite, `code .` ouvre le dossier courant. Extensions utiles : *YAML* (Red Hat) et *Rainbow CSV*.\n\n> [!TIP]\n>\n> **Utilisateurs de Windows :** installe WSL (Windows Subsystem for Linux) et Ubuntu, et suis ce livre dans le terminal Ubuntu : toutes les commandes sont identiques sauf `brew` (utilise `sudo apt install` ou les installateurs officiels). PowerShell natif fonctionne aussi avec dbt, mais les chemins et l'activation diffèrent (`.venv Scripts activate`).\n>"
+  lessons/c02-s08/title:
+    h: '0044e85048'
+    t: '2.8 Installer des outils : Homebrew, environnements Python et dbt'
+  lessons/c02-s09/body:
+    h: 42bc7126ad
+    t: "Ce lab est **obligatoire** : chaque chapitre suivant suppose qu'il est fait. Prends ton temps et vérifie le résultat attendu après chaque étape.\n\n> [!LAB|Lab pratique : crée ~/dbt-course avec dbt 1.11, DuckDB et la base d'entraînement]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c02-command-line) — étape « Construis la base d'entraînement ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-CLI\n>\n> 1.  **Ouvre un terminal** et va dans ton dossier personnel : `cd`, puis `pwd`. Attendu : `/Users/<your-name>`.\n>\n> 2.  **Vérifie les outils.** Exécute `brew --version`, `uv --version` et `git --version`. Chacun doit afficher une version. Si `uv` manque : `brew install uv`. Si `git --version` ouvre une fenêtre qui propose d'installer les *command line developer tools*, accepte et attends la fin de l'installation, puis relance la commande.\n>\n> 3.  **Installe DuckDB :** `brew install duckdb`, puis `duckdb --version`. Attendu : un numéro de version comme `v1.5.6` (1.5 ou plus récent convient).\n>\n> 4.  **Crée le workspace :**\n>\n> ```bash\n> $ mkdir -p ~/dbt-course/practice\n> $ cd ~/dbt-course\n> ```\n>\n> 5.  **Crée et active l'environnement virtuel :**\n>\n> ```bash\n> $ uv venv --python 3.12 .venv\n> $ source .venv/bin/activate\n> ```\n>\n>     Attendu : le prompt commence maintenant par `(.venv)`.\n>\n> 6.  **Installe dbt :**\n>\n> ```bash\n> (.venv) $ uv pip install \"dbt-core~=1.11.0\" \"dbt-duckdb~=1.11.0\"\n> (.venv) $ dbt --version\n> ```\n>\n>     Attendu : `installed: 1.11.x` sous Core et `duckdb: 1.11.x` sous Plugins.\n>\n> 7.  **Aligne les versions de DuckDB** ([section 2.8.4](/app/lessons/c02-s08)) : exécute `duckdb --version`, puis `uv pip install \"duckdb==X.Y.Z\"` avec ce numéro. Attendu : `python -c \"import duckdb; print(duckdb.__version__)\"` affiche le même numéro.\n>\n> 8.  **Copie les données d'entraînement** du dossier bible vers ton workspace :\n>\n> ```bash\n> (.venv) $ cp -R ~/Documents/Adnane/dbt-bible/labs/data ~/dbt-course/practice/\n> (.venv) $ cp ~/Documents/Adnane/dbt-bible/labs/setup.sql ~/dbt-course/practice/\n> (.venv) $ cd ~/dbt-course/practice\n> (.venv) $ ls\n> data      setup.sql\n> ```\n>\n> 9.  **Construis la base d'entraînement.** Le signe `<` envoie le contenu de `setup.sql` dans DuckDB, qui crée le fichier `practice.duckdb` :\n>\n> ```bash\n> (.venv) $ duckdb practice.duckdb < setup.sql\n> ```\n>\n>     Attendu : DuckDB affiche une table avec le nombre de lignes de chaque table (ton écran dessine le cadre avec de plus jolies lignes et montre aussi les types de colonnes sous les noms de colonnes) :\n>\n> *Résultat*\n>\n> ```text\n> +-------------------------+--------+\n> | table_name              | n_rows |\n> +-------------------------+--------+\n> | jaffle_shop.customers   |    100 |\n> | jaffle_shop.orders      |    300 |\n> | jaffle_shop.order_items |    606 |\n> | jaffle_shop.products    |     12 |\n> | stripe.payments         |    341 |\n> +-------------------------+--------+\n> ```\n>\n> 10. **Ouvre la base de façon interactive** et explore :\n>\n> ```bash\n> (.venv) $ duckdb practice.duckdb\n> D .tables\n> D select count(*) from jaffle_shop.orders;\n> D .quit\n> ```\n>\n>     Le prompt `D` est DuckDB qui attend du SQL. `.tables` liste les cinq tables (customers, order_items, orders, payments, products) ; le `count(*)` renvoie 300 ; `.quit` (ou `Ctrl+D`) te ramène au shell. Les commandes qui commencent par un point sont les commandes d'aide propres à DuckDB ; tout le reste est du SQL et doit se terminer par `;`.\n>\n> 11. **Note ta configuration** dans `~/dbt-course/notes.txt` :\n>\n> ```bash\n> (.venv) $ cd ~/dbt-course\n> (.venv) $ dbt --version > notes.txt\n> (.venv) $ duckdb --version >> notes.txt\n> (.venv) $ cat notes.txt\n> ```\n>\n> **État final attendu :** `~/dbt-course/` contient `.venv/`, `notes.txt` et `practice/` (avec `data/`, `setup.sql` et `practice.duckdb`). Si quelque chose s'est mal passé, utilise le tableau de dépannage ci-dessous. Tu peux reconstruire la base à tout moment en refaisant l'étape 9.\n>\n\n## Dépannage\n\n| **Message ou symptôme**                        | **Cause probable et correction**                                                                                                                                                                                                                          |\n|:----------------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `zsh: command not found: dbt`                                      | Le venv n'est pas actif. `cd ~/dbt-course && source .venv/bin/activate`.                                                                                                                                                                                                                 |\n| `command not found: duckdb` / `brew` / `uv`                | Outil non installé, ou terminal ouvert avant l'installation : installe-le, puis ouvre un nouveau terminal.                                                                                                                                         |\n| `No such file or directory`                                      | Mauvais chemin ou mauvais dossier courant. Exécute `pwd` et `ls`, et utilise la complétion avec `Tab`.                                                                                                                                                       |\n| `Permission denied`                                      | Tu écris à un endroit qui ne t'appartient pas (par exemple `/`). Travaille dans `~/dbt-course`. N'utilise pas `sudo` pour ces labs.                                                                                                                        |\n| `dbt --version` affiche 1.12 ou une autre version        | Tu as installé sans le pin. Relance la commande d'installation avec `\"dbt-core~=1.11.0\"`.                                                                                                                                                                       |\n| `which python` n'affiche pas `.venv`               | Le venv n'est pas actif dans *ce* terminal ; active-le de nouveau.                                                                                                                                                                                     |\n| Erreur sur la version de Python pendant l'installation | Tu n'utilises pas Python 3.12. Recrée le venv : `rm -r .venv` puis `uv venv --python 3.12 .venv`.                                                                                                                                                                         |\n| `setup.sql` : `No files found that match the pattern \"data/customers.csv\"`                            | Tu as lancé DuckDB depuis le mauvais dossier. Fais d'abord `cd ~/dbt-course/practice`.                                                                                                                                                                                             |\n| `duckdb`: `The database file was created with a newer version of DuckDB`                            | L'outil DuckDB de Homebrew est plus ancien que la bibliothèque DuckDB que dbt a installée dans ton venv. Compare `duckdb --version` avec `uv pip show duckdb` (venv actif), puis exécute `brew upgrade duckdb`, ou installe la même version dans le venv : `uv pip install \"duckdb==1.5.6\"` (utilise ton propre numéro de version). |"
+  lessons/c02-s09/title:
+    h: 7e037a9fba
+    t: '2.9 Lab principal : construis ton workspace d''étude'
+  lessons/c02-sum/body:
+    h: 9937c3533f
+    t: '- Le terminal est la fenêtre, le shell (zsh) lit les commandes, le prompt t''attend. Ne tape pas le `$`.
+
+
+      - Les commandes ont la forme `command -options arguments` ; les commandes dbt sont pareilles (`dbt run --select x`).
+
+
+      - Navigue avec `pwd`, `ls -la`, `cd` ; les chemins sont absolus (`/Users/…`) ou relatifs ; `~`, `.`, `..`.
+
+
+      - Gère les fichiers avec `mkdir -p`, `touch`, `cp -R`, `mv`, `rm` (pas de Corbeille !), `cat`, `less`, `head`, `tail`, `wc -l`.
+
+
+      - Combine avec `|` ; écris avec `>` (remplacer) et `>>` (ajouter) ; cherche avec `grep`.
+
+
+      - Les variables d''environnement (`export`, `$HOME`, `$PATH`) portent des réglages et des secrets ; dbt les lit avec `env_var()`.
+
+
+      - Exit code 0 = succès, non nul = échec ; la CI et `&&` s''appuient dessus ; les warnings ne font pas échouer dbt.
+
+
+      - Un environnement virtuel est une boîte à outils privée : `uv venv --python 3.12 .venv`, `source .venv/bin/activate`, `deactivate`.
+
+
+      - Nous fixons `dbt-core~=1.11.0` + `dbt-duckdb`, la version de l''examen.
+
+
+      - Ton workspace `~/dbt-course` avec `practice/practice.duckdb` est prêt pour les chapitres suivants.'
+  lessons/c02-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 24d3fd26b9
+    t: Chapitre 2 — La ligne de commande depuis zéro
+  quiz/questions/c02-q01/explanation:
+    h: c66d8817df
+    t: '`practice` est un chemin relatif depuis le dossier courant. A cherche `/practice` à la racine du disque ; C cherche un dossier qui s''appelle littéralement `..practice`, qui n''existe pas ; D liste le dossier mais ne te déplace pas.'
+  quiz/questions/c02-q01/options/0:
+    h: 89702452a0
+    t: '`cd /practice`'
+  quiz/questions/c02-q01/options/1:
+    h: 0ad24d7f0d
+    t: '`cd practice`'
+  quiz/questions/c02-q01/options/2:
+    h: 065b016030
+    t: '`cd ..practice`'
+  quiz/questions/c02-q01/options/3:
+    h: 8e4748ab66
+    t: '`ls practice`'
+  quiz/questions/c02-q01/prompt:
+    h: 5e029c90f2
+    t: Tu es dans `/Users/mac/dbt-course`. Quelle commande te déplace vers `/Users/mac/dbt-course/practice` ?
+  quiz/questions/c02-q02/explanation:
+    h: 298eb8df24
+    t: (print working directory).
+  quiz/questions/c02-q02/prompt:
+    h: 48fd0648af
+    t: La commande qui affiche le répertoire de travail courant est \_\_\_\_\_\_.
+  quiz/questions/c02-q03/explanation:
+    h: eda87198d4
+    t: 'Un seul `>` remplace le contenu. A décrit `>>`. C et D sont faux : le shell écrase sans demander.'
+  quiz/questions/c02-q03/options/0:
+    h: e96b0efeaf
+    t: Ajoute `x` comme ligne 11.
+  quiz/questions/c02-q03/options/1:
+    h: 6fb6e82eee
+    t: Remplace tout le contenu par `x`.
+  quiz/questions/c02-q03/options/2:
+    h: 8cf9913869
+    t: Échoue parce que le fichier existe.
+  quiz/questions/c02-q03/options/3:
+    h: f27cf82732
+    t: Affiche `x` à l'écran et laisse le fichier inchangé.
+  quiz/questions/c02-q03/prompt:
+    h: 869185189d
+    t: Que fait `echo "x" > notes.txt` si `notes.txt` contient déjà 10 lignes ?
+  quiz/questions/c02-q04/extra/right/0:
+    h: e00a3896e5
+    t: le dossier parent
+  quiz/questions/c02-q04/extra/right/1:
+    h: 1b314f168b
+    t: envoyer la sortie à la commande suivante
+  quiz/questions/c02-q04/extra/right/2:
+    h: 91c171c0c2
+    t: ton dossier personnel
+  quiz/questions/c02-q04/extra/right/3:
+    h: 64de368d82
+    t: n'importe quels caractères
+  quiz/questions/c02-q04/extra/right/4:
+    h: 671ee9bb97
+    t: le dossier courant
+  quiz/questions/c02-q04/options/0:
+    h: 1fc0f6aeaa
+    t: '`~`'
+  quiz/questions/c02-q04/options/1:
+    h: 9658e4738c
+    t: '`.`'
+  quiz/questions/c02-q04/options/2:
+    h: b84f429bda
+    t: '`..`'
+  quiz/questions/c02-q04/options/3:
+    h: e0153b711d
+    t: '`|`'
+  quiz/questions/c02-q04/options/4:
+    h: b01e734de8
+    t: '`*`'
+  quiz/questions/c02-q04/prompt:
+    h: 01e864b3b0
+    t: 'Associe chaque symbole à sa signification :'
+  quiz/questions/c02-q05/explanation:
+    h: 3b9c2f31d6
+    t: Un nouveau terminal n'a pas le venv actif. A est dangereux et installe en dehors du venv ; C change la version (l'examen demande 1.11) ; D n'active rien.
+  quiz/questions/c02-q05/options/0:
+    h: 629e2709da
+    t: Réinstaller dbt avec `sudo`.
+  quiz/questions/c02-q05/options/1:
+    h: 153158cca8
+    t: Activer l'environnement virtuel avec `source .venv/bin/activate`.
+  quiz/questions/c02-q05/options/2:
+    h: 97547cc4cb
+    t: Passer à la dernière version de dbt.
+  quiz/questions/c02-q05/options/3:
+    h: 5faaab3268
+    t: Redémarrer l'ordinateur.
+  quiz/questions/c02-q05/prompt:
+    h: 07fb5b78cc
+    t: 'Tu ouvres un nouveau terminal et tu tapes `dbt --version`. La réponse est `zsh: command not found: dbt`, alors que tu as installé dbt hier. Quelle est la correction la plus probable ?'
+  quiz/questions/c02-q06/explanation:
+    h: e5f963a542
+    t: 0 = succès (donc B est faux) ; chaque programme renvoie un exit code, pas seulement dbt (D est faux).
+  quiz/questions/c02-q06/options/0:
+    h: 55158f5782
+    t: Un exit code de 0 veut dire que la commande a réussi.
+  quiz/questions/c02-q06/options/1:
+    h: cd128cd7bd
+    t: Un exit code de 0 veut dire que la commande a échoué.
+  quiz/questions/c02-q06/options/2:
+    h: 4d987dbd15
+    t: Les systèmes de CI utilisent un exit code non nul pour marquer un job comme échoué.
+  quiz/questions/c02-q06/options/3:
+    h: f0dc54ec87
+    t: Les exit codes n'existent que pour les commandes dbt.
+  quiz/questions/c02-q06/prompt:
+    h: d49ec4cfcf
+    t: Quelles affirmations sur les exit codes sont vraies ?
+  quiz/questions/c02-q07/explanation:
+    h: c26bdb905e
+    t: Nous étudions la version de l'examen. A, C et D sont faux.
+  quiz/questions/c02-q07/options/0:
+    h: 642f67024f
+    t: Parce que 1.11 est plus rapide.
+  quiz/questions/c02-q07/options/1:
+    h: af59347df3
+    t: Parce que l'examen de certification est basé sur dbt Core 1.11.
+  quiz/questions/c02-q07/options/2:
+    h: dbf650f876
+    t: Parce que la dernière version ne prend pas en charge DuckDB.
+  quiz/questions/c02-q07/options/3:
+    h: 31594f2863
+    t: Parce que `uv` ne peut pas installer de versions plus récentes.
+  quiz/questions/c02-q07/prompt:
+    h: faf3840598
+    t: Pourquoi installe-t-on `dbt-core~=1.11.0` plutôt que la dernière version de dbt ?
+  quiz/questions/c02-q08/explanation:
+    h: fbe5acd86e
+    t: Crée le dossier, crée le venv, active-le, installe, puis vérifie.
+  quiz/questions/c02-q08/options/0:
+    h: fedb575e28
+    t: '`uv pip install "dbt-core~=1.11.0" "dbt-duckdb~=1.11.0"`'
+  quiz/questions/c02-q08/options/1:
+    h: 553bb54ef4
+    t: '`source .venv/bin/activate`'
+  quiz/questions/c02-q08/options/2:
+    h: ad5eca5b8a
+    t: '`mkdir -p ~/dbt-course && cd ~/dbt-course`'
+  quiz/questions/c02-q08/options/3:
+    h: '1496495891'
+    t: '`uv venv --python 3.12 .venv`'
+  quiz/questions/c02-q08/options/4:
+    h: df43078c5d
+    t: '`dbt --version`'
+  quiz/questions/c02-q08/prompt:
+    h: dec2475582
+    t: 'Mets ces étapes d''installation dans un ordre correct :'
+  quiz/questions/c02-q09/explanation:
+    h: 4b6adbe505
+    t: Les secrets vont dans des variables d'environnement. A, C et D exposeraient le mot de passe à quiconque peut lire le code.
+  quiz/questions/c02-q09/options/0:
+    h: f19f4883cb
+    t: Directement dans `dbt_project.yml`, commité dans git.
+  quiz/questions/c02-q09/options/1:
+    h: 21317e0f59
+    t: Dans une variable d'environnement, lue avec `env_var()`.
+  quiz/questions/c02-q09/options/2:
+    h: d01f5fff08
+    t: Dans un commentaire SQL du model.
+  quiz/questions/c02-q09/options/3:
+    h: b91df2e577
+    t: Dans le nom du schema.
+  quiz/questions/c02-q09/prompt:
+    h: 54f93449bb
+    t: Où faut-il garder un mot de passe de base de données utilisé par dbt ?
+  quiz/questions/c02-q10/explanation:
+    h: b578ad80ed
+    t: '`models/` est ton code source et doit être commité ; les autres sont générés ou locaux.'
+  quiz/questions/c02-q10/options/0:
+    h: d35cc4fc59
+    t: '`target/`'
+  quiz/questions/c02-q10/options/1:
+    h: 76bc0f1757
+    t: '`models/`'
+  quiz/questions/c02-q10/options/2:
+    h: 82ed2f851e
+    t: '`logs/`'
+  quiz/questions/c02-q10/options/3:
+    h: 6c96c0f08a
+    t: '`dbt_packages/`'
+  quiz/questions/c02-q10/options/4:
+    h: fcc5cf7c04
+    t: '`.venv/`'
+  quiz/questions/c02-q10/prompt:
+    h: cce0285e0d
+    t: Dans un projet dbt, git doit-il ignorer ce dossier (le lister dans `.gitignore` au lieu de le commiter) ?
+  quiz/questions/c02-q11/explanation:
+    h: dd30a76ece
+    t: '`rm -r` supprime de façon récursive. La ligne 3 ne fait que renommer.'
+  quiz/questions/c02-q11/prompt:
+    h: bd665f3906
+    t: Quelle ligne supprime un dossier et tout ce qu'il contient ?
+  quiz/questions/c02-q12/explanation:
+    h: 6a847eabbf
+    t: '`&&` continue seulement après un succès (exit code 0). A demanderait `;` à la place de `&&` ; C décrit `||` (« ou ») ; D est faux : `&&` fonctionne dans zsh et bash.'
+  quiz/questions/c02-q12/options/0:
+    h: 11420cf980
+    t: Toujours.
+  quiz/questions/c02-q12/options/1:
+    h: ab48d32d83
+    t: Seulement si `dbt build` renvoie l'exit code 0.
+  quiz/questions/c02-q12/options/2:
+    h: ee0f8424dd
+    t: Seulement si `dbt build` échoue.
+  quiz/questions/c02-q12/options/3:
+    h: 28df6562f5
+    t: Jamais, `&&` n'est pas valide dans zsh.
+  quiz/questions/c02-q12/prompt:
+    h: a0393b475d
+    t: '`dbt build && echo "deploy"` : quand `deploy` est-il affiché ?'
+  quiz/questions/c02-q13/explanation:
+    h: 9f1bd81776
+    t: Les warnings sont signalés mais ne font pas échouer la commande (seul `--warn-error` changerait cela). B est faux parce qu'un warning n'est pas un échec ; C et D sont faux parce que l'exit code n'est pas un compte et ne dépend pas des threads.
+  quiz/questions/c02-q13/options/0:
+    h: a2097aa70f
+    t: 0, parce que les warnings ne font pas échouer la commande.
+  quiz/questions/c02-q13/options/1:
+    h: 5f405f694c
+    t: 1, parce qu'un test a trouvé des lignes.
+  quiz/questions/c02-q13/options/2:
+    h: f0084c480c
+    t: 3, le nombre de mauvaises lignes.
+  quiz/questions/c02-q13/options/3:
+    h: 60e7c829a0
+    t: Cela dépend du nombre de threads.
+  quiz/questions/c02-q13/prompt:
+    h: cebc6e78f2
+    t: 'Un test configuré avec `severity: warn` trouve 3 mauvaises lignes pendant un `dbt build` (lancé sans flag supplémentaire). Tout le reste réussit. Quel exit code dbt renvoie-t-il ?'
+  quiz/questions/c02-q14/explanation:
+    h: 179c12254f
+    t: (par exemple `ls -la`).
+  quiz/questions/c02-q14/prompt:
+    h: e119087f97
+    t: Pour voir les fichiers cachés comme `.env` avec `ls`, ajoute l'option \_\_\_\_\_\_.
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 98d8690379
+    t: Le terminal est une fenêtre de texte où tu tapes une commande, tu appuies sur `Enter` et tu lis la réponse.
+  title:
+    h: eabe3cc7cf
+    t: La ligne de commande depuis zéro

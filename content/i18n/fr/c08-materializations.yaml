@@ -1,0 +1,716 @@
+# Translation of c08-materializations (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c08-materializations
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 0d4c5ba19c
+    t: 'Comprendre les materializations de base : `view` (par défaut), `table`, `ephemeral`, `incremental` et `materialized_view` : ce que chacune crée dans le warehouse, le SQL que dbt exécute pour elle, ses compromis, et quand la choisir.'
+  intro/objectives/1:
+    h: 26abf4958e
+    t: 'Définir `materialized` à trois endroits : un bloc `config()`, un fichier YAML de propriétés, et un dossier de `dbt_project.yml` avec `+materialized`. Un premier regard sur celle qui l''emporte (toute l''histoire est au chapitre 10).'
+  intro/objectives/2:
+    h: f7a5a84097
+    t: 'Lire le code que dbt exécute vraiment : `target/compiled`, `target/run` et `logs/dbt.log`, y compris le `__dbt__cte__` qui remplace un model ephemeral.'
+  intro/objectives/3:
+    h: a0c2889f2f
+    t: Les deux materializations qu'un Python model peut utiliser (un aperçu du chapitre 15).
+  intro/objectives/4:
+    h: 57ceaa0a84
+    t: Un premier regard sur les models incrémentaux et le microbatch (toute l'histoire est au chapitre 14).
+  labs/lab-materializations/context:
+    h: 839447b75a
+    t: Le staging et les marts existent déjà. Les tableaux de bord sont lents parce que tout est une view.
+  labs/lab-materializations/objective:
+    h: 52d904ab01
+    t: Fais des marts des tables, garde le staging en views et rends un helper ephemeral.
+  labs/lab-materializations/steps/s1/checks/0/label:
+    h: 2ab63d89a2
+    t: fct_orders est une table
+  labs/lab-materializations/steps/s1/checks/1/label:
+    h: 7c4740cbb2
+    t: stg_orders est une view
+  labs/lab-materializations/steps/s1/hints/0:
+    h: a67b9c5233
+    t: Les configs de dossier sont imbriquées sous le nom du projet, puis le nom du dossier.
+  labs/lab-materializations/steps/s1/hints/1:
+    h: a2fb05b54a
+    t: Utilise la syntaxe `+materialized`.
+  labs/lab-materializations/steps/s1/hints/2:
+    h: 0abbf04032
+    t: 'marts: {+materialized: table}'
+  labs/lab-materializations/steps/s1/hints/3:
+    h: 9e6a8b8d10
+    t: "models:\n  northwind:\n    +materialized: view\n    marts:\n      +materialized: table\n"
+  labs/lab-materializations/steps/s1/instructions:
+    h: 3bcf20446f
+    t: 'Dans `dbt_project.yml`, configure `staging` en `view` et `marts` en `table` sous `models: northwind:`.'
+  labs/lab-materializations/steps/s1/title:
+    h: b83bcf6edb
+    t: Configuration au niveau du dossier
+  labs/lab-materializations/steps/s2/checks/0/label:
+    h: ac507ebc77
+    t: int_order_payments est ephemeral
+  labs/lab-materializations/steps/s2/checks/1/label:
+    h: 0bfa1c856d
+    t: aucun objet int_order_payments dans le warehouse
+  labs/lab-materializations/steps/s2/checks/2/label:
+    h: 9697ada455
+    t: fct_orders construit comme une table
+  labs/lab-materializations/steps/s2/hints/0:
+    h: 2ec817a126
+    t: config() va en haut du fichier du model, à l'intérieur de {{ }}.
+  labs/lab-materializations/steps/s2/hints/1:
+    h: d89e5bb26b
+    t: '{{ config(materialized=''ephemeral'') }}'
+  labs/lab-materializations/steps/s2/hints/2:
+    h: 09ad466849
+    t: 'Si int_order_payments existe déjà comme view d''une exécution précédente, supprime-la : `sql "drop view dev.int_order_payments"`.'
+  labs/lab-materializations/steps/s2/hints/3:
+    h: 078a20397b
+    t: Ajoute {{ config(materialized='ephemeral') }} à la ligne 1, puis dbt run.
+  labs/lab-materializations/steps/s2/instructions:
+    h: b4fa4000f2
+    t: Configure `int_order_payments` en **ephemeral** avec un bloc `config()` dans le model, puis `dbt run`.
+  labs/lab-materializations/steps/s2/title:
+    h: 0688850048
+    t: Rends le helper ephemeral
+  labs/lab-materializations/title:
+    h: 3a584d86dd
+    t: Configure les materializations par couche
+  lessons/c08-s00/body:
+    h: 30cd2a5be9
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.2** Comprendre les materializations de base : `view` (par défaut), `table`, `ephemeral`, `incremental` et `materialized_view` : ce que chacune crée dans le warehouse, le SQL que dbt exécute pour elle, ses compromis, et quand la choisir.
+
+      >
+
+      > - **EXAM 1.6** Définir `materialized` à trois endroits : un bloc `config()`, un fichier YAML de propriétés, et un dossier de `dbt_project.yml` avec `+materialized`. Un premier regard sur celle qui l''emporte (toute l''histoire est au chapitre 10).
+
+      >
+
+      > - **EXAM 3.2** Lire le code que dbt exécute vraiment : `target/compiled`, `target/run` et `logs/dbt.log`, y compris le `__dbt__cte__` qui remplace un model ephemeral.
+
+      >
+
+      > - **EXAM 1.8** Les deux materializations qu''un Python model peut utiliser (un aperçu du chapitre 15).
+
+      >
+
+      > - **EXAM 1.11** **EXAM 1.14** Un premier regard sur les models incrémentaux et le microbatch (toute l''histoire est au chapitre 14).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Au [chapitre 7](/app/modules/c07-models-sources-dag), chaque model est devenu une view, parce que tu n''avais rien configuré. C''est très bien pour sept petits models sur un portable. Imagine maintenant une vraie entreprise. Un model mart joint des millions de lignes, et 50 tableaux de bord le lisent chaque matin. Si le mart est une view, le warehouse relance la grosse jointure pour chaque tableau de bord, à chaque fois : lent et coûteux. Si c''est une table, la jointure s''exécute une fois par nuit, et chaque tableau de bord lit des lignes déjà calculées.
+
+      >
+
+      > Choisir la bonne *materialization* est l''une des décisions les plus fréquentes d''un analytics engineer. C''est aussi un sujet d''examen favori : quelle est la valeur par défaut, que devient un model ephemeral, ce que change `--full-refresh`, quels objets un outil de BI peut interroger. Dans ce chapitre, tu vas regarder le SQL *exact* que dbt envoie au warehouse pour chaque choix. Ensuite, tu n''auras plus jamais besoin de deviner.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Une materialization est la façon dont dbt transforme ton `select` en quelque chose dans le warehouse : une view, une table, rien du tout (ephemeral), une table qui grandit par petits morceaux (incremental), ou une materialized view. Tu la choisis avec la config `materialized`, dans le fichier du model, dans un fichier YAML ou pour tout un dossier dans `dbt_project.yml`, et quand tu ne choisis rien, tu obtiens une `view`. Une bonne règle par défaut est de choisir par couche : des views pour le staging, des models ephemeral ou des views pour les étapes intermédiaires, et des tables (plus tard des models incrémentaux) pour les marts que les gens interrogent.
+
+      >'
+  lessons/c08-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c08-s01/body:
+    h: 5f64ab5f97
+    t: 'Tu as rencontré le mot au [chapitre 4](/app/modules/c04-sql) ([section 4.15](/app/lessons/c04-s15)) : une materialization est la façon dont un model devient un objet de base de données. Rappelle-toi l''idée la plus importante de dbt : **tu n''écris qu''un `select`**. Tu n''écris jamais toi-même `create table` ou `create view`. dbt lit la config `materialized` du model et *enveloppe* ton `select` dans les bonnes instructions. Techniquement, chaque materialization est une macro (une fonction Jinja, [chapitre 5](/app/modules/c05-yaml-jinja-python)) qui vit à l''intérieur de dbt ou de l''adapter (dbt-duckdb, dbt-snowflake…).
+
+
+      dbt appelle **relation** toute table ou view qu''il peut lire ou créer. Le mot apparaît dans de nombreux messages, donc apprends-le maintenant : « the relation does not exist » veut dire « il n''y a aucune table ni view de ce nom ».
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à un restaurant. Ton `select` est une recette.
+
+      >
+
+      > - **view** : la fiche de recette est épinglée dans la cuisine. Chaque fois qu''un client commande, le cuisinier prépare le plat de zéro. Toujours frais, mais chaque commande coûte du travail.
+
+      >
+
+      > - **table** : le plat est cuisiné une fois le matin et gardé au frigo. Le service est rapide, mais le plat a l''âge du matin.
+
+      >
+
+      > - **ephemeral** : une sauce qui n''est jamais servie seule. Sa recette est copiée dans chaque plat qui l''utilise.
+
+      >
+
+      > - **incremental** : une grande marmite de soupe. Chaque matin, tu n''ajoutes que les légumes du jour au lieu de recuire toute la marmite.
+
+      >
+
+      > - **materialized view** : un plat que le restaurant garde au chaud et rafraîchit tout seul, sans cuisinier.
+
+      >
+
+
+      dbt a cinq materializations intégrées. La valeur par défaut est `view`.
+
+
+      | **Materialization** | **Ce qui existe dans le warehouse après `dbt run`**                             | **Ce que dbt envoie (instruction principale)**                                       |
+
+      |:--------------------|:-----------------------------------------------------------------------------|:--------------------------------------------------------------------------|
+
+      | `view` (par défaut) | Une view : seule la requête est stockée ; elle est recalculée à chaque lecture.         | `create view … as (select …)`                                                                 |
+
+      | `table`           | Une table : les lignes sont calculées et stockées ; reconstruite entièrement à chaque exécution.   | `create table … as (select …)`                                                                 |
+
+      | `ephemeral`           | **Rien.** Le `select` est collé comme CTE dans chaque model qui l''utilise. | Aucune instruction propre.                                                  |
+
+      | `incremental`           | Une table ; les exécutions suivantes n''ajoutent ou ne mettent à jour que les nouvelles lignes.                         | Première exécution : `create table as` ; ensuite : `insert`, `merge` ou `delete`+`insert`. |
+
+      | `materialized_view`           | Une materialized view, rafraîchie par la plateforme.                              | `create materialized view …` (seulement sur les plateformes qui la prennent en charge).                            |
+
+
+      Tu peux aussi écrire tes propres materializations ([section 8.11](/app/lessons/c08-s11)), mais l''examen se concentre sur ces cinq, et surtout sur les quatre premières.
+
+
+      > [!TRAP]
+
+      >
+
+      > **La valeur par défaut est `view`, pas `table`** (piège T42 au chapitre 27). Un model sans config `materialized` nulle part (ni dans le fichier, ni dans le YAML, ni dans `dbt_project.yml`) devient une view. Tu l''as vu au [chapitre 7](/app/modules/c07-models-sources-dag) : `dbt run` a affiché « `7 view models` ».
+
+      >'
+  lessons/c08-s01/title:
+    h: e29adda75a
+    t: 8.1 Ce qu'est une materialization
+  lessons/c08-s02/body:
+    h: a30eedfb09
+    t: "`materialized` est une *config* : un réglage qui dit à dbt *comment* construire un model (pas *quoi* calculer : cela, c'est le SQL). Tu peux la définir à trois endroits.\n\n**1. Dans le fichier du model, avec un bloc `config()`.** Le bloc est du Jinja, généralement sur la première ligne :\n\n**models/intermediate/int_payments__successful.sql (première ligne)**\n\n```sql\n{{ config(materialized='ephemeral') }}\n```\n\n**2. Dans un fichier YAML de propriétés**, sous la clé `config:` du model :\n\n**models/marts/_marts__models.yml (exemple)**\n\n```yaml\nmodels:\n  - name: dim_customers\n    config:\n      materialized: table\n```\n\n**3. Dans `dbt_project.yml`, pour tout un dossier.** Sous `models:`, tu écris le *nom du projet*, puis les noms de dossiers dans `models/`, puis la config avec un `+` devant :\n\n**dbt_project.yml (fin du fichier)**\n\n```yaml\nmodels:\n  jaffle_dbt:            # the project name (the \"name:\" at the top of the file)\n    staging:             # the folder models/staging (and all its subfolders)\n      +materialized: view\n    intermediate:        # the folder models/intermediate\n      +materialized: view\n    marts:               # the folder models/marts\n      +materialized: table\n```\n\nUne config de dossier s'applique à chaque model de ce dossier *et de ses sous-dossiers* : `staging:` couvre `models/staging/jaffle_shop/` et `models/staging/stripe/`. C'est la façon habituelle de choisir les materializations : une décision par couche, écrite une seule fois (DRY, chapitre 9).\n\n> [!TRAP]\n>\n> **Le `+` veut dire « ceci est une config, pas un dossier »** (piège T49). Sous `marts:`, dbt doit savoir si `materialized` est une config ou un sous-dossier appelé `materialized`. Le `+` lève le doute. dbt attend le `+` sur chaque clé de config dans `dbt_project.yml` ; écrire une config sans lui est déprécié (dbt 1.11 affiche un warning de dépréciation sur Snowflake, Databricks, BigQuery et Redshift ; sur DuckDB, cela fonctionne encore silencieusement). Cela compte vraiment pour les configs dont la valeur est un dictionnaire (comme `persist_docs`) et quand un dossier a le même nom qu'une config (un dossier `models/tags/`). Les noms de dossiers ne prennent jamais de `+`. Et le `+` ne veut **pas** dire « ajouter ».\n>\n\n> [!TRAP]\n>\n> **Un chemin de dossier qui ne correspond à rien est silencieusement inutile, à un warning près.** Si tu écris un dossier qui n'existe pas (une faute de frappe comme `mart:` au lieu de `marts:`, ou un dossier que tu n'as pas encore créé), dbt n'échoue pas. Il affiche ce warning au début de chaque commande, et les models gardent leur ancienne materialization :\n>\n> *Résultat*\n>\n> ```text\n> [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.\n> There are 1 unused configuration paths:\n> - models.jaffle_dbt.intermediate\n> ```\n>\n> Tu verras exactement ce warning dans le premier lab de ce chapitre, parce que `models/intermediate` n'existe pas encore. Lis-le comme « vérifie l'orthographe de tes dossiers ».\n>\n\n> [!TIP]\n>\n> **Un projet, deux comportements.** Une valeur de config peut être du Jinja. Cette ligne garde les marts comme des views peu coûteuses en développement et en fait des tables en production (nous l'avons testé : `dbt ls -s config.materialized:table` ne liste rien avec la target `dev` et les deux marts avec `--target prod`) :\n>\n> ```yaml\n> marts:\n>   +materialized: \"{{ 'table' if target.name == 'prod' else 'view' }}\"\n> ```\n>\n> Les guillemets sont obligatoires, parce que la valeur contient du Jinja ([chapitre 5](/app/modules/c05-yaml-jinja-python)). Nous ne gardons pas cela dans le projet : nos marts sont des tables partout.\n>\n\n> [!LAB|Lab pratique : configure la materialization de chaque dossier]\n>\n> **Objectifs de l'examen :** 1.2, 1.6, 3.2\n>\n> **Objectif :** les staging models restent des views, les marts deviennent des tables, et tu vois le SQL que dbt exécute pour le changement.\n>\n> **Étape 1.** Ouvre un terminal dans ton projet et active l'environnement. Ton projet est dans l'état de la fin du [chapitre 7](/app/modules/c07-models-sources-dag) (sept models, tous des views).\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ source ../.venv/bin/activate\n> $ git status --short          # nothing printed: everything is committed\n> ```\n>\n> **Étape 2.** Ouvre `dbt_project.yml`. Tout à la fin du fichier, après les lignes de commentaire `# Configuring models`, ajoute le bloc `models:` montré à la [section 8.2](/app/lessons/c08-s02) (projet `jaffle_dbt`, dossiers `staging`, `intermediate`, `marts`). Le mot `models:` doit commencer à la colonne 1, sans espace avant.\n>\n> **Étape 3.** Lance tous les models :\n>\n> ```bash\n> $ dbt run\n> ```\n>\n> **Résultat attendu** (les durées différeront) :\n>\n> *Résultat*\n>\n> ```text\n> 22:07:15  Running with dbt=1.11.16\n> 22:07:15  Registered adapter: duckdb=1.11.0\n> 22:07:15  Unable to do partial parsing because a project config has changed\n> 22:07:16  [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.\n> There are 1 unused configuration paths:\n> - models.jaffle_dbt.intermediate\n> 22:07:16  Found 7 models, 10 data tests, 5 sources, 500 macros\n> ...\n> 22:07:16  1 of 7 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n> ...\n> 22:07:16  5 of 7 OK created sql view model dbt_adnane.stg_stripe__payments ............... [OK in 0.02s]\n> 22:07:16  6 of 7 START sql table model dbt_adnane.fct_orders ............................. [RUN]\n> 22:07:16  6 of 7 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.04s]\n> 22:07:16  7 of 7 START sql table model dbt_adnane.dim_customers .......................... [RUN]\n> 22:07:16  7 of 7 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]\n> 22:07:16\n> 22:07:16  Finished running 2 table models, 5 view models in 0 hours 0 minutes and 0.30 seconds (0.30s).\n> ...\n> 22:07:16  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7\n> ```\n>\n> Trois choses à remarquer. (1) dbt a tout ré-analysé parce que `dbt_project.yml` a changé. (2) Le warning sur `intermediate` : le dossier n'existe pas encore (le deuxième lab le crée). (3) `sql table model` pour les deux marts.\n>\n> **Étape 4.** Vérifie ce qui existe dans le warehouse. Utilise le CLI DuckDB en lecture seule avec `-c` (exécute une commande et quitte), pour que le fichier ne soit pas verrouillé longtemps ([chapitre 2](/app/modules/c02-command-line)) :\n>\n> ```bash\n> $ duckdb -readonly ../practice/practice.duckdb -c \"select table_name, table_type from information_schema.tables where table_schema = 'dbt_adnane' order by 1\"\n> ```\n>\n> **Résultat attendu** (DuckDB dessine de plus jolies lignes que ce livre) :\n>\n> *Résultat*\n>\n> ```text\n> +------------------------------+------------+\n> | table_name                   | table_type |\n> +------------------------------+------------+\n> | dim_customers                | BASE TABLE |\n> | fct_orders                   | BASE TABLE |\n> | stg_jaffle_shop__customers   | VIEW       |\n> | stg_jaffle_shop__order_items | VIEW       |\n> | stg_jaffle_shop__orders      | VIEW       |\n> | stg_jaffle_shop__products    | VIEW       |\n> | stg_stripe__payments         | VIEW       |\n> +------------------------------+------------+\n> ```\n>\n> **Étape 5.** Trouve les instructions que dbt a utilisées pour transformer l'ancienne *view* `fct_orders` en *table*. Elles sont dans `logs/dbt.log` (la console n'affiche qu'un résumé) :\n>\n> ```bash\n> $ grep -E \"fct_orders__dbt_(tmp|backup)\" logs/dbt.log | tail -4\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n>       \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\"\n> alter view \"practice\".\"dbt_adnane\".\"fct_orders\" rename to \"fct_orders__dbt_backup\"\n> alter table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" rename to \"fct_orders\"\n>       drop view if exists \"practice\".\"dbt_adnane\".\"fct_orders__dbt_backup\" cascade\n> ```\n>\n> La première ligne est la fin de `create table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" as (…)`. Ensuite l'ancienne *view* est renommée en sauvegarde, la nouvelle *table* prend le vrai nom, et la view de sauvegarde est supprimée. La [section 8.3](/app/lessons/c08-s03) explique ce modèle.\n>\n> Ne commite pas encore : le lab *Ajoute un model intermediate ephemeral* ([section 8.4](/app/lessons/c08-s04)) termine les changements du chapitre.\n>"
+  lessons/c08-s02/title:
+    h: cf17936d2c
+    t: 8.2 Où configurer une materialization
+  lessons/c08-s03/body:
+    h: 58693b57e3
+    t: "## Le modèle d'échange (swap)\n\nVoici ce que dbt-duckdb a exécuté pour la view `stg_jaffle_shop__orders`, pris dans `logs/dbt.log` (commentaires et lignes vides retirés) :\n\n**logs/dbt.log (model view stg_jaffle_shop__orders)**\n\n```sql\ncreate view \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders__dbt_tmp\" as (\n    with\n    source as (\n        select * from \"practice\".\"jaffle_shop\".\"orders\"\n    ),\n    renamed as ( ... )\n    select * from renamed\n);\nalter view \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\" rename to \"stg_jaffle_shop__orders__dbt_backup\";\nalter view \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders__dbt_tmp\" rename to \"stg_jaffle_shop__orders\";\n-- COMMIT\ndrop view if exists \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders__dbt_backup\" cascade;\n```\n\nEt pour la table `fct_orders` à sa deuxième exécution (c'était déjà une table) :\n\n**logs/dbt.log (model table fct_orders, déjà une table)**\n\n```sql\ncreate table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" as ( with ... select * from final );\nalter table \"practice\".\"dbt_adnane\".\"fct_orders\" rename to \"fct_orders__dbt_backup\";\nalter table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" rename to \"fct_orders\";\n-- COMMIT\ndrop table if exists \"practice\".\"dbt_adnane\".\"fct_orders__dbt_backup\" cascade;\n```\n\nLes views et les tables utilisent les mêmes quatre étapes. Nous appelons cela un **swap** (échange, remplacement en une seule étape) :\n\n![Diagram](/book/figs/ch08-materializations-1.svg)\n\nPourquoi si compliqué ? Parce que la partie coûteuse et risquée (le `select`) s'exécute *d'abord*, sous un nom temporaire. Les renommages ne prennent presque pas de temps. Ainsi, les gens qui lisent `fct_orders` ne voient jamais un objet manquant ou à moitié construit, et si ton SQL est faux, l'ancienne version reste en place. Nous l'avons testé : nous avons cassé `fct_orders` exprès (un nom de colonne avec une faute de frappe).\n\n*Résultat*\n\n```text\n22:09:38  1 of 1 ERROR creating sql table model dbt_adnane.fct_orders .................... [ERROR in 0.04s]\n...\n22:09:38    Runtime Error in model fct_orders (models/marts/fct_orders.sql)\n  Binder Error: Values list \"orders\" does not have a column named \"statuss\"\n```\n\nAprès l'erreur, `select count(*) from dbt_adnane.fct_orders` renvoyait toujours **300** (l'ancienne table), et aucun objet avec `__dbt_tmp` ou `__dbt_backup` n'était resté dans le schema. (Une erreur SQL DuckDB est une « Runtime Error … Binder Error » ; sur d'autres warehouses, tu lirais « Database Error ».)\n\n> [!DEEP]\n>\n> **Autres adapters, autres instructions.** Les quatre étapes ci-dessus sont ce que font dbt-duckdb (et dbt-postgres). D'autres adapters atteignent le même but autrement. Sur Snowflake et BigQuery, par exemple, dbt envoie un seul `create or replace table … as (…)` ou `create or replace view …`, parce que la plateforme remplace elle-même l'objet en une seule étape. L'examen ne te demande pas de mémoriser ces instructions ; il te demande de comprendre qu'une table est *reconstruite entièrement* et qu'une view est *recréée*, à chaque exécution, et que tu n'as écrit que le `select`.\n>\n\n## Où lire le SQL que dbt a vraiment exécuté\n\nTrois endroits, trois niveaux de détail. C'est l'objectif 3.2, et l'examen l'aime (piège T106).\n\n| **Endroit** | **Ce que tu y trouves**                                                                                                |\n|:----------|:-----------------------------------------------------------------------------------------------------------------|\n| `target/compiled/…/fct_orders.sql` | Le `select` après rendu du Jinja (`ref` remplacés par les vrais noms, CTEs ephemeral injectées). Pas de `create`. |\n| `target/run/…/fct_orders.sql` | L'instruction principale : l'enveloppe `create table …__dbt_tmp as (…)` autour du `select` compilé.                                         |\n| `logs/dbt.log` | *Chaque* instruction, dans l'ordre, avec les durées : `BEGIN`, `create`, les renommages, `COMMIT`, le `drop`.            |\n\n## View ou table : les compromis\n\n|                                | **view**                                                                                | **table**                                                |\n|:-------------------------------|:----------------------------------------------------------------------------------------|:---------------------------------------------------------|\n| Temps de construction (`dbt run`)         | Presque nul : seule la définition est sauvegardée.                                              | La requête complète s'exécute et les lignes sont écrites.            |\n| Temps de requête (les gens qui la lisent) | La requête s'exécute à chaque lecture ; lent si la logique est lourde ou si des views sont empilées sur des views. | Rapide : les lignes sont prêtes.                                |\n| Fraîcheur                      | Montre toujours les données actuelles de ses entrées.                                            | Montre les données telles qu'à la dernière exécution de `dbt run`.                 |\n| Stockage                        | Aucun.                                                                                   | Tout le résultat est stocké.                              |\n| Usage typique                    | Staging (renommages, casts) ; logique légère.                                                  | Marts lus par des outils de BI ; jointures lourdes utilisées par de nombreux models. |\n\n> [!TRAP]\n>\n> **« Une view stocke les données »** est faux (piège T44). Une view ne stocke que sa requête. Deux conséquences que l'examen aime : (1) une view est toujours à jour *avec ses entrées*, donc une view au-dessus d'une table n'est aussi fraîche que cette table ; (2) quand la logique est lourde, chaque lecteur la paie. Une table est une photographie : les nouvelles lignes brutes n'apparaissent qu'après la prochaine exécution. Et tu n'as jamais besoin d'un flag spécial pour reconstruire une table : *chaque* `dbt run` la reconstruit entièrement.\n>"
+  lessons/c08-s03/title:
+    h: 96a27a5362
+    t: '8.3 View et table : le SQL derrière elles'
+  lessons/c08-s04/body:
+    h: 9534096b6e
+    t: "Un **model ephemeral** (modèle éphémère) est un model que dbt ne construit jamais dans le warehouse. Quand un autre model le référence avec `ref`, dbt copie son SQL dans ce model sous forme de CTE (une sous-requête nommée, [chapitre 4](/app/modules/c04-sql)). Une CTE n'est stockée nulle part : elle n'existe que pendant l'exécution de la requête qui la contient (piège T8). La CTE a un nom spécial : `__dbt__cte__` suivi du nom du model.\n\nNotre projet en a besoin d'un maintenant. `fct_orders` ne garde que les paiements réussis avec `where status = 'success'`. Les models suivants (chapitre 9 et chapitre 11) auront besoin du même filtre. Au lieu de copier le `where` dans chacun, nous l'écrivons une fois dans un petit model intermediate, `int_payments__successful`, et nous le rendons ephemeral : il est léger, et personne n'a besoin de l'interroger seul.\n\n**models/intermediate/int_payments__successful.sql**\n\n```sql\n{{ config(materialized='ephemeral') }}\n\nwith\n\npayments as (\n\n    select * from {{ ref('stg_stripe__payments') }}\n\n),\n\nsuccessful as (\n\n    select\n        payment_id,\n        order_id,\n        payment_method,\n        amount,\n        created_at\n\n    from payments\n    where status = 'success'\n\n)\n\nselect * from successful\n```\n\nLe dossier `intermediate` dit `+materialized: view`, mais le bloc `config()` dans le fichier dit `ephemeral`. Le fichier l'emporte ([section 8.5](/app/lessons/c08-s05)). Dans `fct_orders`, la CTE d'import lit maintenant le nouveau model, et le `where` disparaît :\n\n**git diff models/marts/fct_orders.sql**\n\n```text\n payments as (\n\n-    select * from {{ ref('stg_stripe__payments') }}\n+    select * from {{ ref('int_payments__successful') }}\n\n ),\n@@ -19,7 +19,6 @@ order_payments as (\n         sum(amount) as amount\n\n     from payments\n-    where status = 'success'\n     group by order_id\n```\n\n## Ce que dbt en fait\n\n`dbt run` affiche `Found 8 models` mais n'en exécute que `7` : le model ephemeral n'est pas une étape à lui seul. La ligne de résumé dit toujours `2 table models, 5 view models`. Regarde maintenant le `fct_orders` compilé (le début du fichier) :\n\n**target/compiled/jaffle_dbt/models/marts/fct_orders.sql**\n\n```sql\nwith\n\n __dbt__cte__int_payments__successful as (\n\nwith\n\npayments as (\n\n    select * from \"practice\".\"dbt_adnane\".\"stg_stripe__payments\"\n\n),\n\nsuccessful as (\n    ...\n    from payments\n    where status = 'success'\n\n)\n\nselect * from successful\n), orders as (\n\n    select * from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\"\n\n),\n\npayments as (\n\n    select * from __dbt__cte__int_payments__successful\n\n),\n...\n```\n\ndbt a fait trois choses : il a ajouté la CTE `__dbt__cte__int_payments__successful` tout en haut, il a fusionné le propre `with` du model dans cette liste (`), orders as (`), et il a remplacé `{{ ref('int_payments__successful') }}` par le nom de la CTE. Le model ephemeral garde son propre `with`, imbriqué dans la CTE, et DuckDB l'exécute sans se plaindre.\n\n![Diagram](/book/figs/ch08-materializations-2.svg)\n\n## Cas limites, testés un par un\n\nL'examen pose beaucoup de questions « puis-je … avec un model ephemeral ? ». Nous avons testé chaque cas avec dbt 1.11.16.\n\n**Le lancer seul ne construit rien.** Pas de ligne `START`, pas d'erreur :\n\n```bash\n$ dbt run --select int_payments__successful\n```\n\n*Résultat*\n\n```text\n22:07:51  Found 8 models, 10 data tests, 5 sources, 500 macros\n22:07:51\n22:07:51  Concurrency: 4 threads (target='dev')\n22:07:51\n22:07:51\n22:07:51  Finished running  in 0 hours 0 minutes and 0.07 seconds (0.07s).\n```\n\n`dbt build --select int_payments__successful` affiche la même exécution vide.\n\n**Le warehouse ne le connaît pas.** Un outil de BI ou un analyste qui l'interroge obtient une erreur :\n\n```bash\n$ duckdb -readonly ../practice/practice.duckdb -c \"select count(*) from dbt_adnane.int_payments__successful\"\n```\n\n*Résultat*\n\n```text\nCatalog Error: Table with name int_payments__successful does not exist!\nDid you mean \"stg_stripe__payments\"?\n```\n\n**Mais dbt peut le compiler et le prévisualiser.** `dbt compile --select int_payments__successful` affiche son `select` compilé (et l'écrit dans `target/compiled` ; rien n'est écrit dans `target/run`). `dbt show` compile le model et exécute son `select` pour toi, puis affiche les premières lignes. Il ne lit jamais une table stockée (pour aucun model, pas seulement ephemeral : il réexécute toujours le `select` compilé), donc il fonctionne même si aucun objet n'existe :\n\n```bash\n$ dbt show --select int_payments__successful --limit 3\n```\n\n*Résultat*\n\n```text\nPreviewing node 'int_payments__successful':\n| payment_id | order_id | payment_method | amount | created_at |\n| ---------- | -------- | -------------- | ------ | ---------- |\n|          1 |        1 | coupon         |    5.0 | 2025-01-05 |\n|          2 |        1 | credit_card    |   25.2 | 2025-01-05 |\n|          3 |        2 | credit_card    |   19.5 | 2025-01-06 |\n```\n\n**Les data tests fonctionnent.** Nous avons ajouté `unique` et `not_null` sur `payment_id` dans un fichier de propriétés : `dbt test --select int_payments__successful` a donné `PASS=2`. La requête de test compilée commence par `with __dbt__cte__int_payments__successful as (…)` : dbt injecte la CTE dans le test, exactement comme dans un model.\n\n**Un ephemeral par-dessus un ephemeral fonctionne.** Une view qui lit un model ephemeral `int_payments__by_method`, qui lit lui-même `int_payments__successful`, a compilé vers deux CTEs, dans l'ordre des dépendances :\n\n*Résultat*\n\n```text\nwith __dbt__cte__int_payments__successful as (\n...\n),  __dbt__cte__int_payments__by_method as (\nselect payment_method, sum(amount) as amount\nfrom __dbt__cte__int_payments__successful\ngroup by payment_method\n) select * from __dbt__cte__int_payments__by_method\n```\n\n**Une macro lancée avec `dbt run-operation` ne peut pas le référencer avec `ref`.** Une petite macro qui compte les lignes avec `run_query(\"select count(*) from \" ~ ref(model_name))` a fonctionné pour `fct_orders` et a échoué pour le model ephemeral :\n\n*Résultat*\n\n```text\nEncountered an error while running operation: Compilation Error\n  Operations can not ref() ephemeral nodes, but int_payments__successful is ephemeral\n```\n\n**Un Python model ne peut pas le lire.** dbt a essayé de coller la CTE SQL devant le code Python, et Python l'a refusée :\n\n*Résultat*\n\n```text\n22:08:31  1 of 1 ERROR creating python table model dbt_adnane.py_payments ................ [ERROR in 0.15s]\n...\n  SyntaxError: invalid syntax\n```\n\nLe fichier compilé `target/compiled/.../py_payments.py` commençait par `with __dbt__cte__int_payments__successful as (` suivi de `def model(dbt, session):`. Les parents d'un Python model doivent être de vraies relations.\n\n**Les contracts ne sont pas pris en charge.** La documentation de dbt dit que les models ephemeral ne prennent pas en charge les model contracts (chapitre 17). Dans notre test (dbt 1.11.16 avec DuckDB), un contract sur un model ephemeral n'était simplement pas vérifié : un mauvais `data_type` ne donnait ni erreur ni warning. Pour l'examen, retiens « non pris en charge ».\n\n**Ses hooks ne s'exécutent jamais.** Les hooks sont des instructions SQL que dbt exécute avant ou après la construction d'un model (chapitre 10). Nous avons donné à `int_payments__successful` un `post_hook` qui crée une petite table : `dbt run` était vert, et la table n'a jamais été créée. Un model ephemeral n'a pas d'étape de construction, donc il n'y a ni « avant » ni « après » pour un hook.\n\nLes **unit tests** peuvent utiliser un model ephemeral comme entrée, mais les lignes de fixture doivent alors être écrites avec `format: sql` (chapitre 19).\n\n| **Avec un model ephemeral, puis-je…**        | **Réponse** | **Preuve**                               |\n|:-------------------------------------------|:-----------|:-------------------------------------------|\n| le référencer avec `ref` depuis un model SQL ?             | OUI        | injecté comme `__dbt__cte__<name>`                      |\n| le construire avec `dbt run -s` ?                   | PAS d'objet  | « Finished running in… », rien n'est construit      |\n| l'interroger depuis un outil de BI ou le CLI DuckDB ? | NON         | Catalog Error : n'existe pas              |\n| le prévisualiser avec `dbt show` / `dbt compile` ?     | OUI        | aperçu affiché                            |\n| lui attacher des data tests ?                   | OUI        | `PASS=2`, CTE injectée dans le test        |\n| le référencer avec `ref` depuis un autre model ephemeral ? | OUI        | deux CTEs, dans l'ordre                         |\n| le référencer avec `ref` dans une macro `run-operation` ?         | NON         | « Operations can not ref() ephemeral nodes » |\n| le référencer avec `ref` depuis un Python model ?          | NON         | SQL collé dans du Python : SyntaxError          |\n| lui imposer un contract ?                  | NON         | non pris en charge (ignoré silencieusement en 1.11)   |\n| lui faire exécuter un `pre_hook` / `post_hook` ?         | NON         | la table du hook n'a jamais été créée         |\n\n## Quand utiliser ephemeral, et quand ne pas le faire\n\nUtilise-le pour une transformation **légère**, **tôt** dans le DAG, utilisée par **un ou deux** models, que personne n'a besoin d'interroger seule. Notre `int_payments__successful` en est un bon exemple : un `where`, quelques colonnes.\n\nÉvite-le quand :\n\n- la logique est lourde et utilisée par de nombreux models : chaque enfant reçoit sa propre copie de la CTE, donc le warehouse la recalcule pour chaque enfant (rien n'est stocké à partager) ;\n\n- tu dois le déboguer : tu ne peux pas faire un `select` dessus dans le warehouse, et le SQL compilé des enfants devient long ;\n\n- un outil de BI, un Python model, une macro `run-operation`, un contract ou un hook en a besoin.\n\nDans ces cas, fais-en une `view` (peu coûteuse, interrogeable) ou une `table`.\n\n> [!TRAP]\n>\n> **« Un outil de BI peut interroger un model ephemeral »** est faux (piège T43). Ephemeral = aucune relation dans le warehouse. Souviens-toi aussi : `dbt run -s my_ephemeral_model` n'est *pas* une erreur, il ne construit simplement rien ; et `dbt show` *peut* le prévisualiser, parce que dbt exécute lui-même le `select`.\n>\n\n> [!LAB|Lab pratique : ajoute un model intermediate ephemeral]\n>\n> **Objectifs de l'examen :** 1.2, 1.3, 3.2\n>\n> **Objectif :** créer `int_payments__successful`, l'utiliser dans `fct_orders`, et prouver qu'il n'existe que sous forme de CTE.\n>\n> **Étape 1.** Crée le dossier et le fichier :\n>\n> ```bash\n> $ mkdir models/intermediate\n> $ code models/intermediate/int_payments__successful.sql\n> ```\n>\n> Tape le contenu montré au début de la [section 8.4](/app/lessons/c08-s04) et sauvegarde.\n>\n> **Étape 2.** Dans `models/marts/fct_orders.sql`, change la CTE d'import `payments` en `select * from {{ ref('int_payments__successful') }}` et supprime la ligne `where status = 'success'` dans `order_payments` (le git diff ci-dessus). Vérifie :\n>\n> ```bash\n> $ git status --short\n> ```\n>\n> *Résultat*\n>\n> ```text\n>  M dbt_project.yml\n>  M models/marts/fct_orders.sql\n> ?? models/intermediate/\n> ```\n>\n> **Étape 3.** Lance tout :\n>\n> ```bash\n> $ dbt run\n> ```\n>\n> **Résultat attendu :** le warning sur `intermediate` a disparu, dbt trouve 8 models et en exécute 7 :\n>\n> *Résultat*\n>\n> ```text\n> 20:40:22  Found 8 models, 10 data tests, 5 sources, 500 macros\n> ...\n> 20:40:22  6 of 7 START sql table model dbt_adnane.fct_orders ............................. [RUN]\n> 20:40:22  6 of 7 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.05s]\n> 20:40:22  7 of 7 START sql table model dbt_adnane.dim_customers .......................... [RUN]\n> 20:40:22  7 of 7 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]\n> 20:40:22\n> 20:40:22  Finished running 2 table models, 5 view models in 0 hours 0 minutes and 0.30 seconds (0.30s).\n> ...\n> 20:40:22  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7\n> ```\n>\n> **Étape 4.** Ouvre `target/compiled/jaffle_dbt/models/marts/fct_orders.sql` et trouve `__dbt__cte__int_payments__successful`. Puis vérifie que `target/run` n'a aucun fichier pour le model ephemeral :\n>\n> ```bash\n> $ ls target/compiled/jaffle_dbt/models/intermediate/\n> int_payments__successful.sql\n> $ ls target/run/jaffle_dbt/models/\n> example   marts     staging\n> ```\n>\n> **Attendu :** pas de dossier `intermediate` dans `target/run` : le model ephemeral a été compilé mais jamais exécuté. Le dossier `example` est un reste des models de démarrage du [chapitre 6](/app/modules/c06-first-project) : dbt ne supprime jamais seul les vieux fichiers de `target/` (`dbt clean` le fait). Si tu as lancé `dbt clean` après avoir supprimé les exemples, tu ne vois que `marts` et `staging`.\n>\n> **Étape 5.** Relance la requête information-schema du premier lab (étape 4). **Attendu :** les mêmes 7 relations, et pas de `int_payments__successful`. Puis essaie la requête `select count(*)` des cas limites ci-dessus : Catalog Error.\n>\n> **Étape 6.** Liste les models par materialization, puis prévisualise le model ephemeral :\n>\n> ```bash\n> $ dbt ls --select config.materialized:ephemeral config.materialized:table\n> ```\n>\n> *Résultat*\n>\n> ```text\n> jaffle_dbt.marts.dim_customers\n> jaffle_dbt.marts.fct_orders\n> jaffle_dbt.intermediate.int_payments__successful\n> ```\n>\n> (L'espace entre les deux sélecteurs veut dire « ou ». Le chapitre 16 couvre la sélection.) Puis lance `dbt show --select int_payments__successful --limit 3` : tu obtiens les trois lignes montrées plus haut.\n>\n> **Étape 7.** Construis et teste tout, puis vérifie que les totaux n'ont pas changé :\n>\n> ```bash\n> $ dbt build\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:41:13  Finished running 2 table models, 10 data tests, 5 view models in 0 hours 0 minutes and 0.39 seconds (0.39s).\n> 20:41:13\n> 20:41:13  Completed successfully\n> 20:41:13\n> 20:41:13  Done. PASS=17 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=17\n> ```\n>\n> ```bash\n> $ dbt show --inline \"select count(*) as n_orders, sum(amount) as total_amount from {{ ref('fct_orders') }}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> | n_orders | total_amount |\n> | -------- | ------------ |\n> |      300 |      5,004.4 |\n> ```\n>\n> Les mêmes 300 commandes et 5004.4 dollars qu'au [chapitre 7](/app/modules/c07-models-sources-dag) : nous avons déplacé le filtre, nous n'avons pas changé le résultat.\n>\n> **Étape 8.** Commite :\n>\n> ```bash\n> $ git add .\n> $ git commit -m \"Configure materializations; add ephemeral int_payments__successful\"\n> ```\n>\n> **Compare avec la référence.** Tu as connecté le remote `reference` et récupéré ses tags (`ref-ch06` à `ref-ch25`) au [chapitre 6](/app/modules/c06-first-project). Si `git remote -v` ne liste pas `reference`, lance d'abord les deux commandes `git remote add reference …` et `git fetch --no-tags reference …` de ce chapitre. Puis :\n>\n> ```bash\n> $ git diff ref-ch08 --stat\n>  dbt_project.yml | 8 ++++----\n>  1 file changed, 4 insertions(+), 4 deletions(-)\n> $ git diff ref-ch08 -- dbt_project.yml\n> ```\n>\n> **Attendu :** seul `dbt_project.yml` est listé, et la deuxième commande montre que les seules différences sont les commentaires (`# the project name …`, `# the folder models/staging …`) que tu as tapés depuis ce livre : le fichier de référence n'en a aucun (si tu ne les as pas tapés, rien n'est listé). Les commentaires sont sans danger. Tout autre fichier dans la liste, ou une différence dans un nom, une config ou la logique, est une erreur à corriger.\n>"
+  lessons/c08-s04/title:
+    h: 3ae2c6b70c
+    t: 8.4 Les models ephemeral
+  lessons/c08-s05/body:
+    h: f86977261f
+    t: "Tu as maintenant défini `materialized` deux fois pour `int_payments__successful` : `view` pour son dossier, `ephemeral` dans son fichier. dbt applique une règle simple de **priorité** (precedence) : **l'endroit le plus spécifique l'emporte** (piège T46).\n\n| **Rang** | **Endroit**                               | **Exemple**                              |\n|:---------|:----------------------------------------|:-----------------------------------------|\n| 1 (gagne) | `config()` dans le fichier `.sql` du model | `{{ config(materialized='ephemeral') }}`                                |\n| 2        | `config:` dans un fichier YAML de propriétés     | `- name: dim_customers / config: materialized: view`                                |\n| 3        | `dbt_project.yml`, dossier le plus profond d'abord         | `marts: +materialized: table` l'emporte sur une valeur définie sur `jaffle_dbt:` |\n| 4        | la valeur par défaut de dbt                           | `view`                                |\n\nNous avons vérifié les rangs 1 à 3 avec un fichier de propriétés temporaire (supprimé ensuite) :\n\n**models/marts/_precedence_demo.yml (temporaire)**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: dim_customers\n    config:\n      materialized: view      # beats the folder config (+materialized: table)\n  - name: int_payments__successful\n    config:\n      materialized: table     # loses: config() in the .sql file says ephemeral\n```\n\n```bash\n$ dbt ls --select config.materialized:view --resource-type model\n```\n\n*Résultat*\n\n```text\njaffle_dbt.marts.dim_customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__order_items\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__products\njaffle_dbt.staging.stripe.stg_stripe__payments\n```\n\n`dim_customers` est devenu une view (le YAML a battu le dossier), et `int_payments__successful` est resté ephemeral (le fichier a battu le YAML) : `dbt ls --select config.materialized:ephemeral config.materialized:table` a listé `fct_orders` et `int_payments__successful`. Le chapitre 10 montre toute l'histoire de la priorité, y compris les configs qui *s'additionnent* au lieu de se remplacer (tags, meta).\n\n> [!TIP]\n>\n> Sans `--resource-type model`, le même `dbt ls` a aussi listé les dix data tests des staging models : un test est sélectionné avec le model qu'il teste (sélection indirecte, chapitre 16). Ajoute `--resource-type model` quand tu ne veux que des models.\n>"
+  lessons/c08-s05/title:
+    h: bd301fd800
+    t: 8.5 Quelle config l'emporte ? Un premier regard sur la priorité
+  lessons/c08-s06/body:
+    h: 2d9779cf8d
+    t: "Que se passe-t-il dans le warehouse quand un model qui existe déjà reçoit une nouvelle materialization ? La règle de dbt est : si l'objet existe avec un type différent, dbt le remplace par un objet du nouveau type. Sur dbt-duckdb, il utilise le même swap. Nous avons testé chaque direction.\n\n**View → table** (le premier lab de ce chapitre) : `create table …__dbt_tmp`, `alter view … rename to …__dbt_backup`, `alter table …__dbt_tmp rename to …`, `drop view if exists …__dbt_backup`.\n\n**Table → view** : nous avons ajouté `{{ config(materialized='view') }}` à `dim_customers` pour une exécution.\n\n*Résultat*\n\n```text\n  create view \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\" as (\nalter table \"practice\".\"dbt_adnane\".\"dim_customers\" rename to \"dim_customers__dbt_backup\"\nalter view \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\" rename to \"dim_customers\"\n      drop table if exists \"practice\".\"dbt_adnane\".\"dim_customers__dbt_backup\" cascade\n```\n\ndbt savait que l'ancien objet était une table (il lit le catalogue du warehouse avant de construire), donc il l'a renommé avec `alter table` et supprimé avec `drop table`.\n\n**View ou table → ephemeral** : voici la surprise. Nous avons fait de `int_payments__successful` une view pour une exécution, puis à nouveau un ephemeral, et lancé `dbt run`. L'exécution était verte, `fct_orders` utilisait la CTE… et l'ancienne view était *toujours là* :\n\n*Résultat*\n\n```text\n+--------------------------+------------+\n| table_name               | table_type |\n+--------------------------+------------+\n| int_payments__successful | VIEW       |\n+--------------------------+------------+\n```\n\nUn model ephemeral ne crée rien, donc dbt ne regarde jamais l'ancien objet. Il reste, figé à sa dernière définition, et quelqu'un peut encore l'interroger par erreur. Nous l'appelons une **relation orpheline** (orphan relation) : un objet du warehouse qu'aucun model ne gère plus. Supprime-la toi-même (`drop view dbt_adnane.int_payments__successful;` dans le CLI DuckDB, avec dbt à l'arrêt).\n\n**Ephemeral → view ou table** : la direction inverse est simple. Nous avons fait de `int_payments__successful` une `table` pour une exécution : dbt a créé la table, et le `fct_orders` compilé n'avait plus de `__dbt__cte__` ; sa CTE d'import est devenue `select * from \"practice\".\"dbt_adnane\".\"int_payments__successful\"`. Dès qu'un model a une relation, `ref()` pointe vers cette relation.\n\n**Model supprimé** : la même chose arrive quand tu supprimes un fichier de model. dbt ne supprime rien ; l'ancienne relation reste. Tu feras ce nettoyage au chapitre 9 après avoir supprimé le model legacy.\n\n**Une différence de plateforme.** Sur DuckDB, Postgres, Snowflake et la plupart des plateformes, une exécution normale suffit pour transformer une table en view. dbt-bigquery est plus strict : quand une table existe déjà là où une view doit être créée, il s'arrête avec une erreur « wrong type » qui te demande de supprimer la table toi-même ou de lancer avec `--full-refresh`.\n\n> [!TRAP]\n>\n> **dbt ne supprime jamais une relation qu'il ne gère plus.** Passer un model en `ephemeral`, renommer un model ou supprimer un model laisse l'ancienne view ou table dans le warehouse. En développement, supprime-la à la main. En production, les équipes lancent généralement une macro de nettoyage (le chapitre 11 montre comment les macros peuvent exécuter du SQL).\n>"
+  lessons/c08-s06/title:
+    h: 38f6ad42da
+    t: 8.6 Changer la materialization d'un model existant
+  lessons/c08-s07/body:
+    h: cfdfdec176
+    t: "Une table est reconstruite entièrement à chaque exécution. Avec 300 commandes, cela prend 0,05 seconde. Avec 3 milliards d'événements, cela prend des heures et coûte de l'argent, chaque nuit, surtout pour recalculer des lignes qui n'ont pas changé. Un **model incrémental** (incremental model) résout cela : la première exécution construit la table complète ; chaque exécution suivante sélectionne *seulement les lignes nouvelles ou modifiées* et les ajoute (ou les met à jour) dans la table existante.\n\nTu rendras `fct_orders` incrémental au chapitre 14. Voici la forme qu'il aura, pour que tu la reconnaisses :\n\n```sql\n{{ config(\n    materialized='incremental',\n    unique_key='order_id',\n    incremental_strategy='merge'\n) }}\n\nselect * from {{ ref('int_orders__enriched') }}\n\n{% if is_incremental() %}\n-- only on later runs: the rows loaded after the newest row already in this table\nwhere loaded_at > (select max(loaded_at) from {{ this }})\n{% endif %}\n```\n\n`unique_key` dit quelles lignes *mettre à jour* au lieu de les insérer de nouveau ; `incremental_strategy` dit comment les nouvelles lignes sont appliquées ; `{{ this }}` est la propre table du model. (Le chapitre 14 rend ce filtre plus sûr avec `coalesce`.) Remarque que le commentaire avec `--` est *en dehors* de l'appel `config()` : à l'intérieur de `{{ }}`, tu es dans Jinja, où `--` n'est pas un commentaire. Nous avons essayé `materialized='table',~~-- a comment` dans l'appel et obtenu « `Compilation Error … invalid syntax for function call expression` ». Utilise plutôt un commentaire Jinja `{# … #}`.\n\nTrois idées à retenir de cet aperçu :\n\n- `is_incremental()` n'est vrai que quand la table existe déjà, que le model est incremental, et que `--full-refresh` n'est pas utilisé. Donc la première exécution (et chaque full refresh) construit tout.\n\n- L'`incremental_strategy` (`append`, `merge`, `delete+insert`, `insert_overwrite`, `microbatch`) décide comment les nouvelles lignes sont écrites. Tous les adapters ne prennent pas en charge toutes les stratégies.\n\n- `dbt run --full-refresh` supprime la table incrémentale et la reconstruit à partir de toutes les données.\n\nLe **microbatch** (objectif 1.14) est une stratégie incrémentale spéciale pour les grandes séries temporelles : tu écris le SQL pour une période, et dbt l'exécute une fois par lot (un jour, un mois…), en utilisant une colonne `event_time`. Pas besoin de `is_incremental()`. Le chapitre 14 couvre les deux en profondeur."
+  lessons/c08-s07/title:
+    h: af3989467e
+    t: '8.7 Les models incrémentaux : un aperçu'
+  lessons/c08-s08/body:
+    h: a6a19940e3
+    t: "Une **materialized view** (vue matérialisée) est un objet de base de données qui stocke ses lignes comme une table, mais que la *plateforme* rafraîchit quand ses entrées changent (automatiquement ou selon un planning). Tu obtiens la vitesse de lecture d'une table avec la fraîcheur d'une view, et dbt n'a pas besoin de la reconstruire à chaque exécution. Après la première création, un `dbt run` ressemble à un déploiement : dbt compare la configuration de l'objet existant avec tes configs. Si rien n'a changé, il demande seulement à la plateforme de rafraîchir les données ; si quelque chose a changé, la config `on_configuration_change` (ci-dessous) décide. Savoir si un changement dans le SQL seul est détecté dépend de l'adapter ; `--full-refresh` remplace toujours l'objet. Postgres est un cas particulier : il n'a pas de rafraîchissement automatique, donc là les données ne sont rafraîchies que quand dbt s'exécute.\n\n```sql\n{{ config(materialized='materialized_view') }}\n\nselect status, count(*) as number_of_orders\nfrom {{ ref('fct_orders') }}\ngroup by status\n```\n\nLes materialized views ont moins d'options et plus de restrictions que les tables, et celles-ci dépendent de la plateforme. Depuis dbt 1.6, elles sont disponibles sur des adapters comme Postgres, Redshift, Databricks et (depuis 1.7) BigQuery. **Snowflake** utilise à la place son propre objet, la **dynamic table** (table dynamique) : `materialized='dynamic_table'`, avec un warehouse à utiliser (`snowflake_warehouse`) et un délai maximum (`target_lag`, par exemple `'30 minutes'`).\n\nLa config `on_configuration_change` dit à dbt quoi faire quand tu changes la configuration d'une materialized view existante :\n\n| **Valeur**           | **Comportement**                                                                                     |\n|:--------------------|:--------------------------------------------------------------------------------------------------|\n| `apply` (par défaut) | Applique le changement à l'objet existant si possible (par exemple un index), sinon le reconstruit. |\n| `continue`           | Laisse l'objet tel quel, affiche un warning, continue l'exécution.                                     |\n| `fail`           | S'arrête avec une erreur quand un changement de configuration est détecté.                                       |\n\n`--full-refresh` ignore ce réglage : la materialized view est remplacée.\n\n**Sur DuckDB** (notre installation), la materialization n'existe pas. Nous avons essayé le model ci-dessus :\n\n*Résultat*\n\n```text\n20:41:04  1 of 1 START sql materialized_view model dbt_adnane.mv_orders_by_status ........ [RUN]\n20:41:04  1 of 1 ERROR creating sql materialized_view model dbt_adnane.mv_orders_by_status  [ERROR in 0.02s]\n...\n20:41:04    Compilation Error in model mv_orders_by_status (models/marts/mv_orders_by_status.sql)\n  `get_create_materialized_view_as_sql` has not been implemented for this adapter.\n\n  > in macro default__get_create_materialized_view_as_sql (macros/relations/materialized_view/create.sql)\n```\n\nLis le message : dbt a trouvé la materialization générique `materialized_view`, mais dbt-duckdb ne fournit pas la macro qui écrit `create materialized view` pour DuckDB. Nous avons supprimé le model de démo.\n\n> [!TRAP]\n>\n> **« `materialized_view` fonctionne de la même façon partout »** est faux (piège T45). Elle n'existe que sur les plateformes qui la prennent en charge, les options diffèrent, Snowflake utilise `dynamic_table`, et les contracts n'y sont pas pris en charge. Quand une question dit « la plateforme doit garder le résultat frais sans que dbt s'exécute », pense materialized view (ou dynamic table). Quand elle dit « ne traiter que les nouvelles lignes dans dbt », pense incremental.\n>"
+  lessons/c08-s08/title:
+    h: 6c22eac9f8
+    t: 8.8 Materialized views et dynamic tables
+  lessons/c08-s09/body:
+    h: d419879c75
+    t: 'Un **full refresh** (reconstruction complète) veut dire « jette ce que tu as et reconstruis tout à partir de toutes les données ». Le flag est `--full-refresh` (forme courte `-f`) sur `dbt run`, `dbt build` et `dbt seed`. Son effet dépend de la materialization :
+
+
+      | **Ressource** | **Effet de `--full-refresh`**                                                              |
+
+      |:-------------|:-------------------------------------------------------------------------------------|
+
+      | `view`    | Aucun. Une view est de toute façon recréée à chaque exécution.                                       |
+
+      | `table`    | Aucun. Une table est de toute façon reconstruite entièrement à chaque exécution.                             |
+
+      | `ephemeral`    | Aucun. Il n''y a rien à construire.                                                     |
+
+      | `incremental`    | Le gros : la table est reconstruite à partir de toutes les données ; `is_incremental()` est faux.             |
+
+      | `materialized_view`    | L''objet est remplacé, quoi que dise `on_configuration_change`.                                     |
+
+      | seed         | La table est supprimée et recréée (nécessaire quand les colonnes du CSV changent, chapitre 12). |
+
+      | snapshot     | `dbt snapshot` n''a pas de flag `--full-refresh` : l''historique ne peut pas être reconstruit (chapitre 13).             |
+
+
+      Nous avons vérifié les deux premières lignes. `dbt run --select stg_jaffle_shop__orders fct_orders dim_customers --full-refresh` a envoyé exactement les mêmes instructions qu''une exécution normale :
+
+
+      *Résultat*
+
+
+      ```text
+
+      create view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" as (
+
+      alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders" rename to "stg_jaffle_shop__orders__dbt_backup"
+
+      alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" rename to "stg_jaffle_shop__orders"
+
+      drop view if exists "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_backup" cascade
+
+      create  table
+
+      alter table "practice"."dbt_adnane"."fct_orders" rename to "fct_orders__dbt_backup"
+
+      alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders"
+
+      drop table if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade
+
+      ...
+
+      ```
+
+
+      `dbt run --help` le dit même avec ses propres mots : le flag fait que dbt « drop incremental models and fully-recalculate the incremental table ». (Un model incrémental peut refuser le flag avec la config `full_refresh: false`, pour protéger une énorme table : chapitre 14.)'
+  lessons/c08-s09/title:
+    h: 29aaf6b81a
+    t: 8.9 Ce que fait `--full-refresh` à chaque materialization
+  lessons/c08-s10/body:
+    h: 3dc1ef2bfa
+    t: '## Choisir par couche
+
+
+      Le guide de structure de projet de dbt Labs, et la plupart des vrais projets, partent d''une materialization par couche (le chapitre 9 explique les couches) :
+
+
+      ![Diagram](/book/figs/ch08-materializations-3.svg)
+
+
+      - **Staging : `view`.** La logique est légère, personne en dehors de l''équipe ne l''interroge, et une view ne coûte aucun stockage et est toujours aussi fraîche que les données brutes.
+
+
+      - **Intermediate : `ephemeral` ou `view`.** Ephemeral garde le warehouse propre ; une view (souvent dans un schema séparé à accès limité) est plus facile à déboguer. Notre projet utilise les deux : ephemeral pour le minuscule `int_payments__successful`, la valeur par défaut du dossier `view` pour les plus gros models intermediate du chapitre 9.
+
+
+      - **Marts : `table`.** Les outils de BI les lisent de nombreuses fois par jour ; le travail lourd doit avoir lieu une fois, pendant l''exécution.
+
+
+      ## Puis suivre les preuves
+
+
+      Le conseil de dbt Labs se résume ainsi : *commence par une view ; quand elle est trop lente à interroger, fais-en une table ; quand la table est trop lente à construire, fais-en un incremental.* Ne commence pas par des models incrémentaux « au cas où » : ils ajoutent de la complexité (stratégies, filtres, full refreshes) dont tu n''as besoin que quand le temps ou le coût est un vrai problème.
+
+
+      Un autre signal d''alerte : une longue chaîne de views (ou de models ephemeral) empilées les unes sur les autres. Chaque lecture doit calculer toute la chaîne. Le package `dbt_project_evaluator` de dbt Labs signale les chaînes de plus de cinq models non physiques (son seuil par défaut). Transformer un model du milieu de la chaîne en table règle généralement le problème.
+
+
+      | **Besoin**                  | **view** | **table**     | **ephemeral**    | **incremental** |
+
+      |:--------------------------|:---------|:--------------|:-----------------|:----------------|
+
+      | Données les plus fraîches sans exécution | la meilleure     | non (dernière exécution) | comme ses enfants  | non (dernière exécution)   |
+
+      | Lectures rapides                | non       | la meilleure          | comme ses enfants  | la meilleure            |
+
+      | `dbt run` rapide et peu coûteux     | la meilleure     | reconstruction complète  | rien à construire | seulement les nouvelles lignes   |
+
+      | Stockage                   | aucun     | complet          | aucun             | complet            |
+
+      | Facile à déboguer             | oui      | oui           | plus difficile           | plus difficile          |
+
+      | Interrogeable par la BI           | oui      | oui           | **non**           | oui            |'
+  lessons/c08-s10/title:
+    h: fee89dc94d
+    t: 8.10 Choisir une materialization
+  lessons/c08-s11/body:
+    h: 7e1d19e352
+    t: "## Python models : `table` ou `incremental` seulement\n\nUn Python model (chapitre 15) renvoie un DataFrame. dbt doit stocker ce DataFrame quelque part, donc seules deux materializations sont autorisées : `table` (la valeur par défaut pour Python) et `incremental`. Pas `view`, pas `ephemeral`. Nous avons essayé une view :\n\n*Résultat*\n\n```text\n22:08:40    Runtime Error in model py_payments (models/demo/py_payments.py)\n  Materialization \"materialization_view_default\" only supports languages ['sql']; got \"python\"\n```\n\nAvec `dbt.config(materialized=\"ephemeral\")`, dbt 1.11.16 n'a affiché aucune erreur pour le Python model lui-même ; mais un model SQL qui le référençait avec `ref` a échoué avec `Parser Error: syntax error at or near \"def\"`, parce que dbt avait collé le code Python dans le SQL comme CTE. La règle à retenir est simple : **les Python models sont `table` ou `incremental`** (piège T80), et ils ne peuvent pas lire un model ephemeral (piège T82).\n\n## Materializations personnalisées\n\nUne materialization est une macro, donc tu peux écrire la tienne : une **materialization personnalisée** (custom materialization). Elle est définie dans le dossier `macros/` avec un bloc spécial, `{% materialization my_name, default %} … {% endmaterialization %}` (`default` = pour tous les adapters ; tu peux aussi écrire une version pour un adapter, par exemple `adapter='snowflake'`). À l'intérieur, elle exécute les hooks, exécute son SQL, commite, et renvoie les relations qu'elle a créées. Les models l'utilisent comme n'importe quelle autre : `materialized='my_name'`. Très peu de projets en ont besoin, et l'examen attend seulement que tu saches qu'elle existe. Tu peux voir comment dbt cherche les materializations dans cette vraie erreur, causée par une faute de frappe (`'tabel'`) :\n\n*Résultat*\n\n```text\n22:09:57    Compilation Error in model typo_demo (models/marts/typo_demo.sql)\n  No materialization 'tabel' was found for adapter duckdb! (searched types 'default' and 'duckdb')\n```"
+  lessons/c08-s11/title:
+    h: d9ab6ff415
+    t: 8.11 Python models et materializations personnalisées
+  lessons/c08-s12/body:
+    h: b49fe28ca0
+    t: 'Tout ce qui est dans ce chapitre fonctionne de la même façon dans la dbt platform (anciennement dbt Cloud) : les materializations sont des configs dans tes fichiers, pas des réglages de l''outil.
+
+
+      - **IDE Studio.** Tape `dbt run` ou `dbt build` dans la barre de commande. Le bouton **Build** propose `run`, `build` ou `test` pour le model ouvert, seul ou avec ses models en amont ou en aval. Le bouton **Compile** remplit l''onglet **Compiled code** : pour `fct_orders`, tu y verras `__dbt__cte__int_payments__successful`. **Preview** exécute la requête du fichier ouvert et montre les lignes dans l''onglet **Results** (comme `dbt show`). Chaque commande apparaît dans l''historique d''invocations ; son interrupteur *System Logs* montre le log debug complet, le même genre de contenu que `logs/dbt.log`.
+
+
+      - **Jobs et environments.** Un job de déploiement exécute les mêmes commandes selon un planning (par exemple `dbt build` chaque nuit). Les tables et les models incrémentaux sont donc aussi frais que le *dernier job* ; les views sont toujours aussi fraîches que leurs entrées. La même materialization est utilisée dans chaque environment, sauf si tu l''écris avec du Jinja sur `target.name` (astuce de la [section 8.2](/app/lessons/c08-s02)).
+
+
+      - **Catalog** (anciennement dbt Explorer). La page d''un model montre comment il est matérialisé, et le graphe de lineage a un filtre *Materialization type* qui colore chaque node (table, view, incremental, ephemeral, materialized view). Les filtres de recherche peuvent aussi filtrer sur la materialization.'
+  lessons/c08-s12/title:
+    h: d979d36329
+    t: 8.12 Dans la dbt platform
+  lessons/c08-sum/body:
+    h: 2b1cd8e1d1
+    t: '- Une materialization enveloppe ton `select` dans le SQL qui le construit. Cinq intégrées : `view` (**par défaut**), `table`, `ephemeral`, `incremental`, `materialized_view` ; des materializations personnalisées sont possibles.
+
+
+      - Configure `materialized` dans `config()`, dans un fichier YAML de propriétés, ou par dossier dans `dbt_project.yml` (`+materialized`, nom du projet d''abord). Le plus spécifique l''emporte : fichier \> YAML \> projet (dossier le plus profond) \> valeur par défaut.
+
+
+      - Un dossier mal orthographié dans `dbt_project.yml` ne donne qu''un warning « unused configuration paths ».
+
+
+      - Les views et les tables sont reconstruites à *chaque* exécution. dbt-duckdb utilise un swap : construire `__dbt_tmp`, renommer l''ancien objet en `__dbt_backup`, renommer, commiter, supprimer la sauvegarde. Si le `select` échoue, l''ancien objet reste.
+
+
+      - `target/compiled` = le `select` ; `target/run` = l''enveloppe `create` ; `logs/dbt.log` = chaque instruction.
+
+
+      - Ephemeral = aucun objet ; SQL injecté comme `__dbt__cte__<name>`. `dbt run -s` ne construit rien, `dbt show` le prévisualise, les tests fonctionnent ; les outils de BI, `run-operation`, les Python models et les contracts ne peuvent pas l''utiliser, et ses hooks ne s''exécutent jamais.
+
+
+      - dbt ne supprime jamais ce qu''il ne gère plus : passer à ephemeral ou supprimer un model laisse une relation orpheline. Dans l''autre sens (ephemeral → table ou view), la relation est créée et `ref()` pointe maintenant vers elle.
+
+
+      - `--full-refresh` compte pour les models incrémentaux (et les materialized views, les seeds) ; il ne change rien pour les views, les tables et les models ephemeral. Les snapshots n''ont pas un tel flag.
+
+
+      - Les materialized views dépendent de la plateforme (`on_configuration_change` : `apply`/`continue`/`fail`) ; Snowflake utilise `dynamic_table` ; DuckDB ne les implémente pas.
+
+
+      - Choisis par couche (views pour le staging, ephemeral ou views pour l''intermediate, tables pour les marts), puis suis les preuves : view → table → incremental. Python models : `table` ou `incremental` seulement.'
+  lessons/c08-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 04a5cb554e
+    t: Chapitre 8 — Materializations
+  quiz/questions/c08-q01/explanation:
+    h: 78b5da7e71
+    t: 'La materialization par défaut est `view`. A est la croyance erronée la plus courante (piège T42). C : ephemeral doit être configuré. D : `materialized` est facultatif.'
+  quiz/questions/c08-q01/options/0:
+    h: a328da1e39
+    t: Une table.
+  quiz/questions/c08-q01/options/1:
+    h: 1f04349db9
+    t: Une view.
+  quiz/questions/c08-q01/options/2:
+    h: 3a43979d16
+    t: 'Rien : le model est ephemeral par défaut.'
+  quiz/questions/c08-q01/options/3:
+    h: 5c6809e67c
+    t: 'Une erreur : `materialized` est obligatoire.'
+  quiz/questions/c08-q01/prompt:
+    h: 0d9bcfc897
+    t: Un nouveau model `stg_shop__refunds.sql` n'a aucun bloc `config()`, aucune entrée dans un YAML de propriétés, et aucun bloc `models:` ne couvre son dossier dans `dbt_project.yml`. Que crée `dbt run` ?
+  quiz/questions/c08-q02/explanation:
+    h: 17d624e003
+    t: 'Un model ephemeral n''a aucune relation dans le warehouse : « does not exist ». A et B décrivent une view et une table. D : une requête SQL dans un outil de BI ne déclenche jamais dbt.'
+  quiz/questions/c08-q02/options/0:
+    h: 02e9b01fc3
+    t: La requête fonctionne et renvoie les dernières données.
+  quiz/questions/c08-q02/options/1:
+    h: 82bb7fb37a
+    t: La requête fonctionne mais renvoie les données de la dernière exécution de `dbt run`.
+  quiz/questions/c08-q02/options/2:
+    h: 307481d6ee
+    t: 'La requête échoue : aucune table ni view de ce nom n''existe dans le warehouse.'
+  quiz/questions/c08-q02/options/3:
+    h: 7a3aeaa245
+    t: La requête déclenche `dbt run` pour le model.
+  quiz/questions/c08-q02/prompt:
+    h: 6b2730ee04
+    t: '`int_customers__deduped` est ephemeral. Un collègue lance `select * from analytics.int_customers__deduped` dans l''outil de BI. Que se passe-t-il ?'
+  quiz/questions/c08-q03/explanation:
+    h: 3c04fe7cdb
+    t: (deux underscores, `dbt`, deux underscores, `cte`, deux underscores, puis le nom du model).
+  quiz/questions/c08-q03/prompt:
+    h: c2a34a0181
+    t: '`fct_orders` référence le model ephemeral `int_payments__successful`. Dans `target/compiled`, la CTE injectée s''appelle \_\_\_\_\_\_.'
+  quiz/questions/c08-q04/explanation:
+    h: 41ff14834d
+    t: Sur DuckDB, la macro de materialized view n'est pas implémentée (Compilation Error). Sur une plateforme qui la prend en charge, dbt enverrait `create materialized view`.
+  quiz/questions/c08-q04/extra/right/0:
+    h: 26776ce908
+    t: Aucune instruction propre ; son SQL apparaît à l'intérieur d'autres models.
+  quiz/questions/c08-q04/extra/right/1:
+    h: 2b22232f1b
+    t: '`create view …__dbt_tmp`, deux renommages, `drop view …__dbt_backup`.'
+  quiz/questions/c08-q04/extra/right/2:
+    h: 52c238743b
+    t: 'Une Compilation Error : l''adapter ne l''implémente pas.'
+  quiz/questions/c08-q04/extra/right/3:
+    h: b8363185b2
+    t: '`create table …__dbt_tmp as`, deux renommages, `drop table …__dbt_backup`.'
+  quiz/questions/c08-q04/options/0:
+    h: c6aa643fd6
+    t: '`view`'
+  quiz/questions/c08-q04/options/1:
+    h: c54cd15db6
+    t: '`table`'
+  quiz/questions/c08-q04/options/2:
+    h: 41bdca3050
+    t: '`ephemeral`'
+  quiz/questions/c08-q04/options/3:
+    h: 774f55a85a
+    t: '`materialized_view`'
+  quiz/questions/c08-q04/prompt:
+    h: c45cfc5a41
+    t: Associe chaque materialization à ce que dbt-duckdb envoie au warehouse pour un model existant.
+  quiz/questions/c08-q05/explanation:
+    h: cc5d9662d9
+    t: 'Le dossier est `models/marts`, donc la clé doit être `marts:`. `mart:` ne correspond à aucun dossier : dbt ne fait que prévenir (« unused configuration paths ») et les marts gardent la valeur par défaut `view`. Les lignes 4–7 sont correctes.'
+  quiz/questions/c08-q05/prompt:
+    h: 34e9bbb766
+    t: Après ce changement, `dbt run` affiche « There are 1 unused configuration paths » et les marts restent des views. Quelle ligne est fausse ?
+  quiz/questions/c08-q06/explanation:
+    h: 856aa57844
+    t: 'B : il n''y a aucun objet sur lequel faire un select. D : les contracts ne sont pas pris en charge sur les models ephemeral. E : `dbt run -s` sur un model ephemeral ne construit rien du tout.'
+  quiz/questions/c08-q06/options/0:
+    h: 3000fc4e94
+    t: Ils ne créent aucun objet dans le warehouse.
+  quiz/questions/c08-q06/options/1:
+    h: e67be0874d
+    t: Un outil de BI peut faire un select dessus comme sur une view.
+  quiz/questions/c08-q06/options/2:
+    h: 4c21112701
+    t: Leur SQL est injecté comme CTE dans chaque model qui les référence.
+  quiz/questions/c08-q06/options/3:
+    h: 91ac0595a9
+    t: Ils prennent en charge les model contracts appliqués.
+  quiz/questions/c08-q06/options/4:
+    h: f17c2a1fd1
+    t: '`dbt run --select` sur un model ephemeral le construit comme une view.'
+  quiz/questions/c08-q06/prompt:
+    h: b4f308daa3
+    t: Quelles deux affirmations sur les models ephemeral sont vraies ?
+  quiz/questions/c08-q07/explanation:
+    h: 5195b7872d
+    t: Une table est reconstruite entièrement à chaque exécution, avec ou sans le flag (nous avons vu des instructions identiques). Un model incrémental est reconstruit de zéro. Un model ephemeral n'a jamais d'objet. `--full-refresh` l'emporte sur `on_configuration_change` et remplace la materialized view.
+  quiz/questions/c08-q07/options/0:
+    h: bbc1267b75
+    t: … un model `table` ? (il est reconstruit différemment d'une exécution normale)
+  quiz/questions/c08-q07/options/1:
+    h: 4fe8a63d89
+    t: … un model `incremental` ? (il est reconstruit à partir de toutes les données)
+  quiz/questions/c08-q07/options/2:
+    h: 1e5f4dd77d
+    t: … un model `ephemeral` ? (il est construit cette fois)
+  quiz/questions/c08-q07/options/3:
+    h: 85d58c0599
+    t: … une `materialized_view` dont `on_configuration_change` vaut `continue` ? (elle est remplacée quand même)
+  quiz/questions/c08-q07/prompt:
+    h: 695179b672
+    t: Tu lances `dbt run --full-refresh`. Le flag change-t-il ce qui se passe pour…
+  quiz/questions/c08-q08/explanation:
+    h: b13184a630
+    t: Construire sous un nom temporaire, déplacer l'ancienne table vers le nom de sauvegarde, donner à la nouvelle table le vrai nom, commiter, puis supprimer la sauvegarde.
+  quiz/questions/c08-q08/options/0:
+    h: 8b5f78875d
+    t: '`drop table if exists … fct_orders__dbt_backup`'
+  quiz/questions/c08-q08/options/1:
+    h: 84697d2343
+    t: '`alter table … fct_orders__dbt_tmp rename to fct_orders`'
+  quiz/questions/c08-q08/options/2:
+    h: '1e36174259'
+    t: '`create table … fct_orders__dbt_tmp as (select …)`'
+  quiz/questions/c08-q08/options/3:
+    h: 2a4a5894f6
+    t: '`COMMIT`'
+  quiz/questions/c08-q08/options/4:
+    h: d924e3be08
+    t: '`alter table … fct_orders rename to fct_orders__dbt_backup`'
+  quiz/questions/c08-q08/prompt:
+    h: 775204398c
+    t: 'Mets dans l''ordre les instructions que dbt-duckdb exécute pour reconstruire la table existante `fct_orders` :'
+  quiz/questions/c08-q09/explanation:
+    h: d6166f8c9f
+    t: 'L''endroit le plus spécifique l''emporte : `config()` dans le fichier, puis le YAML de propriétés, puis `dbt_project.yml`. B serait juste sans le bloc `config()` ; A seulement si la config de dossier était la seule. D : dbt n''a pas une telle erreur.'
+  quiz/questions/c08-q09/options/0:
+    h: a328da1e39
+    t: Une table.
+  quiz/questions/c08-q09/options/1:
+    h: 1f04349db9
+    t: Une view.
+  quiz/questions/c08-q09/options/2:
+    h: 8e2063d8a5
+    t: Ephemeral.
+  quiz/questions/c08-q09/options/3:
+    h: 8f574cbded
+    t: dbt s'arrête avec une erreur « conflicting configs ».
+  quiz/questions/c08-q09/prompt:
+    h: 1587ed8e66
+    t: '`models/marts/` a `+materialized: table` dans `dbt_project.yml` ; `_marts__models.yml` définit `materialized: view` pour `fct_daily` ; `fct_daily.sql` commence par `{{ config(materialized=''ephemeral'') }}`. Qu''est `fct_daily` ?'
+  quiz/questions/c08-q10/explanation:
+    h: ab98c08ec0
+    t: 'dbt ne supprime jamais une relation qu''il ne gère plus : l''ancienne view est orpheline. A est la croyance erronée courante. C : un model ephemeral ne crée rien, donc il n''y a pas de conflit. D : les views ne changent pas toutes seules.'
+  quiz/questions/c08-q10/options/0:
+    h: 59d9ca4293
+    t: dbt a supprimé la view `int_orders` pendant l'exécution.
+  quiz/questions/c08-q10/options/1:
+    h: 7c151a0b48
+    t: La view `int_orders` existe toujours avec son ancienne définition ; ses enfants utilisent maintenant une CTE.
+  quiz/questions/c08-q10/options/2:
+    h: 6d9ac7c726
+    t: Le job a échoué, parce qu'une view du même nom existe.
+  quiz/questions/c08-q10/options/3:
+    h: 40893f7abb
+    t: La view lit maintenant depuis la CTE de ses enfants.
+  quiz/questions/c08-q10/prompt:
+    h: 8523b76c2d
+    t: '`int_orders` était une view en production. Tu la changes en ephemeral et le job de nuit s''exécute. Qu''est-ce qui est vrai le lendemain matin ?'
+  quiz/questions/c08-q11/explanation:
+    h: 52e17ec8af
+    t: « Materialization … only supports languages \[’sql’\]; got "python" ». Les Python models sont `table` ou `incremental`. A, C, D sont des comportements inventés.
+  quiz/questions/c08-q11/options/0:
+    h: 2b1f13103e
+    t: 'Cela fonctionne : dbt crée une view au-dessus du DataFrame.'
+  quiz/questions/c08-q11/options/1:
+    h: e3b0a0ab16
+    t: 'Cela échoue : la materialization view ne prend en charge que SQL.'
+  quiz/questions/c08-q11/options/2:
+    h: '0560442657'
+    t: dbt construit silencieusement une table à la place.
+  quiz/questions/c08-q11/options/3:
+    h: '1819360005'
+    t: Cela ne fonctionne que sur Snowflake.
+  quiz/questions/c08-q11/prompt:
+    h: eaab06ea5f
+    t: Un Python model contient `dbt.config(materialized="view")`. Que se passe-t-il avec `dbt run` ?
+  quiz/questions/c08-q12/explanation:
+    h: 3092a25293
+    t: 'Une logique lourde lue de nombreuses fois, des données qui changent une fois par nuit : calcule une fois, lis vite. A fait répéter les cinq jointures à chaque tableau de bord. B n''est même pas interrogeable par les tableaux de bord. D n''est pas disponible partout, et n''est pas nécessaire quand les données changent une fois par jour.'
+  quiz/questions/c08-q12/options/0:
+    h: eef53c0fba
+    t: '`view`, pour que les tableaux de bord voient toujours les dernières données.'
+  quiz/questions/c08-q12/options/1:
+    h: 36c3b61582
+    t: '`ephemeral`, pour économiser du stockage.'
+  quiz/questions/c08-q12/options/2:
+    h: 0d365d3b02
+    t: '`table`, reconstruite par le job de nuit après le chargement.'
+  quiz/questions/c08-q12/options/3:
+    h: a5ec89f607
+    t: '`materialized_view` sur toutes les plateformes.'
+  quiz/questions/c08-q12/prompt:
+    h: bcaf40f638
+    t: Ton mart `fct_sales` joint cinq grosses tables. Quarante tableaux de bord le lisent chaque matin ; les données brutes sont chargées une fois par nuit. Quelle materialization est le meilleur premier choix ?
+  quiz/questions/c08-q13/explanation:
+    h: 995f5edeb4
+    t: ', par défaut **`apply`** (autres valeurs : `continue`, `fail`).'
+  quiz/questions/c08-q13/prompt:
+    h: 71934d38b9
+    t: La config qui décide ce que dbt fait quand la configuration d'une materialized view existante change est \_\_\_\_\_\_ ; sa valeur par défaut est \_\_\_\_\_\_.
+  quiz/questions/c08-q14/explanation:
+    h: f1992af149
+    t: '`logs/dbt.log` contient chaque instruction dans l''ordre. A ne contient que le `select` compilé ; B ne contient que l''instruction principale `create … as` ; D contient les métadonnées du projet, pas le SQL exécuté.'
+  quiz/questions/c08-q14/options/0:
+    h: c568abf924
+    t: '`target/compiled/`'
+  quiz/questions/c08-q14/options/1:
+    h: 360491b630
+    t: '`target/run/`'
+  quiz/questions/c08-q14/options/2:
+    h: a42ebd4979
+    t: '`logs/dbt.log`'
+  quiz/questions/c08-q14/options/3:
+    h: dc50f337f0
+    t: '`target/manifest.json`'
+  quiz/questions/c08-q14/prompt:
+    h: e3efb7fdda
+    t: Tu veux voir *toutes* les instructions que dbt a envoyées pour un model table, y compris les renommages et le `drop` de la sauvegarde. Où regardes-tu ?
+  quiz/questions/c08-q15/explanation:
+    h: 8643dd151f
+    t: 'Le model ephemeral n''est pas exécuté, donc l''exécution ne compte que les 7 autres models (« Found 8 models » mais « 1 of 7 »). C est inventé. D : les threads changent combien de models tournent en même temps, pas combien tournent.'
+  quiz/questions/c08-q15/options/0:
+    h: fe5dbbcea5
+    t: '8'
+  quiz/questions/c08-q15/options/1:
+    h: 902ba3cda1
+    t: '7'
+  quiz/questions/c08-q15/options/2:
+    h: 9f6bfeb419
+    t: 9 (le model ephemeral compte deux fois)
+  quiz/questions/c08-q15/options/3:
+    h: 60e7c829a0
+    t: Cela dépend du nombre de threads.
+  quiz/questions/c08-q15/prompt:
+    h: 8f7ea505b7
+    t: Un projet a 8 models ; l'un d'eux est ephemeral, les autres sont des views et des tables. `dbt run` affiche « `1 of N START …` ». Que vaut N ?
+  quiz/questions/c08-q16/explanation:
+    h: cf1b34dc48
+    t: '`profiles.yml` contient les réglages de connexion (targets, credentials, threads), jamais les configs de models.'
+  quiz/questions/c08-q16/options/0:
+    h: f536209859
+    t: … un bloc `config()` dans le fichier du model ?
+  quiz/questions/c08-q16/options/1:
+    h: 1dad9a75c5
+    t: … `profiles.yml` ?
+  quiz/questions/c08-q16/options/2:
+    h: cdb8ca9417
+    t: … un fichier YAML de propriétés, sous `config:` ?
+  quiz/questions/c08-q16/options/3:
+    h: d0f71f30d3
+    t: … `dbt_project.yml`, pour le dossier du model ?
+  quiz/questions/c08-q16/prompt:
+    h: 3e7c765ded
+    t: Peux-tu définir `materialized` pour un model dans…
+  quiz/questions/c08-q17/explanation:
+    h: 68e70e7780
+    t: 'Snowflake utilise des dynamic tables à la place des materialized views ; `target_lag` fixe le délai maximum. A : dbt-snowflake ne prend pas en charge `materialized_view`. C : `lookback` est une config de microbatch et la plateforme ne rafraîchit pas les models incrémentaux. D : il n''existe pas de config `refresh` pour les views.'
+  quiz/questions/c08-q17/options/0:
+    h: 7f16eb0e74
+    t: '`materialized=''materialized_view''`'
+  quiz/questions/c08-q17/options/1:
+    h: d5b5343d88
+    t: '`materialized=''dynamic_table''` avec `target_lag=''30 minutes''`'
+  quiz/questions/c08-q17/options/2:
+    h: a2a700c5d1
+    t: '`materialized=''incremental''` avec `lookback=30`'
+  quiz/questions/c08-q17/options/3:
+    h: a290e53292
+    t: '`materialized=''view''` avec `refresh=''30 minutes''`'
+  quiz/questions/c08-q17/prompt:
+    h: 9eaf7a919a
+    t: Sur Snowflake, tu veux un objet que la plateforme rafraîchit toute seule avec un délai maximum de 30 minutes. Quelle config écris-tu ?
+  quiz/questions/c08-q18/explanation:
+    h: 102ff62748
+    t: 'Le `+` marque une config. A le confond avec le `+` de `grants` (chapitre 10). C et D sont faux : les tests ont leurs propres configs, et `dbt_project.yml` a la priorité la *plus basse* parmi les trois endroits.'
+  quiz/questions/c08-q18/options/0:
+    h: a8c5ab115c
+    t: Ajouter `table` à la liste des materializations du dossier.
+  quiz/questions/c08-q18/options/1:
+    h: 4a49c81501
+    t: '`materialized` est une config, pas le nom d''un sous-dossier.'
+  quiz/questions/c08-q18/options/2:
+    h: 8e5591505f
+    t: La config s'applique aussi aux tests.
+  quiz/questions/c08-q18/options/3:
+    h: 12125dd863
+    t: La valeur l'emporte sur les blocs `config()` des fichiers.
+  quiz/questions/c08-q18/prompt:
+    h: d22b3d75d0
+    t: 'Que signifie le `+` dans `+materialized: table` dans `dbt_project.yml` ?'
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 1dddecfa41
+    t: 'Une materialization est la façon dont dbt transforme ton `select` en quelque chose dans le warehouse : une view, une table, rien du tout (ephemeral), une table qui grandit par petits morceaux (incremental), ou une materialized view.'
+  title:
+    h: 9be74dcd61
+    t: Materializations

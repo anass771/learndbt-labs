@@ -1,0 +1,1226 @@
+# Translation of c13-snapshots (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c13-snapshots
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 0256db9718
+    t: 'Créer des snapshots en YAML (dbt 1.9+) : `relation`, `unique_key`, les stratégies `timestamp` et `check`, `hard_deletes`, `dbt_valid_to_current`, `snapshot_meta_column_names`, `schema`/`database`/`alias`.'
+  intro/objectives/1:
+    h: 233fe78840
+    t: 'Lire une table de snapshot : les colonnes meta `dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, `dbt_valid_to` (et `dbt_is_deleted`), lignes courantes, historique et requêtes à une date donnée.'
+  intro/objectives/2:
+    h: 1da60f7858
+    t: Reconnaître l'ancienne syntaxe SQL (`{% snapshot %}`, `target_schema`, `invalidate_hard_deletes`).
+  intro/objectives/3:
+    h: 1248b1c9d4
+    t: La commande `dbt snapshot`, les snapshots dans `dbt build`, la sélection, et ce que `dbt run` ignore.
+  intro/objectives/4:
+    h: dece3ea69d
+    t: Ce que `--empty` fait à un snapshot (et le seul cas où il détruit l'historique).
+  intro/objectives/5:
+    h: 4c0f74107f
+    t: Les configs de snapshots dans `dbt_project.yml` et comment `generate_schema_name` décide où les snapshots sont construits.
+  lessons/c13-s00/body:
+    h: b518a87cad
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.10** Créer des snapshots en YAML (dbt 1.9+) : `relation`, `unique_key`, les stratégies `timestamp` et `check`, `hard_deletes`, `dbt_valid_to_current`, `snapshot_meta_column_names`, `schema`/`database`/`alias`.
+
+      >
+
+      > - **EXAM 1.10** Lire une table de snapshot : les colonnes meta `dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, `dbt_valid_to` (et `dbt_is_deleted`), lignes courantes, historique et requêtes à une date donnée.
+
+      >
+
+      > - **EXAM 1.10** Reconnaître l''ancienne syntaxe SQL (`{% snapshot %}`, `target_schema`, `invalidate_hard_deletes`).
+
+      >
+
+      > - **EXAM 1.4** La commande `dbt snapshot`, les snapshots dans `dbt build`, la sélection, et ce que `dbt run` ignore.
+
+      >
+
+      > - **EXAM 1.12** Ce que `--empty` fait à un snapshot (et le seul cas où il détruit l''historique).
+
+      >
+
+      > - **EXAM 1.6** Les configs de snapshots dans `dbt_project.yml` et comment `generate_schema_name` décide où les snapshots sont construits.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Le 2 janvier, l''équipe marketing pose une question simple : « Combien de chiffre d''affaires nos clients *au Maroc* ont-ils rapporté l''an dernier ? » Tu lances la requête et tu obtiens un nombre. Une semaine plus tard, l''équipe finance lance la même requête et obtient un nombre plus petit. Personne n''a changé le SQL. Ce qui a changé, ce sont les données : trois clients ont déménagé dans un autre pays, et le système source a simplement *écrasé* leur `country`. L''ancienne valeur a disparu. Ton warehouse ne connaît que le présent.
+
+      >
+
+      > Les systèmes source sont faits pour faire tourner l''entreprise *aujourd''hui*, donc ils modifient les lignes sur place. L''analytique a souvent besoin d''*hier* aussi : quel était le statut de cette commande le 31 décembre ? Quel abonnement avait ce client quand il a résilié ? dbt répond avec les **snapshots**. Un snapshot est une table que dbt maintient pour toi, où chaque changement d''une table source devient une nouvelle ligne avec une période de validité. Les snapshots sont un objectif officiel de l''examen (1.10, « creating snapshots in YAML »), et l''examen les aime parce qu''ils sont pleins de petites règles précises : quelle stratégie demande quelle config, ce que contient `dbt_valid_to`, ce qui arrive aux lignes supprimées, quelle commande les exécute. Ce chapitre te donne toutes ces règles, et tu verras chacune se produire dans ton propre projet.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un snapshot est une table que dbt construit à partir d''une source puis met à jour à chaque `dbt snapshot` (ou `dbt build`) : quand une ligne change, dbt ferme l''ancienne version (il remplit `dbt_valid_to`) et insère une nouvelle version, si bien que tout l''historique est conservé. dbt détecte les changements soit avec une colonne « dernière mise à jour » fiable (stratégie `timestamp`), soit en comparant des colonnes choisies (stratégie `check`), en associant toujours les lignes par une `unique_key`. Depuis dbt 1.9, tu déclares les snapshots en YAML, et comme l''historique ne peut pas être reconstruit depuis la source, tu protèges les tables de snapshot et tu les exécutes souvent.
+
+      >'
+  lessons/c13-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c13-s01/body:
+    h: '7343449562'
+    t: '## Un rappel rapide sur le SCD Type 2
+
+
+      Au [chapitre 1](/app/modules/c01-data-world) ([section 1.6](/app/lessons/c01-s06)), tu as rencontré la **slowly changing dimension** (SCD) : une dimension dont les valeurs changent de temps en temps, comme le pays d''un client. Il y a deux réponses classiques :
+
+
+      - **SCD Type 1** : écraser l''ancienne valeur. C''est ce que fait notre système source. Simple, mais le passé est perdu.
+
+
+      - **SCD Type 2** : garder *chaque version* de la ligne. Chaque version a un début (« valid from ») et une fin (« valid to »). La version courante n''a pas encore de fin.
+
+
+      Un snapshot dbt est un SCD Type 2, construit et maintenu automatiquement.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à un tableau blanc dans une boutique. Chaque matin, le gérant efface les prix d''hier et écrit ceux d''aujourd''hui. Si tu ne regardes que le tableau, tu ne peux jamais savoir le prix d''un croissant la semaine dernière. Un snapshot est un carnet posé à côté du tableau. À chaque fois que tu regardes le tableau, tu le compares avec la dernière page de ton carnet, et tu notes *seulement ce qui a changé*, avec la date. Le carnet grossit lentement, et il peut répondre à des questions sur n''importe quel jour depuis que tu as commencé à écrire. Remarque deux choses : tu dois regarder le tableau *souvent* (un prix qui change deux fois entre deux visites n''est noté qu''une fois), et tu ne pourras jamais remplir le carnet pour les jours *d''avant* son achat.
+
+      >
+
+
+      ## À quoi ressemble un snapshot
+
+
+      Voici le client 5 après deux exécutions du snapshot dans notre projet (tu produiras cette table, avec tes propres timestamps, dans le Lab 2). Entre les deux exécutions, le client a déménagé du Maroc vers la France :
+
+
+      *Résultat*
+
+
+      ```text
+
+      +----+---------+----------------------------+----------------------------+
+
+      | id | country | dbt_valid_from             | dbt_valid_to               |
+
+      +----+---------+----------------------------+----------------------------+
+
+      |  5 | Morocco | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |
+
+      |  5 | France  | 2026-10-21 20:54:01.282770 | NULL                       |
+
+      +----+---------+----------------------------+----------------------------+
+
+      ```
+
+
+      Deux lignes pour un seul client : l''ancienne version est *fermée* (elle a un `dbt_valid_to`), la nouvelle version est *courante* (`dbt_valid_to` est NULL). La fin d''une version est exactement le début de la suivante, donc il n''y a ni trou ni chevauchement.
+
+
+      ![Diagram](/book/figs/ch13-snapshots-1.svg)
+
+
+      Avec une telle table, tu peux répondre à trois types de questions :
+
+
+      - **État courant** : `where dbt_valid_to is null` donne une ligne par client, comme aujourd''hui.
+
+
+      - **Historique d''une clé** : `where id = 5 order by dbt_valid_from` raconte toute l''histoire du client 5.
+
+
+      - **État à un moment donné** (une **point-in-time query**) : quelle version était valide à l''instant *T* ? La règle est `T >= dbt_valid_from and (T < dbt_valid_to or dbt_valid_to is null)`.'
+  lessons/c13-s01/title:
+    h: c9872cba85
+    t: 13.1 Pourquoi garder l'historique ?
+  lessons/c13-s02/body:
+    h: b979ebfa93
+    t: 'Un snapshot est un **type de ressource**, comme un model, un seed ou un test. Il a un nom, une config, un node dans le DAG, et il crée une table dans le warehouse. Mais il se comporte autrement qu''un model :
+
+
+      |                   | **Model en table**                                      | **Snapshot**                                                        |
+
+      |:------------------|:-----------------------------------------------------|:--------------------------------------------------------------------|
+
+      | À chaque exécution          | Reconstruit la table de zéro (drop puis create). | Compare la source avec la table et *ajoute* des lignes. Ne reconstruit jamais. |
+
+      | Historique           | Aucun : la table montre la source telle qu''elle est maintenant.       | Chaque version de chaque ligne depuis la première exécution.                     |
+
+      | Peut être recréé ? | Oui, à tout moment, depuis les sources.                     | **Non**. Si tu le supprimes, le passé est perdu pour toujours.                   |
+
+      | Commande           | `dbt run`, `dbt build`                                 | `dbt snapshot`, `dbt build` (pas `dbt run`)                                |
+
+      | Défini dans        | un fichier `.sql` (ou `.py`) dans `models/`         | une entrée YAML sous `snapshots:` (1.9+), ou un ancien fichier `.sql`     |
+
+
+      ## Ce que dbt fait à chaque exécution
+
+
+      - **Première exécution** : la table n''existe pas. dbt la crée avec chaque ligne de la source plus quatre colonnes supplémentaires, les **meta columns**. Chaque ligne est courante (`dbt_valid_to` est NULL).
+
+
+      - **Chaque exécution suivante** : dbt relit la source et associe chaque ligne source à la ligne *courante* du snapshot qui a la même `unique_key`. Puis, pour chaque clé :
+
+
+      | **Situation**                                                              | **Ce que fait dbt**                                                                  |
+
+      |:---------------------------------------------------------------------------|:-----------------------------------------------------------------------------------|
+
+      | Nouvelle clé (pas encore dans le snapshot)                                          | L''insère comme nouvelle ligne courante.                                                   |
+
+      | La clé existe et la ligne a *changé*                                           | Ferme la version courante (remplit son `dbt_valid_to`) et insère une nouvelle version courante. |
+
+      | La clé existe et rien n''a changé                                             | Rien.                                                                           |
+
+      | La clé n''est plus dans la source (**hard delete**) | Rien par défaut ; voir `hard_deletes` ([section 13.8](/app/lessons/c13-s08)).          |
+
+
+      Comment dbt décide-t-il qu''une ligne a « changé » ? C''est le rôle de la **snapshot strategy** ([section 13.4](/app/lessons/c13-s04)).
+
+
+      ## Les meta columns
+
+
+      | **Colonne** | **Signification**                                                                                                                                             |
+
+      |:-----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | `dbt_scd_id`  | Un identifiant unique pour chaque *version* (chaque ligne du snapshot) : un hash (MD5) de la `unique_key` et de l''heure du changement. dbt l''utilise en interne pour retrouver la ligne à fermer. |
+
+      | `dbt_updated_at`  | L''heure du changement que dbt a enregistrée pour cette version : la valeur de `updated_at` (stratégie `timestamp`) ou l''heure de l''exécution du snapshot (stratégie `check`).           |
+
+      | `dbt_valid_from`  | Quand cette version est devenue valide. Même valeur que `dbt_updated_at` quand la ligne est insérée.                                                                       |
+
+      | `dbt_valid_to`  | Quand cette version a cessé d''être valide. **NULL pour la version courante** (sauf si tu définis `dbt_valid_to_current`).                                                     |
+
+      | `dbt_is_deleted`  | Seulement avec `hard_deletes: new_record` : `True` sur la ligne qui enregistre une suppression, `False` sinon.                                                                 |
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Les lignes courantes ont `dbt_valid_to` = aujourd''hui. »** Non. Par défaut, la version courante a `dbt_valid_to` = **NULL**. Une requête pour les lignes courantes est `where dbt_valid_to is null`, pas `where dbt_valid_to = current_date`. Depuis 1.9, la config `dbt_valid_to_current` peut remplacer NULL par une date lointaine comme 9999-12-31 ([section 13.9](/app/lessons/c13-s09)). Voir le piège T62 au [chapitre 27](/app/modules/c27-exam-strategy).
+
+      >
+
+
+      > [!TRAP]
+
+      >
+
+      > **« `dbt run` met aussi à jour mes snapshots. »** Non. `dbt run` ne construit que des models. Les snapshots s''exécutent avec `dbt snapshot` ou `dbt build`. Nous avons essayé de sélectionner un snapshot avec `dbt run` :
+
+      >
+
+      > ```bash
+
+      > $ dbt run -s customers_snapshot
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 22:05:12  Found 12 models, 2 analyses, 1 seed, 12 data tests, 2 snapshots, 5 sources, 669 macros
+
+      > 22:05:12  Nothing to do. Try checking your model configs and model specification args
+
+      > ```
+
+      >
+
+      > Pas d''erreur, juste « Nothing to do ». Pièges T60 et T29 au [chapitre 27](/app/modules/c27-exam-strategy).
+
+      >'
+  lessons/c13-s02/title:
+    h: 6903d048cc
+    t: '13.2 Les snapshots dans dbt : vue d''ensemble'
+  lessons/c13-s03/body:
+    h: eec1a7f89b
+    t: "## Où va le fichier\n\nDepuis dbt 1.9, un snapshot est une entrée YAML sous la clé de premier niveau `snapshots:`. L'endroit habituel est le dossier `snapshots/` que `dbt init` a créé au chapitre 6 (la ligne `snapshot-paths: [\"snapshots\"]` de `dbt_project.yml`). Le nom du fichier est libre ; nous utilisons `snapshots/snapshots.yml`. dbt accepte aussi des entrées de snapshot YAML dans un fichier `.yml` à l'intérieur de `models/` : nous avons testé un snapshot déclaré dans `models/staging/jaffle_shop/_demo_snapshots.yml` et il a été construit normalement. Les garder dans `snapshots/` est plus clair.\n\n## L'anatomie d'un snapshot YAML\n\nVoici les deux snapshots de notre projet, exactement comme dans le dépôt de référence (tag `ch13`) :\n\n**snapshots/snapshots.yml**\n\n```yaml\nversion: 2\n\nsnapshots:\n  - name: customers_snapshot\n    description: History of each customer's email and country (check strategy).\n    relation: source('jaffle_shop', 'customers')\n    config:\n      schema: snapshots\n      unique_key: id\n      strategy: check\n      check_cols: ['email', 'country']\n\n  - name: orders_snapshot\n    description: History of each order (timestamp strategy on _loaded_at).\n    relation: source('jaffle_shop', 'orders')\n    config:\n      schema: snapshots\n      unique_key: id\n      strategy: timestamp\n      updated_at: _loaded_at\n```\n\nLigne par ligne :\n\n- `name` : le nom du snapshot et, par défaut, de la table qu'il crée (`customers_snapshot`). Il doit être unique parmi les models, seeds et snapshots, parce que tu peux faire `ref()` vers un snapshot.\n\n- `description` : la documentation, comme pour un model. Tu peux aussi ajouter `columns:` avec des descriptions et `data_tests:`.\n\n- `relation` : **ce qu'il faut** snapshotter. C'est soit `source('source_name', 'table_name')`, soit `ref('model_name')`. dbt lit *toutes* les colonnes (`select *`) de cette relation. Elle crée aussi l'arête du DAG : le snapshot en dépend.\n\n- `config` : **comment** snapshotter. La suite de cette section et la suivante expliquent chaque clé.\n\n> [!TIP]\n>\n> `relation` prend une expression de type Jinja *sans* les doubles accolades : `relation: source('jaffle_shop', 'orders')`, pas `relation: \"{{ source('jaffle_shop', 'orders') }}\"`. Elle peut aussi pointer vers un model ephemeral : nous avons snapshotté `ref('int_payments__successful')` (ephemeral) et dbt l'a inséré comme CTE. C'est la façon documentée de nettoyer ou de sélectionner des colonnes avant de snapshotter, mais garde ce model très simple ([section 13.11](/app/lessons/c13-s11)).\n>\n\n> [!TRAP]\n>\n> **Deux erreurs YAML d'apparence anodine.** (1) Chaque *config* va sous `config:`. Nous avons déplacé `unique_key: id` d'un niveau, à côté de `relation` : dbt ne l'a plus vue et `dbt parse` s'est arrêté avec *Snapshots must be configured with a 'strategy' and 'unique_key'*, alors que le mot `unique_key` était dans le fichier. Seules les propriétés comme `name`, `relation`, `description` et `columns` se placent au premier niveau de l'entrée. (2) `relation` doit être un `source()` ou un `ref()`. Un simple nom de table (`relation: jaffle_shop.customers`) donne une *Parsing Error: Invalid jinja expression: jaffle_shop.customers*.\n>\n\n## Les configs obligatoires\n\n| **Config** | **Signification**                                            | **Obligatoire ?**  |\n|:-----------|:-------------------------------------------------------|:---------------|\n| `unique_key`  | La ou les colonnes qui identifient une ligne de la source.     | Toujours         |\n| `strategy`  | `timestamp` ou `check`.                                | Toujours         |\n| `updated_at`  | La colonne « dernière modification ».                            | Avec `timestamp` |\n| `check_cols`  | Une liste de colonnes à comparer, ou la chaîne `all`. | Avec `check` |\n\nUne config obligatoire manquante arrête toutes les commandes au parsing. Nous les avons retirées une par une ; dbt a affiché *Encountered an error:* suivi d'un de ces messages (et d'une trace Python) :\n\n*Résultat*\n\n```text\nSnapshots must be configured with a 'strategy' and 'unique_key'.\nA snapshot configured with the timestamp strategy must specify an updated_at configuration.\nA snapshot configured with the check strategy must specify a check_cols configuration.\n```\n\n> [!TRAP]\n>\n> **« Les deux stratégies demandent les mêmes configs. »** Les deux demandent `unique_key` (et `strategy`). Ensuite `timestamp` demande `updated_at`, et `check` demande `check_cols`. Ne les confonds pas dans une question « quelle config manque ? ». Piège T61 au [chapitre 27](/app/modules/c27-exam-strategy).\n>\n\n## `unique_key` : une colonne, plusieurs colonnes, ou une expression\n\n`unique_key` est la façon dont dbt reconnaît « la même ligne » d'une exécution à l'autre. Ce peut être :\n\n- une colonne : `unique_key: id` ;\n\n- une liste de colonnes (une clé composite, dbt 1.9+) : `unique_key: [order_id, product_id]` ;\n\n- une expression SQL, par exemple `unique_key: \"order_id || '-' || product_id\"`.\n\nNous avons snapshotté les order items avec une clé composite. dbt inclut simplement chaque colonne de la clé dans le hash de `dbt_scd_id` (depuis `target/run/`) :\n\n```text\nmd5(coalesce(cast(order_id as varchar ), '')\n || '|' || coalesce(cast(product_id as varchar ), '')\n || '|' || coalesce(cast(now()::timestamp as varchar ), '')\n) as dbt_scd_id,\n```\n\n> [!TRAP]\n>\n> **La clé doit vraiment être unique.** dbt ne le vérifie pas. Nous avons fait une erreur volontaire : un snapshot des commandes avec `unique_key: user_id` (un client a plusieurs commandes). Puis nous avons lancé `dbt snapshot` trois fois *sans changer aucune donnée* :\n>\n> *Résultat*\n>\n> ```text\n> run 1:  n_rows = 320    n_current = 320\n> run 2:  n_rows = 700    n_current = 529\n> run 3:  n_rows = 1912   n_current = 1361\n> ```\n>\n> Chaque exécution s'est terminée par `OK snapshotted` et `PASS=1`, mais la table a explosé : chaque commande était comparée aux autres commandes du même client et semblait « changée ». Ce genre de dégât ne se répare pas en relançant. Protège-toi avec un test `unique` sur la clé dans la source (chapitre 18), et choisis soigneusement la clé.\n>\n\n## Où le snapshot est construit : `schema`, `database`, `alias`\n\nDepuis 1.9, les snapshots utilisent les mêmes configs d'emplacement que les models :\n\n- `schema` : un schema *personnalisé*. Il passe par la macro `generate_schema_name`, exactement comme le `+schema` d'un model.\n\n- `database` : une database personnalisée, via `generate_database_name`.\n\n- `alias` : le nom de la table (par défaut : le `name` du snapshot). Nous avons testé `alias: customers_history` et dbt a construit `dbt_adnane.customers_history`.\n\nSans aucune de ces configs, le snapshot va dans le schema cible, comme un model sans schema personnalisé. Avec `schema: snapshots`, le résultat dépend de la macro. Nous avons listé les schemas avec `dbt ls` :\n\n| **`generate_schema_name`**                    | **target `dev` (schema `dbt_adnane`)** | **target `prod` (schema `prod`)** |\n|:---------------------------------|:----------------------------------------|:----------------------------------------|\n| la macro par défaut de dbt              | `dbt_adnane_snapshots`                               | `prod_snapshots`                               |\n| la macro de notre projet (chapitre 10) | `dbt_adnane`                               | `snapshots`                               |\n\nNotre macro envoie tout dans le schema du développeur en dev, et utilise le schema personnalisé tel quel en prod. Donc dans ton environment de dev les snapshots vivent dans `dbt_adnane`, et les snapshots de production vivront dans un schema appelé `snapshots`.\n\n> [!TRAP]\n>\n> **« `schema: snapshots` écrit dans un schema nommé `snapshots`. »** Pas avec la macro par défaut de dbt : depuis 1.9, le `schema` d'un snapshot est un schema personnalisé, donc en dev tu obtiens `<target_schema>_snapshots` (nous avons vu `dbt_adnane_snapshots`). Seule l'ancienne config `target_schema` fixe le schema exact pour tout le monde ([section 13.12](/app/lessons/c13-s12)). Piège T65 au [chapitre 27](/app/modules/c27-exam-strategy).\n>\n\n## Configurer les snapshots dans `dbt_project.yml`\n\nComme les models et les seeds, les snapshots peuvent recevoir des configs depuis `dbt_project.yml`, sous une clé `snapshots:`, avec le préfixe `+` :\n\n**dbt_project.yml (exemple, pas dans notre projet)**\n\n```yaml\nsnapshots:\n  jaffle_dbt:\n    +schema: snapshots\n    +tags: ['history']\n```\n\nNous avons testé `+tags` de cette façon : `dbt ls -s tag:history` a listé les deux snapshots. La précédence habituelle s'applique : une config dans le bloc `config:` du snapshot l'emporte sur `dbt_project.yml`. Le chemin d'un snapshot YAML dans le projet est simplement `jaffle_dbt.customers_snapshot` (son `fqn`), donc tu peux aussi cibler un snapshot par son nom sous `jaffle_dbt:`."
+  lessons/c13-s03/title:
+    h: 212f2c1924
+    t: 13.3 Définir un snapshot en YAML
+  lessons/c13-s04/body:
+    h: c506237071
+    t: "## La stratégie `timestamp`\n\nTu donnes à dbt une colonne que le système source met à jour chaque fois que la ligne change, comme `updated_at`. Dans nos commandes brutes, le loader écrit `_loaded_at` chaque fois qu'il (re)charge une ligne, donc `orders_snapshot` utilise `updated_at: _loaded_at`.\n\nLa règle est simple : *une ligne a changé si son `updated_at` est plus récent que le `dbt_valid_from` de sa version courante.* Voici la vraie condition, tirée de `logs/dbt.log` :\n\n```text\nwhere (\n    (snapshotted_data.dbt_valid_from < source_data._loaded_at)\n)\n```\n\nEt les dates de validité viennent des données elles-mêmes : `dbt_valid_from` = `dbt_updated_at` = la valeur de `updated_at`. Le SQL de première exécution dans `target/run/` le montre :\n\n```text\n_loaded_at as dbt_updated_at,\n_loaded_at as dbt_valid_from,\n```\n\n**Points forts.** C'est peu coûteux (une comparaison par ligne), ça ne dépend pas des colonnes qui existent, et l'historique utilise les *vraies* dates de changement, même pour des changements survenus avant ta première exécution du snapshot. dbt la recommande dès que la source a un `updated_at` fiable.\n\n**Point faible.** Elle fait entièrement confiance à `updated_at`. Nous avons changé le statut de la commande 301 *sans* toucher à `_loaded_at`, puis lancé le snapshot :\n\n```sql\nupdate jaffle_shop.orders set status = 'returned' where id = 301;\n```\n\n*Résultat*\n\n```text\n+-----+-----------+---------------------+---------------------+--------------+\n| id  | status    | _loaded_at          | dbt_valid_from      | dbt_valid_to |\n+-----+-----------+---------------------+---------------------+--------------+\n| 301 | completed | 2026-01-01 08:00:00 | 2026-01-01 08:00:00 | NULL         |\n+-----+-----------+---------------------+---------------------+--------------+\n```\n\nLa source dit maintenant `returned`, mais le snapshot montre encore `completed` comme version courante : le changement a été **perdu silencieusement**, avec `OK snapshotted` dans le log. Quand nous avons aussi déplacé `_loaded_at` au 2026-01-05 09:00 et relancé, la nouvelle version est apparue :\n\n*Résultat*\n\n```text\n+-----+-----------+---------------------+---------------------+---------------------+\n| id  | status    | _loaded_at          | dbt_valid_from      | dbt_valid_to        |\n+-----+-----------+---------------------+---------------------+---------------------+\n| 301 | completed | 2026-01-01 08:00:00 | 2026-01-01 08:00:00 | 2026-01-05 09:00:00 |\n| 301 | returned  | 2026-01-05 09:00:00 | 2026-01-05 09:00:00 | NULL                |\n+-----+-----------+---------------------+---------------------+---------------------+\n```\n\n> [!TRAP]\n>\n> **Stratégie timestamp + une colonne non mise à jour = historique perdu.** Si la source peut modifier une ligne sans changer son `updated_at`, la stratégie `timestamp` ne voit pas le changement. Pas d'erreur, pas de warning. N'utilise `timestamp` que si la colonne est fiable ; sinon utilise `check`.\n>\n\n## La stratégie `check`\n\nQuand il n'y a pas de colonne « dernière modification » fiable, tu dis à dbt quelles colonnes comparer : `check_cols: ['email', 'country']`. À chaque exécution, dbt compare ces colonnes entre la ligne source et la ligne courante du snapshot. Si au moins une est différente, la ligne a changé. dbt compare même correctement les NULL (un email NULL qui devient un vrai email compte comme un changement ; tu le verras avec le client 17). Voici un morceau de la vraie comparaison pour `customers_snapshot` :\n\n```text\n       (snapshotted_data.\"email\" != source_data.\"email\"\nor\n(\n    ((snapshotted_data.\"email\" is null) and not (source_data.\"email\" is null))\n    or\n    ((not snapshotted_data.\"email\" is null) and (source_data.\"email\" is null))\n) or snapshotted_data.\"country\" != source_data.\"country\"\n...\n```\n\nL'autre face de la règle : un changement dans une colonne qui n'est *pas* dans `check_cols` est invisible. Si le client 8 change son `first_name` entre deux exécutions, dbt ne crée pas de nouvelle version, et la ligne courante continue d'afficher l'*ancien* prénom : un snapshot ne met jamais une ligne à jour sur place, il ferme seulement des versions et en insère de nouvelles.\n\nComme la source ne dit pas *quand* la ligne a changé, dbt utilise **l'heure de l'exécution du snapshot** pour `dbt_valid_from` et `dbt_updated_at` (le SQL de première exécution montre `now()::timestamp as dbt_valid_from`).\n\n**`check_cols: all`.** Au lieu d'une liste, tu peux écrire `check_cols: all` pour comparer toutes les colonnes. Ça marche (nous l'avons testé), mais c'est plus coûteux sur les tables larges, et une colonne qui ne t'intéresse pas (comme un `_loaded_at` technique) crée alors de nouvelles versions. Le conseil de dbt : liste les colonnes que tu veux vraiment suivre.\n\n**`check` avec `updated_at`.** Tu peux ajouter `updated_at` à un snapshot `check`. Les changements sont toujours détectés en comparant `check_cols`, mais les dates de validité viennent de la colonne `updated_at` au lieu de l'heure d'exécution. Nous avons construit `orders_check_snapshot` avec `check_cols: ['status']` et `updated_at: _loaded_at` : ses lignes avaient `dbt_valid_from` = `_loaded_at` (par exemple 2026-01-02 07:50:00 pour la commande 255), pas l'heure d'exécution.\n\n> [!TRAP]\n>\n> **« Avec `check`, `dbt_valid_from` est le moment où la ligne source a changé. »** Non : par défaut, c'est le moment où *dbt a remarqué* le changement, l'heure de l'exécution du snapshot. Si le client 5 a déménagé le 15 décembre et que tu fais le snapshot le 2 janvier, la nouvelle version commence le 2 janvier. Seul `timestamp` (ou `check` + `updated_at`) utilise une date venant des données. Piège T63 au [chapitre 27](/app/modules/c27-exam-strategy).\n>\n\n## Choisir une stratégie\n\n|                              | **`timestamp`**                                           | **`check`**                               |\n|:-----------------------------|:--------------------------------------------------------|:--------------------------------------------|\n| Config supplémentaire                 | `updated_at`                                               | `check_cols` (liste ou `all`)               |\n| Changement détecté quand         | `updated_at` est plus récent que le `dbt_valid_from` de la version courante | au moins une colonne vérifiée est différente         |\n| `dbt_valid_from`                    | la valeur de `updated_at`                                     | l'heure d'exécution du snapshot (ou `updated_at` s'il est défini) |\n| Historique avant la première exécution | en partie : les versions courantes portent leurs vraies dates     | aucun : l'historique commence à la première exécution       |\n| Coût                         | faible                                                     | plus élevé (compare des colonnes)                   |\n| Risque                         | rate des changements quand `updated_at` n'est pas maintenu         | rate les colonnes que tu n'as pas listées             |\n| Recommandée quand             | la source a un `updated_at` fiable                     | pas de `updated_at` fiable                       |\n\nLes deux stratégies partagent une limite : un snapshot ne voit la source qu'*au moment où il s'exécute*. Si une ligne change deux fois entre deux exécutions, seule la dernière valeur est enregistrée. C'est pourquoi on exécute les snapshots souvent ([section 13.11](/app/lessons/c13-s11)).\n\n> [!DEEP]\n>\n> **Le même changement vu par les deux stratégies.** Après l'expérience ci-dessus, la commande 301 était `returned` avec `_loaded_at` = 2026-01-05 09:00. Nous avons changé son statut une nouvelle fois, en `return_pending`, toujours sans toucher à `_loaded_at`, et nous avons exécuté `orders_snapshot` (timestamp) et `orders_check_snapshot` (check sur `status` + `updated_at`). Le snapshot timestamp l'a de nouveau raté. Le snapshot check l'a attrapé :\n>\n> *Résultat*\n>\n> ```text\n> +-----+----------------+---------------------+---------------------+---------------------+\n> | id  | status         | _loaded_at          | dbt_valid_from      | dbt_valid_to        |\n> +-----+----------------+---------------------+---------------------+---------------------+\n> | 301 | returned       | 2026-01-05 09:00:00 | 2026-01-05 09:00:00 | 2026-01-05 09:00:00 |\n> | 301 | return_pending | 2026-01-05 09:00:00 | 2026-01-05 09:00:00 | NULL                |\n> +-----+----------------+---------------------+---------------------+---------------------+\n> ```\n>\n> Regarde la première ligne : elle commence et finit au même instant (une version qui a duré zéro seconde), parce que `updated_at` n'a pas bougé. Le changement est enregistré, mais ses dates sont fausses. De bonnes données ont besoin d'un bon `updated_at`, quelle que soit la stratégie.\n>"
+  lessons/c13-s04/title:
+    h: ed95299253
+    t: '13.4 Les deux stratégies : timestamp et check'
+  lessons/c13-s05/body:
+    h: 7a59c2db5f
+    t: "Tu es prêt à ajouter les deux snapshots à ton projet. Tes données brutes sont toujours les données du « jour 1 » que tu as chargées au chapitre 2.\n\n> [!LAB|Lab pratique : écris les deux snapshots et prends la première photo]\n>\n> **Objectifs de l'examen :** 1.10, 1.4\n>\n> **Objectif :** créer `customers_snapshot` (check) et `orders_snapshot` (timestamp), les exécuter, et lire les nouvelles tables.\n>\n> **Étape 0.** Ouvre un terminal, va dans le projet et active l'environment. Vérifie qu'aucune ligne de commande DuckDB n'est ouverte sur `practice.duckdb` (tape `.quit` dedans) : DuckDB n'autorise qu'un seul écrivain à la fois, et dbt échoue avec *IO Error: Could not set lock on file* tant qu'un autre programme tient le fichier.\n>\n> ```bash\n> $ cd ~/dbt-course && source .venv/bin/activate\n> $ cd jaffle_dbt && git status --short     # nothing: Chapter 12 is committed\n> ```\n>\n> **Étape 1.** Crée `snapshots/snapshots.yml` avec le contenu montré à la [section 13.3](/app/lessons/c13-s03) (deux snapshots, `schema: snapshots`, `unique_key: id`). Tape-le toi-même : l'indentation compte.\n>\n> **Étape 2.** Demande à dbt où il va les construire :\n>\n> ```bash\n> $ dbt ls --resource-type snapshot --output json --output-keys name schema\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:53:38  Found 12 models, 12 data tests, 2 analyses, 1 seed, 2 snapshots, 5 sources, 669 macros\n> {\"name\": \"customers_snapshot\", \"schema\": \"dbt_adnane\"}\n> {\"name\": \"orders_snapshot\", \"schema\": \"dbt_adnane\"}\n> ```\n>\n> `2 snapshots` dans la ligne « Found », et le schema est `dbt_adnane` : notre `generate_schema_name` ignore les schemas personnalisés en dehors de prod ([section 13.3.5](/app/lessons/c13-s03)).\n>\n> **Étape 3.** Prends le premier snapshot :\n>\n> ```bash\n> $ dbt snapshot\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:53:41  Concurrency: 4 threads (target='dev')\n> 20:53:41\n> 20:53:41  1 of 2 START snapshot dbt_adnane.customers_snapshot ............................ [RUN]\n> 20:53:41  2 of 2 START snapshot dbt_adnane.orders_snapshot ............................... [RUN]\n> 20:53:41  2 of 2 OK snapshotted dbt_adnane.orders_snapshot ............................... [OK in 0.04s]\n> 20:53:41  1 of 2 OK snapshotted dbt_adnane.customers_snapshot ............................ [OK in 0.08s]\n> 20:53:41\n> 20:53:41  Finished running 2 snapshots in 0 hours 0 minutes and 0.15 seconds (0.15s).\n> 20:53:41\n> 20:53:41  Completed successfully\n> 20:53:41\n> 20:53:41  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n> Le mot de statut d'un snapshot est `snapshotted`. Les deux se sont exécutés en parallèle : ils ne dépendent que de sources.\n>\n> **Étape 4.** Ouvre la base (`duckdb ../practice/practice.duckdb`) et regarde les colonnes de `orders_snapshot` :\n>\n> ```sql\n> select column_name, data_type\n> from information_schema.columns\n> where table_schema = 'dbt_adnane' and table_name = 'orders_snapshot'\n> order by ordinal_position;\n> ```\n>\n> **Étape 5.** Compte toutes les lignes et les lignes courantes des deux snapshots :\n>\n> ```sql\n> select 'customers_snapshot' as snapshot, count(*) as n_rows,\n>        count(*) filter (where dbt_valid_to is null) as n_current\n> from dbt_adnane.customers_snapshot\n> union all\n> select 'orders_snapshot', count(*), count(*) filter (where dbt_valid_to is null)\n> from dbt_adnane.orders_snapshot;\n> ```\n>\n> **Étape 6.** Regarde trois clients et leurs meta columns, puis deux commandes :\n>\n> ```sql\n> select id, email, country, dbt_valid_from, dbt_valid_to\n> from dbt_adnane.customers_snapshot where id in (5, 11, 17) order by id;\n>\n> select id, dbt_updated_at, dbt_scd_id\n> from dbt_adnane.customers_snapshot where id in (5, 11, 17) order by id;\n>\n> select id, status, _loaded_at, dbt_valid_from, dbt_valid_to\n> from dbt_adnane.orders_snapshot where id in (255, 288) order by id;\n> ```\n>\n> Puis tape `.quit`.\n>\n> **Résultat attendu** (la ligne de commande DuckDB dessine de plus jolies bordures et affiche aussi les types de colonnes ; tes timestamps, et donc tes hashes `dbt_scd_id`, sont les tiens) :\n>\n> *Résultat*\n>\n> ```text\n> +----------------+-----------+\n> | column_name    | data_type |\n> +----------------+-----------+\n> | id             | INTEGER   |\n> | user_id        | INTEGER   |\n> | order_date     | DATE      |\n> | status         | VARCHAR   |\n> | _loaded_at     | TIMESTAMP |\n> | dbt_scd_id     | VARCHAR   |\n> | dbt_updated_at | TIMESTAMP |\n> | dbt_valid_from | TIMESTAMP |\n> | dbt_valid_to   | TIMESTAMP |\n> +----------------+-----------+\n>\n> +--------------------+--------+-----------+\n> | snapshot           | n_rows | n_current |\n> +--------------------+--------+-----------+\n> | customers_snapshot |    100 |       100 |\n> | orders_snapshot    |    300 |       300 |\n> +--------------------+--------+-----------+\n>\n> +----+------------------------------+---------+----------------------------+--------------+\n> | id | email                        | country | dbt_valid_from             | dbt_valid_to |\n> +----+------------------------------+---------+----------------------------+--------------+\n> |  5 | adam.evans5@example.com      | Morocco | 2026-10-21 20:53:41.428855 | NULL         |\n> | 11 | YOUSSEF.WILSON11@EXAMPLE.COM | Spain   | 2026-10-21 20:53:41.428855 | NULL         |\n> | 17 | NULL                         | France  | 2026-10-21 20:53:41.428855 | NULL         |\n> +----+------------------------------+---------+----------------------------+--------------+\n>\n> +----+----------------------------+----------------------------------+\n> | id | dbt_updated_at             | dbt_scd_id                       |\n> +----+----------------------------+----------------------------------+\n> |  5 | 2026-10-21 20:53:41.428855 | 6f2867ce651c93680292dff69698c884 |\n> | 11 | 2026-10-21 20:53:41.428855 | 9cb025f84ca823e442bf440a8b55f21d |\n> | 17 | 2026-10-21 20:53:41.428855 | 0599a72df764a5f085033cb977bc3e4d |\n> +----+----------------------------+----------------------------------+\n>\n> +-----+---------+---------------------+---------------------+--------------+\n> | id  | status  | _loaded_at          | dbt_valid_from      | dbt_valid_to |\n> +-----+---------+---------------------+---------------------+--------------+\n> | 255 | shipped | 2025-11-25 16:34:00 | 2025-11-25 16:34:00 | NULL         |\n> | 288 | placed  | 2025-12-21 22:15:00 | 2025-12-21 22:15:00 | NULL         |\n> +-----+---------+---------------------+---------------------+--------------+\n> ```\n>\n> Lis-le : la table du snapshot = les 5 colonnes de la source + les 4 meta columns. Chaque ligne est courante (100 sur 100, 300 sur 300). Pour les clients (`check`), `dbt_valid_from` est l'heure d'exécution, la même pour toutes les lignes. Pour les commandes (`timestamp`), c'est le `_loaded_at` propre à chaque commande (et `dbt_updated_at` contient la même valeur). Ne commite pas encore : le chapitre se termine par un seul commit.\n>\n\n## Le SQL derrière la première exécution\n\nLe fichier `customers_snapshot.sql`, tout au fond de `target/run/jaffle_dbt/snapshots/`, contient ce que dbt a exécuté la première fois (lignes vides retirées) :\n\n```sql\n    create  table\n      \"practice\".\"dbt_adnane\".\"customers_snapshot\"\n    as (\n    select *,\n        md5(coalesce(cast(id as varchar ), '')\n         || '|' || coalesce(cast(now()::timestamp as varchar ), '')\n        ) as dbt_scd_id,\n        now()::timestamp as dbt_updated_at,\n        now()::timestamp as dbt_valid_from,\n  coalesce(nullif(now()::timestamp, now()::timestamp), null)\n  as dbt_valid_to\nfrom (\n        select * from \"practice\".\"jaffle_shop\".\"customers\"\n    ) sbq\n    );\n```\n\nUn simple `create table as select *` avec quatre colonnes calculées. Le curieux `coalesce(nullif(x, x), null)` est juste une façon de produire NULL pour `dbt_valid_to` (ou ta valeur `dbt_valid_to_current` quand tu en définis une)."
+  lessons/c13-s05/title:
+    h: 5d3dc50dd5
+    t: 13.5 Tes premiers snapshots
+  lessons/c13-s06/body:
+    h: 3c9ee29304
+    t: "## Comment dbt met à jour un snapshot\n\nÀ la deuxième exécution, la table existe, donc dbt travaille en trois étapes. Voici un extrait de `logs/dbt.log` pour `orders_snapshot` (nous avons retiré les lignes vides, coupé les longues lignes et ajouté les trois commentaires) :\n\n```sql\n-- 1. a temporary table with the changes ('insert' and 'update' rows)\n    create temporary table\n      \"orders_snapshot__dbt_tmp20261021220548660785\"\n    as (\n    with snapshot_query as (\n        select * from \"practice\".\"jaffle_shop\".\"orders\"\n    ),\n    snapshotted_data as (\n        select *,\n        id as dbt_unique_key\n        from \"practice\".\"dbt_adnane\".\"orders_snapshot\"\n        where\n                dbt_valid_to is null\n    ),\n    ...\n    select * from insertions\n    union all\n    select * from updates\n    );\n-- 2. close the old versions\n    update \"practice\".\"dbt_adnane\".\"orders_snapshot\"\n      as DBT_INTERNAL_TARGET\n    set dbt_valid_to = DBT_INTERNAL_SOURCE.dbt_valid_to\n    from \"orders_snapshot__dbt_tmp20261021220548660785\"\n      as DBT_INTERNAL_SOURCE\n    where DBT_INTERNAL_SOURCE.dbt_scd_id::text\n          = DBT_INTERNAL_TARGET.dbt_scd_id::text\n      and DBT_INTERNAL_SOURCE.dbt_change_type::text\n          in ('update'::text, 'delete'::text)\n      and DBT_INTERNAL_TARGET.dbt_valid_to is null;\n-- 3. insert the new versions and the new keys\n    insert into \"practice\".\"dbt_adnane\".\"orders_snapshot\"\n      (\"id\", \"user_id\", ..., \"dbt_scd_id\")\n    select DBT_INTERNAL_SOURCE.\"id\", ...\n    from \"orders_snapshot__dbt_tmp20261021220548660785\"\n      as DBT_INTERNAL_SOURCE\n    where DBT_INTERNAL_SOURCE.dbt_change_type::text = 'insert'::text;\n```\n\nRemarque trois détails :\n\n- dbt ne compare qu'avec les lignes **courantes** (`where dbt_valid_to is null`). Les versions fermées ne sont plus jamais touchées.\n\n- L'ancienne version est retrouvée par son `dbt_scd_id` : c'est à cela que sert cette colonne.\n\n- Rien n'est jamais supprimé. Sur d'autres warehouses (Snowflake, BigQuery, Databricks…), dbt fait généralement les étapes 2 et 3 avec une seule instruction `MERGE` ; l'idée est la même.\n\n## Les données du 2 janvier\n\nLe script `labs/updates/day2.sql` de ton dossier bible simule le jour de chargement suivant (son README liste chaque changement) : 5 clients changent (les clients 5, 12 et 40 déménagent dans un autre pays ; le client 17 obtient un email à la place de NULL ; le client 11 voit son email réécrit en minuscules), 13 commandes changent de statut avec un nouveau `_loaded_at` au 2026-01-02, et 20 nouvelles commandes (301 à 320) arrivent, avec leurs items et paiements. Tu réutiliseras ce script au chapitre 14.\n\n> [!LAB|Lab pratique : le jour de chargement suivant : applique day2.sql et refais un snapshot]\n>\n> **Objectifs de l'examen :** 1.10, 1.4\n>\n> **Objectif :** changer les données brutes, relancer les snapshots, et lire l'historique qu'ils ont enregistré.\n>\n> **Étape 1.** Ferme toutes les sessions DuckDB (`.quit`), même une session `duckdb -readonly` : elle bloquerait le script et dbt. Copie les scripts de mise à jour à côté de ta base (une seule fois) :\n>\n> ```bash\n> $ cp -r ~/Documents/Adnane/dbt-bible/labs/updates ~/dbt-course/practice/\n> $ ls ~/dbt-course/practice/updates\n> README.md      day2.sql       fresh_load.sql\n> ```\n>\n> **Étape 2.** Applique le jour 2 avec la ligne de commande DuckDB, depuis le dossier practice :\n>\n> ```bash\n> $ cd ~/dbt-course/practice\n> $ duckdb practice.duckdb < updates/day2.sql\n> ```\n>\n> Le script se termine par une requête de contrôle. Comptes attendus (dessinés avec de plus jolies bordures par DuckDB) :\n>\n> *Résultat*\n>\n> ```text\n> +-------------------------+--------+\n> | table_name              | n_rows |\n> +-------------------------+--------+\n> | jaffle_shop.customers   |    100 |\n> | jaffle_shop.orders      |    320 |\n> | jaffle_shop.order_items |    638 |\n> | jaffle_shop.products    |     12 |\n> | stripe.payments         |    371 |\n> +-------------------------+--------+\n> ```\n>\n> **Étape 3.** De retour dans le projet, prends le deuxième snapshot :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ dbt snapshot\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 20:54:01  1 of 2 START snapshot dbt_adnane.customers_snapshot ............................ [RUN]\n> 20:54:01  2 of 2 START snapshot dbt_adnane.orders_snapshot ............................... [RUN]\n> 20:54:01  2 of 2 OK snapshotted dbt_adnane.orders_snapshot ............................... [OK in 0.13s]\n> 20:54:01  1 of 2 OK snapshotted dbt_adnane.customers_snapshot ............................ [OK in 0.16s]\n> ...\n> 20:54:01  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n> Le log ressemble exactement à celui de la première exécution. La différence est à l'intérieur des tables.\n>\n> **Étape 4.** Ouvre `duckdb ../practice/practice.duckdb` et recompte, maintenant avec les versions fermées :\n>\n> ```sql\n> select 'customers_snapshot' as snapshot, count(*) as n_rows,\n>        count(*) filter (where dbt_valid_to is null) as n_current,\n>        count(*) filter (where dbt_valid_to is not null) as n_closed\n> from dbt_adnane.customers_snapshot\n> union all\n> select 'orders_snapshot', count(*),\n>        count(*) filter (where dbt_valid_to is null),\n>        count(*) filter (where dbt_valid_to is not null)\n> from dbt_adnane.orders_snapshot;\n> ```\n>\n> **Étape 5.** Lis l'historique des clients modifiés et de trois commandes :\n>\n> ```sql\n> select id, country, dbt_valid_from, dbt_valid_to\n> from dbt_adnane.customers_snapshot where id in (5, 12, 40) order by id, dbt_valid_from;\n>\n> select id, email, dbt_valid_from, dbt_valid_to\n> from dbt_adnane.customers_snapshot where id in (11, 17) order by id, dbt_valid_from;\n>\n> select id, status, _loaded_at, dbt_valid_from, dbt_valid_to\n> from dbt_adnane.orders_snapshot where id in (255, 288, 301) order by id, dbt_valid_from;\n> ```\n>\n> Tape `.quit` quand tu as fini.\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> +--------------------+--------+-----------+----------+\n> | snapshot           | n_rows | n_current | n_closed |\n> +--------------------+--------+-----------+----------+\n> | customers_snapshot |    105 |       100 |        5 |\n> | orders_snapshot    |    333 |       320 |       13 |\n> +--------------------+--------+-----------+----------+\n>\n> +----+---------+----------------------------+----------------------------+\n> | id | country | dbt_valid_from             | dbt_valid_to               |\n> +----+---------+----------------------------+----------------------------+\n> |  5 | Morocco | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |\n> |  5 | France  | 2026-10-21 20:54:01.282770 | NULL                       |\n> | 12 | Morocco | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |\n> | 12 | Spain   | 2026-10-21 20:54:01.282770 | NULL                       |\n> | 40 | Spain   | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |\n> | 40 | Germany | 2026-10-21 20:54:01.282770 | NULL                       |\n> +----+---------+----------------------------+----------------------------+\n>\n> +----+------------------------------+----------------------------+----------------------------+\n> | id | email                        | dbt_valid_from             | dbt_valid_to               |\n> +----+------------------------------+----------------------------+----------------------------+\n> | 11 | YOUSSEF.WILSON11@EXAMPLE.COM | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |\n> | 11 | youssef.wilson11@example.com | 2026-10-21 20:54:01.282770 | NULL                       |\n> | 17 | NULL                         | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:01.282770 |\n> | 17 | leo.fernandez17@example.com  | 2026-10-21 20:54:01.282770 | NULL                       |\n> +----+------------------------------+----------------------------+----------------------------+\n>\n> +-----+-----------+---------------------+---------------------+---------------------+\n> | id  | status    | _loaded_at          | dbt_valid_from      | dbt_valid_to        |\n> +-----+-----------+---------------------+---------------------+---------------------+\n> | 255 | shipped   | 2025-11-25 16:34:00 | 2025-11-25 16:34:00 | 2026-01-02 07:50:00 |\n> | 255 | completed | 2026-01-02 07:50:00 | 2026-01-02 07:50:00 | NULL                |\n> | 288 | placed    | 2025-12-21 22:15:00 | 2025-12-21 22:15:00 | 2026-01-02 07:00:00 |\n> | 288 | shipped   | 2026-01-02 07:00:00 | 2026-01-02 07:00:00 | NULL                |\n> | 301 | completed | 2026-01-01 08:00:00 | 2026-01-01 08:00:00 | NULL                |\n> +-----+-----------+---------------------+---------------------+---------------------+\n> ```\n>\n> **Étape 6.** Lance `dbt snapshot` une troisième fois, sans nouvelles données, et recompte. Attendu : `PASS=2` et toujours 105 et 333 lignes. Une exécution de snapshot sans changement n'ajoute rien.\n>\n> **Étape 7.** Reconstruis tout le projet sur les nouvelles données (snapshots compris), puis vérifie la taille des marts avec la macro du chapitre 11 :\n>\n> ```bash\n> $ dbt build\n> $ dbt run-operation print_row_counts\n> ```\n>\n> Attendu : `Done. PASS=26` pour `dbt build`, puis `dim_customers: 100 rows`, `fct_monthly_revenue: 71 rows`, `fct_order_items: 638 rows`, `fct_orders: 320 rows`.\n>\n\n**Lire le résultat.**\n\n- **Clients (check).** 5 changements, donc 5 versions fermées et 5 nouvelles : 100 + 5 = 105 lignes, toujours 100 courantes. Les 3 pays et les 2 emails ont tous été détectés, y compris NULL vers une valeur (17) et un changement de casse seulement (11) : le check compare les valeurs exactement. Tous les changements commencent à l'heure de l'exécution 2, pas au 2 janvier : la stratégie `check` ne peut pas faire mieux.\n\n- **Commandes (timestamp).** 13 commandes modifiées (13 versions fermées + 13 nouvelles) et 20 nouvelles commandes : 300 + 13 + 20 = 333 lignes, 320 courantes. Les dates viennent de `_loaded_at` : la commande 288 était `placed` jusqu'au 2026-01-02 07:00, qui est l'heure de chargement réelle, pas l'heure à laquelle tu as lancé dbt.\n\n- La commande 301 a une seule ligne : une nouvelle clé est simplement insérée.\n\n> [!TIP]\n>\n> **Ne « réinitialise » pas à la légère.** Le chapitre 14 commence par remettre les données brutes au jour 1 (`duckdb practice.duckdb < setup.sql`). Après une réinitialisation, ne lance pas `dbt snapshot` ni un `dbt build` complet avant d'avoir réappliqué `day2.sql` : les snapshots enregistreraient la réinitialisation comme un vrai changement (toutes tes valeurs du jour 2 « reviendraient en arrière »). C'est un petit avant-goût de la raison pour laquelle les snapshots de production doivent être protégés.\n>"
+  lessons/c13-s06/title:
+    h: e11307b895
+    t: 13.6 Le jour de chargement suivant
+  lessons/c13-s07/body:
+    h: 34917ee681
+    t: "## Lignes courantes et historique\n\nLa version courante de chaque client :\n\n```sql\nselect id, country\nfrom dbt_adnane.customers_snapshot\nwhere dbt_valid_to is null and id in (5, 12, 40)\norder by id;\n```\n\n*Résultat*\n\n```text\n+----+---------+\n| id | country |\n+----+---------+\n|  5 | France  |\n| 12 | Spain   |\n| 40 | Germany |\n+----+---------+\n```\n\nL'historique d'une clé, c'est simplement `where id = ... order by dbt_valid_from`, comme dans le lab.\n\n## Requêtes à une date donnée\n\n« Quel statut avaient les commandes 255, 288 et 301 à la fin de 2025 ? » Utilise la règle de validité avec `T = '2025-12-31 23:59:59'` :\n\n```sql\nselect id, status\nfrom dbt_adnane.orders_snapshot\nwhere timestamp '2025-12-31 23:59:59' >= dbt_valid_from\n  and (timestamp '2025-12-31 23:59:59' < dbt_valid_to or dbt_valid_to is null)\n  and id in (255, 288, 301)\norder by id;\n```\n\n*Résultat*\n\n```text\n+-----+---------+\n| id  | status  |\n+-----+---------+\n| 255 | shipped |\n| 288 | placed  |\n+-----+---------+\n```\n\nCorrect : 255 était encore `shipped`, 288 encore `placed`, et 301 n'existait pas encore (aucune ligne). La stratégie timestamp rend cela possible parce que l'historique suit `_loaded_at`.\n\nMaintenant le même genre de question sur `customers_snapshot` : « quel pays avaient les clients 5, 12 et 40 le 31 décembre 2025 ? »\n\n```sql\nselect id, country\nfrom dbt_adnane.customers_snapshot\nwhere '2025-12-31'::timestamp >= dbt_valid_from\n  and ('2025-12-31'::timestamp < dbt_valid_to or dbt_valid_to is null)\n  and id in (5, 12, 40)\norder by id;\n```\n\n*Résultat*\n\n```text\n+----+---------+\n| id | country |\n+----+---------+\n+----+---------+\n(0 rows)\n```\n\n**Zéro ligne.** Avec la stratégie `check`, l'historique ne commence qu'à la première exécution du snapshot (le 21 octobre 2026 dans cette exécution). Avant ce moment, le snapshot ne sait rien. Au moment de la première exécution, il montre les anciens pays :\n\n```sql\nwith first_run as (select min(dbt_valid_from) as t from dbt_adnane.customers_snapshot)\nselect id, country\nfrom dbt_adnane.customers_snapshot, first_run\nwhere first_run.t >= dbt_valid_from\n  and (first_run.t < dbt_valid_to or dbt_valid_to is null)\n  and id in (5, 12, 40)\norder by id;\n```\n\n*Résultat*\n\n```text\n+----+---------+\n| id | country |\n+----+---------+\n|  5 | Morocco |\n| 12 | Morocco |\n| 40 | Spain   |\n+----+---------+\n```\n\n> [!TRAP]\n>\n> **Intervalles semi-ouverts.** Une version est valide de `dbt_valid_from` *inclus* à `dbt_valid_to` *exclu*. Écris `T >= dbt_valid_from and T < dbt_valid_to`. Avec `between` (qui inclut les deux bornes), l'instant exact d'un changement renverrait deux versions. Et n'oublie jamais `or dbt_valid_to is null`, sinon les versions courantes disparaissent.\n>\n\n## Utiliser un snapshot dans des models\n\nUn snapshot est un node du DAG, donc des models peuvent le lire avec `ref()` :\n\n```bash\n$ dbt compile --inline \"select * from {{ ref('customers_snapshot') }}\"\n```\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect * from \"practice\".\"dbt_adnane\".\"customers_snapshot\"\n```\n\nDans un vrai projet, tu mets généralement un petit model de type staging au-dessus d'un snapshot : renommer les meta columns (`valid_from`, `valid_to`), ajouter un flag `is_current`, et construire dessus des marts conscients de l'historique (par exemple le chiffre d'affaires par pays que le client avait *au moment de la commande*). Nous gardons notre projet simple et n'ajoutons pas un tel model."
+  lessons/c13-s07/title:
+    h: 4954df34f6
+    t: 13.7 Interroger un snapshot
+  lessons/c13-s08/body:
+    h: 7e85b81fc4
+    t: 'Parfois une ligne ne change pas : elle disparaît de la source (un client demande à être supprimé, une commande de test est effacée). Par défaut, le snapshot ne s''en rend pas compte. La config `hard_deletes` (dbt 1.9+) décide quoi faire. Elle fonctionne avec les deux stratégies.
+
+
+      | **`hard_deletes`**       | **Quand une clé disparaît de la source**                                                                                                                               |
+
+      |:--------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+      | `ignore` (par défaut) | Rien. La dernière version reste *courante* (`dbt_valid_to` NULL), comme si la ligne existait encore.                                                                                |
+
+      | `invalidate`           | La version courante est fermée : `dbt_valid_to` = heure de l''exécution. Si la clé revient, une nouvelle version courante démarre (il y a un trou).                                       |
+
+      | `new_record`           | La version courante est fermée *et* une nouvelle ligne courante est insérée avec `dbt_is_deleted = True`. Si la clé revient, une autre ligne avec `dbt_is_deleted = False`. Pas de trou. Ajoute la colonne `dbt_is_deleted`. |
+
+
+      `invalidate` remplace l''ancienne config booléenne `invalidate_hard_deletes: true` (dbt 1.8 et avant). L''ancienne config fonctionne encore en 1.11 : nous avons supprimé le client 100 avec `invalidate_hard_deletes: true` et sa ligne a été fermée. Mais tu ne peux pas utiliser les deux :
+
+
+      *Résultat*
+
+
+      ```text
+
+      You cannot set both the invalidate_hard_deletes and hard_deletes config properties on the same snapshot.
+
+      ```
+
+
+      > [!LAB|Lab pratique : les hard deletes dans une copie jetable]
+
+      >
+
+      > **Objectifs de l''examen :** 1.10
+
+      >
+
+      > **Objectif :** voir les trois comportements de `hard_deletes` sans abîmer tes vrais snapshots.
+
+      >
+
+      > **Étape 1.** Fais une copie jetable du projet *et* de la base. Les noms de dossiers à l''intérieur restent les mêmes, donc le chemin relatif `../practice/practice.duckdb` de ton profil pointe vers la copie (et DuckDB appelle toujours la base `practice`) :
+
+      >
+
+      > ```bash
+
+      > $ mkdir -p ~/dbt-course/throwaway
+
+      > $ cp -R ~/dbt-course/practice ~/dbt-course/jaffle_dbt ~/dbt-course/throwaway/
+
+      > $ cd ~/dbt-course/throwaway/jaffle_dbt
+
+      > ```
+
+      >
+
+      > **Le cycle.** Chacune des étapes suivantes utilise le même cycle sur le client 100, avec la ligne de commande DuckDB (`duckdb ../practice/practice.duckdb` ; tape `.quit` avant chaque commande dbt) :
+
+      >
+
+      > 1.  supprime le client : `delete from jaffle_shop.customers where id = 100;`
+
+      >
+
+      > 2.  lance `dbt snapshot --select customers_snapshot`, puis regarde les lignes du snapshot pour le client 100 ;
+
+      >
+
+      > 3.  remets le client avec l''insert ci-dessous ;
+
+      >
+
+      > 4.  relance `dbt snapshot --select customers_snapshot`, et regarde de nouveau.
+
+      >
+
+      > ```sql
+
+      > insert into jaffle_shop.customers values
+
+      >   (100, ''Mehdi'', ''Bernard'', ''mehdi.bernard100@example.com'', ''Morocco'', date ''2024-05-05'');
+
+      >
+
+      > select id, country, dbt_valid_from, dbt_valid_to
+
+      > from dbt_adnane.customers_snapshot where id = 100 order by dbt_valid_from;
+
+      > ```
+
+      >
+
+      > **Étape 2 (ignore).** Fais le cycle avec la configuration inchangée (pas de `hard_deletes` : la valeur par défaut est `ignore`).
+
+      >
+
+      > **Étape 3 (invalidate).** Dans *cette copie*, ajoute une ligne à la config de `customers_snapshot`, puis refais le cycle :
+
+      >
+
+      > **snapshots/snapshots.yml (copie jetable, config de customers_snapshot)**
+
+      >
+
+      > ```yaml
+
+      > check_cols: [''email'', ''country'']
+
+      > hard_deletes: invalidate
+
+      > ```
+
+      >
+
+      > **Étape 4 (new_record sur la table existante).** Change `invalidate` en `new_record` et fais le cycle : les deux exécutions du snapshot échouent (voir le résultat attendu).
+
+      >
+
+      > **Étape 5 (new_record sur une nouvelle table).** Dans la ligne de commande DuckDB : `drop table dbt_adnane.customers_snapshot;` (uniquement dans la copie jetable !), `.quit`. Lance `dbt snapshot --select customers_snapshot` pour recréer la table, puis fais le cycle une dernière fois. Cette fois, regarde `select id, dbt_valid_from, dbt_valid_to, dbt_is_deleted from dbt_adnane.customers_snapshot where id = 100 order by dbt_valid_from;`
+
+      >
+
+      > **Résultat attendu.** Avec `ignore` (étape 2), le client supprimé reste simplement courant, après la suppression et après le retour :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > +-----+---------+----------------------------+--------------+
+
+      > | id  | country | dbt_valid_from             | dbt_valid_to |
+
+      > +-----+---------+----------------------------+--------------+
+
+      > | 100 | Morocco | 2026-10-21 20:53:41.428855 | NULL         |
+
+      > +-----+---------+----------------------------+--------------+
+
+      > ```
+
+      >
+
+      > Avec `invalidate`, après la suppression, puis après le retour du client :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      > | id  | country | dbt_valid_from             | dbt_valid_to               |
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      > | 100 | Morocco | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:44.263108 |
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      >
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      > | id  | country | dbt_valid_from             | dbt_valid_to               |
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      > | 100 | Morocco | 2026-10-21 20:53:41.428855 | 2026-10-21 20:54:44.263108 |
+
+      > | 100 | Morocco | 2026-10-21 20:54:47.106092 | NULL                       |
+
+      > +-----+---------+----------------------------+----------------------------+
+
+      > ```
+
+      >
+
+      > Entre 20:54:44 et 20:54:47, le client n''a aucune ligne valide : c''est le « trou ». À l''étape 4, les deux exécutions échouent ainsi :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 20:54:50  1 of 1 ERROR snapshotting dbt_adnane.customers_snapshot ........................ [ERROR in 0.05s]
+
+      > ...
+
+      > 20:54:50  Failure in snapshot customers_snapshot (snapshots/snapshots.yml)
+
+      > 20:54:50    Compilation Error in snapshot customers_snapshot (snapshots/snapshots.yml)
+
+      >   Snapshot target is missing configured columns (missing "dbt_is_deleted"). See https://docs.getdbt.com/docs/build/snapshots#snapshot-meta-fields for more information.
+
+      >
+
+      >   > in macro materialization_snapshot_default (macros/materializations/snapshots/snapshot.sql)
+
+      >   > called by snapshot customers_snapshot (snapshots/snapshots.yml)
+
+      > ```
+
+      >
+
+      > À l''étape 5 (la table créée directement avec `new_record`), après la suppression et après le retour :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      > | id  | dbt_valid_from             | dbt_valid_to               | dbt_is_deleted |
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      > | 100 | 2026-10-21 20:55:08.375900 | 2026-10-21 20:55:11.147476 | False          |
+
+      > | 100 | 2026-10-21 20:55:11.147476 | NULL                       | True           |
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      >
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      > | id  | dbt_valid_from             | dbt_valid_to               | dbt_is_deleted |
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      > | 100 | 2026-10-21 20:55:08.375900 | 2026-10-21 20:55:11.147476 | False          |
+
+      > | 100 | 2026-10-21 20:55:11.147476 | 2026-10-21 20:55:14.296435 | True           |
+
+      > | 100 | 2026-10-21 20:55:14.296435 | NULL                       | False          |
+
+      > +-----+----------------------------+----------------------------+----------------+
+
+      > ```
+
+      >
+
+      > Un historique continu : présent, supprimé, de nouveau présent. Les macros de snapshot par défaut de dbt écrivent `dbt_is_deleted` comme le *texte* `''True''` ou `''False''`, pas comme un booléen (sur DuckDB la colonne est un VARCHAR), donc compare-la comme du texte : `where dbt_is_deleted = ''True''`.
+
+      >
+
+      > **Étape 6.** Nettoie : `cd ~/dbt-course/jaffle_dbt` et `rm -rf ~/dbt-course/throwaway`. Ton vrai projet et ta vraie base n''ont jamais été touchés.
+
+      >
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Quand une ligne disparaît de la source, le snapshot la ferme. »** Pas par défaut : `hard_deletes: ignore` la garde comme ligne courante pour toujours. Choisis `invalidate` ou `new_record` si les suppressions comptent. Et passer un snapshot *existant* à `new_record` échoue (*missing "dbt_is_deleted"*) : dbt ne migre pas les tables de snapshot. Prévois cette config pour les nouveaux snapshots, ou ajoute d''abord toi-même la colonne à la table. Piège T64 au [chapitre 27](/app/modules/c27-exam-strategy).
+
+      >'
+  lessons/c13-s08/title:
+    h: 087e8bfdea
+    t: 13.8 Hard deletes
+  lessons/c13-s09/body:
+    h: db7e722c5e
+    t: "## `dbt_valid_to_current`\n\nBeaucoup d'outils de BI préfèrent une date lointaine à NULL pour dire « toujours valide ». La config `dbt_valid_to_current` prend une *expression SQL statique* (sans Jinja) que dbt écrit dans `dbt_valid_to` pour les lignes courantes. La syntaxe de l'expression dépend de ton warehouse (`to_date('9999-12-31')` sur Snowflake, `cast('9999-12-31' as timestamp)` sur DuckDB…).\n\n## `snapshot_meta_column_names`\n\nTu peux renommer les meta columns. Les cinq clés sont `dbt_valid_from`, `dbt_valid_to`, `dbt_scd_id`, `dbt_updated_at` et `dbt_is_deleted`. Nous avons testé les deux configs (et `check_cols: all`) sur un nouveau snapshot dans une copie jetable :\n\n**snapshots/demo_meta.yml (jetable)**\n\n```yaml\nversion: 2\n\nsnapshots:\n  - name: customers_snapshot_custom\n    relation: source('jaffle_shop', 'customers')\n    config:\n      unique_key: id\n      strategy: check\n      check_cols: all\n      dbt_valid_to_current: \"cast('9999-12-31' as timestamp)\"\n      snapshot_meta_column_names:\n        dbt_valid_from: valid_from\n        dbt_valid_to: valid_to\n```\n\n*Résultat*\n\n```text\n+----+---------+----------------------------+---------------------+\n| id | country | valid_from                 | valid_to            |\n+----+---------+----------------------------+---------------------+\n|  5 | France  | 2026-10-21 20:55:41.884261 | 9999-12-31 00:00:00 |\n+----+---------+----------------------------+---------------------+\n```\n\n> [!TRAP]\n>\n> **Les nouvelles configs sur d'anciennes tables.** dbt ne migre pas une table de snapshot existante quand tu changes ces configs. Pour `dbt_valid_to_current`, les lignes courantes existantes gardent NULL et seules les nouvelles lignes reçoivent ta date, donc tu te retrouves avec les deux (la doc te demande de mettre à jour toi-même les anciens NULL). Pour `snapshot_meta_column_names` et `hard_deletes: new_record`, les noms de colonnes ne correspondent plus et dbt lève une erreur, comme tu l'as vu dans le lab. Le mieux : décider de ces configs à la création du snapshot.\n>\n\n## Toutes les configs de snapshot sur une page\n\n| **Config**                      | **Valeurs et défaut**                                                                 | **Depuis** |\n|:--------------------------------|:---------------------------------------------------------------------------------------|:----------|\n| `unique_key`                       | colonne, liste de colonnes ou expression (obligatoire)                                      |           |\n| `strategy`                       | `timestamp` ou `check` (obligatoire)                                                      |           |\n| `updated_at`                       | colonne (obligatoire pour `timestamp` ; facultative pour `check`)                                |           |\n| `check_cols`                       | liste de colonnes ou `all` (obligatoire pour `check`)                                  |           |\n| `hard_deletes`                       | `ignore` (défaut), `invalidate`, `new_record`                                              | 1.9       |\n| `dbt_valid_to_current`                       | expression SQL statique ; défaut : NULL                                                   | 1.9       |\n| `snapshot_meta_column_names`                       | correspondance des 5 noms meta vers tes noms                                              | 1.9       |\n| `schema`, `database`, `alias` | emplacement personnalisé, via les macros `generate_*_name`                                          | 1.9       |\n| `target_schema`, `target_database`            | legacy : emplacement exact, sans macro (facultatif depuis 1.9)                                  | legacy    |\n| `invalidate_hard_deletes`                       | booléen legacy, = `hard_deletes: invalidate`                                                            | legacy    |\n| configs générales                 | `enabled`, `tags`, `meta`, `docs`, `persist_docs`, `grants`, `pre_hook`/`post_hook`… |           |"
+  lessons/c13-s09/title:
+    h: 9985856b7c
+    t: 13.9 Plus de configs depuis dbt 1.9
+  lessons/c13-s10/body:
+    h: 115a71361c
+    t: '## `dbt snapshot` et `dbt build`
+
+
+      `dbt snapshot` exécute tous les snapshots du projet (en parallèle, selon `threads`). Il accepte les flags de sélection habituels : `dbt snapshot --select customers_snapshot`, `--exclude`, `--selector`, et aussi `--empty` (plus bas).
+
+
+      `dbt build` exécute les seeds, models, snapshots et tests *dans l''ordre du DAG*. Nos deux snapshots ne dépendent que de sources, donc ils démarrent tout de suite, en même temps que les models de staging. Un extrait de l''étape 7 du Lab 2 :
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:55:53  6 of 26 START seed file dbt_adnane.country_regions ............................. [RUN]
+
+      20:55:53  7 of 26 START snapshot dbt_adnane.customers_snapshot ........................... [RUN]
+
+      20:55:53  8 of 26 START snapshot dbt_adnane.orders_snapshot .............................. [RUN]
+
+      ...
+
+      20:55:53  8 of 26 OK snapshotted dbt_adnane.orders_snapshot .............................. [OK in 0.18s]
+
+      ...
+
+      20:55:53  7 of 26 OK snapshotted dbt_adnane.customers_snapshot ........................... [OK in 0.19s]
+
+      ...
+
+      20:55:53  Finished running 1 seed, 2 snapshots, 4 table models, 12 data tests, 7 view models in 0 hours 0 minutes and 0.60 seconds (0.60s).
+
+      ```
+
+
+      Un snapshot construit sur un model (`relation: ref(...)`) attend ce model *et ses tests*. Nous avons testé un snapshot de `stg_jaffle_shop__customers` : dans `dbt build`, il s''est exécuté après le model et après ses deux tests. Et un model qui référence un snapshot s''exécute après le snapshot. Les data tests déclarés sur un snapshot (sous `columns:`) s''exécutent juste après lui dans `dbt build`.
+
+
+      ## Sélectionner des snapshots
+
+
+      | **Commande** | **Effet**                                                          |
+
+      |:------------|:--------------------------------------------------------------------|
+
+      | `dbt snapshot`   | tous les snapshots                                                       |
+
+      | `dbt snapshot -s orders_snapshot`   | un snapshot                                                        |
+
+      | `dbt build -s resource_type:snapshot`   | tous les snapshots *et les tests qui leur sont attachés* (sélection indirecte) |
+
+      | `dbt ls --resource-type snapshot`   | ne liste que les snapshots                                                |
+
+      | `dbt build -s customers_snapshot+`   | le snapshot et tout ce qui est en aval                        |
+
+      | `dbt run -s customers_snapshot`   | « Nothing to do » (`dbt run` ignore les snapshots)                       |
+
+
+      ## Pas de full refresh pour les snapshots
+
+
+      ```bash
+
+      $ dbt snapshot --full-refresh
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      Usage: dbt snapshot [OPTIONS]
+
+      Try ''dbt snapshot --help'' for help.
+
+
+      Error: No such option ''--full-refresh''.
+
+      ```
+
+
+      Et `dbt build --full-refresh`, qui reconstruit les tables et les models incrémentaux, laisse les snapshots tranquilles : nous avons lancé `dbt build --full-refresh -s orders_snapshot` et la table avait toujours ses 333 lignes. C''est voulu : un full refresh détruirait un historique que rien ne peut recréer.
+
+
+      > [!TRAP]
+
+      >
+
+      > **« `dbt snapshot --full-refresh` reconstruit l''historique. »** Le flag n''existe pas pour `dbt snapshot`, et `--full-refresh` dans `dbt build` ne touche pas aux snapshots. La seule façon de « reconstruire » est de supprimer la table toi-même, ce qui jette l''historique. Piège T66 au [chapitre 27](/app/modules/c27-exam-strategy).
+
+      >
+
+
+      ## Quand les colonnes de la source changent
+
+
+      Nous avons ajouté une colonne `channel` aux commandes brutes et retiré `order_date`, puis lancé le snapshot. Il a réussi : dbt a **ajouté** `channel` à la table du snapshot (NULL dans les lignes existantes) et **gardé** `order_date` (les anciennes lignes gardent leurs valeurs ; les nouvelles versions y ont NULL). Un snapshot ne supprime jamais de colonnes, parce qu''elles font partie de l''historique.
+
+
+      ## Les snapshots et `--empty`
+
+
+      `--empty` (objectif 1.12, chapitre 16) fonctionne aussi avec `dbt snapshot` : dbt remplace la relation par une requête qui ne renvoie aucune ligne. Nous l''avons vu dans `logs/dbt.log` :
+
+
+      ```text
+
+      select * from (select * from "practice"."jaffle_shop"."customers" where false limit 0)
+
+      ```
+
+
+      - Sur un **nouveau** snapshot, `dbt snapshot --empty` crée une table vide avec toutes les meta columns (nous avons obtenu 0 ligne ; l''exécution normale suivante a ensuite inséré les 320 commandes). Une bonne façon de vérifier la configuration à peu de frais.
+
+
+      - Sur un snapshot **existant** avec le `hard_deletes: ignore` par défaut, rien ne change (nous avions toujours 105 et 333 lignes).
+
+
+      > [!TRAP]
+
+      >
+
+      > **`--empty` + `hard_deletes` = historique détruit.** Pour un snapshot avec `invalidate` ou `new_record`, une entrée vide veut dire « toutes les clés ont été supprimées ». Nous avons ajouté `hard_deletes: invalidate` à `customers_snapshot` dans une copie jetable (état après le Lab 2 : 105 lignes, 100 courantes) et lancé le dry run d''apparence innocente du chapitre 16 :
+
+      >
+
+      > ```bash
+
+      > $ dbt build --empty
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 22:27:30  7 of 26 START snapshot dbt_adnane.customers_snapshot ........................... [RUN]
+
+      > 22:27:30  7 of 26 OK snapshotted dbt_adnane.customers_snapshot ........................... [OK in 0.22s]
+
+      > ...
+
+      > 22:27:30  Done. PASS=26 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=26
+
+      > ```
+
+      >
+
+      > Tout est vert, mais ensuite le snapshot avait **105 lignes et 0 ligne courante** : chaque version courante avait été fermée. `dbt snapshot --empty` a fait la même chose, et avec `new_record` le dry run a ajouté 100 lignes avec `dbt_is_deleted = True`. La logique de suppression est celle de dbt pour les snapshots, pas une particularité de DuckDB, donc attends-toi à la voir sur tous les warehouses.
+
+      >
+
+      > **Pratique sûre.** Garde les snapshots hors de tout run `--empty`. Les deux formes ont fonctionné chez nous (`PASS=24`, les snapshots n''ont pas été exécutés, et la table a gardé ses 100 lignes courantes) :
+
+      >
+
+      > ```bash
+
+      > $ dbt build --empty --exclude resource_type:snapshot
+
+      > $ dbt build --empty --exclude-resource-type snapshot
+
+      > ```
+
+      >
+
+      > Ou bien ne fais les dry runs que dans un schema séparé et jetable (un schema de CI), et n''utilise pas `invalidate`/`new_record` sur des snapshots de développement que tu testes avec `--empty`. Le chapitre 16 (Commandes et sélection de nodes) le rappelle quand il enseigne `--empty`.
+
+      >
+
+
+      ## La vue de la dbt platform
+
+
+      Rien ne change dans la dbt platform : les snapshots sont définis dans les mêmes fichiers YAML et s''exécutent avec les mêmes commandes.
+
+
+      - Dans **dbt Studio** (l''IDE), tu tapes `dbt snapshot` ou `dbt build` dans la barre de commande. En développement, les snapshots sont écrits dans ton propre schema de développement (avec la macro par défaut, `<your_schema>_snapshots`), donc tes expériences ne touchent jamais l''historique de production.
+
+
+      - Dans les **deployment jobs**, une étape `dbt build` inclut les snapshots. Beaucoup d''équipes planifient aussi un job séparé, plus fréquent, avec `dbt snapshot` (par exemple toutes les heures), parce qu''un snapshot ne capture que ce qui existe au moment où il s''exécute.
+
+
+      - Dans **dbt Catalog** et dans le graphe de lineage de la doc, les snapshots apparaissent comme un type de ressource à part, entre leurs sources et les models qui les utilisent.'
+  lessons/c13-s10/title:
+    h: a0cd043398
+    t: 13.10 Les snapshots dans le DAG et dans les commandes
+  lessons/c13-s11/body:
+    h: 5fc178f13c
+    t: '1.  **Snapshotte des sources, pas des marts.** Pointe `relation` vers les données brutes, le plus tôt possible, avec peu ou pas de transformation. Si tu snapshottes un mart, chaque changement de logique métier (une nouvelle formule, une correction de bug) ressemble à un changement des données, et ton historique mélange changements de données et changements de code. Construis plutôt les marts *par-dessus* les snapshots. (Piège T67.)
+
+
+      2.  **Garde toutes les colonnes** (`select *`). Un snapshot YAML le fait pour toi. Tu ne pourras pas ajouter une colonne au passé plus tard, donc capture tout maintenant. Si tu dois vraiment nettoyer d''abord, utilise un model ephemeral ou de staging très simple.
+
+
+      3.  **Utilise un schema dédié** (`schema: snapshots`) et protège-le : privilèges séparés, voire un rôle séparé pour les jobs qui y écrivent. Une table de snapshot n''est pas reproductible comme un model.
+
+
+      4.  **Exécute les snapshots souvent** (entre toutes les heures et tous les jours, typiquement), parce que les changements entre deux exécutions sont invisibles.
+
+
+      5.  **Ne reconstruis jamais, ne supprime jamais.** Il n''y a pas de `--full-refresh` ; n''en invente pas un en supprimant des tables.
+
+
+      6.  **Teste la clé** : un test `unique` (et `not_null`) sur la `unique_key` dans la source. Tu peux aussi tester le snapshot lui-même (par exemple `unique` sur `dbt_scd_id`).
+
+
+      7.  **Préfère `timestamp`** quand la source a un `updated_at` fiable ; utilise `check` sinon, avec une liste explicite de colonnes.
+
+
+      8.  **Décide des configs 1.9 à la création** (`hard_deletes`, `dbt_valid_to_current`, `snapshot_meta_column_names`).
+
+
+      9.  **Garde les snapshots hors des dry runs** : `--exclude resource_type:snapshot` avec `--empty` ([section 13.10.5](/app/lessons/c13-s10)).
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Les snapshots devraient lire mes models mart finaux. »** L''entrée recommandée est la source (`relation: source(...)`), pas un mart. Un snapshot d''un mart enregistre tes bugs et tes refactorings comme s''ils étaient de l''historique. Piège T67 au [chapitre 27](/app/modules/c27-exam-strategy).
+
+      >'
+  lessons/c13-s11/title:
+    h: 821877cb08
+    t: 13.11 Bonnes pratiques
+  lessons/c13-s12/body:
+    h: 9c0a25c838
+    t: "Avant dbt 1.9, un snapshot était un fichier `.sql` dans `snapshots/` avec un bloc Jinja spécial. L'examen (et beaucoup de projets existants) peut encore le montrer, donc tu dois le reconnaître. Voici le même snapshot que `customers_snapshot`, écrit à l'ancienne (nous l'avons exécuté dans une copie jetable) :\n\n**snapshots/legacy_customers_snapshot.sql (ancienne syntaxe)**\n\n```sql\n{% snapshot legacy_customers_snapshot %}\n\n{{\n    config(\n        target_schema='snapshots',\n        unique_key='id',\n        strategy='check',\n        check_cols=['email', 'country'],\n    )\n}}\n\nselect * from {{ source('jaffle_shop', 'customers') }}\n\n{% endsnapshot %}\n```\n\nComment le lire :\n\n- `{% snapshot name %} … {% endsnapshot %}` enveloppe tout ; le nom dans le bloc est le nom du snapshot.\n\n- L'appel `config()` contient les mêmes configs que le bloc YAML `config:`, avec des arguments à la manière de Python (`=`, guillemets).\n\n- Le `select` remplace `relation` : ce peut être n'importe quelle requête (cette liberté explique pourquoi on snapshottait parfois des données transformées, ce que la nouvelle syntaxe décourage).\n\n- `target_schema` était obligatoire avant 1.9 (`target_database` était facultatif : par défaut, la database de la target) ; les deux fixent l'emplacement exact.\n\nÇa fonctionne encore dans dbt 1.11 :\n\n*Résultat*\n\n```text\n20:55:28  Found 12 models, 2 analyses, 1 seed, 12 data tests, 3 snapshots, 5 sources, 669 macros\n...\n20:55:28  1 of 1 START snapshot snapshots.legacy_customers_snapshot ...................... [RUN]\n20:55:28  1 of 1 OK snapshotted snapshots.legacy_customers_snapshot ...................... [OK in 0.06s]\n```\n\nRegarde le schema : `snapshots`, alors que nous avons exécuté en dev. `target_schema` est utilisé *tel quel* : `generate_schema_name` n'est pas appliqué, donc chaque développeur et la production écrivent dans le même schema. C'est la principale raison pour laquelle la nouvelle config `schema` a été introduite. (En 1.9+, un snapshot SQL peut aussi utiliser `schema=` à la place : nous avons testé `schema='snapshots'` dans un snapshot SQL et obtenu `dbt_adnane` en dev et `snapshots` en prod, via notre macro.)\n\n|                  | **Legacy (avant 1.9)**      | **YAML (1.9+, recommandé)**                         |\n|:-----------------|:-----------------------------|:-----------------------------------------------------|\n| Fichier             | `snapshots/*.sql` avec `{% snapshot %}`     | n'importe quel `.yml` sous `snapshots:`                        |\n| Quoi snapshotter | une instruction `select`        | `relation: source(...)` ou `ref(...)`                               |\n| Configs          | `{{ config(unique_key='id', ...) }}`                    | bloc `config:`                                      |\n| Emplacement         | `target_schema`, `target_database` (exact) | `schema`, `database`, `alias` (via les macros) |\n| Suppressions          | `invalidate_hard_deletes=true`                    | `hard_deletes: invalidate` (ou `new_record`)                             |\n\n> [!TIP]\n>\n> Dans une question d'examen, l'ancienne syntaxe n'est pas automatiquement fausse (elle fonctionne encore), mais quand la question demande la façon *recommandée* ou *actuelle* de définir un snapshot en dbt 1.9+, choisis la version YAML avec `relation`, `schema` et `hard_deletes`.\n>"
+  lessons/c13-s12/title:
+    h: eefa39d942
+    t: 13.12 Reconnaître l'ancienne syntaxe SQL
+  lessons/c13-s13/body:
+    h: 23c308c9e7
+    t: '> [!LAB|Lab pratique : commite le chapitre 13 et compare avec la référence]
+
+      >
+
+      > **Objectifs de l''examen :** CP0-GIT, 1.10
+
+      >
+
+      > **Étape 1.** Un seul fichier est nouveau ; les changements de la base ne sont pas dans Git :
+
+      >
+
+      > ```bash
+
+      > $ cd ~/dbt-course/jaffle_dbt
+
+      > $ git status --short
+
+      > ?? snapshots/snapshots.yml
+
+      > $ git add snapshots/snapshots.yml
+
+      > $ git commit -m "Chapter 13: snapshots in YAML (customers_snapshot, orders_snapshot)"
+
+      > [main 03574f2] Chapter 13: snapshots in YAML (customers_snapshot, orders_snapshot)
+
+      >  1 file changed, 20 insertions(+)
+
+      >  create mode 100644 snapshots/snapshots.yml
+
+      > ```
+
+      >
+
+      > (Ton identifiant de commit est différent.) Fais un push si tu utilises GitHub : `git push`.
+
+      >
+
+      > **Étape 2.** Compare avec le tag de référence `ch13` :
+
+      >
+
+      > ```bash
+
+      > $ git diff ref-ch13 --stat
+
+      > ```
+
+      >
+
+      > **Résultat attendu :** aucune sortie si tes fichiers correspondent à la référence. Sinon `git diff ref-ch13 -- snapshots/` montre les différences. De petites différences (un commentaire, une ligne vide, des guillemets) ne posent pas de problème ; cherche les différences dans les noms, les clés et l''indentation.
+
+      >
+
+
+      > [!TIP]
+
+      >
+
+      > Le tag `ref-ch13` vient du dépôt de référence. Si tu ne l''as pas encore connecté, fais-le une fois (le README de la référence l''explique) : `git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt`, puis `git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"`.
+
+      >'
+  lessons/c13-s13/title:
+    h: 21d8511335
+    t: 13.13 Commit et comparaison
+  lessons/c13-sum/body:
+    h: d380c8edca
+    t: '- Un snapshot est un SCD Type 2 géré par dbt : les lignes modifiées reçoivent une ancienne version fermée et une nouvelle version courante ; rien n''est jamais supprimé.
+
+
+      - Définis-le en YAML (1.9+) sous `snapshots:` avec `name`, `relation` (`source()` ou `ref()`) et `config:`.
+
+
+      - Obligatoires : `unique_key` (colonne, liste ou expression ; elle **doit** être unique) et `strategy` ; plus `updated_at` (`timestamp`) ou `check_cols` (`check`, liste ou `all`).
+
+
+      - `timestamp` : dates de validité = `updated_at` ; rate les changements sans nouveau timestamp. `check` : dates de validité = heure d''exécution (ou `updated_at` s''il est défini) ; l''historique commence à la première exécution.
+
+
+      - Meta columns : `dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, `dbt_valid_to` (NULL = courante), plus `dbt_is_deleted` avec `new_record`.
+
+
+      - `hard_deletes` : `ignore` (défaut), `invalidate` (ferme, avec un trou si la ligne revient), `new_record` (lignes de suppression). `invalidate_hard_deletes` est l''ancienne forme ; passer une table existante à `new_record` échoue.
+
+
+      - `schema`/`database`/`alias` passent par les macros `generate_*_name` ; l''ancien `target_schema` est exact.
+
+
+      - Exécute avec `dbt snapshot` ou `dbt build` (jamais `dbt run`) ; pas de `--full-refresh` ; `--empty` fonctionne mais vide l''entrée, ce qui ferme chaque ligne d''un snapshot qui suit les hard deletes.
+
+
+      - Bonnes pratiques : snapshotter des sources avec `select *`, un schema dédié et protégé, exécuter souvent, ne jamais reconstruire, tester la clé.
+
+
+      - Reconnaître l''ancien bloc SQL `{% snapshot %}` : mêmes configs, à l''intérieur de `config()`.'
+  lessons/c13-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 03e65b2416
+    t: Chapitre 13 — Snapshots
+  quiz/questions/c13-q01/explanation:
+    h: 1a1870f34c
+    t: '`dbt run` ignore les snapshots (en sélectionner un affiche « Nothing to do »). A : le nom du fichier est libre. C : `--full-refresh` n''existe pas pour les snapshots, et la première exécution crée la table toute seule. D : les snapshots sont construits dans n''importe quelle target (en dev, dans ton schema).'
+  quiz/questions/c13-q01/options/0:
+    h: 38142b82aa
+    t: Le fichier YAML doit s'appeler `snapshots.yml`.
+  quiz/questions/c13-q01/options/1:
+    h: c0f54a37b8
+    t: '`dbt run` ne construit que des models ; les snapshots s''exécutent avec `dbt snapshot` ou `dbt build`.'
+  quiz/questions/c13-q01/options/2:
+    h: d5665b0b23
+    t: Les snapshots ont besoin de `--full-refresh` la première fois.
+  quiz/questions/c13-q01/options/3:
+    h: 07ee5bc51a
+    t: Les snapshots ne sont créés qu'en production.
+  quiz/questions/c13-q01/prompt:
+    h: a2d7511c6e
+    t: Tu as ajouté un snapshot YAML et lancé `dbt run`. La table du snapshot n'a pas été créée. Pourquoi ?
+  quiz/questions/c13-q02/explanation:
+    h: 37efcaee89
+    t: '`timestamp` demande `unique_key` et `updated_at`. B est pour `check`. D est legacy et facultatif depuis 1.9. E est facultatif (défaut `ignore`).'
+  quiz/questions/c13-q02/options/0:
+    h: 550ccf7710
+    t: '`unique_key`'
+  quiz/questions/c13-q02/options/1:
+    h: e648c74ebb
+    t: '`check_cols`'
+  quiz/questions/c13-q02/options/2:
+    h: f6a7a5c3a2
+    t: '`updated_at`'
+  quiz/questions/c13-q02/options/3:
+    h: a40b09042b
+    t: '`target_schema`'
+  quiz/questions/c13-q02/options/4:
+    h: '2499242184'
+    t: '`hard_deletes`'
+  quiz/questions/c13-q02/prompt:
+    h: 9f3047e0f7
+    t: 'Un snapshot utilise `strategy: timestamp`. Quelles deux autres configs sont **obligatoires** ?'
+  quiz/questions/c13-q03/explanation:
+    h: 1ac13fc42e
+    t: Seul `dbt_valid_to_current` (1.9+) le change. Ni « aujourd'hui », ni 9999-12-31 par défaut.
+  quiz/questions/c13-q03/prompt:
+    h: 653cb79fdb
+    t: Avec les configs par défaut, la version courante de chaque ligne d'un snapshot a `dbt_valid_to` égal à \_\_\_\_\_\_.
+  quiz/questions/c13-q04/explanation:
+    h: 485c7a9de5
+    t: '`dbt_scd_id` est le hash de la version ; `dbt_is_deleted` n''existe qu''avec `new_record`.'
+  quiz/questions/c13-q04/extra/right/0:
+    h: ee8fcd8c46
+    t: Quand cette version a cessé d'être valide (vide pour la courante).
+  quiz/questions/c13-q04/extra/right/1:
+    h: d8dec6385d
+    t: '`True`/`False`, ajoutée seulement avec `hard_deletes: new_record`.'
+  quiz/questions/c13-q04/extra/right/2:
+    h: c2b5f1fabd
+    t: Un hash qui identifie une version d'une ligne.
+  quiz/questions/c13-q04/extra/right/3:
+    h: ccdf2b8910
+    t: Quand cette version est devenue valide.
+  quiz/questions/c13-q04/options/0:
+    h: b78690c2b6
+    t: '`dbt_scd_id`'
+  quiz/questions/c13-q04/options/1:
+    h: e0c54bbb4b
+    t: '`dbt_valid_from`'
+  quiz/questions/c13-q04/options/2:
+    h: ac08e0b788
+    t: '`dbt_valid_to`'
+  quiz/questions/c13-q04/options/3:
+    h: 38d684f67e
+    t: '`dbt_is_deleted`'
+  quiz/questions/c13-q04/prompt:
+    h: a4b9138dd0
+    t: Associe chaque meta column à sa description.
+  quiz/questions/c13-q05/explanation:
+    h: 48d5b240a5
+    t: '`unique_key: user_id` n''est pas unique : plusieurs commandes partagent un `user_id`, donc chaque exécution compare des lignes avec les mauvais partenaires et insère de faux « changements » (nous avons vu 320, 700, puis 1912 lignes sans aucun changement de données). Les autres lignes sont valides.'
+  quiz/questions/c13-q05/prompt:
+    h: 28303fade2
+    t: Ce snapshot s'exécute sans erreur, mais sa table grossit à chaque exécution même quand la source ne change pas. Quelle ligne en est la cause ? (Chaque client a plusieurs commandes.)
+  quiz/questions/c13-q06/explanation:
+    h: 6a0cfbf39a
+    t: Lire la source, calculer les changements dans une table temporaire, fermer les anciennes versions, insérer les nouvelles lignes.
+  quiz/questions/c13-q06/options/0:
+    h: 1fd8484330
+    t: Insérer les nouvelles versions des lignes modifiées et les lignes avec de nouvelles clés.
+  quiz/questions/c13-q06/options/1:
+    h: 61ad453a85
+    t: Lire les lignes de la source (la `relation`).
+  quiz/questions/c13-q06/options/2:
+    h: 4b3b072e10
+    t: Remplir `dbt_valid_to` sur les versions courantes des lignes modifiées.
+  quiz/questions/c13-q06/options/3:
+    h: 8303dbbd91
+    t: Construire une table temporaire des changements en comparant les lignes de la source avec les lignes courantes du snapshot sur `unique_key`.
+  quiz/questions/c13-q06/prompt:
+    h: df333d4366
+    t: Mets dans l'ordre ce que dbt fait pendant la *deuxième* exécution d'un snapshot.
+  quiz/questions/c13-q07/explanation:
+    h: 2658f783ee
+    t: '`check` demande `check_cols` et utilise l''heure d''exécution. Elle ne sait rien d''avant sa première exécution (nous avons obtenu 0 ligne pour une date antérieure). NULL vers une valeur est un changement (client 17).'
+  quiz/questions/c13-q07/options/0:
+    h: 5dafd25d52
+    t: Elle demande `check_cols`, soit une liste, soit `all`.
+  quiz/questions/c13-q07/options/1:
+    h: d52877f9cd
+    t: Le `dbt_valid_from` d'une nouvelle version est l'heure de l'exécution du snapshot.
+  quiz/questions/c13-q07/options/2:
+    h: 70f65501ad
+    t: Elle peut répondre à « quelle était la valeur deux mois avant la première exécution du snapshot ? ».
+  quiz/questions/c13-q07/options/3:
+    h: c8c672513e
+    t: Une valeur NULL qui devient une vraie valeur est détectée comme un changement.
+  quiz/questions/c13-q07/prompt:
+    h: 0fd99c3f83
+    t: 'À propos de la stratégie `check` (sans `updated_at` configuré) :'
+  quiz/questions/c13-q08/explanation:
+    h: fdeff8d1bd
+    t: 'La stratégie timestamp ne compare que `updated_at`, donc le changement est perdu silencieusement. A : aucune erreur n''existe pour ce cas. B est le comportement de `check`. D : dbt ne ferme des lignes que quand il insère une nouvelle version (ou avec `hard_deletes`).'
+  quiz/questions/c13-q08/options/0:
+    h: a781446ae2
+    t: dbt lève une erreur parce que la ligne a changé sans nouveau timestamp.
+  quiz/questions/c13-q08/options/1:
+    h: 35464c50fa
+    t: dbt enregistre une nouvelle version avec `dbt_valid_from` = heure de l'exécution.
+  quiz/questions/c13-q08/options/2:
+    h: 7b843a547a
+    t: 'Rien : le changement n''est pas détecté et l''ancienne version reste courante.'
+  quiz/questions/c13-q08/options/3:
+    h: 8d04f42be9
+    t: dbt ferme l'ancienne version sans insérer de nouvelle.
+  quiz/questions/c13-q08/prompt:
+    h: 2c98cc114e
+    t: 'Un snapshot utilise `strategy: timestamp` avec `updated_at: updated_at`. Une application change l''adresse d''un client mais oublie de mettre à jour `updated_at`. Que se passe-t-il au prochain `dbt snapshot` ?'
+  quiz/questions/c13-q09/explanation:
+    h: a7b24842a2
+    t: 'Le `hard_deletes: ignore` par défaut ne fait rien. B : les snapshots ne suppriment jamais de lignes. C est `invalidate`. D est `new_record`.'
+  quiz/questions/c13-q09/options/0:
+    h: 3d6cbff0b1
+    t: La dernière version du client, toujours courante (`dbt_valid_to` NULL).
+  quiz/questions/c13-q09/options/1:
+    h: e67691d8fa
+    t: Plus aucune ligne pour ce client.
+  quiz/questions/c13-q09/options/2:
+    h: 16914e74b0
+    t: La dernière version, fermée avec l'heure de l'exécution.
+  quiz/questions/c13-q09/options/3:
+    h: 119ecf776f
+    t: Une nouvelle ligne avec `dbt_is_deleted = True`.
+  quiz/questions/c13-q09/prompt:
+    h: a6adad9386
+    t: Un client est supprimé de la source. Le snapshot n'a pas de config `hard_deletes`. Que montre le snapshot après la prochaine exécution ?
+  quiz/questions/c13-q10/explanation:
+    h: ad3b0851f9
+    t: 'dbt ne migre pas les tables de snapshot : *Snapshot target is missing configured columns (missing "dbt_is_deleted")*. A, C, D n''arrivent pas ; utilise `new_record` sur de nouveaux snapshots ou ajoute toi-même la colonne.'
+  quiz/questions/c13-q10/options/0:
+    h: dd47155b75
+    t: dbt ajoute la colonne `dbt_is_deleted` et continue.
+  quiz/questions/c13-q10/options/1:
+    h: b08d86587b
+    t: 'L''exécution échoue : la cible du snapshot n''a pas la colonne configurée `dbt_is_deleted`.'
+  quiz/questions/c13-q10/options/2:
+    h: '392e366155'
+    t: dbt ignore silencieusement la nouvelle config.
+  quiz/questions/c13-q10/options/3:
+    h: bbfdc97bad
+    t: dbt reconstruit la table du snapshot de zéro.
+  quiz/questions/c13-q10/prompt:
+    h: 3aea6cf674
+    t: 'Une table de snapshot existante a été créée avec les configs par défaut. Tu ajoutes `hard_deletes: new_record` et lances `dbt snapshot`. Que se passe-t-il ?'
+  quiz/questions/c13-q11/explanation:
+    h: 6a30b23684
+    t: Depuis 1.9, `schema` est un schema personnalisé, et la macro par défaut construit `<target_schema>_<custom_schema>`. A est ce que ferait l'ancien `target_schema` (ou une macro personnalisée en prod). B arrive avec une macro comme la nôtre en dev. D est le mauvais ordre.
+  quiz/questions/c13-q11/options/0:
+    h: a936ab3990
+    t: '`snapshots`'
+  quiz/questions/c13-q11/options/1:
+    h: 2f38f7d14c
+    t: '`dbt_lina`'
+  quiz/questions/c13-q11/options/2:
+    h: '11695659e7'
+    t: '`dbt_lina_snapshots`'
+  quiz/questions/c13-q11/options/3:
+    h: ac23db2a54
+    t: '`snapshots_dbt_lina`'
+  quiz/questions/c13-q11/prompt:
+    h: 27d6ca5e11
+    t: 'Un projet utilise le `generate_schema_name` *par défaut* de dbt. Le schema de la target dev est `dbt_lina`. Un snapshot YAML a `schema: snapshots`. Où est-il construit en dev ?'
+  quiz/questions/c13-q12/explanation:
+    h: '5e82665662'
+    t: 'Même source, même clé et même stratégie ; `schema: snapshots` est le remplacement moderne de `target_schema` (pas identique : il passe par la macro). A lit un model, pas la source. C change la stratégie. D : `sql:` n''est pas une clé de snapshot.'
+  quiz/questions/c13-q12/options/0:
+    h: 64cf108c03
+    t: '`relation: ref(''orders'')`, `config: {unique_key: id, strategy: timestamp, updated_at: updated_at}`'
+  quiz/questions/c13-q12/options/1:
+    h: c5eb074b02
+    t: '`relation: source(''shop'', ''orders'')`, `config: {schema: snapshots, unique_key: id, strategy: timestamp, updated_at: updated_at}`'
+  quiz/questions/c13-q12/options/2:
+    h: a82d91b1c4
+    t: '`relation: source(''shop'', ''orders'')`, `config: {schema: snapshots, unique_key: id, strategy: check, check_cols: [updated_at]}`'
+  quiz/questions/c13-q12/options/3:
+    h: 4ede35180a
+    t: '`sql: "select * from shop.orders"`, `config: {target_schema: snapshots, strategy: timestamp}`'
+  quiz/questions/c13-q12/prompt:
+    h: f0f6dcbff9
+    t: "Tu trouves ce fichier dans un vieux projet. Quel snapshot YAML en est l'équivalent moderne ?\n\n```sql\n{% snapshot orders_snapshot %}\n{{ config(target_schema='snapshots', unique_key='id',\n          strategy='timestamp', updated_at='updated_at') }}\nselect * from {{ source('shop', 'orders') }}\n{% endsnapshot %}\n```"
+  quiz/questions/c13-q13/explanation:
+    h: e744a526bb
+    t: 'A enregistre les changements de logique comme de l''historique. D : il n''y a pas de full refresh, et reconstruire détruit l''historique. E rate la plupart des changements.'
+  quiz/questions/c13-q13/options/0:
+    h: 5df8e879a4
+    t: Snapshotter les models mart finaux, pour que l'historique contienne des données propres.
+  quiz/questions/c13-q13/options/1:
+    h: ef7d012619
+    t: Snapshotter les sources avec `select *`, le plus tôt possible.
+  quiz/questions/c13-q13/options/2:
+    h: e887c2625d
+    t: Mettre les snapshots dans un schema dédié avec un accès en écriture restreint.
+  quiz/questions/c13-q13/options/3:
+    h: df6e198804
+    t: Reconstruire les snapshots avec `--full-refresh` une fois par mois.
+  quiz/questions/c13-q13/options/4:
+    h: c0bf7e7bd6
+    t: Exécuter les snapshots une fois par an pour économiser.
+  quiz/questions/c13-q13/prompt:
+    h: 00e0d69903
+    t: Lesquelles de ces deux pratiques sont recommandées pour les snapshots ?
+  quiz/questions/c13-q14/explanation:
+    h: 3375e0f683
+    t: L'option n'existe pas pour `dbt snapshot`. A détruirait l'historique ; dbt ne le fait jamais. C et D sont des inventions.
+  quiz/questions/c13-q14/options/0:
+    h: ee3288a8c9
+    t: Le snapshot est supprimé et recréé avec les lignes actuelles de la source.
+  quiz/questions/c13-q14/options/1:
+    h: 6ddf7d8da1
+    t: dbt affiche *No such option '--full-refresh'*.
+  quiz/questions/c13-q14/options/2:
+    h: 8b04c25724
+    t: L'historique est gardé et seules les lignes courantes sont rafraîchies.
+  quiz/questions/c13-q14/options/3:
+    h: 97d825dbf9
+    t: dbt demande une confirmation.
+  quiz/questions/c13-q14/prompt:
+    h: 6459432f05
+    t: Un collègue veut reconstruire un snapshot cassé et tape `dbt snapshot --full-refresh`. Que se passe-t-il ?
+  quiz/questions/c13-q15/explanation:
+    h: 01138dcc53
+    t: '`--empty` fonctionne avec `dbt snapshot`. Sur un snapshot existant qui suit les hard deletes, la source vide ressemble à « tout a été supprimé » : nous avons obtenu 0 ligne courante sur 105.'
+  quiz/questions/c13-q15/options/0:
+    h: 190b9a108f
+    t: '`dbt snapshot --empty` est une commande valide.'
+  quiz/questions/c13-q15/options/1:
+    h: 158989cbe1
+    t: Sur un snapshot tout neuf, elle crée la table avec les meta columns et zéro ligne.
+  quiz/questions/c13-q15/options/2:
+    h: ae093946c3
+    t: 'Sur un snapshot existant avec `hard_deletes: invalidate`, elle est sans danger.'
+  quiz/questions/c13-q15/options/3:
+    h: 3cbcea522b
+    t: Elle remplace la `relation` du snapshot par une requête qui ne renvoie aucune ligne.
+  quiz/questions/c13-q15/prompt:
+    h: cf31e59548
+    t: 'À propos de `--empty` et des snapshots :'
+  quiz/questions/c13-q16/explanation:
+    h: cfc4d11da6
+    t: ', par exemple `"cast(''9999-12-31'' as timestamp)"` (une expression SQL statique pour ton warehouse).'
+  quiz/questions/c13-q16/prompt:
+    h: 7882feecd1
+    t: Pour stocker `9999-12-31` au lieu de NULL dans `dbt_valid_to` pour les lignes courantes (dbt 1.9+), définis la config \_\_\_\_\_\_.
+  quiz/questions/c13-q17/explanation:
+    h: 4f7f68a3c7
+    t: Intervalle semi-ouvert plus les versions courantes. A inclut les deux bornes (deux versions à l'instant exact du changement) et rate les lignes courantes (`between` avec NULL n'est jamais vrai). C ne correspond qu'aux instants de début. D donne l'état courant, pas l'état à `T`.
+  quiz/questions/c13-q17/options/0:
+    h: fe9111b2de
+    t: '`T between dbt_valid_from and dbt_valid_to`'
+  quiz/questions/c13-q17/options/1:
+    h: cc8b865cf6
+    t: '`T >= dbt_valid_from and (T < dbt_valid_to or dbt_valid_to is null)`'
+  quiz/questions/c13-q17/options/2:
+    h: '7992226868'
+    t: '`T = dbt_updated_at`'
+  quiz/questions/c13-q17/options/3:
+    h: 4dedcaf2b8
+    t: '`dbt_valid_to is null`'
+  quiz/questions/c13-q17/prompt:
+    h: eadcc4d5d6
+    t: Quelle condition renvoie la version de chaque commande qui était valide à l'instant `T` ?
+  quiz/questions/c13-q18/explanation:
+    h: ab2e3bad2a
+    t: '`dbt build` avec `resource_type:snapshot` sélectionne les snapshots, et la sélection indirecte ajoute leurs tests. A n''exécute aucun test. B : `dbt run` ignore les snapshots. D n''exécute que les tests, sans mettre à jour les snapshots.'
+  quiz/questions/c13-q18/options/0:
+    h: 4cabf7a761
+    t: '`dbt snapshot`'
+  quiz/questions/c13-q18/options/1:
+    h: 507882b26a
+    t: '`dbt run -s resource_type:snapshot`'
+  quiz/questions/c13-q18/options/2:
+    h: '2037326531'
+    t: '`dbt build -s resource_type:snapshot`'
+  quiz/questions/c13-q18/options/3:
+    h: 9ddfd50cb2
+    t: '`dbt test -s resource_type:snapshot`'
+  quiz/questions/c13-q18/prompt:
+    h: b1f06e20cd
+    t: Tes snapshots ont des tests `unique` sur `dbt_scd_id`. Quelle commande exécute les snapshots *et* ces tests, et rien d'autre ?
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: c472f0839b
+    t: 'Un snapshot est une table que dbt construit à partir d''une source puis met à jour à chaque `dbt snapshot` (ou `dbt build`) : quand une ligne change, dbt ferme l''ancienne version (il remplit `dbt_valid_to`) et insère une nouvelle version, si bien que tout l''historique est conservé.'
+  title:
+    h: 55420c59a1
+    t: Snapshots

@@ -1,0 +1,1291 @@
+# Translation of c06-first-project (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c06-first-project
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 1b6a1d73fe
+    t: 'Premier contact avec les commandes dbt : `dbt init`, `dbt debug`, `dbt parse`, `dbt compile`, `dbt run`, `dbt test`, `dbt show`, `dbt ls`, `dbt clean` (toutes reviennent au chapitre 16).'
+  intro/objectives/1:
+    h: a3c9970360
+    t: 'Un premier regard sur `dbt_project.yml` : `name`, `version`, `profile`, les clés `*-paths`, `clean-targets` et le bloc `models:` avec le préfixe `+`.'
+  intro/objectives/2:
+    h: 724803fd25
+    t: '`profiles.yml` : où dbt le cherche (`--profiles-dir`, `DBT_PROFILES_DIR`, dossier courant, `~/.dbt`), profiles, targets, outputs, threads, `--target` ; lancer dbt depuis le bon dossier.'
+  intro/objectives/3:
+    h: 12b1a6060c
+    t: 'Mettre un nouveau projet dbt sous Git : le `.gitignore` créé par `dbt init`, le premier commit, le premier push.'
+  intro/objectives/4:
+    h: a23616cfba
+    t: 'Aperçu : code compilé (`target/compiled`) contre code exécuté (`target/run`).'
+  intro/objectives/5:
+    h: b3af6afe81
+    t: 'Aperçu : le fichier de log `logs/dbt.log` et comment lire quelques messages d''erreur courants.'
+  labs/lab-first-model/context:
+    h: 310c3964f4
+    t: 'Le dossier de ton lab contient un tout nouveau projet dbt relié à DuckDB. Valide l''installation et livre un
+
+      premier model.'
+  labs/lab-first-model/objective:
+    h: 5e4311eec5
+    t: Fais réussir dbt debug et matérialise un premier model.
+  labs/lab-first-model/steps/s1/checks/0/label:
+    h: 160a9f3df5
+    t: dbt debug réussit
+  labs/lab-first-model/steps/s1/hints/0:
+    h: 3deb5da395
+    t: Tape la commande dans le terminal en bas.
+  labs/lab-first-model/steps/s1/hints/1:
+    h: ae00407e76
+    t: DBT_PROFILES_DIR est déjà défini sur le dossier du lab.
+  labs/lab-first-model/steps/s1/hints/2:
+    h: a9eb6ed934
+    t: 'Lis la sortie : chaque ligne se termine par OK.'
+  labs/lab-first-model/steps/s1/hints/3:
+    h: dfff34e729
+    t: dbt debug
+  labs/lab-first-model/steps/s1/instructions:
+    h: 5cd037a781
+    t: Lance `dbt debug` dans le terminal et assure-toi que toutes les vérifications réussissent.
+  labs/lab-first-model/steps/s1/title:
+    h: d00328848e
+    t: Valide la connexion
+  labs/lab-first-model/steps/s2/checks/0/label:
+    h: c4d0d6e7a9
+    t: fichier du model créé
+  labs/lab-first-model/steps/s2/checks/1/label:
+    h: 8d9830fb9c
+    t: la view dev.my_first_model contient 4 lignes
+  labs/lab-first-model/steps/s2/hints/0:
+    h: 3f1ef743e3
+    t: Un model est simplement une instruction select sauvegardée dans models/.
+  labs/lab-first-model/steps/s2/hints/1:
+    h: df26f7b6f3
+    t: select id, name from raw.stores
+  labs/lab-first-model/steps/s2/hints/2:
+    h: d9c765afe9
+    t: Lance dbt run après avoir sauvegardé le fichier (il est sauvegardé automatiquement).
+  labs/lab-first-model/steps/s2/hints/3:
+    h: 2017ae7ad6
+    t: echo 'select id, name from raw.stores' > models/my_first_model.sql && dbt run
+  labs/lab-first-model/steps/s2/instructions:
+    h: fdcb3eddf2
+    t: 'Crée `models/my_first_model.sql` qui sélectionne `id` et `name` dans `raw.stores`, puis lance
+
+      `dbt run`.'
+  labs/lab-first-model/steps/s2/title:
+    h: deb0b9171b
+    t: Crée my_first_model
+  labs/lab-first-model/title:
+    h: ad8bf38df9
+    t: Connecte et exécute ton premier model
+  lessons/c06-s00/body:
+    h: 1f2e559acb
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.4** Premier contact avec les commandes dbt : `dbt init`, `dbt debug`, `dbt parse`, `dbt compile`, `dbt run`, `dbt test`, `dbt show`, `dbt ls`, `dbt clean` (toutes reviennent au chapitre 16).
+
+      >
+
+      > - **EXAM 1.6** Un premier regard sur `dbt_project.yml` : `name`, `version`, `profile`, les clés `*-paths`, `clean-targets` et le bloc `models:` avec le préfixe `+`.
+
+      >
+
+      > - **EXAM CP0-CLI** `profiles.yml` : où dbt le cherche (`--profiles-dir`, `DBT_PROFILES_DIR`, dossier courant, `~/.dbt`), profiles, targets, outputs, threads, `--target` ; lancer dbt depuis le bon dossier.
+
+      >
+
+      > - **EXAM CP0-GIT** Mettre un nouveau projet dbt sous Git : le `.gitignore` créé par `dbt init`, le premier commit, le premier push.
+
+      >
+
+      > - **EXAM 3.2** Aperçu : code compilé (`target/compiled`) contre code exécuté (`target/run`).
+
+      >
+
+      > - **EXAM 3.1** Aperçu : le fichier de log `logs/dbt.log` et comment lire quelques messages d''erreur courants.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Jusqu''ici tu écrivais du SQL à la main et tu l''exécutais toi-même dans DuckDB. Dans les vraies équipes, personne ne travaille ainsi bien longtemps : il y a des centaines de requêtes, elles dépendent les unes des autres, et elles doivent tourner chaque nuit dans le bon ordre, dans une copie de développement et en production. dbt est l''outil qui organise ce travail. Dans ce chapitre, tu n''installes rien de nouveau (le [chapitre 2](/app/modules/c02-command-line) a déjà installé dbt) mais tu crées ton premier *projet dbt*, tu le connectes à ta base d''entraînement, tu l''exécutes, et tu regardes à l''intérieur de chaque dossier qu''il crée.
+
+      >
+
+      > Pour l''examen, ce chapitre est la base de tout. Beaucoup de questions montrent un morceau de `dbt_project.yml` ou de `profiles.yml`, quelques lignes de sortie de terminal, ou un fichier dans `target/`, et demandent ce qui se passe. Si tu sais exactement à quoi sert chaque fichier et ce que fait dbt quand tu appuies sur `Enter`, ces questions deviennent des points faciles. Tu rencontres aussi la dbt platform (la version web de dbt), parce que l''examen parle des deux.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un projet dbt est un dossier avec un fichier `dbt_project.yml` ; dbt le lit, trouve tes models, et utilise un fichier séparé, `profiles.yml`, pour savoir comment se connecter au warehouse. Chaque commande analyse d''abord le projet pour produire un manifest (la carte de tous tes models et de leurs liens), puis compile le Jinja en SQL simple, et seulement ensuite envoie ce SQL au warehouse. Tout ce que dbt produit atterrit dans `target/` et `logs/`, que tu ne commites jamais dans Git, tandis que les fichiers du projet eux-mêmes vivent dans un dépôt Git dès le premier jour.
+
+      >'
+  lessons/c06-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c06-s01/body:
+    h: f0ce4985bd
+    t: '> [!ANALOGY]
+
+      >
+
+      > Pense à un restaurant. Le **warehouse** est la cuisine : il a les ingrédients (les données brutes) et les fours (la puissance de calcul). **dbt** est le maître d''hôtel avec le carnet de commandes. Il ne cuisine rien. Il lit la carte (ton projet), écrit des commandes claires pour la cuisine (des instructions SQL), les transmet dans le bon ordre (les entrées avant le plat principal), et note ce qui s''est passé (les logs et les résultats).
+
+      >
+
+
+      dbt Core est un programme Python. Quand tu tapes `dbt run`, il s''exécute sur ton portable, mais les données ne voyagent jamais jusqu''à ton portable : dbt envoie seulement des instructions SQL au warehouse, et c''est le warehouse qui fait le travail. La partie de dbt qui sait parler à un warehouse précis est l''*adapter* (`dbt-duckdb` pour nous, [chapitre 2](/app/modules/c02-command-line)).
+
+
+      Chaque commande qui touche tes models passe par les mêmes étapes. Apprends-les une fois ; elles expliquent la plupart des questions d''examen sur les commandes, le code compilé et les erreurs.
+
+
+      ![Diagram](/book/figs/ch06-first-project-1.svg)
+
+
+      1.  **Load (charger).** dbt trouve `dbt_project.yml` (dans le dossier courant, ou un dossier parent) et lit les détails de connexion dans `profiles.yml`.
+
+
+      2.  **Parse (analyser).** dbt lit chaque model, fichier YAML et macro du projet. Il trouve chaque appel à `ref()` et `source()` et construit le graphe des dépendances. Le résultat est le **manifest**, sauvegardé dans `target/manifest.json` : un gros fichier JSON qui décrit chaque ressource de ton projet.
+
+
+      3.  **Compile (compiler).** Pour chaque model sélectionné, dbt rend le Jinja ([chapitre 5](/app/modules/c05-yaml-jinja-python)) et obtient un `select` simple. Il l''écrit dans `target/compiled/`.
+
+
+      4.  **Execute (exécuter).** dbt enveloppe le `select` dans le bon DDL (`create view … as`, `create table … as`…), écrit cette instruction complète dans `target/run/`, et l''envoie au warehouse, dans l''ordre donné par le graphe.
+
+
+      5.  **Report (rapporter).** dbt affiche un résumé et écrit `target/run_results.json` (une entrée par node, avec son statut et sa durée).
+
+
+      Toutes les commandes ne font pas toutes les étapes. Ce tableau vaut la peine d''être mémorisé :
+
+
+      | **Commande** | **1** | **2** | **3** | **4** | **5** | **Ce que tu obtiens**                                                                     |
+
+      |:------------|:------|:------|:------|:------|:------|:-------------------------------------------------------------------------------------|
+
+      | `dbt debug`   |       |       |       |       |       | Vérifie seulement les fichiers et la connexion. Ne lit pas tes models.                 |
+
+      | `dbt parse`   |       |       |       |       |       | `manifest.json`. Aucun SQL n''est rendu pour l''exécution, rien n''est construit.                       |
+
+      | `dbt ls`   |       |       |       |       |       | Une liste de ressources (models, tests, sources…). Rien n''est construit.                     |
+
+      | `dbt compile`   |       |       |       |       |       | Du SQL dans `target/compiled/`, et un nouveau `run_results.json`. Rien n''est créé dans le warehouse.          |
+
+      | `dbt show`   |       |       |       | ()    |       | Exécute le `select` compilé et affiche quelques lignes. Ne crée rien dans le warehouse. |
+
+      | `dbt run`   |       |       |       |       |       | Des views et des tables sont créées dans le warehouse.                                       |
+
+
+      > [!TRAP]
+
+      >
+
+      > « `dbt compile` crée les models sans données » est faux (piège T31 au [chapitre 27](/app/modules/c27-exam-strategy)). Compile n''écrit que des fichiers texte dans `target/compiled/`. Il peut ouvrir une connexion (certains Jinja ont besoin de poser des questions au warehouse), mais il ne crée ni view ni table. Pour créer des objets vides, tu utilises `--empty` avec `run` ou `build` (chapitre 16). Remarque la dernière colonne : `dbt compile` écrit aussi un nouveau `target/run_results.json` (nous avons vérifié : `dbt parse`, `dbt ls` et `dbt show` ne le font pas). Ce détail compte pour `dbt retry` au chapitre 24.
+
+      >
+
+
+      ## Partial parsing
+
+
+      Analyser un gros projet prend du temps, donc dbt garde une copie de son travail dans `target/partial_parse.msgpack`. À la commande suivante, il ne relit que les fichiers qui ont changé. C''est le **partial parsing** (analyse partielle). Quand dbt ne peut pas réutiliser le travail sauvegardé, il dit pourquoi, par exemple :
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:35:40  Unable to do partial parsing because saved manifest not found. Starting full parse.
+
+      20:37:14  Unable to do partial parsing because a project config has changed
+
+      22:09:27  Unable to do partial parsing because profile has changed
+
+      ```
+
+
+      Ces lignes sont de l''information, pas des erreurs. Tu les verras la première fois que tu lances dbt, et chaque fois que tu changes `dbt_project.yml`, `profiles.yml` ou la target.
+
+
+      > [!DEEP]
+
+      >
+
+      > En 2025, dbt Labs a publié un nouveau moteur écrit en Rust, le *moteur Fusion*. Il analyse les projets bien plus vite et comprend le SQL (il peut trouver une mauvaise colonne avant le warehouse). L''examen de certification est basé sur dbt Core 1.11, donc ce livre utilise dbt Core. Si tu croises les mots « dbt v2 » ou « Fusion » dans la documentation, souviens-toi qu''ils décrivent le nouveau moteur, pas l''examen.
+
+      >'
+  lessons/c06-s01/title:
+    h: 8597c12416
+    t: 6.1 Ce que fait dbt quand tu tapes une commande
+  lessons/c06-s02/body:
+    h: 6c9c9162bb
+    t: "Le [chapitre 2](/app/modules/c02-command-line) a construit ton workspace d'étude. Ouvre un terminal et vérifie qu'il est toujours en bon état :\n\n```bash\n$ cd ~/dbt-course\n$ source .venv/bin/activate\n(.venv) $ dbt --version\nCore:\n  - installed: 1.11.16\n  - latest:    1.12.6  - Update available!\n  ...\nPlugins:\n  - duckdb: 1.11.0 - Up to date!\n(.venv) $ ls practice/practice.duckdb\npractice/practice.duckdb\n```\n\nIl te faut trois choses : le prompt commence par `(.venv)`, dbt dit `1.11.x` avec le plugin `duckdb`, et le fichier `practice.duckdb` existe (si `ls` répond `No such file or directory`, la base manque ; les autres fichiers que les chapitres 3 à 5 ont ajoutés à `practice/`, comme `queries/`, n'ont pas d'importance ici). S'il en manque une, retourne au lab principal du [chapitre 2](/app/modules/c02-command-line) ([section 2.9](/app/lessons/c02-s09)). Désormais, chaque terminal que tu ouvres pour ce cours commence par `cd ~/dbt-course && source .venv/bin/activate`.\n\n> [!TIP]\n>\n> Le message « Update available » est normal : nous fixons dbt 1.11 volontairement parce que l'examen est basé dessus. Ne fais pas de mise à jour.\n>"
+  lessons/c06-s02/title:
+    h: 28620f7805
+    t: '6.2 Avant de commencer : vérifie ton workspace'
+  lessons/c06-s03/body:
+    h: '28420676e5'
+    t: 'Un **projet dbt** est simplement un dossier qui contient un fichier appelé `dbt_project.yml`. Tout le reste (models, tests, macros) vit dans des sous-dossiers. Tu pourrais le créer à la main, mais `dbt init` le fait pour toi et ajoute un petit **projet de démarrage** (starter project) avec deux models d''exemple.
+
+
+      ## La méthode interactive
+
+
+      Si tu tapes `dbt init` suivi d''un nom de projet, dbt crée le dossier puis te *pose des questions* pour écrire ton profil de connexion. Voici à quoi cela ressemble avec l''adapter DuckDB (ce n''est qu''une démonstration ; ne la lance pas, tu utiliseras l''autre méthode ci-dessous) :
+
+
+      **Résultat : dbt init demo_project (interactif)**
+
+
+      ```text
+
+      22:05:35  Running with dbt=1.11.16
+
+      22:05:35  Creating dbt configuration folder at /Users/mac/.dbt
+
+      22:05:35
+
+      Your new dbt project "demo_project" was created!
+
+      ...
+
+      Happy modeling!
+
+
+      22:05:35  Setting up your profile.
+
+      Which database would you like to use?
+
+      [1] duckdb
+
+
+      (Don''t see the one you want? https://docs.getdbt.com/docs/available-adapters)
+
+
+      Enter a number: 1
+
+      22:05:35  Profile demo_project written to /Users/mac/.dbt/profiles.yml using target''s sample configuration. Once updated, you''ll be able to start developing with dbt.
+
+      ```
+
+
+      Les chemins dans ces sorties utilisent le dossier personnel `/Users/mac` ; sur ton Mac, tu vois ton propre dossier personnel.
+
+
+      Ce qui s''est passé :
+
+
+      - dbt liste les adapters installés dans ton environnement (seulement `duckdb` ici) et te demande d''en choisir un.
+
+
+      - Avec des adapters comme Snowflake ou BigQuery, il pose ensuite les questions de connexion une par une (account, user, méthode d''authentification, database, warehouse, schema, threads…). L''adapter DuckDB n''a pas de questions : il copie un profil *exemple* (`path: dev.duckdb`, `threads: 1`) que tu dois modifier ensuite.
+
+
+      - Le profil est écrit dans `~/.dbt/profiles.yml`. Le dossier `~/.dbt` est créé s''il n''existe pas encore.
+
+
+      Deux autres comportements utiles à connaître :
+
+
+      - Sans nom (`dbt init` seul), dbt demande d''abord `Enter a name for your project (letters, digits, underscore):`. Un nom comme `My-Project` est refusé : `My-Project is not a valid project name.`
+
+
+      - Si tu lances `dbt init` *à l''intérieur* d''un projet existant, dbt ne crée pas de nouveau projet : il lance seulement les questions de profil pour le projet courant. Si ce profil existe déjà, il demande `The profile demo_project already exists in …/profiles.yml. Continue and overwrite it? [y/N]`.
+
+
+      ## La méthode que nous utilisons : `--skip-profile-setup`
+
+
+      Le flag `--skip-profile-setup` (forme courte `-s`) dit à `dbt init` de créer les fichiers du projet et de *sauter* les questions. Nous l''utilisons parce que nous voulons écrire `profiles.yml` nous-mêmes, ligne par ligne, et comprendre chaque ligne. C''est aussi ce que tu fais en entreprise : le projet existe souvent déjà, et chaque développeur n''écrit que son propre profil.
+
+
+      > [!LAB|Lab pratique : crée le projet jaffle_dbt]
+
+      >
+
+      > **Objectifs de l''examen :** 1.4, CP0-CLI
+
+      >
+
+      > **Objectif :** créer le projet que tu feras grandir jusqu''au chapitre 25.
+
+      >
+
+      > 1.  Ouvre un terminal, va dans ton workspace et active l''environnement :
+
+      >
+
+      > ```bash
+
+      > $ cd ~/dbt-course
+
+      > $ source .venv/bin/activate
+
+      > ```
+
+      >
+
+      > 2.  Crée le projet :
+
+      >
+
+      > ```bash
+
+      > (.venv) $ dbt init jaffle_dbt --skip-profile-setup
+
+      > ```
+
+      >
+
+      >     **Résultat attendu :**
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 20:35:20  Running with dbt=1.11.16
+
+      > 20:35:21
+
+      > Your new dbt project "jaffle_dbt" was created!
+
+      >
+
+      > For more information on how to configure the profiles.yml file,
+
+      > please consult the dbt documentation here:
+
+      >
+
+      >   https://docs.getdbt.com/docs/configure-your-profile
+
+      >
+
+      > One more thing:
+
+      >
+
+      > Need help? Don''t hesitate to reach out to us via GitHub issues or on Slack:
+
+      >
+
+      >   https://community.getdbt.com/
+
+      >
+
+      > Happy modeling!
+
+      > ```
+
+      >
+
+      >     Si tu n''as jamais utilisé dbt sur ce Mac, tu vois aussi une deuxième ligne, `Creating dbt configuration folder at /Users/mac/.dbt`, juste après `Running with dbt=1.11.16` (nous l''avons vue sur un dossier personnel sans `.dbt`). dbt ne crée que le dossier caché vide ; avec `--skip-profile-setup`, il n''y écrit aucun `profiles.yml`. Tu écris ce fichier toi-même à la [section 6.7](/app/lessons/c06-s07).
+
+      >
+
+      > 3.  Liste ce que dbt a créé :
+
+      >
+
+      > ```bash
+
+      > (.venv) $ find jaffle_dbt | sort
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > jaffle_dbt
+
+      > jaffle_dbt/.gitignore
+
+      > jaffle_dbt/analyses
+
+      > jaffle_dbt/analyses/.gitkeep
+
+      > jaffle_dbt/dbt_project.yml
+
+      > jaffle_dbt/macros
+
+      > jaffle_dbt/macros/.gitkeep
+
+      > jaffle_dbt/models
+
+      > jaffle_dbt/models/example
+
+      > jaffle_dbt/models/example/my_first_dbt_model.sql
+
+      > jaffle_dbt/models/example/my_second_dbt_model.sql
+
+      > jaffle_dbt/models/example/schema.yml
+
+      > jaffle_dbt/README.md
+
+      > jaffle_dbt/seeds
+
+      > jaffle_dbt/seeds/.gitkeep
+
+      > jaffle_dbt/snapshots
+
+      > jaffle_dbt/snapshots/.gitkeep
+
+      > jaffle_dbt/tests
+
+      > jaffle_dbt/tests/.gitkeep
+
+      > ```
+
+      >
+
+      > 4.  Entre dans le projet. **Désormais, tu lances toujours dbt depuis ce dossier.**
+
+      >
+
+      > ```bash
+
+      > (.venv) $ cd jaffle_dbt
+
+      > (.venv) $ pwd
+
+      > /Users/mac/dbt-course/jaffle_dbt
+
+      > ```
+
+      >
+
+      > **État final attendu :** le dossier `~/dbt-course/jaffle_dbt` existe avec les fichiers ci-dessus. Tu peux aussi voir un nouveau dossier `~/dbt-course/logs` : il contient le log de la commande `dbt init` elle-même (dbt n''était pas encore dans un projet, donc il a écrit son log dans le dossier courant). Tu peux le supprimer : `rm -r ~/dbt-course/logs`.
+
+      >'
+  lessons/c06-s03/title:
+    h: 5f0256f72f
+    t: 6.3 Créer un projet avec dbt init
+  lessons/c06-s04/body:
+    h: 77e418c222
+    t: "Voici ton nouveau projet, avec les dossiers que dbt ajoutera plus tard en commentaires gris. Chaque dossier a un travail, et dbt trouve tes fichiers *par dossier* : un fichier SQL dans `models/` est un model, un fichier SQL dans `tests/` est un test, un CSV dans `seeds/` est un seed.\n\n**~/dbt-course/jaffle_dbt**\n\n```text\njaffle_dbt/\n|-- dbt_project.yml     # the project file: name, profile, folders, configs\n|-- README.md           # free text for humans (dbt ignores it)\n|-- .gitignore          # what Git must not track (target/, dbt_packages/, logs/)\n|-- models/             # SQL (and Python) models + their YAML properties files\n|   `-- example/        # two starter models + schema.yml (we delete them later)\n|-- seeds/              # small CSV files loaded with dbt seed        (Chapter 12)\n|-- snapshots/          # snapshots: history of changing rows        (Chapter 13)\n|-- macros/             # reusable Jinja functions                   (Chapter 11)\n|-- tests/              # singular data tests (+ tests/generic/)     (Chapter 18)\n|-- analyses/           # SQL that is compiled but never built       (Chapter 12)\n|\n|   created later by dbt commands (never committed):\n|-- target/             # manifest, compiled SQL, run SQL, results   (every command)\n|-- logs/               # dbt.log, the detailed log                  (every command)\n`-- dbt_packages/       # code of installed packages                 (dbt deps, Chapter 11)\n```\n\n| **Chemin**  | **Ce qu'il contient et pourquoi**                                                                                                                                  | **Git ?** |\n|:----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------|\n| `dbt_project.yml` | Marque le dossier comme projet dbt. Nom du projet, nom du profile, emplacement des dossiers, et configs au niveau du projet.                                              | oui      |\n| `models/` | Un fichier `.sql` (ou `.py`) par model, plus des fichiers YAML qui les décrivent et les testent. Les sous-dossiers sont libres (nous utiliserons `staging/`, `intermediate/`, `marts/`). | oui      |\n| `seeds/` | De petits fichiers CSV statiques (codes pays, correspondances) que `dbt seed` charge comme tables.                                                                             | oui      |\n| `snapshots/` | Définitions de snapshots (historique de lignes à évolution lente).                                                                                                       | oui      |\n| `macros/` | Macros Jinja, et surcharges des propres macros de dbt.                                                                                                              | oui      |\n| `tests/` | Singular data tests (un `select` qui renvoie les mauvaises lignes), et generic tests personnalisés dans `tests/generic/`.                                                         | oui      |\n| `analyses/` | Du SQL que tu veux compiler avec Jinja et `ref()`, mais jamais construire dans le warehouse (rapports ponctuels).                                                            | oui      |\n| `README.md` | Notes pour les humains.                                                                                                                                             | oui      |\n| `.gitkeep` | Un fichier vide. Git ne peut pas suivre un dossier vide, donc `dbt init` met ce fichier dans chaque dossier vide pour le conserver.                                                 | oui      |\n| `target/` | Tout ce que dbt génère : manifest, SQL compilé, SQL exécuté, résultats, docs. Reconstruit à chaque commande.                                                           | **non**   |\n| `logs/` | `dbt.log`, le log détaillé (niveau debug) de chaque commande.                                                                                                   | **non**   |\n| `dbt_packages/` | Packages téléchargés par `dbt deps`.                                                                                                                             | **non**   |\n\nEt un fichier qui n'est **pas** du tout dans le projet : `profiles.yml`, qui vit dans `~/.dbt/` ([section 6.6](/app/lessons/c06-s06)).\n\n## Les models de démarrage\n\n`dbt init` a écrit deux models d'exemple et un fichier YAML. Ils sont petits, mais ils montrent déjà trois idées des chapitres suivants.\n\n**models/example/my_first_dbt_model.sql (commentaires raccourcis)**\n\n```sql\n/*\n    Welcome to your first dbt model!\n    ...\n*/\n\n{{ config(materialized='table') }}\n\nwith source_data as (\n\n    select 1 as id\n    union all\n    select null as id\n\n)\n\nselect *\nfrom source_data\n\n-- where id is not null\n```\n\n**models/example/my_second_dbt_model.sql**\n\n```sql\n-- Use the `ref` function to select from other models\n\nselect *\nfrom {{ ref('my_first_dbt_model') }}\nwhere id = 1\n```\n\n**models/example/schema.yml**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: my_first_dbt_model\n    description: \"A starter dbt model\"\n    columns:\n      - name: id\n        description: \"The primary key for this table\"\n        data_tests:\n          - unique\n          - not_null\n\n  - name: my_second_dbt_model\n    description: \"A starter dbt model\"\n    columns:\n      - name: id\n        description: \"The primary key for this table\"\n        data_tests:\n          - unique\n          - not_null\n```\n\n- Un **model** est un `select` dans un fichier `.sql`. Son nom est le nom du fichier. Il n'y a pas d'instruction `create` ni de point-virgule : dbt écrit le DDL autour de ton `select`.\n\n- `{{ config(materialized='table') }}` définit une configuration *à l'intérieur* du model : ce model devient une table. Sans elle, un model devient une view (chapitre 8).\n\n- `{{ ref('my_first_dbt_model') }}` pointe vers un autre model. dbt le remplace par le vrai nom de relation et apprend que le deuxième model doit être construit après le premier ([chapitre 7](/app/modules/c07-models-sources-dag)).\n\n- `schema.yml` est un *fichier de propriétés* : des descriptions et des data tests (`unique`, `not_null`) pour les colonnes. Le premier model contient exprès un id `NULL`, donc un test va échouer."
+  lessons/c06-s04/title:
+    h: 112438d001
+    t: 6.4 Anatomie d'un projet dbt
+  lessons/c06-s05/body:
+    h: e9058b16f9
+    t: "Voici le fichier que `dbt init` a généré (il commence par une ligne vide, que YAML ignore) :\n\n**dbt_project.yml (généré par dbt init)**\n\n```yaml\n# Name your project! Project names should contain only lowercase characters\n# and underscores. A good package name should reflect your organization's\n# name or the intended use of these models\nname: 'jaffle_dbt'\nversion: '1.0.0'\n\n# This setting configures which \"profile\" dbt uses for this project.\nprofile: 'jaffle_dbt'\n\n# These configurations specify where dbt should look for different types of files.\n# The `model-paths` config, for example, states that models in this project can be\n# found in the \"models/\" directory. You probably won't need to change these!\nmodel-paths: [\"models\"]\nanalysis-paths: [\"analyses\"]\ntest-paths: [\"tests\"]\nseed-paths: [\"seeds\"]\nmacro-paths: [\"macros\"]\nsnapshot-paths: [\"snapshots\"]\n\nclean-targets:         # directories to be removed by `dbt clean`\n  - \"target\"\n  - \"dbt_packages\"\n\n# Configuring models\n# Full documentation: https://docs.getdbt.com/docs/configuring-models\n\n# In this example config, we tell dbt to build all models in the example/\n# directory as views. These settings can be overridden in the individual model\n# files using the `{{ config(...) }}` macro.\nmodels:\n  jaffle_dbt:\n    # Config indicated by + and applies to all files under models/example/\n    example:\n      +materialized: view\n```\n\n## name\n\n`name` (ligne 5) est la seule clé réellement obligatoire. Elle identifie le projet, et c'est le premier mot du nom complet de chaque ressource : le model `my_first_dbt_model` est `model.jaffle_dbt.my_first_dbt_model` dans le manifest. Le nom peut contenir des lettres, des chiffres et des underscores, et ne doit pas commencer par un chiffre. Un tiret est refusé quand dbt charge le projet :\n\n*Résultat*\n\n```text\n22:08:31  Running with dbt=1.11.16\n22:08:31  Encountered an error:\nRuntime Error\n  at path ['name']: 'jaffle-dbt' does not match '^[^\\\\d\\\\W]\\\\w*$'\n\nError encountered in /Users/mac/dbt-course/jaffle_dbt/dbt_project.yml\n```\n\nLe motif `\\^[\\^ d W] w*$` veut simplement dire : le premier caractère est une lettre ou `_`, les suivants sont des lettres, des chiffres ou `_`. Les minuscules sont la convention.\n\n## version et config-version\n\n`version` (ligne 6) est la version de *ton projet* (par exemple `'1.0.0'`), pour les humains et pour les auteurs de packages. Elle est facultative, et n'a **rien à voir** avec la version de dbt : nous avons retiré la ligne lors d'un test et dbt a fonctionné normalement. Pour exiger une version de dbt, la clé est `require-dbt-version`, par exemple `require-dbt-version: [\">=1.11.0\", \"<1.12.0\"]`. Tu peux aussi rencontrer `config-version: 2` dans de vieux projets ; elle est facultative aujourd'hui et 2 est la valeur par défaut.\n\n> [!TRAP]\n>\n> `version: '1.0.0'` dans `dbt_project.yml` n'est pas la version de dbt et ne fait rien vérifier à dbt. La clé qui fait refuser à dbt de s'exécuter avec la mauvaise version de dbt est `require-dbt-version`.\n>\n\n## profile\n\n`profile` (ligne 9) est le *nom du profil de connexion* à chercher dans `profiles.yml`. C'est le pont entre ton projet et ton warehouse ([section 6.6](/app/lessons/c06-s06)). Le nom du profile n'a pas à être le nom du projet, il doit seulement *correspondre à une clé de premier niveau* de `profiles.yml`. Deux vraies erreurs :\n\n**Résultat : profile: 'jaffle' (aucun profile de ce nom dans profiles.yml)**\n\n```text\n22:07:23  Running with dbt=1.11.16\n22:07:23  Encountered an error:\nRuntime Error\n  Could not find profile named 'jaffle'\n```\n\n**Résultat : la ligne profile supprimée**\n\n```text\nRuntime Error\n  dbt cannot run because no profile was specified for this dbt project.\n  To specify a profile for this project, add a line like the this to\n  your dbt_project.yml file:\n\n  profile: [profile name]\n  ...\n```\n\nLe flag `--profile` peut remplacer la ligne pour une commande (`dbt run --profile jaffle_dbt`), mais en pratique chaque projet dbt Core a la ligne `profile:`. Dans la dbt platform, la ligne est ignorée (la plateforme a ses propres connexions, [section 6.13](/app/lessons/c06-s13)).\n\n## Les chemins\n\nLes lignes 14 à 19 disent à dbt dans quels dossiers chercher chaque type de fichier. Chaque valeur est une *liste*, donc un projet peut avoir plusieurs dossiers du même type, par exemple `model-paths: [\"models\", \"legacy_models\"]`. Les valeurs écrites par `dbt init` sont les valeurs par défaut : si tu supprimes ces lignes, rien ne change.\n\n| **Clé**   | **Par défaut**           | **Ce que dbt y trouve**                                    |\n|:----------|:----------------------|:------------------------------------------------------------|\n| `model-paths` | `[\"models\"]`             | models (`.sql`, `.py`) et fichiers de propriétés YAML     |\n| `seed-paths` | `[\"seeds\"]`             | seeds CSV                                                   |\n| `snapshot-paths` | `[\"snapshots\"]`             | snapshots                                                   |\n| `macro-paths` | `[\"macros\"]`             | macros                                                      |\n| `test-paths` | `[\"tests\"]`             | singular tests et tests `generic/`                          |\n| `analysis-paths` | `[\"analyses\"]`             | analyses                                                    |\n| `docs-paths` | tous les dossiers ci-dessus | doc blocks (fichiers `.md`, chapitre 20)                    |\n| `asset-paths` | `[]`             | images ou autres fichiers copiés dans `target/` pour le site de docs |\n| `packages-install-path` | `dbt_packages`             | où `dbt deps` installe les packages                           |\n| `clean-targets` | `[target]`             | les dossiers que `dbt clean` supprime                          |\n\n`clean-targets` (lignes 21–23) est la liste des dossiers que `dbt clean` supprime. `dbt init` liste `target` et `dbt_packages` ; sans la clé, seul le dossier target est nettoyé. `logs` n'est pas dans la liste, donc `dbt clean` garde tes logs.\n\n> [!DEEP]\n>\n> Les anciens projets avaient aussi `target-path: \"target\"` et `log-path: \"logs\"` dans `dbt_project.yml`. Depuis dbt 1.5, ces deux clés sont dépréciées dans ce fichier : quand nous avons ajouté `target-path: build`, dbt 1.11 a affiché un warning `ConfigTargetPathDeprecation`. Aujourd'hui, tu changes ces dossiers avec des flags ou des variables d'environnement : `--target-path` / `DBT_TARGET_PATH` et `--log-path` / `DBT_LOG_PATH`.\n>\n\n## Le bloc models: et le préfixe +\n\nLa fin du fichier (lignes 32–36, sous le commentaire des lignes 29–31) est un premier exemple de *configuration dans le fichier de projet*. Lis-la comme un chemin dans tes dossiers :\n\n```yaml\nmodels:              # configs for models...\n  jaffle_dbt:        # ...of the project jaffle_dbt (the 'name' above)...\n    example:         # ...in the folder models/example/...\n      +materialized: view    # ...are built as views\n```\n\n- La première clé sous `models:` est un **nom de projet** (le tien, ou le nom d'un package installé).\n\n- Les clés suivantes sont des **noms de dossiers** à l'intérieur de `models/`. Une config s'applique à chaque model de ce dossier et de ses sous-dossiers.\n\n- Le `+` devant `materialized` dit « ceci est une configuration, pas un nom de dossier ». Ce n'est pas « ajouter ». Il est facultatif pour les configs bien connues, mais la convention dbt est de toujours l'écrire (le chapitre 10 explique pourquoi).\n\n- Une config écrite dans le model (`{{ config(materialized='table') }}`) est plus spécifique, donc elle **l'emporte** sur le fichier de projet. C'est pourquoi `my_first_dbt_model` devient une table alors que son dossier dit `view`. L'ordre de priorité est un sujet préféré de l'examen, étudié au chapitre 10.\n\n> [!DBT]\n>\n> La liste complète des clés de premier niveau est plus longue (`vars`, `on-run-start`, `on-run-end`, `quoting`, `dispatch`, `flags`, `seeds:`, `snapshots:`, `data_tests:`, `sources:`…). Tu les ajouteras une par une : `models:` avec de vraies configs au chapitre 8, `vars` et les hooks au chapitre 10, `flags` au chapitre 22. Pour l'instant, retiens les trois piliers : **name**, **profile**, **paths**.\n>"
+  lessons/c06-s05/title:
+    h: ee71707ea0
+    t: 6.5 dbt_project.yml, ligne par ligne
+  lessons/c06-s06/body:
+    h: 2b2b1efffc
+    t: "## Pourquoi un fichier séparé ?\n\nLe dossier du projet va dans Git et est partagé avec toute l'équipe. Les détails de connexion sont *personnels* : ton nom d'utilisateur, ton mot de passe, ton schema de développement. S'ils étaient dans `dbt_project.yml`, chaque développeur écraserait les réglages des autres, et les mots de passe finiraient sur GitHub. Donc dbt Core les lit dans un second fichier, `profiles.yml`, qui vit par défaut *en dehors* du projet, dans le dossier caché `~/.dbt/` de ton dossier personnel ([chapitre 2](/app/modules/c02-command-line), fichiers cachés).\n\n## La structure : profile, target, outputs\n\n![Diagram](/book/figs/ch06-first-project-2.svg)\n\n- Un **profile** (profil de connexion) est une clé de premier niveau (`jaffle_dbt`). Un seul `profiles.yml` peut contenir les profiles de nombreux projets ; chaque projet choisit le sien avec la ligne `profile:`.\n\n- Sous `outputs:`, chaque entrée est une **target** (cible) : un jeu complet de réglages de connexion, généralement un par environment (`dev`, `prod`, `ci`…). Chaque target a un `type` (l'adapter) et les clés dont cet adapter a besoin.\n\n- `target: dev` est la target **par défaut** : celle que dbt utilise quand tu ne dis rien d'autre. Ce doit être le nom d'un des outputs.\n\n- `schema` est l'endroit où tes models seront construits dans cette target. En développement, chaque personne a son propre schema (`dbt_adnane`), pour que deux développeurs n'écrasent jamais les tables l'un de l'autre.\n\n- `threads` est le nombre de models que dbt peut construire *en même temps* ([section 6.8](/app/lessons/c06-s08)).\n\n## Ton profile, ligne par ligne\n\n**~/.dbt/profiles.yml**\n\n```yaml\njaffle_dbt:\n  target: dev\n  outputs:\n    dev:\n      type: duckdb\n      path: ../practice/practice.duckdb   # relative: ALWAYS run dbt from the jaffle_dbt folder\n      schema: dbt_adnane\n      threads: 4\n    prod:\n      type: duckdb\n      path: ../practice/practice.duckdb\n      schema: prod\n      threads: 4\n```\n\n- Ligne 1 : le nom du profile, égal à `profile: 'jaffle_dbt'` dans `dbt_project.yml`.\n\n- Ligne 5 : `type: duckdb` sélectionne l'adapter `dbt-duckdb`.\n\n- Ligne 6 : pour DuckDB, la « connexion » est un chemin de fichier. `../practice/practice.duckdb` est *relatif* : il est lu depuis le dossier où tu tapes la commande. Depuis `~/dbt-course/jaffle_dbt`, `..` est `~/dbt-course`, donc le chemin pointe vers `~/dbt-course/practice/practice.duckdb`. C'est pourquoi nous lançons toujours dbt depuis le dossier du projet.\n\n- Il n'y a pas de ligne `database:`. DuckDB nomme la database d'après le fichier, sans l'extension : `practice`. Donc tes models s'appelleront `\"practice\".\"dbt_adnane\".\"<model>\"` (database.schema.name, [chapitre 1](/app/modules/c01-data-world)).\n\n- Ligne 7 : en `dev`, les models vont dans le schema `dbt_adnane` ; dbt le crée si besoin.\n\n- Lignes 9–13 : une seconde target, `prod`, dans le même fichier mais avec un autre schema. Nous l'utiliserons aux chapitres 19, 23 et 24. Sur un vrai warehouse, `prod` utiliserait généralement une autre database et un compte de service.\n\n## La même idée sur un warehouse cloud\n\nTu ne taperas pas celui-ci (tu n'as pas de compte Snowflake ici), mais l'examen attend que tu saches le lire. Un profile Snowflake a plus de clés, et le mot de passe ne doit jamais être écrit en clair :\n\n**profiles.yml pour Snowflake (exemple seulement)**\n\n```yaml\njaffle_dbt:\n  target: dev\n  outputs:\n    dev:\n      type: snowflake\n      account: ab12345.eu-west-1        # your Snowflake account identifier\n      user: adnane\n      password: \"{{ env_var('DBT_ENV_SECRET_SNOWFLAKE_PASSWORD') }}\"\n      role: transformer\n      database: analytics\n      warehouse: transforming\n      schema: dbt_adnane\n      threads: 8\n```\n\n`env_var()` lit une variable d'environnement ([chapitre 2](/app/modules/c02-command-line)) ; le Jinja doit être entre guillemets en YAML ([chapitre 5](/app/modules/c05-yaml-jinja-python)). Les variables dont le nom commence par `DBT_ENV_SECRET_` sont masquées dans les logs. `profiles.yml` est l'un des rares fichiers YAML où dbt rend le Jinja avant de lire les valeurs.\n\n## Où dbt cherche profiles.yml\n\n`~/.dbt/` n'est que le dernier endroit où dbt cherche. Nous avons testé l'ordre avec quatre copies différentes du fichier ; dbt utilise la **première** qu'il trouve :\n\n| **Ordre** | **Où**                                                             | **Usage typique**                                                     |\n|:----------|:----------------------------------------------------------------------|:--------------------------------------------------------------------|\n| 1         | le dossier donné avec `--profiles-dir <folder>`                                       | une commande, un test, un job de CI                                       |\n| 2         | le dossier dans la variable d'environnement `DBT_PROFILES_DIR`                      | un serveur de CI, un conteneur, une configuration d'équipe                              |\n| 3         | le répertoire de travail courant (un `profiles.yml` à côté de l'endroit où tu lances dbt) | un projet qui porte son propre profile (avec `env_var()` pour les secrets) |\n| 4         | `~/.dbt/`                                                             | l'endroit normal sur un portable                                        |\n\n`dbt debug` te dit quel fichier il a utilisé :\n\n**Résultat : DBT_PROFILES_DIR=/Users/mac/altprofiles dbt debug (extrait)**\n\n```text\n22:07:35  Using profiles dir at /Users/mac/altprofiles\n22:07:35  Using profiles.yml file at /Users/mac/altprofiles/profiles.yml\n22:07:35    schema: dbt_alt\n```\n\n> [!DEEP]\n>\n> dbt 1.11 accepte aussi le nom de variable `DBT_ENGINE_PROFILES_DIR` (nous l'avons testé : même effet). La documentation présente maintenant le préfixe `DBT_ENGINE_` comme le nouveau style et `DBT_PROFILES_DIR` comme le nom classique qui continue de fonctionner. Si les deux sont définies, `DBT_ENGINE_PROFILES_DIR` l'emporte (nous l'avons testé aussi) ; le flag `--profiles-dir` l'emporte encore sur les deux. L'examen et la plupart des projets utilisent encore `DBT_PROFILES_DIR`.\n>\n\n## Choisir une target : --target\n\nSans option, dbt utilise la target par défaut (`target: dev`). Pour utiliser un autre output pour une commande, ajoute `--target` (forme courte `-t`) :\n\n```bash\n(.venv) $ dbt debug --target prod\n...\n22:07:12    schema: prod\n22:07:12    Connection test: [OK connection ok]\n22:07:12  All checks passed!\n```\n\nLa variable d'environnement `DBT_TARGET` fait la même chose pour chaque commande de la session (nous avons testé `DBT_TARGET=prod dbt compile` : dbt a affiché `target='prod'`). Une target qui n'existe pas donne une erreur très claire :\n\n**Résultat : dbt debug –target qa**\n\n```text\n22:07:10  Profile loading failed for the following reason:\nRuntime Error\n  The profile 'jaffle_dbt' does not have a target named 'qa'. The valid target names for this profile are:\n   - dev\n   - prod\n```\n\nDans tes models et tes macros, la target active est disponible en Jinja sous le nom `target` (`target.name`, `target.schema`, `target.type`, `target.threads`…). Le chapitre 10 l'utilise pour changer de comportement entre dev et prod.\n\n> [!TRAP]\n>\n> Trois choses différentes s'appellent « target » dans dbt, et l'examen les mélange :\n>\n> - `target: dev` dans `profiles.yml` : l'**output par défaut** à utiliser ;\n>\n> - `--target prod` en ligne de commande, ou `target.name` en Jinja : l'**output utilisé par cette commande** ;\n>\n> - le dossier `target/` : l'endroit où dbt écrit ses fichiers générés. Il n'a rien à voir avec les deux autres.\n>\n> Aussi : `target.name` est le nom de l'output (`dev`), pas le schema (`dbt_adnane`) ; cela, c'est `target.schema` (piège T52).\n>\n\n> [!TRAP]\n>\n> **DuckDB seulement, mais pénible.** Si tu fais une faute de frappe dans `path` (par exemple `practise.duckdb`) et que le dossier existe, DuckDB *crée silencieusement un nouveau fichier de base vide*. `dbt debug` dit alors `All checks passed!`, parce que la connexion fonctionne : c'est simplement la mauvaise base. Tu le découvres plus tard, quand un model ne trouve pas les tables brutes. Nous l'avons testé : un fichier `practise.duckdb` de 12 Ko est apparu à côté de `practice.duckdb`. Si dbt « ne trouve soudain plus » des tables qui existent, vérifie d'abord le chemin.\n>"
+  lessons/c06-s06/title:
+    h: f0d5a59991
+    t: '6.6 profiles.yml : comment dbt se connecte au warehouse'
+  lessons/c06-s07/body:
+    h: 5be2175af6
+    t: "`dbt debug` est la première commande à lancer après avoir écrit ou changé un profile. Il vérifie ton installation, trouve les deux fichiers de configuration, les lit, et essaie de se connecter. Il ne lit **pas** tes models.\n\n> [!LAB|Lab pratique : écris ton profile et vérifie la connexion]\n>\n> **Objectifs de l'examen :** CP0-CLI, 1.4\n>\n> 1.  Crée le dossier et le fichier (le dossier existe peut-être déjà) :\n>\n> ```bash\n> (.venv) $ mkdir -p ~/.dbt\n> (.venv) $ code ~/.dbt/profiles.yml\n> ```\n>\n>     (Si tu n'utilises pas VS Code, ouvre le fichier avec n'importe quel éditeur de texte.)\n>\n> 2.  Tape exactement le profile de la [section 6.6](/app/lessons/c06-s06) (13 lignes, deux espaces par niveau, pas de tabulations). Sauvegarde.\n>\n> 3.  Depuis le dossier du projet, lance :\n>\n> ```bash\n> (.venv) $ cd ~/dbt-course/jaffle_dbt\n> (.venv) $ dbt debug\n> ```\n>\n> **Résultat attendu** (certaines lignes de la connexion DuckDB sont masquées avec `...`) :\n>\n> *Résultat*\n>\n> ```text\n> 20:35:32  Running with dbt=1.11.16\n> 20:35:32  dbt version: 1.11.16\n> 20:35:32  python version: 3.12.13\n> 20:35:32  python path: /Users/mac/dbt-course/.venv/bin/python\n> 20:35:32  os info: macOS-26.2-arm64-arm-64bit\n> 20:35:32  Using profiles dir at /Users/mac/.dbt\n> 20:35:32  Using profiles.yml file at /Users/mac/.dbt/profiles.yml\n> 20:35:32  Using dbt_project.yml file at /Users/mac/dbt-course/jaffle_dbt/dbt_project.yml\n> 20:35:32  adapter type: duckdb\n> 20:35:32  adapter version: 1.11.0\n> 20:35:32  Configuration:\n> 20:35:32    profiles.yml file [OK found and valid]\n> 20:35:32    dbt_project.yml file [OK found and valid]\n> 20:35:32  Required dependencies:\n> 20:35:32   - git [OK found]\n>\n> 20:35:32  Connection:\n> 20:35:32    database: practice\n> 20:35:32    schema: dbt_adnane\n> 20:35:32    path: ../practice/practice.duckdb\n> ...\n> 20:35:32  Registered adapter: duckdb=1.11.0\n> 20:35:32    Connection test: [OK connection ok]\n>\n> 20:35:32  All checks passed!\n> ```\n>\n\nComment le lire :\n\n- Lignes 2–5 : quel dbt et quel Python. Le python path prouve que dbt s'exécute depuis ton `.venv`.\n\n- Lignes 6–8 : **les deux fichiers que dbt a réellement utilisés**. Quand quelque chose est étrange, lis ces lignes en premier : dbt a peut-être pris un autre `profiles.yml` ou un autre projet que tu ne le crois.\n\n- Lignes 11–13 : les deux fichiers existent et sont du YAML valide avec les clés attendues.\n\n- Ligne 15 : `git` est requis parce que `dbt deps` peut télécharger des packages depuis des dépôts Git (chapitre 11).\n\n- Lignes 17–20 : les réglages de connexion de la target active. `database: practice` vient du nom du fichier.\n\n- Les dernières lignes : dbt a ouvert une connexion et lancé une toute petite requête. `All checks passed!`\n\n## Quand dbt debug échoue\n\nChaque problème a son propre message. Tous ont été produits exprès :\n\n| **Situation**                               | **Ce que dbt debug affiche**                                                                                              |\n|:--------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------|\n| Lancé depuis `~/dbt-course` (pas dans le projet) | `dbt_project.yml file [ERROR not found]`, puis `project path </Users/mac/dbt-course/dbt_project.yml> not found`, et la connexion échoue aussi : `IO Error: Cannot open file \"/Users/mac/practice/practice.duckdb\": No such file or directory` (le chemin relatif a été lu depuis le mauvais dossier). |\n| Pas de `profiles.yml` là où dbt cherche                | `profiles.yml file [ERROR not found]` et `dbt looked for a profiles.yml file in …/profiles.yml, but did not find one.`                                                                                                |\n| Nom `profile:` absent de `profiles.yml`             | `Profile loading failed … Could not find profile named 'jaffle'`                                                                                                              |\n| Un `--target` qui n'existe pas               | `The profile 'jaffle_dbt' does not have a target named 'qa'.` plus les noms valides                                                                                         |\n| Une tabulation dans `profiles.yml`                | `Syntax error near line 6` avec les lignes autour, et `found a tab character that violates indentation`                                                                      |\n\nLes autres commandes échouent dans les mêmes situations, souvent avec un message plus court. Par exemple `dbt run` hors d'un projet dit :\n\n*Résultat*\n\n```text\n22:06:45  Running with dbt=1.11.16\n22:06:45  Encountered an error:\nRuntime Error\n  No dbt_project.yml found at expected path /Users/mac/dbt-course/dbt_project.yml\n  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml\n```\n\nLa deuxième phrase parle de packages parce que dbt utilise la même vérification pour eux ; ignore-la. La correction est `cd jaffle_dbt`.\n\n> [!TRAP]\n>\n> dbt cherche `dbt_project.yml` dans le dossier courant *et ses parents*, donc `dbt run` fonctionne aussi depuis `jaffle_dbt/models`. Mais le `path` de DuckDB est toujours lu depuis le dossier courant : depuis `models/`, dbt a essayé d'ouvrir `…/jaffle_dbt/practice/practice.duckdb` et a échoué avec `IO Error: Cannot open file …: No such file or directory`. La même chose arrive avec `dbt run --project-dir jaffle_dbt` tapé depuis `~/dbt-course`. Lance dbt depuis le dossier du projet. Sur les warehouses cloud, il n'y a pas de chemin de fichier, donc ce problème est propre aux bases fichier comme DuckDB.\n>\n\nDeux options utiles :\n\n- `dbt debug --config-dir` affiche le dossier où dbt cherche `profiles.yml`, sous forme d'une commande que tu peux copier : `open /Users/mac/.dbt`, et s'arrête.\n\n- `dbt debug --connection` saute les vérifications de fichiers et teste seulement la connexion (il affiche `Skipping steps before connection verification`).\n\n> [!TIP]\n>\n> `dbt debug` n'analyse pas tes models. Nous avons mis un mauvais `ref()` dans un model et `dbt debug` a quand même affiché `All checks passed!`. Un `dbt debug` vert veut dire « les fichiers et la connexion vont bien », pas « le projet va bien ». Pour vérifier le projet lui-même, utilise `dbt parse` ou `dbt compile`.\n>"
+  lessons/c06-s07/title:
+    h: 91414bf70e
+    t: '6.7 dbt debug : tout est-il connecté ?'
+  lessons/c06-s08/body:
+    h: 82e081bb57
+    t: '## Lire la sortie de dbt run
+
+
+      **Résultat : dbt run (première fois)**
+
+
+      ```text
+
+      20:35:40  Running with dbt=1.11.16
+
+      20:35:40  Registered adapter: duckdb=1.11.0
+
+      20:35:40  Unable to do partial parsing because saved manifest not found. Starting full parse.
+
+      20:35:41  Found 2 models, 4 data tests, 500 macros
+
+      20:35:41
+
+      20:35:41  Concurrency: 4 threads (target=''dev'')
+
+      20:35:41
+
+      20:35:41  1 of 2 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]
+
+      20:35:41  1 of 2 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.05s]
+
+      20:35:41  2 of 2 START sql view model dbt_adnane.my_second_dbt_model ..................... [RUN]
+
+      20:35:41  2 of 2 OK created sql view model dbt_adnane.my_second_dbt_model ................ [OK in 0.02s]
+
+      20:35:41
+
+      20:35:41  Finished running 1 table model, 1 view model in 0 hours 0 minutes and 0.15 seconds (0.15s).
+
+      20:35:41
+
+      20:35:41  Completed successfully
+
+      20:35:41
+
+      20:35:41  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2
+
+      ```
+
+
+      - Ligne 3 : la première analyse du projet (pas encore de manifest sauvegardé).
+
+
+      - Ligne 4 : ce que dbt a trouvé. « 500 macros » sont les macros propres à dbt et à l''adapter ; ton projet n''en a pas encore. Les 4 data tests sont dans `schema.yml`, mais `dbt run` ne lance **pas** les tests.
+
+
+      - Ligne 6 : la target et le nombre de threads. Avec 4 threads, dbt peut construire jusqu''à 4 models indépendants en même temps.
+
+
+      - Lignes 8–11 : une ligne START et une ligne OK par model. `sql table model` = un model SQL matérialisé en table ; `dbt_adnane.my_first_dbt_model` = schema et nom de l''objet créé. Le deuxième model ne démarre qu''une fois le premier terminé, même avec 4 threads, parce qu''il le référence.
+
+
+      - Ligne 17 : le résumé. `PASS` = réussi, `ERROR` = échoué, `SKIP` = non exécuté parce qu''un parent a échoué, `NO-OP` = rien à faire pour ce node (par exemple un model ephemeral). L''exit code vaut 0 quand tout a réussi ([chapitre 2](/app/modules/c02-command-line)).
+
+
+      ## Threads
+
+
+      Un **thread** (fil d''exécution) est un ouvrier. Avec `threads: 4`, dbt garde jusqu''à quatre nodes en cours d''exécution à la fois, tant que le graphe le permet. Les threads ne changent jamais l''*ordre* entre un parent et un enfant ; ils laissent seulement des branches indépendantes s''exécuter en parallèle. Le flag `--threads` remplace le profile pour une commande :
+
+
+      **Résultat : dbt run –select my_first_dbt_model –threads 1**
+
+
+      ```text
+
+      22:09:11  Found 2 models, 4 data tests, 500 macros
+
+      22:09:11
+
+      22:09:11  Concurrency: 1 threads (target=''dev'')
+
+      22:09:11
+
+      22:09:11  1 of 1 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]
+
+      22:09:11  1 of 1 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.06s]
+
+      ...
+
+      22:09:11  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
+
+      ```
+
+
+      `--select` (forme courte `-s`) ne construit que le model nommé. Le chapitre 16 enseigne tout le langage de sélection.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Et si `threads` est absent ?** Nous avons retiré la ligne `threads` d''une copie du profile : `dbt run`, `dbt compile` et `dbt build` ont affiché `Concurrency: 1 threads`. Dans dbt Core 1.11, la valeur par défaut intégrée est **1** (c''est écrit dans le code source de dbt : `DEFAULT_THREADS = 1`). La page de documentation sur `profiles.yml` dit « the default is 4 » : ce nombre est la valeur par défaut de la **dbt platform**, où les credentials de développement et les réglages des jobs proposent 4 threads. Donc : sur la platform, 4 sauf si tu changes ; dans dbt Core, 1 si tu n''écris rien. Écris toujours la ligne, et souviens-toi que `--threads` en ligne de commande l''emporte sur le profile.
+
+      >
+
+
+      ## Trois commandes de plus sur les exemples
+
+
+      **dbt test** lance les 4 data tests. L''un d''eux échoue exprès, parce que `my_first_dbt_model` contient un id NULL :
+
+
+      **Résultat : dbt test (extrait)**
+
+
+      ```text
+
+      20:35:51  1 of 4 FAIL 1 not_null_my_first_dbt_model_id ................................... [FAIL 1 in 0.05s]
+
+      20:35:51  3 of 4 PASS unique_my_first_dbt_model_id ....................................... [PASS in 0.05s]
+
+      20:35:51  4 of 4 PASS unique_my_second_dbt_model_id ...................................... [PASS in 0.05s]
+
+      20:35:51  2 of 4 PASS not_null_my_second_dbt_model_id .................................... [PASS in 0.05s]
+
+      ...
+
+      20:35:51  Failure in test not_null_my_first_dbt_model_id (models/example/schema.yml)
+
+      20:35:51    Got 1 result, configured to fail if != 0
+
+      20:35:51
+
+      20:35:51    compiled code at target/compiled/jaffle_dbt/models/example/schema.yml/not_null_my_first_dbt_model_id.sql
+
+      20:35:51
+
+      20:35:51  Done. PASS=3 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=4
+
+      ```
+
+
+      Un test est une requête qui renvoie les *mauvaises* lignes ; ici il a trouvé 1 ligne avec un id NULL. L''exit code est 1. Les tests ont deux chapitres entiers (18 et 19) ; pour l''instant, remarque le pointeur vers le SQL compilé du test.
+
+
+      **dbt show** exécute le `select` d''un model et affiche les premières lignes (5 par défaut, `--limit` pour changer). Il ne crée rien :
+
+
+      **Résultat : dbt show –select my_first_dbt_model**
+
+
+      ```text
+
+      20:35:53  Concurrency: 4 threads (target=''dev'')
+
+      20:35:53
+
+      Previewing node ''my_first_dbt_model'':
+
+      | id |
+
+      | -- |
+
+      |  1 |
+
+      |    |
+
+      ```
+
+
+      **dbt ls** (ou `dbt list`) liste les ressources du projet, avec leurs noms complets. Rien n''est construit :
+
+
+      **Résultat : dbt ls**
+
+
+      ```text
+
+      22:09:14  Found 2 models, 4 data tests, 500 macros
+
+      jaffle_dbt.example.my_first_dbt_model
+
+      jaffle_dbt.example.my_second_dbt_model
+
+      jaffle_dbt.example.not_null_my_first_dbt_model_id
+
+      jaffle_dbt.example.not_null_my_second_dbt_model_id
+
+      jaffle_dbt.example.unique_my_first_dbt_model_id
+
+      jaffle_dbt.example.unique_my_second_dbt_model_id
+
+      ```
+
+
+      Le nom complet est *project.folders.name* : `jaffle_dbt.example.my_first_dbt_model`. C''est pourquoi le bloc `models:` de `dbt_project.yml` utilise des noms de dossiers : il suit le même chemin.
+
+
+      ## Où sont mes models ?
+
+
+      Regarde dans le warehouse. Tu peux le demander à dbt lui-même, avec `dbt show --inline` et n''importe quel SQL (pas besoin d''ouvrir le CLI DuckDB) :
+
+
+      ```bash
+
+      (.venv) $ dbt show --inline "select table_schema, table_name, table_type from information_schema.tables where table_schema = ''dbt_adnane''"
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      Previewing inline node:
+
+      | table_schema | table_name          | table_type |
+
+      | ------------ | ------------------- | ---------- |
+
+      | dbt_adnane   | my_first_dbt_model  | BASE TABLE |
+
+      | dbt_adnane   | my_second_dbt_model | VIEW       |
+
+      ```
+
+
+      dbt a créé le schema `dbt_adnane`, une table et une view : exactement ce que demandaient les configs.'
+  lessons/c06-s08/title:
+    h: ec65bb5d5a
+    t: 6.8 Ton premier dbt run
+  lessons/c06-s09/body:
+    h: '5918665763'
+    t: "Après le premier `dbt run`, deux nouveaux dossiers existent dans le projet :\n\n**Résultat : find target -type f | sort**\n\n```text\ntarget/compiled/jaffle_dbt/models/example/my_first_dbt_model.sql\ntarget/compiled/jaffle_dbt/models/example/my_second_dbt_model.sql\ntarget/graph_summary.json\ntarget/graph.gpickle\ntarget/manifest.json\ntarget/partial_parse.msgpack\ntarget/run_results.json\ntarget/run/jaffle_dbt/models/example/my_first_dbt_model.sql\ntarget/run/jaffle_dbt/models/example/my_second_dbt_model.sql\ntarget/semantic_manifest.json\n```\n\n| **Fichier**             | **Contenu**                                                                                                                                                                               |\n|:---------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `manifest.json`            | Tout le projet après analyse : chaque node, sa config, son SQL, ses parents (`depends_on`), plus `parent_map` et `child_map`. L'*artifact* le plus important pour la comparaison d'état (chapitre 24). |\n| `run_results.json`            | Le résultat de la dernière commande : statut, durée et message de chaque node. Utilisé par `dbt retry` (chapitre 24).                                                                                  |\n| `compiled/`            | Le `select` rendu de chaque node (Jinja remplacé).                                                                                                                                     |\n| `run/`            | L'instruction complète que dbt a exécutée pour chaque node (DDL inclus).                                                                                                                             |\n| `graph.gpickle`, `graph_summary.json` | Le graphe de dépendances, dans les formats internes de dbt.                                                                                                                                          |\n| `partial_parse.msgpack`            | Le travail d'analyse sauvegardé (partial parsing).                                                                                                                                                 |\n| `semantic_manifest.json`            | Métriques et semantic models (Semantic Layer, hors examen).                                                                                                                           |\n\nPlus tard, tu verras aussi `catalog.json` et `index.html` (documentation, chapitre 20) et `sources.json` (freshness, chapitre 21).\n\n## Ce que sait le manifest\n\nOuvre `target/manifest.json` dans VS Code si tu es curieux : il est long. Voici l'entrée du deuxième model, lue avec quelques lignes de Python (champs choisis par nous) :\n\n*Résultat*\n\n```text\n{\n  \"unique_id\": \"model.jaffle_dbt.my_second_dbt_model\",\n  \"resource_type\": \"model\",\n  \"database\": \"practice\",\n  \"schema\": \"dbt_adnane\",\n  \"name\": \"my_second_dbt_model\",\n  \"original_file_path\": \"models/example/my_second_dbt_model.sql\",\n  \"depends_on\": {\n    \"macros\": [],\n    \"nodes\": [\n      \"model.jaffle_dbt.my_first_dbt_model\"\n    ]\n  },\n  ...\n}\n```\n\nLe `unique_id` a la forme *resource_type.project.name*. La liste `depends_on.nodes` est l'arête du graphe que `ref()` a créée. C'est cette liste qui permet à dbt de connaître l'ordre, et tu la réutiliseras au [chapitre 7](/app/modules/c07-models-sources-dag).\n\n## Code compilé contre code exécuté\n\nCompare les deux versions du deuxième model :\n\n**target/compiled/jaffle_dbt/models/example/my_second_dbt_model.sql**\n\n```sql\n-- Use the `ref` function to select from other models\n\nselect *\nfrom \"practice\".\"dbt_adnane\".\"my_first_dbt_model\"\nwhere id = 1\n```\n\n**target/run/jaffle_dbt/models/example/my_second_dbt_model.sql**\n\n```sql\n  create view \"practice\".\"dbt_adnane\".\"my_second_dbt_model__dbt_tmp\" as (\n    -- Use the `ref` function to select from other models\n\nselect *\nfrom \"practice\".\"dbt_adnane\".\"my_first_dbt_model\"\nwhere id = 1\n  );\n```\n\n- Dans `compiled/`, le Jinja a disparu : `{{ ref('my_first_dbt_model') }}` est devenu le nom complet `\"practice\".\"dbt_adnane\".\"my_first_dbt_model\"`, dans le schema de la target *courante*. C'est le code que tu copies dans un éditeur SQL pour déboguer un model (chapitre 22).\n\n- Dans `run/`, le même `select` est enveloppé dans `create view … as ( … );`. C'est ce que le warehouse a reçu.\n\n- L'objet est d'abord créé avec le suffixe `__dbt_tmp`. dbt le renomme ensuite avec le vrai nom. Pour le model table, le fichier dans `target/run` commence par `create table` et le nom temporaire `my_first_dbt_model__dbt_tmp`.\n\n> [!TRAP]\n>\n> « `target/compiled` montre l'instruction exacte que dbt a exécutée » est faux (piège T106). `compiled/` ne contient que le `select` ; `run/` contient l'instruction avec le DDL. Une question d'examen qui montre `create table … as` te montre un fichier de `target/run`.\n>\n\n## logs/dbt.log\n\nLe terminal n'affiche que les lignes importantes. Le fichier `logs/dbt.log` garde tout, au niveau debug, pour chaque commande (les nouvelles commandes sont ajoutées à la fin du fichier, chacune commençant par une ligne de signes `=`). Voici la vie du model table, raccourcie :\n\n**Résultat : logs/dbt.log (extrait)**\n\n```text\n20:35:41.815157 [debug] [Thread-1 (]: Began running node model.jaffle_dbt.my_first_dbt_model\n20:35:41.815492 [info ] [Thread-1 (]: 1 of 2 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]\n20:35:41.815948 [debug] [Thread-1 (]: Began compiling node model.jaffle_dbt.my_first_dbt_model\n20:35:41.819543 [debug] [Thread-1 (]: Writing injected SQL for node \"model.jaffle_dbt.my_first_dbt_model\"\n20:35:41.820263 [debug] [Thread-1 (]: Began executing node model.jaffle_dbt.my_first_dbt_model\n20:35:41.846632 [debug] [Thread-1 (]: Writing runtime sql for node \"model.jaffle_dbt.my_first_dbt_model\"\n...\n20:35:41.847760 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: BEGIN\n...\n20:35:41.848734 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {\"app\": \"dbt\", \"dbt_version\": \"1.11.16\", \"profile_name\": \"jaffle_dbt\", \"target_name\": \"dev\", \"node_id\": \"model.jaffle_dbt.my_first_dbt_model\"} */\n\n    create  table\n      \"practice\".\"dbt_adnane\".\"my_first_dbt_model__dbt_tmp\"\n    ...\n    );\n...\n20:35:41.852757 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {\"app\": \"dbt\", \"dbt_version\": \"1.11.16\", \"profile_name\": \"jaffle_dbt\", \"target_name\": \"dev\", \"node_id\": \"model.jaffle_dbt.my_first_dbt_model\"} */\nalter table \"practice\".\"dbt_adnane\".\"my_first_dbt_model__dbt_tmp\" rename to \"my_first_dbt_model\"\n...\n20:35:41.861344 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: COMMIT\n...\n20:35:41.865477 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {\"app\": \"dbt\", \"dbt_version\": \"1.11.16\", \"profile_name\": \"jaffle_dbt\", \"target_name\": \"dev\", \"node_id\": \"model.jaffle_dbt.my_first_dbt_model\"} */\n\n      drop table if exists \"practice\".\"dbt_adnane\".\"my_first_dbt_model__dbt_backup\" cascade\n...\n20:35:41.868193 [info ] [Thread-1 (]: 1 of 2 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.05s]\n20:35:41.868519 [debug] [Thread-1 (]: Finished running node model.jaffle_dbt.my_first_dbt_model\n```\n\nTu peux reconnaître les cinq étapes de la [section 6.1](/app/lessons/c06-s01) : *compiling* puis *Writing injected SQL* (le fichier compilé), *executing* puis *Writing runtime sql* (le fichier run), puis les instructions : créer la table `__dbt_tmp`, la renommer, commit, supprimer une ancienne sauvegarde s'il y en a une. Quand l'objet existe déjà (deuxième exécution), dbt renomme d'abord l'ancien en `__dbt_backup`, puis renomme `__dbt_tmp` avec le vrai nom, et supprime la sauvegarde à la fin : l'ancienne version reste lisible jusqu'à ce que la nouvelle soit prête. Tout au début et à la fin de chaque commande, le log montre aussi `Wrote artifact WritableManifest to …/target/manifest.json` et `Wrote artifact RunExecutionResult to …/target/run_results.json`. Le commentaire `/* {\"app\": \"dbt\", …} */` est le *query comment* que dbt ajoute à chaque instruction, pour qu'un administrateur de base de données puisse voir quel node dbt a envoyé une requête.\n\n> [!TIP]\n>\n> Pour voir aussi les lignes debug dans le terminal, ajoute `--debug` (ou `--log-level debug`) à une commande. Pour chercher dans le log : `grep -n \"create view\" logs/dbt.log`. Le chapitre 22 utilise le log pour déboguer de vraies erreurs.\n>\n\n## dbt compile et dbt clean\n\n`dbt compile` fait les étapes 1 à 3 pour chaque node et écrit `target/compiled/` ; il n'affiche presque rien :\n\n**Résultat : dbt compile**\n\n```text\n22:09:18  Running with dbt=1.11.16\n22:09:19  Registered adapter: duckdb=1.11.0\n22:09:19  Found 2 models, 4 data tests, 500 macros\n22:09:19\n22:09:19  Concurrency: 4 threads (target='dev')\n22:09:19\n```\n\nAvec `--select` sur un seul model, il affiche aussi le SQL compilé (tu l'utiliseras au chapitre suivant). `dbt clean` supprime les dossiers listés dans `clean-targets` :\n\n**Résultat : dbt clean**\n\n```text\n22:09:30  Running with dbt=1.11.16\n22:09:30  Checking /Users/mac/dbt-course/jaffle_dbt/target/*\n22:09:30  Cleaned /Users/mac/dbt-course/jaffle_dbt/target/*\n22:09:30  Checking /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:09:30  Cleaned /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:09:30  Finished cleaning all paths.\n```\n\nIl ne touche jamais au warehouse : ta table et ta view sont toujours dans `dbt_adnane`. Utilise-le quand `target/` semble périmé ou trop gros ; la commande suivante le recrée.\n\n> [!LAB|Lab pratique : lance le projet de démarrage et explore ce que dbt a écrit]\n>\n> **Objectifs de l'examen :** 1.4, 3.2\n>\n> 1.  Dans `~/dbt-course/jaffle_dbt`, lance `dbt run`. **Attendu :** la sortie de la [section 6.8](/app/lessons/c06-s08), qui se termine par `Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2`.\n>\n> 2.  Lance `dbt test`. **Attendu :** `PASS=3 … ERROR=1`, le test en échec est `not_null_my_first_dbt_model_id`. Puis `echo $?` affiche `1`.\n>\n> 3.  Lance `dbt show --select my_first_dbt_model`. **Attendu :** deux lignes, `1` et une cellule vide (NULL).\n>\n> 4.  Ouvre les deux fichiers de `my_second_dbt_model`, dans `target/compiled/…` et `target/run/…` (`cat target/compiled/jaffle_dbt/models/example/my_second_dbt_model.sql`). **Attendu :** le même `select`, le second à l'intérieur de `create view …__dbt_tmp as (…);`.\n>\n> 5.  Trouve le DDL dans le log : `grep -n \"rename to\" logs/dbt.log`. **Attendu :** après le premier `dbt run`, une ligne `alter table …__dbt_tmp\" rename to \"my_first_dbt_model\"` et une ligne `alter view …__dbt_tmp\" rename to \"my_second_dbt_model\"`. Lance `dbt run` une deuxième fois et refais le grep : deux nouvelles lignes par model apparaissent, parce que l'ancien objet est d'abord renommé en `…__dbt_backup`.\n>\n> 6.  Lance `dbt ls`. **Attendu :** 6 lignes (2 models, 4 tests).\n>\n> 7.  Dans ton carnet, écris en une ligne chacun : ce qu'il y a dans `compiled/`, ce qu'il y a dans `run/`, ce qu'il y a dans `dbt.log`.\n>"
+  lessons/c06-s09/title:
+    h: 1079ee7e0b
+    t: 6.9 À l'intérieur de target/ et logs/
+  lessons/c06-s10/body:
+    h: ea0bccf752
+    t: "Sur un warehouse cloud, des centaines de personnes et d'outils peuvent travailler en même temps. DuckDB est différent : c'est un seul fichier, et un seul **processus** peut l'ouvrir en écriture. Tant qu'un processus tient le fichier, DuckDB pose dessus un **verrou de fichier** (file lock). Cela compte tous les jours dans ce cours : si ton CLI DuckDB est ouvert sur `practice.duckdb` dans un autre terminal, `dbt run` échoue immédiatement, avant de rien construire :\n\n**Résultat : dbt run alors qu'un autre programme a ouvert practice.duckdb (traceback retiré)**\n\n```text\n20:36:22  Running with dbt=1.11.16\n20:36:22  Registered adapter: duckdb=1.11.0\n20:36:22  Found 2 models, 4 data tests, 500 macros\n20:36:22\n20:36:22  Concurrency: 4 threads (target='dev')\n20:36:22\n20:36:22\n20:36:22  Finished running  in 0 hours 0 minutes and 0.05 seconds (0.05s).\n20:36:22  Encountered an error:\nIO Error: Could not set lock on file \"/Users/mac/dbt-course/practice/practice.duckdb\": Conflicting lock is held in <program path> (PID 34108) by user <user>. See also https://duckdb.org/docs/stable/connect/concurrency\n20:36:22  Traceback (most recent call last):\n  ...\n```\n\n(Le message est suivi d'un long traceback Python : tu peux l'ignorer, les premières lignes disent tout. L'exit code est 2.) Dans le vrai message, `<program path>` est le chemin complet du programme qui tient le verrou et `<user>` est ton nom d'utilisateur ; `PID` est le numéro de processus de ce programme. Nous avons reproduit l'erreur avec un second programme qui tient le fichier ; quand celui qui le tient est ton CLI DuckDB, le program path est l'exécutable `duckdb`.\n\nOuvrir le CLI en lecture seule (`duckdb -readonly practice.duckdb`) ne résout **pas** le problème, parce que dbt a besoin d'*écrire*. Nous l'avons testé, et dbt échoue avec presque le même message :\n\n*Résultat*\n\n```text\nIO Error: Could not set lock on file \"/Users/mac/dbt-course/practice/practice.duckdb\": Conflicting lock is held in <program path> (PID 34205) by user <user>. However, you would be able to open this database in read-only mode, e.g. by using the -readonly parameter in the CLI. See also https://duckdb.org/docs/stable/connect/concurrency\n```\n\nLa phrase « However » est un conseil pour les *lecteurs* : plusieurs sessions en lecture seule peuvent partager le fichier, mais aucun écrivain ne peut les rejoindre.\n\nToute commande dbt qui ouvre la base est bloquée de la même façon, pas seulement `dbt run` : nous avons testé `dbt debug` (il affiche `Connection test: [ERROR]` suivi du même message de verrou) et `dbt show`. Celui qui tient le fichier peut être n'importe quel programme : le CLI DuckDB, un outil de base de données comme DBeaver, ou un notebook Python connecté au fichier.\n\n**La règle pour ce cours :** ferme chaque session DuckDB (`.quit` ou `Ctrl+D`) avant de lancer dbt. Pour regarder les données pendant que tu développes, préfère `dbt show` : il utilise la propre connexion de dbt, ouverte et fermée par chaque commande. Dès qu'une commande dbt se termine, le fichier est de nouveau libre et le CLI peut l'ouvrir.\n\n> [!TRAP]\n>\n> Ce verrou est une limitation de DuckDB, pas un comportement de dbt, et l'examen n'en parle pas. Sur Snowflake, BigQuery, Databricks ou Redshift, ton outil de BI, tes collègues et dbt travaillent en même temps sur le même warehouse. Ne transpose pas la règle de DuckDB à une question d'examen.\n>"
+  lessons/c06-s10/title:
+    h: 67608a8f49
+    t: 6.10 Le verrou de fichier DuckDB
+  lessons/c06-s11/body:
+    h: 8da90b1a6f
+    t: 'Les exemples ont fait leur travail. Les vrais projets démarrent sans eux. Supprime le dossier, puis lance dbt :
+
+
+      **Résultat : rm -r models/example, puis dbt run**
+
+
+      ```text
+
+      20:37:01  Running with dbt=1.11.16
+
+      20:37:02  Registered adapter: duckdb=1.11.0
+
+      20:37:02  [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.
+
+      There are 1 unused configuration paths:
+
+      - models.jaffle_dbt.example
+
+      20:37:02  Found 500 macros
+
+      20:37:02  Nothing to do. Try checking your model configs and model specification args
+
+      ```
+
+
+      Le warning est utile : `dbt_project.yml` configure toujours le dossier `example`, qui n''existe plus. Dans un vrai projet, le même warning apparaît quand tu renommes un dossier et que tu oublies la config, ou que tu fais une faute de frappe dans un nom de dossier (`marst:` au lieu de `marts:`) : la config ne s''applique alors silencieusement à rien. Lis ce warning à chaque fois que tu le vois.
+
+
+      Maintenant modifie `dbt_project.yml` : supprime chaque ligne sous `# Full documentation: …` (la ligne vide, le bloc de commentaire `# In this example config, …` et les cinq lignes du bloc `models:`), pour que le fichier se termine par la ligne `# Full documentation`. Pourquoi ne pas garder un `models:` / `jaffle_dbt:` vide ? Nous avons essayé, et dbt se plaignait encore, parce que le chemin `models` lui-même ne s''applique à rien :
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:37:14  [WARNING]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.
+
+      There are 1 unused configuration paths:
+
+      - models
+
+      ```
+
+
+      Le chapitre 8 remet le bloc `models:` avec de vraies configs. Après la modification, `dbt run` dit seulement `Nothing to do. Try checking your model configs and model specification args`, sans warning.
+
+
+      ## Supprimer un fichier ne supprime pas la table
+
+
+      dbt ne supprime jamais une relation parce que tu as supprimé un fichier de model. dbt ne gère que les objets des models qu''il construit *maintenant* ; il ne garde pas de liste de ce qu''il a construit le mois dernier. Vérifie :
+
+
+      **Résultat : la même requête dbt show –inline qu''avant, après suppression des fichiers**
+
+
+      ```text
+
+      22:28:00  Found 1 sql operation, 500 macros
+
+      ...
+
+      Previewing inline node:
+
+      | table_schema | table_name          | table_type |
+
+      | ------------ | ------------------- | ---------- |
+
+      | dbt_adnane   | my_first_dbt_model  | BASE TABLE |
+
+      | dbt_adnane   | my_second_dbt_model | VIEW       |
+
+      ```
+
+
+      Supprime-les toi-même. Dans une équipe, les vieux objets que plus personne ne construit sont un vrai problème : des tableaux de bord continuent de lire des données périmées sans aucune erreur.
+
+
+      > [!TRAP]
+
+      >
+
+      > Supprimer ou renommer un fichier de model laisse l''ancienne table ou view dans le warehouse. dbt ne la nettoie pas, ni en dev ni en prod. Les équipes suppriment ces objets à la main, avec une macro, ou en reconstruisant le schema de développement de zéro.
+
+      >'
+  lessons/c06-s11/title:
+    h: 2ec3e6df75
+    t: 6.11 Supprimer les models d'exemple
+  lessons/c06-s12/body:
+    h: 23b2b0de1b
+    t: "Ton projet est du code, donc il va dans Git dès le premier jour ([chapitre 3](/app/modules/c03-git)). `dbt init` a déjà écrit un `.gitignore` :\n\n**.gitignore (créé par dbt init)**\n\n```text\ntarget/\ndbt_packages/\nlogs/\n```\n\nCes trois dossiers sont *générés* : ils sont reconstruits par les commandes dbt, ils changent à chaque exécution, et `target/` peut contenir du SQL compilé avec de vraies valeurs de données. Ils ne vont jamais dans Git. `profiles.yml` n'est pas du tout dans le dossier du projet, donc il ne peut pas être commité par erreur.\n\n> [!TRAP]\n>\n> `.gitignore` ne protège que les fichiers que Git ne suit pas encore (piège T12). Si tu as un jour commité `target/`, l'ajouter à `.gitignore` ne suffit pas : lance `git rm -r --cached target`, puis commite. Et si tu gardes un jour un `profiles.yml` dans le projet (pour la CI, chapitre 25), il ne doit contenir aucun secret : seulement des appels `env_var()`.\n>\n\n> [!LAB|Lab pratique : retire les exemples, commite, pousse et compare avec la référence]\n>\n> **Objectifs de l'examen :** 1.6, CP0-GIT\n>\n> 1.  Supprime les exemples et vérifie le warning :\n>\n> ```bash\n> (.venv) $ rm -r models/example\n> (.venv) $ dbt run\n> ```\n>\n>     **Attendu :** le warning `There are 1 unused configuration paths: - models.jaffle_dbt.example`, puis `Nothing to do.`\n>\n> 2.  Modifie `dbt_project.yml` (`code dbt_project.yml`) : supprime chaque ligne sous `# Full documentation: …` (ligne 27), c'est-à-dire la ligne vide 28, le commentaire `# In this example config, we tell dbt…` et le bloc `models:`. Dans VS Code, sélectionne du début de la ligne 28 à la fin du fichier et appuie sur `Delete`. (VS Code affiche encore un numéro 28 sur une ligne vide ensuite : ce n'est que la fin de la ligne 27, garde-la.) Le fichier se termine maintenant par :\n>\n> ```yaml\n> clean-targets:         # directories to be removed by `dbt clean`\n>   - \"target\"\n>   - \"dbt_packages\"\n>\n>\n> # Configuring models\n> # Full documentation: https://docs.getdbt.com/docs/configuring-models\n> ```\n>\n> 3.  Relance `dbt run`. **Attendu :** pas de warning, `Nothing to do. Try checking your model configs and model specification args`. Lance `dbt debug`. **Attendu :** `All checks passed!`\n>\n> 4.  Supprime les deux anciennes relations. Ouvre le CLI, lance le SQL, et quitte (souviens-toi du verrou) :\n>\n> ```bash\n> (.venv) $ duckdb ../practice/practice.duckdb\n> D drop view dbt_adnane.my_second_dbt_model;\n> D drop table dbt_adnane.my_first_dbt_model;\n> D .quit\n> ```\n>\n> 5.  Crée le dépôt et regarde son statut (tes réglages Git globaux du [chapitre 3](/app/modules/c03-git) donnent le nom de branche `main`) :\n>\n> ```bash\n> (.venv) $ git init\n> Initialized empty Git repository in /Users/mac/dbt-course/jaffle_dbt/.git/\n> (.venv) $ git status\n> ```\n>\n> *Résultat*\n>\n> ```text\n> On branch main\n>\n> No commits yet\n>\n> Untracked files:\n>   (use \"git add <file>...\" to include in what will be committed)\n> \t.gitignore\n> \tREADME.md\n> \tanalyses/\n> \tdbt_project.yml\n> \tmacros/\n> \tseeds/\n> \tsnapshots/\n> \ttests/\n>\n> nothing added to commit but untracked files present (use \"git add\" to track)\n> ```\n>\n>     `target/` et `logs/` ne sont pas listés : `.gitignore` fonctionne. `models/` n'est pas listé non plus, parce qu'il est vide maintenant (Git ignore les dossiers vides) ; il apparaîtra au [chapitre 7](/app/modules/c07-models-sources-dag).\n>\n> 6.  Premier commit :\n>\n> ```bash\n> (.venv) $ git add .\n> (.venv) $ git commit -m \"Create jaffle_dbt project with dbt init\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> [main (root-commit) 5874d4b] Create jaffle_dbt project with dbt init\n>  8 files changed, 46 insertions(+)\n>  create mode 100644 .gitignore\n>  create mode 100644 README.md\n>  create mode 100644 analyses/.gitkeep\n>  create mode 100644 dbt_project.yml\n>  create mode 100644 macros/.gitkeep\n>  create mode 100644 seeds/.gitkeep\n>  create mode 100644 snapshots/.gitkeep\n>  create mode 100644 tests/.gitkeep\n> ```\n>\n>     (Ton hash de commit sera différent.)\n>\n> 7.  **Pousse sur GitHub (recommandé).** Sur GitHub, crée un dépôt privé *vide* appelé `jaffle_dbt` (sans README, sans `.gitignore`, sans licence), exactement comme au [chapitre 3](/app/modules/c03-git), puis connecte et pousse (remplace `adnane-data` par ton nom d'utilisateur) :\n>\n> ```bash\n> (.venv) $ git remote add origin https://github.com/adnane-data/jaffle_dbt.git\n> (.venv) $ git push -u origin main\n> To https://github.com/adnane-data/jaffle_dbt.git\n>  * [new branch]      main -> main\n> branch 'main' set up to track 'origin/main'.\n> ```\n>\n>     Avec l'outil `gh` du [chapitre 3](/app/modules/c03-git), une seule commande fait les deux étapes (créer et pousser) : `gh repo create jaffle_dbt --private --source=. --remote=origin --push`.\n>\n> 8.  **Compare avec la référence.** La bible contient le projet terminé, avec un tag Git par chapitre. Connecte-le comme second remote et récupère ses tags sous le préfixe `ref-` (tes propres tags et commits restent intacts) :\n>\n> ```bash\n> (.venv) $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n> (.venv) $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> From /Users/mac/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n>  * [new tag]         ch06       -> ref-ch06\n>  * [new tag]         ch07       -> ref-ch07\n>  ...\n> (.venv) $ git diff ref-ch06 --stat\n> ```\n>\n>     **Résultat attendu :** `git diff ref-ch06 --stat` n'affiche **rien** : ton projet est identique à la référence à la fin du chapitre 6. S'il affiche un nom de fichier, lance `git diff ref-ch06` pour voir la différence (souvent une ligne oubliée dans `dbt_project.yml`). Nous avons fait exprès les deux erreurs classiques : une ligne vide laissée à la fin donne `dbt_project.yml | 1 +` ; un caractère de trop supprimé donne `| 2 +-` et ` No newline at end of file`. Les deux sont sans danger pour dbt ; corrige-les si tu veux un diff parfaitement vide. Dans les chapitres suivants, tu ne répéteras que la dernière commande, avec le nouveau tag.\n>\n>     Deux remarques sur ce remote. D'abord, il est en **lecture seule pour toi** : n'y pousse jamais (un simple `git push` va vers `origin`, ton dépôt GitHub). Ensuite, tu ne l'ajoutes qu'une seule fois. Certains chapitres suivants montrent à nouveau la ligne `git remote add reference …` pour les lecteurs qui ont sauté cette étape ; si Git répond `error: remote reference already exists.`, continue simplement avec la commande suivante.\n>\n> **État final attendu :** `git log --oneline` montre un commit ; `dbt debug` réussit ; le schema `dbt_adnane` est vide ; `git status` dit `nothing to commit, working tree clean`.\n>"
+  lessons/c06-s12/title:
+    h: 2d89726e7d
+    t: 6.12 Mettre le projet sous Git
+  lessons/c06-s13/body:
+    h: f846720a16
+    t: 'Tout ce qui précède, c''est dbt Core sur ton portable. Beaucoup d''entreprises utilisent à la place la **dbt platform** (anciennement dbt Cloud) : le même dbt, exécuté par dbt Labs dans le navigateur, avec un éditeur, des jobs planifiés et de la documentation hébergée. L''examen pose des questions sur les deux, donc tu dois savoir comment un projet démarre là-bas. Tu n''as pas besoin d''un compte pour suivre cette section ; si tu veux essayer, le plan Developer gratuit suffit (il te faut aussi un compte de warehouse, par exemple un essai Snowflake : la platform ne peut pas atteindre des fichiers DuckDB sur ton portable).
+
+
+      ## Mettre en place un projet, étape par étape
+
+
+      1.  **Compte et projet.** Après l''inscription, tu crées un *projet* (dans les réglages du compte : **+ New Project**) et tu lui donnes un nom.
+
+
+      2.  **Connexion.** Tu choisis le type de warehouse (Snowflake, BigQuery, Databricks, Redshift, Postgres…) et tu remplis les réglages partagés, par exemple l''identifiant de compte Snowflake, la database et le warehouse. Cela remplace la partie partagée d''un output dans `profiles.yml`.
+
+
+      3.  **Credentials de développement.** Chaque développeur saisit des credentials *personnels* pour le développement : nom d''utilisateur et mot de passe (ou clé, ou OAuth), le **schema** de développement (la platform propose `dbt_` suivi de ton initiale et de ton nom, comme notre `dbt_adnane`), le **nom de la target** (`default` sauf si tu le changes) et le nombre de **threads** (4 est suggéré). Un bouton **Test connection** joue le rôle de `dbt debug`. Tu retrouves ces réglages plus tard sous *Your profile → Credentials*.
+
+
+      4.  **Dépôt.** Le projet a besoin d''un dépôt Git. Les choix : un **dépôt géré** (managed repository) hébergé par dbt (bien pour un essai, mais limité, par exemple pour la CI), ou un dépôt dans GitHub, GitLab ou Azure DevOps connecté via une intégration (le choix normal en entreprise), ou n''importe quelle URL Git avec une deploy key.
+
+
+      5.  **IDE Studio.** Tu cliques sur **Start developing in the Studio IDE**. Le premier démarrage prend quelques minutes : la platform clone le dépôt et teste la connexion.
+
+
+      6.  **Initialize dbt project.** Si le dépôt est vide, un bouton **Initialize dbt project** (certains guides écrivent *Initialize your project*) apparaît au-dessus de l''arborescence de fichiers. Il fait le travail de `dbt init` : `dbt_project.yml`, les dossiers, et les deux mêmes models d''exemple dans `models/example/`.
+
+
+      7.  **Premier commit.** Tu cliques sur **Commit and sync** avec un message comme `initial commit`. Ensuite, tu travailles sur des branches : la platform protège la branche main et te demande de commiter sur une nouvelle branche ([chapitre 3](/app/modules/c03-git), [section 3.10](/app/lessons/c03-s10)).
+
+
+      ## Un petit tour de l''IDE Studio
+
+
+      - **Explorateur de fichiers** (à gauche) : les fichiers de ta branche. Le lien Git au-dessus montre la branche active.
+
+
+      - La zone **Version control** : le bouton Git (Create branch, Commit and sync, Open pull request…) et la liste des modifications.
+
+
+      - Les onglets de l''**éditeur** (au centre), avec les boutons **Preview** (= `dbt show`), **Compile** (= `dbt compile`) et **Build** (un menu avec build, run et test pour le model courant).
+
+
+      - La **barre de commande** (en bas) : tu y tapes des commandes complètes, par exemple `dbt build -s stg_orders`.
+
+
+      - Les **onglets de console** sous l''éditeur : **Results** (les lignes d''un preview, 500 par défaut), **Compiled code**, **Lineage** (le graphe autour du model ouvert) et les logs de commandes.
+
+
+      - L''**Invocation history** : les commandes précédentes avec leur statut et leurs logs complets (le `dbt.log` de la platform).
+
+
+      ## dbt Core et la dbt platform : ce qui change
+
+
+      |                           | **dbt Core (les labs de ce livre)**                          | **dbt platform**                                                               |
+
+      |:--------------------------|:---------------------------------------------------------|:-------------------------------------------------------------------------------|
+
+      | Installation              | `uv pip install dbt-core dbt-duckdb`                                                | rien à installer ; la version de dbt se choisit par environment                  |
+
+      | Nouveau projet               | `dbt init`                                                | **Initialize dbt project** dans l''IDE Studio                                   |
+
+      | Connexion                | `profiles.yml` (outputs, `--target`)                           | une connexion + des credentials dans l''interface web ; **pas** de `profiles.yml`              |
+
+      | Schema de dev                | `schema:` de l''output dev                              | le schema dans tes credentials de développement                                         |
+
+      | `target.name`                 | le nom de l''output (`dev`)                              | `default` en développement sauf changement ; défini par environment pour les jobs          |
+
+      | Éditeur et Git            | ton éditeur + la commande `git`                      | IDE Studio avec des boutons Git                                                    |
+
+      | Exécution en production     | tu la planifies toi-même (cron, Airflow, GitHub Actions) | environments de déploiement et jobs (chapitre 25)                                  |
+
+      | Logs et artifacts        | `logs/dbt.log`, `target/`                                     | historique d''invocations ; artifacts stockés pour chaque exécution de job                          |
+
+      | Documentation et lineage | `dbt docs generate` / `serve`                                    | docs hébergées et **Catalog** ([chapitre 7](/app/modules/c07-models-sources-dag)) |
+
+
+      > [!TRAP]
+
+      >
+
+      > Dans la dbt platform, il n''y a pas de `profiles.yml` à écrire : la connexion et tes credentials de développement sont stockés dans la platform, et la ligne `profile:` de `dbt_project.yml` n''est pas utilisée. Une question qui dit « un développeur dans l''IDE Studio doit changer le schema de ses models de développement » attend « modifier les credentials de développement », pas « modifier `profiles.yml` ». (L''exception est le CLI de la dbt platform utilisé depuis un portable, qui lit son propre petit fichier de configuration ; tu n''en auras pas besoin pour l''examen.)
+
+      >
+
+
+      > [!DBT]
+
+      >
+
+      > Les fichiers du projet sont les mêmes dans les deux mondes : un projet créé avec `dbt init` peut être connecté plus tard à la dbt platform, et un projet de la platform peut être cloné et exécuté avec dbt Core. Les models, les tests, `dbt_project.yml` et les commandes ne changent pas. Seuls *la façon de se connecter et l''endroit où dbt s''exécute* changent.
+
+      >'
+  lessons/c06-s13/title:
+    h: a3069899b1
+    t: 6.13 Le chemin de la dbt platform
+  lessons/c06-sum/body:
+    h: 8ec6fbddd8
+    t: '- dbt ne traite jamais les données lui-même : il **charge** le projet et le profile, **analyse** tout dans `manifest.json`, **compile** le Jinja en SQL, **exécute** le DDL dans le warehouse dans l''ordre du DAG, et **rapporte** dans `run_results.json`.
+
+
+      - `dbt init <name> --skip-profile-setup` crée les dossiers du projet et deux models d''exemple sans les questions de profile.
+
+
+      - `dbt_project.yml` : `name` (obligatoire, lettres/chiffres/underscores), `version` (celle de ton projet, pas celle de dbt), `profile` (le pont vers `profiles.yml`), `*-paths` (valeurs par défaut = noms de dossiers), `clean-targets`, et les configs `models:` par projet et dossier, écrites avec `+`.
+
+
+      - `profiles.yml` : profile → `target` (output par défaut) → `outputs` (un par environment, avec `type`, clés de connexion, `schema`, `threads`). Ordre de recherche : `--profiles-dir`, `DBT_PROFILES_DIR`, dossier courant, `~/.dbt/`. Change d''output avec `--target`.
+
+
+      - `dbt debug` vérifie les fichiers et la connexion, affiche les chemins qu''il a utilisés, et ne lit pas tes models.
+
+
+      - `target/compiled` = `select` rendu ; `target/run` = l''instruction exécutée avec le DDL ; `logs/dbt.log` = chaque détail, y compris chaque instruction SQL.
+
+
+      - DuckDB n''autorise qu''un écrivain par fichier : ferme le CLI (même un `-readonly`) avant de lancer dbt ; lance dbt depuis le dossier du projet parce que le `path` est relatif.
+
+
+      - Supprimer un fichier de model ne supprime pas sa relation ; les chemins de config inutilisés produisent un warning qui mérite d''être lu.
+
+
+      - `target/`, `logs/` et `dbt_packages/` ne sont jamais commités ; `profiles.yml` reste en dehors du projet.
+
+
+      - Dans la dbt platform, il n''y a pas de `profiles.yml` : une connexion, des credentials de développement personnels (schema, nom de target `default`, threads), un dépôt et **Initialize dbt project** dans l''IDE Studio.'
+  lessons/c06-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 5216e0b6d2
+    t: Chapitre 6 — Installer dbt et créer ton premier projet
+  quiz/questions/c06-q01/explanation:
+    h: 5b5bd62037
+    t: '`~/.dbt/` est le dernier endroit dans l''ordre de recherche (flag, `DBT_PROFILES_DIR`, dossier courant, `~/.dbt`). A : `profile:` ne contient que le *nom* du profile. C : `target/` contient des fichiers générés, jamais le profile. D : `dbt init` ne se lance que quand tu crées un projet.'
+  quiz/questions/c06-q01/options/0:
+    h: 4f1a4b00e2
+    t: Dans `dbt_project.yml`, sous `profile:`.
+  quiz/questions/c06-q01/options/1:
+    h: 4cd46f5042
+    t: Dans `~/.dbt/profiles.yml`.
+  quiz/questions/c06-q01/options/2:
+    h: 754ce838a9
+    t: Dans `target/profiles.yml`.
+  quiz/questions/c06-q01/options/3:
+    h: 10b51cca4e
+    t: Il repose les questions de `dbt init`.
+  quiz/questions/c06-q01/prompt:
+    h: 862c52e20b
+    t: Tu lances `dbt run` sans aucun flag. `DBT_PROFILES_DIR` n'est pas définie et il n'y a pas de `profiles.yml` dans le dossier courant. Où dbt Core lit-il les réglages de connexion ?
+  quiz/questions/c06-q02/explanation:
+    h: 3297cb014b
+    t: Charger le projet et le profile, analyser dans le manifest, rendre le Jinja (compile), envelopper dans du DDL et exécuter, écrire les résultats. `dbt compile` s'arrêterait après E ; `dbt parse` après D.
+  quiz/questions/c06-q02/options/0:
+    h: 25fb3f3c40
+    t: Écrire les résultats dans `run_results.json`.
+  quiz/questions/c06-q02/options/1:
+    h: 6564c80d75
+    t: Lire `dbt_project.yml` et le profile.
+  quiz/questions/c06-q02/options/2:
+    h: 338a36ae4a
+    t: Envelopper le `select` dans du DDL et l'envoyer au warehouse.
+  quiz/questions/c06-q02/options/3:
+    h: 9f107f555f
+    t: Analyser tous les fichiers du projet dans le manifest.
+  quiz/questions/c06-q02/options/4:
+    h: 3ccefcc5f4
+    t: Rendre le Jinja du model en SQL.
+  quiz/questions/c06-q02/prompt:
+    h: d97aaaa71a
+    t: Mets dans le bon ordre les étapes de `dbt run` pour un model.
+  quiz/questions/c06-q03/explanation:
+    h: 0ffc856882
+    t: '`name` est le nom du projet ; les deux noms sont souvent égaux mais ce sont des clés différentes.'
+  quiz/questions/c06-q03/prompt:
+    h: 12aca9a520
+    t: Dans `dbt_project.yml`, la clé \_\_\_\_\_\_ donne le nom de l'entrée de `profiles.yml` que dbt doit utiliser.
+  quiz/questions/c06-q04/explanation:
+    h: c67ca7f2b5
+    t: Un tiret ne correspond pas au motif `\^[\^ d W] w*$` ; utilise `jaffle_shop`. La ligne 2 est correcte (n'importe quelle version de projet), la ligne 3 est correcte tant que `profiles.yml` a un profile `jaffle_shop`.
+  quiz/questions/c06-q04/prompt:
+    h: e5082864e4
+    t: Quelle ligne fait refuser à dbt de charger ce projet ?
+  quiz/questions/c06-q05/explanation:
+    h: ce8145bf9e
+    t: '`run/` = instructions exécutées ; `compiled/` = seulement le `select` rendu.'
+  quiz/questions/c06-q05/extra/right/0:
+    h: 946cf0062a
+    t: Le log debug détaillé de chaque commande
+  quiz/questions/c06-q05/extra/right/1:
+    h: 1ae4b01f2e
+    t: Le code des packages installés par `dbt deps`
+  quiz/questions/c06-q05/extra/right/2:
+    h: 3fd231bbf9
+    t: Du SQL compilé avec Jinja mais jamais construit
+  quiz/questions/c06-q05/extra/right/3:
+    h: f6a982aa24
+    t: Les instructions que dbt a exécutées, DDL inclus
+  quiz/questions/c06-q05/extra/right/4:
+    h: 5a75663255
+    t: Le `select` rendu de chaque node
+  quiz/questions/c06-q05/options/0:
+    h: 360491b630
+    t: '`target/run/`'
+  quiz/questions/c06-q05/options/1:
+    h: 82ed2f851e
+    t: '`logs/`'
+  quiz/questions/c06-q05/options/2:
+    h: 6c96c0f08a
+    t: '`dbt_packages/`'
+  quiz/questions/c06-q05/options/3:
+    h: 5cda826187
+    t: '`analyses/`'
+  quiz/questions/c06-q05/options/4:
+    h: c568abf924
+    t: '`target/compiled/`'
+  quiz/questions/c06-q05/prompt:
+    h: 47915ce3f4
+    t: Associe chaque dossier à son contenu.
+  quiz/questions/c06-q06/explanation:
+    h: 272c4b5476
+    t: 'Les deux sont générés à chaque commande (`dbt_packages/` a aussi sa place dans `.gitignore`, mais ce n''est pas une option). B, C et E sont ton code : ils doivent être commités.'
+  quiz/questions/c06-q06/options/0:
+    h: d35cc4fc59
+    t: '`target/`'
+  quiz/questions/c06-q06/options/1:
+    h: 15150c2f43
+    t: '`dbt_project.yml`'
+  quiz/questions/c06-q06/options/2:
+    h: 38b6c7ff34
+    t: '`macros/`'
+  quiz/questions/c06-q06/options/3:
+    h: 82ed2f851e
+    t: '`logs/`'
+  quiz/questions/c06-q06/options/4:
+    h: 76bc0f1757
+    t: '`models/`'
+  quiz/questions/c06-q06/prompt:
+    h: ceda7561f7
+    t: Quels deux chemins doivent figurer dans le `.gitignore` d'un projet dbt ?
+  quiz/questions/c06-q07/explanation:
+    h: 49db4cf949
+    t: '`dbt debug` vérifie les fichiers et la connexion et affiche les chemins qu''il a utilisés. Il n''analyse pas les models (nous avons testé un `ref()` cassé : `All checks passed!`) et il ne construit rien.'
+  quiz/questions/c06-q07/options/0:
+    h: a062c8cac6
+    t: Il teste la connexion au warehouse de la target active.
+  quiz/questions/c06-q07/options/1:
+    h: ad75880806
+    t: Il signale un `ref()` vers un model qui n'existe pas.
+  quiz/questions/c06-q07/options/2:
+    h: ae03f66d1f
+    t: Il montre le chemin du fichier `profiles.yml` qu'il a utilisé.
+  quiz/questions/c06-q07/options/3:
+    h: 771d234450
+    t: Il crée le schema de développement et les models.
+  quiz/questions/c06-q07/prompt:
+    h: 905238a360
+    t: 'Affirmations sur `dbt debug` :'
+  quiz/questions/c06-q08/explanation:
+    h: 5d07533102
+    t: '`--target` choisit l''output pour une commande. A : le fichier ne donne que la valeur par défaut. C : dbt ne modifie jamais `profiles.yml`. D : `--target` est un flag de dbt Core.'
+  quiz/questions/c06-q08/options/0:
+    h: 1af972a34b
+    t: 'dbt construit dans `dbt_adnane`, parce que `target: dev` dans le fichier l''emporte toujours.'
+  quiz/questions/c06-q08/options/1:
+    h: 10e17e7b9a
+    t: dbt construit dans `prod`, avec les réglages de l'output `prod`, pour cette commande seulement.
+  quiz/questions/c06-q08/options/2:
+    h: 174a6b8dff
+    t: 'dbt change `target: dev` en `target: prod` dans `profiles.yml`.'
+  quiz/questions/c06-q08/options/3:
+    h: 209c02585e
+    t: 'dbt échoue : `--target` ne fonctionne que dans la dbt platform.'
+  quiz/questions/c06-q08/prompt:
+    h: f21138c848
+    t: '`profiles.yml` a `target: dev` et deux outputs, `dev` (schema `dbt_adnane`) et `prod` (schema `prod`). Tu tapes `dbt run --target prod`. Que se passe-t-il ?'
+  quiz/questions/c06-q09/explanation:
+    h: 167dcfdcc9
+    t: 'Le DDL et le suffixe `__dbt_tmp` ne sont que dans `target/run/`. A contient le `select` nu. C : le manifest stocke le code compilé des nodes mais pas cette instruction exécutée sous forme de fichier. D : les models ne contiennent que ton `select`.'
+  quiz/questions/c06-q09/options/0:
+    h: c568abf924
+    t: '`target/compiled/`'
+  quiz/questions/c06-q09/options/1:
+    h: 360491b630
+    t: '`target/run/`'
+  quiz/questions/c06-q09/options/2:
+    h: 50b2b0db94
+    t: '`target/manifest.json` seulement'
+  quiz/questions/c06-q09/options/3:
+    h: 76bc0f1757
+    t: '`models/`'
+  quiz/questions/c06-q09/prompt:
+    h: 91756269df
+    t: "Un fichier commence par l'instruction ci-dessous. Où l'as-tu trouvé ?\n\n```sql\ncreate table \"analytics\".\"dbt_lina\".\"orders__dbt_tmp\" as (\n    select ...\n```"
+  quiz/questions/c06-q10/explanation:
+    h: 0ded6b6097
+    t: 'DuckDB ne laisse qu''un seul processus écrire un fichier, et une session en lecture seule bloque aussi un écrivain. A : les threads sont dans le propre processus de dbt. B : les sessions en lecture seule ne peuvent partager le fichier qu''avec d''autres lecteurs, et dbt a besoin d''écrire. D : le partial parsing n''a rien à voir avec le verrou.'
+  quiz/questions/c06-q10/options/0:
+    h: 39ead1d836
+    t: Lancer `dbt run --threads 1`.
+  quiz/questions/c06-q10/options/1:
+    h: 87cf0047c9
+    t: Ouvrir une deuxième session CLI, aussi en lecture seule, pour que dbt puisse rejoindre les lecteurs.
+  quiz/questions/c06-q10/options/2:
+    h: bc83395656
+    t: Quitter la session CLI, puis relancer dbt.
+  quiz/questions/c06-q10/options/3:
+    h: a9ba560380
+    t: Supprimer `target/partial_parse.msgpack`.
+  quiz/questions/c06-q10/prompt:
+    h: 3a8082db81
+    t: Ton CLI DuckDB est ouvert avec `duckdb -readonly practice.duckdb` et `dbt run` échoue avec `Could not set lock on file`. Quelle est la correction ?
+  quiz/questions/c06-q11/explanation:
+    h: f1ffc0dea5
+    t: 'dbt ne suit pas les objets des models supprimés. A et B : dbt ne supprime ni ne renomme jamais les relations des models qui ne sont pas dans l''exécution. D : cette erreur n''existe pas.'
+  quiz/questions/c06-q11/options/0:
+    h: 50b2edf556
+    t: dbt la supprime, parce que le model n'existe plus.
+  quiz/questions/c06-q11/options/1:
+    h: 890e9800a6
+    t: dbt la renomme en `old_report__dbt_backup`.
+  quiz/questions/c06-q11/options/2:
+    h: 1d40ed4a76
+    t: 'Rien : elle reste dans le warehouse jusqu''à ce que quelqu''un la supprime.'
+  quiz/questions/c06-q11/options/3:
+    h: 5384f64d42
+    t: dbt échoue avec une erreur sur une relation orpheline.
+  quiz/questions/c06-q11/prompt:
+    h: 54739586b5
+    t: Tu supprimes `models/marts/old_report.sql`, qui avait été construit comme table hier, et tu lances `dbt run`. Qu'arrive-t-il à la table `old_report` dans ton schema ?
+  quiz/questions/c06-q12/explanation:
+    h: 39fc669a6c
+    t: (forme courte `-s`).
+  quiz/questions/c06-q12/prompt:
+    h: 50a2d25c21
+    t: Le flag de `dbt init` qui crée les fichiers du projet sans poser les questions de profile est \_\_\_\_\_\_.
+  quiz/questions/c06-q13/explanation:
+    h: 101821679d
+    t: Le flag l'emporte sur la variable d'environnement, qui l'emporte sur le dossier courant, qui l'emporte sur `~/.dbt`.
+  quiz/questions/c06-q13/options/0:
+    h: 96ca09b93e
+    t: '`~/.dbt/profiles.yml`'
+  quiz/questions/c06-q13/options/1:
+    h: 3af2e9403b
+    t: Celui du dossier courant.
+  quiz/questions/c06-q13/options/2:
+    h: 217ea3bac7
+    t: '`/ci/profiles/profiles.yml`'
+  quiz/questions/c06-q13/options/3:
+    h: fed089692a
+    t: '`/tmp/test/profiles.yml`'
+  quiz/questions/c06-q13/prompt:
+    h: d5f097fb12
+    t: '`DBT_PROFILES_DIR` pointe vers `/ci/profiles`, il y a un `profiles.yml` dans le dossier courant, et tu lances `dbt build --profiles-dir /tmp/test`. Quel fichier dbt utilise-t-il ?'
+  quiz/questions/c06-q14/explanation:
+    h: e2b5f45079
+    t: 'Dans la platform, le schema de développement fait partie des credentials de développement personnels. A : l''IDE Studio ne lit pas de `profiles.yml`. C : `profile:` est ignoré par la platform et ne contient pas de schema. D : la branche ne décide pas du schema.'
+  quiz/questions/c06-q14/options/0:
+    h: 4de01560ee
+    t: La ligne `schema:` de `~/.dbt/profiles.yml`.
+  quiz/questions/c06-q14/options/1:
+    h: 9268adce4e
+    t: Le schema dans ses credentials de développement de la dbt platform.
+  quiz/questions/c06-q14/options/2:
+    h: 4ff1ea516a
+    t: La ligne `profile:` de `dbt_project.yml`.
+  quiz/questions/c06-q14/options/3:
+    h: 38baf241f5
+    t: Le nom de sa branche Git.
+  quiz/questions/c06-q14/prompt:
+    h: 58bc3a2fdb
+    t: Un développeur travaille seulement dans l'IDE dbt Studio et veut ses models de développement dans le schema `dbt_lina_dev` au lieu de `dbt_lina`. Que doit-il changer ?
+  quiz/questions/c06-q15/explanation:
+    h: 8ea014049a
+    t: '`version` est la version propre du projet ; `require-dbt-version` est la clé qui vérifie la version de dbt. Les trois autres sont vraies (le motif du nom, le `model-paths` par défaut, et `config()` plus spécifique que le fichier de projet).'
+  quiz/questions/c06-q15/options/0:
+    h: 77ed2f17f8
+    t: '`version: ''1.0.0''` fait refuser à dbt de s''exécuter avec dbt 1.11.'
+  quiz/questions/c06-q15/options/1:
+    h: b2eed704ba
+    t: '`name` ne peut contenir que des lettres, des chiffres et des underscores, et ne doit pas commencer par un chiffre.'
+  quiz/questions/c06-q15/options/2:
+    h: 918ef29c6f
+    t: 'Supprimer `model-paths: ["models"]` ne change rien, parce que `models` est la valeur par défaut.'
+  quiz/questions/c06-q15/options/3:
+    h: 0e682daa41
+    t: Une config écrite dans le bloc `config()` d'un model l'emporte sur la même config dans `dbt_project.yml`.
+  quiz/questions/c06-q15/prompt:
+    h: 32051650cf
+    t: 'Affirmations sur `dbt_project.yml` :'
+  quiz/questions/c06-q16/explanation:
+    h: b6dad0e351
+    t: La target par défaut doit être le nom d'un output ; `develop` n'existe pas (l'output est `dev`). dbt dit `does not have a target named 'develop'` et liste les noms valides.
+  quiz/questions/c06-q16/prompt:
+    h: 23ec6bd28d
+    t: '`dbt debug` échoue avec `Profile loading failed`. Quelle ligne de ce `profiles.yml` est la cause ?'
+  quiz/questions/c06-q17/explanation:
+    h: 5558ef0d03
+    t: 'Le chemin `models.jaffle_dbt.example` ne correspond à aucune ressource, donc ses configs ne s''appliquent à rien. A : les fichiers supprimés ne sont pas analysés. C : un YAML invalide donne une erreur de syntaxe avec un numéro de ligne. D : les outputs sont dans `profiles.yml` et sans rapport avec les dossiers.'
+  quiz/questions/c06-q17/options/0:
+    h: c1f4d9456d
+    t: Les models d'exemple sont encore dans le manifest et seront construits.
+  quiz/questions/c06-q17/options/1:
+    h: dedc74b632
+    t: Un bloc de `dbt_project.yml` configure un dossier qui ne contient plus aucun model.
+  quiz/questions/c06-q17/options/2:
+    h: f0d83d7131
+    t: '`dbt_project.yml` est du YAML invalide.'
+  quiz/questions/c06-q17/options/3:
+    h: f42b8e39a9
+    t: Le profile n'a pas d'output appelé `example`.
+  quiz/questions/c06-q17/prompt:
+    h: 048480ccd2
+    t: Après avoir supprimé `models/example/`, `dbt run` affiche `Configuration paths exist in your dbt_project.yml file which do not apply to any resources. - models.jaffle_dbt.example`. Que cela signifie-t-il ?
+  quiz/questions/c06-q18/explanation:
+    h: aa47fe87bc
+    t: 'B : il n''y a pas de `profiles.yml` dans la platform. D : la branche main est protégée ; Studio te demande de commiter sur une nouvelle branche. E : GitHub, GitLab, Azure DevOps et d''autres URL Git sont pris en charge ; le dépôt géré n''est qu''une option.'
+  quiz/questions/c06-q18/options/0:
+    h: b28c3cdec4
+    t: Le bouton **Initialize dbt project** crée `dbt_project.yml`, les dossiers et des models d'exemple dans un dépôt vide.
+  quiz/questions/c06-q18/options/1:
+    h: 8efc39d471
+    t: Tu dois téléverser ton `profiles.yml` avant que l'IDE Studio puisse se connecter.
+  quiz/questions/c06-q18/options/2:
+    h: c78d817295
+    t: Chaque développeur stocke dans la platform des credentials de développement personnels (y compris un schema de développement).
+  quiz/questions/c06-q18/options/3:
+    h: 0b21fb8713
+    t: L'IDE Studio te laisse commiter directement sur la branche main protégée.
+  quiz/questions/c06-q18/options/4:
+    h: 4d933b8363
+    t: La platform ne fonctionne qu'avec un dépôt géré.
+  quiz/questions/c06-q18/prompt:
+    h: 7837623d81
+    t: Quelles deux affirmations sur le démarrage d'un projet dans la dbt platform sont vraies ?
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 99d6c84c72
+    t: Un projet dbt est un dossier avec un fichier `dbt_project.yml` ; dbt le lit, trouve tes models, et utilise un fichier séparé, `profiles.yml`, pour savoir comment se connecter au warehouse.
+  title:
+    h: d5c25fbdb2
+    t: Installer dbt et créer ton premier projet

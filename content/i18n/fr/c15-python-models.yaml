@@ -1,0 +1,609 @@
+# Translation of c15-python-models (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c15-python-models
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 49e657259a
+    t: 'Créer des models Python : un fichier `.py` dans `models/` avec `def model(dbt, session)` qui renvoie un DataFrame ; `dbt.ref`, `dbt.source`, `dbt.config`, `dbt.config.get`, `dbt.this`, `dbt.is_incremental`.'
+  intro/objectives/1:
+    h: 234357cab8
+    t: Où le code Python s'exécute (Snowpark sur Snowflake, des clusters sur Databricks, Dataproc ou BigFrames sur BigQuery, le process dbt lui-même avec DuckDB), quels types de DataFrame chaque plateforme renvoie, et la config `packages`.
+  intro/objectives/2:
+    h: 9d6ae02954
+    t: Les matérialisations qu'un model Python peut utiliser (`table`, `incremental`) et celles qu'il ne peut pas utiliser (`view`, `ephemeral`).
+  intro/objectives/3:
+    h: 8ccd386226
+    t: 'Tester les models Python : data tests oui, unit tests non.'
+  intro/objectives/4:
+    h: 37853a1110
+    t: Les contrats de model ne sont pas supportés pour les models Python.
+  intro/objectives/5:
+    h: c2fd89727b
+    t: 'Lire les erreurs typiques : du Jinja dans un fichier `.py`, des arguments non littéraux, un paquet Python manquant, une matérialisation view.'
+  labs/lab-python-model/context:
+    h: d00acc9aed
+    t: Le marketing veut une segmentation simple des clients basée sur les dépenses.
+  labs/lab-python-model/objective:
+    h: 384fb608ae
+    t: Crée un model Python en aval d'un model SQL.
+  labs/lab-python-model/steps/s1/checks/0/label:
+    h: 95d4549cf1
+    t: le model Python fait un ref de fct_orders
+  labs/lab-python-model/steps/s1/checks/1/label:
+    h: 4ad3f87cb9
+    t: deux segments produits
+  labs/lab-python-model/steps/s1/hints/0:
+    h: fca656080b
+    t: 'def model(dbt, session): ... return a DataFrame'
+  labs/lab-python-model/steps/s1/hints/1:
+    h: fbbc0ec087
+    t: dbt.ref('fct_orders').df() te donne un DataFrame pandas avec DuckDB.
+  labs/lab-python-model/steps/s1/hints/2:
+    h: b22ab32ca9
+    t: groupby('customer_id')['amount'].sum().reset_index()
+  labs/lab-python-model/steps/s1/hints/3:
+    h: d1bac76c3d
+    t: "def model(dbt, session):\n    dbt.config(materialized=\"table\")\n    df = dbt.ref(\"fct_orders\").df()\n    agg = df.groupby(\"customer_id\")[\"amount\"].sum().reset_index()\n    agg[\"segment\"] = agg[\"amount\"].apply(lambda a: \"vip\" if a > 50 else \"regular\")\n    return agg\n"
+  labs/lab-python-model/steps/s1/instructions:
+    h: 332dc92a11
+    t: 'Crée `models/customer_segments.py` qui fait un ref de `fct_orders`, additionne `amount` par
+
+      `customer_id` et ajoute une colonne `segment` (`vip` si le total > 50, sinon `regular`).
+
+      Lance `dbt run`.'
+  labs/lab-python-model/steps/s1/title:
+    h: df2eeb4017
+    t: Crée customer_segments.py
+  labs/lab-python-model/title:
+    h: f717c622cc
+    t: Segmente les clients avec Python
+  lessons/c15-s00/body:
+    h: 01e15c69a2
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.8** Créer des models Python : un fichier `.py` dans `models/` avec `def model(dbt, session)` qui renvoie un DataFrame ; `dbt.ref`, `dbt.source`, `dbt.config`, `dbt.config.get`, `dbt.this`, `dbt.is_incremental`.
+
+      >
+
+      > - **EXAM 1.8** Où le code Python s''exécute (Snowpark sur Snowflake, des clusters sur Databricks, Dataproc ou BigFrames sur BigQuery, le process dbt lui-même avec DuckDB), quels types de DataFrame chaque plateforme renvoie, et la config `packages`.
+
+      >
+
+      > - **EXAM 1.2** Les matérialisations qu''un model Python peut utiliser (`table`, `incremental`) et celles qu''il ne peut pas utiliser (`view`, `ephemeral`).
+
+      >
+
+      > - **EXAM 5.1** Tester les models Python : data tests oui, unit tests non.
+
+      >
+
+      > - **EXAM 2.1** Les contrats de model ne sont pas supportés pour les models Python.
+
+      >
+
+      > - **EXAM 3.1** Lire les erreurs typiques : du Jinja dans un fichier `.py`, des arguments non littéraux, un paquet Python manquant, une matérialisation view.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > L''équipe marketing veut ranger chaque client dans un segment (*no orders*, *new*, *regular*, *loyal*) et dans un palier de valeur (*bronze*, *silver*, *gold*, *platinum* : les quatre quarts de la valeur vie client). Pourrais-tu le faire en SQL ? Oui, avec `case when` et `ntile(4)`. Mais demain ils demanderont un algorithme de clustering, une prévision de ventes ou un rapprochement approximatif de noms d''entreprises, et SQL n''a pas de bonne réponse pour ça. Python a des milliers de bibliothèques pour exactement ces tâches.
+
+      >
+
+      > Depuis la version 1.3, dbt permet qu''un model soit un fichier Python. Il vit dans le même DAG, utilise la même logique de `ref()`, se teste avec les mêmes data tests, et s''exécute toujours *à l''intérieur de la plateforme de données* (avec un warehouse cloud, pas sur ton portable). Les models Python sont un petit objectif d''examen (1.8), mais les questions sont précises : ce que la fonction doit renvoyer, quelles matérialisations sont permises, pourquoi Jinja échoue, où le code s''exécute, ce que tu ne peux pas faire avec un model Python. Dans ce chapitre, tu écris le premier model Python du projet, `customer_segments`, tu vois chaque règle se produire, et tu apprends quand *ne pas* utiliser Python.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un model Python est un fichier `.py` dans `models/` qui définit `model(dbt, session)` : il lit ses entrées avec `dbt.ref()` et `dbt.source()`, définit sa configuration avec `dbt.config()`, et renvoie un DataFrame que dbt enregistre comme une table. dbt envoie le code à la plateforme de données, qui l''exécute avec son propre moteur Python (Snowpark, PySpark, BigFrames, ou, avec DuckDB, le process dbt lui-même), donc le type de DataFrame et la façon d''installer des bibliothèques dépendent de la plateforme. Les models Python ne peuvent être que `table` ou `incremental`, ne peuvent pas contenir de Jinja, ne peuvent pas avoir d''unit tests ni de contrats, et ne devraient servir que quand Python fait quelque chose que SQL ne sait pas bien faire.
+
+      >'
+  lessons/c15-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c15-s01/body:
+    h: ac9f04cc89
+    t: '## SQL d''abord, Python quand ça aide vraiment
+
+
+      Le conseil de dbt lui-même est clair : si tu peux écrire une transformation aussi bien en SQL qu''en Python, **écris-la en SQL**. Les models SQL sont plus rapides à exécuter, moins chers, plus faciles à lire pour la plupart des analystes, et ils supportent toutes les fonctionnalités de dbt (views, models ephemeral, unit tests, contrats…). Choisis Python quand :
+
+
+      - tu as besoin d''une **bibliothèque** : machine learning (scikit-learn), prévision, statistiques, traitement de texte, calculs géographiques ;
+
+
+      - la logique est **beaucoup plus courte et plus claire** en Python, par exemple dix lignes de pandas au lieu de centaines de lignes de SQL généré par Jinja ;
+
+
+      - tu as besoin d''un algorithme que SQL exprime mal (calculs itératifs, clustering, rapprochement approximatif).
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à une cuisine de restaurant. SQL est le grand four : il cuit presque tout, rapidement, pour beaucoup de convives, et tous les cuisiniers savent s''en servir. Un model Python est une machine spéciale, comme une machine à pâtes. Elle est merveilleuse pour une tâche, plus longue à mettre en route, et seuls certains cuisiniers savent s''en servir. On ne fait pas griller du pain dans la machine à pâtes. Et les deux machines sont *dans la même cuisine* (la plateforme de données) : les ingrédients ne la quittent jamais.
+
+      >
+
+
+      |                         | **Model SQL**                                          | **Model Python**                                                             |
+
+      |:------------------------|:-------------------------------------------------------|:-----------------------------------------------------------------------------|
+
+      | Fichier                    | `.sql` dans `models/`                                 | `.py` dans `models/`                                                       |
+
+      | Logique                   | une instruction `select` (+ Jinja)                        | une fonction `model(dbt, session)` qui renvoie un DataFrame                                |
+
+      | Dépendances            | `{{ ref() }}`, `{{ source() }}`                                   | `dbt.ref()`, `dbt.source()`                                                         |
+
+      | Config dans le fichier      | `{{ config(...) }}`                                              | `dbt.config(...)`                                                                    |
+
+      | Matérialisations        | view, table, incremental, ephemeral, materialized view | **table, incremental seulement**                                                  |
+
+      | Data tests / unit tests | oui / oui                                              | oui / **non**                                                                 |
+
+      | Contrats               | oui                                                    | **non**                                                                       |
+
+      | S''exécute sur                 | tous les adapters                                          | seulement les adapters qui supportent Python (Snowflake, Databricks, BigQuery, DuckDB…) |'
+  lessons/c15-s01/title:
+    h: d43c5f6021
+    t: 15.1 Pourquoi (et quand) des models Python
+  lessons/c15-s02/body:
+    h: 67e1f7eec6
+    t: "## La fonction `model`\n\nUn **model Python** est un fichier dans `models/` (n'importe quel sous-dossier). Le nom du fichier est le nom du model : `models/marts/customer_segments.py` crée le model `customer_segments`. À l'intérieur, dbt cherche une fonction avec exactement cette signature :\n\n**le model Python minimal**\n\n```python\ndef model(dbt, session):\n    dbt.config(materialized=\"table\")\n    customers = dbt.ref(\"dim_customers\")\n    return customers\n```\n\n- `dbt` : un objet que dbt te passe, avec les méthodes dont tu as besoin pour parler au projet (ci-dessous).\n\n- `session` : la connexion à la plateforme de données : une `Session` Snowpark sur Snowflake, une `SparkSession` sur Databricks, une connexion DuckDB avec dbt-duckdb. Tu t'en sers pour exécuter du SQL ou créer toi-même des DataFrames.\n\n- `return` : **un DataFrame**. dbt l'enregistre comme la table du model. Ne rien renvoyer, renvoyer une liste ou une chaîne SQL est une erreur.\n\nTu peux écrire d'autres fonctions et imports dans le même fichier (notre model définit une petite fonction auxiliaire `segment()`), mais tu ne peux pas importer une fonction depuis un autre fichier de model.\n\n## L'objet `dbt`\n\n| **Code**  | **Ce que ça fait**                                                                                                   |\n|:----------|:-------------------------------------------------------------------------------------------------------------------|\n| `dbt.ref(\"model_name\")` | Renvoie un DataFrame qui lit un model, un seed ou un snapshot. Crée une arête du DAG, comme `{{ ref() }}`. Versions : `dbt.ref(\"m\", v=2)`. |\n| `dbt.source(\"src\", \"table\")` | Renvoie un DataFrame qui lit une table source. Crée une arête du DAG.                                                 |\n| `dbt.config(key=value, ...)` | Définit des configs pour ce model, comme `{{ config() }}` en SQL.                                                                |\n| `dbt.config.get(\"key\")` | Lit une valeur de config (y compris des clés personnalisées définies en YAML).                                                               |\n| `dbt.config.meta_get(\"key\")` | Lit une valeur du `meta` du model.                                                                          |\n| `dbt.this` | La propre relation du model (`dbt.this.database`, `.schema`, `.identifier`) ; utile dans les models incrémentaux.                          |\n| `dbt.is_incremental` | `True` pendant une exécution incrémentale (un attribut : pas de parenthèses).                                                |\n\n## Deux règles qui surprennent les gens du SQL\n\n**Règle 1 : pas de Jinja du tout.** dbt ne rend pas un fichier `.py` avec Jinja. Il ne se contente pas d'ignorer `{{ }}` : il refuse le fichier. Nous avons mis un *commentaire* inoffensif dans notre model, `# in SQL we would write {{ ref(\"dim_customers\") }}`, et l'avons exécuté :\n\n*Résultat*\n\n```text\n22:13:04  Running with dbt=1.11.16\n22:13:04  Registered adapter: duckdb=1.11.0\n22:13:04  Encountered an error:\nParsing Error in model customer_segments (models/marts/customer_segments.py)\n  No jinja in python model code is allowed\n```\n\nUne Parsing Error arrête toute la commande, pour tous les models, pas seulement celui-ci.\n\n**Règle 2 : arguments littéraux seulement.** dbt trouve les dépendances et les configs d'un model Python *sans l'exécuter* : il lit le code (analyse statique, avec le module `ast` de Python) et cherche `dbt.ref(...)`, `dbt.source(...)`, `dbt.config(...)` et `dbt.config.get(...)`. Leurs arguments doivent donc être écrits directement dans l'appel (une **valeur littérale** : `\"table\"`, `42`, `[\"a\", \"b\"]`), pas une variable. Nous avons essayé :\n\n```python\ndef model(dbt, session):\n    mat = \"table\"\n    dbt.config(materialized=mat)\n    return dbt.ref(\"dim_customers\")\n```\n\n*Résultat*\n\n```text\nParsing Error\n  Error when trying to literal_eval an arg to dbt.ref(), dbt.source(), dbt.config() or dbt.config.get()\n  malformed node or string on line 3: <ast.Name object at 0x10d9efc50>\n  https://docs.python.org/3/library/ast.html#ast.literal_eval\n  In dbt python model, `dbt.ref`, `dbt.source`, `dbt.config`, `dbt.config.get` function args only support Python literal structures\n```\n\n> [!TRAP]\n>\n> **« Je peux écrire `{{ ref('x') }}` dans un model `.py`. »** Non : *No jinja in python model code is allowed*, même dans un commentaire. Utilise `dbt.ref(\"x\")`, `dbt.source(\"a\", \"b\")`, `dbt.config(...)`, avec des arguments littéraux. Les valeurs dynamiques (une variable, le nom de la target) vont dans la config YAML, où Jinja est permis, et tu les lis avec `dbt.config.get()` ([section 15.5](/app/lessons/c15-s05)). Piège T81 au [chapitre 27](/app/modules/c27-exam-strategy).\n>"
+  lessons/c15-s02/title:
+    h: 8030ecf924
+    t: 15.2 Anatomie d'un model Python
+  lessons/c15-s03/body:
+    h: ba130f8b8f
+    t: "Quand tu exécutes un model SQL, dbt envoie du texte SQL au warehouse, et le warehouse fait le travail. Un model Python fonctionne de la même façon : **dbt envoie du code Python à la plateforme de données**, et la plateforme l'exécute à côté des données. dbt lui-même ne fait que préparer le code et attendre.\n\n![Diagram](/book/figs/ch15-python-models-1.svg)\n\n| **Plateforme**       | **Où le Python s'exécute**                                                                         | **DataFrames**                                       | **Bibliothèques**                                                              |\n|:-------------------|:--------------------------------------------------------------------------------------------------|:-----------------------------------------------------|:---------------------------------------------------------------------------|\n| Snowflake          | Snowpark, dans une stored procedure (temporaire) de ton warehouse                                 | DataFrame Snowpark ; pandas aussi accepté             | `packages` du canal Anaconda de Snowflake, installés quand le model s'exécute |\n| Databricks         | PySpark sur un cluster ; `submission_method` : `all_purpose_cluster` (défaut), `job_cluster`, `serverless_cluster`, `workflow_job`             | DataFrame Spark ; pandas et pandas-on-Spark acceptés | `packages` installés sur le cluster qui exécute                               |\n| BigQuery           | Dataproc (`submission_method` : `serverless` ou `cluster`, avec un `gcs_bucket`) ou BigQuery DataFrames (`bigframes`) | DataFrame Spark ou BigFrames ; pandas accepté        | selon la méthode de soumission                                                      |\n| DuckDB (ce livre) | dans le process dbt sur ton ordinateur (DuckDB est une base de données embarquée)                          | relation DuckDB ; pandas (et Arrow) acceptés         | tout ce qui est installé dans ton environnement Python                           |\n\nSur Snowflake, dbt enveloppe ton code dans une **stored procedure** (un programme stocké et exécuté à l'intérieur de la base), l'exécute, puis la supprime. Trois conséquences pour l'examen :\n\n- Avec un warehouse cloud, les models Python ne s'exécutent **pas** sur le portable du développeur, ni sur les serveurs de dbt Labs : le code s'exécute dans la plateforme, à côté des données. dbt (Core ou la dbt platform) ne fait qu'orchestrer.\n\n- `dbt.ref()` renvoie le propre type de DataFrame de la plateforme. Du code écrit avec des méthodes Snowpark ne s'exécute pas sur Databricks sans changements, et inversement. pandas est le langage commun, mais il fonctionne sur une seule machine, donc il est lent sur de très grosses données.\n\n- Tous les adapters ne supportent pas les models Python. Consulte la documentation de l'adapter.\n\n## La config `packages`\n\nSur Snowflake et Databricks, tu listes les bibliothèques tierces dont ton model a besoin, et la plateforme les installe :\n\n**exemple pour Snowflake ou Databricks (pas pour notre projet DuckDB)**\n\n```python\ndef model(dbt, session):\n    dbt.config(\n        materialized=\"table\",\n        packages=[\"scikit-learn\", \"numpy==1.23.1\"],\n    )\n    ...\n```\n\nSur Snowflake, les paquets viennent du canal Anaconda fourni par Snowflake (un administrateur doit accepter ses conditions une fois) ; dbt ajoute toujours `snowflake-snowpark-python`. Sur Databricks, ils sont installés sur le cluster qui exécute le model. Il existe aussi des configs propres à chaque plateforme (par exemple `python_version` sur Snowflake, `submission_method` et `job_cluster_config` sur Databricks, `gcs_bucket` et `dataproc_region` sur BigQuery) ; tu as seulement besoin de les reconnaître.\n\n**Avec DuckDB**, le model s'exécute dans le même process Python que dbt. Il n'y a rien à installer à distance : les bibliothèques viennent de l'environnement virtuel où tu as installé dbt. `packages` est accepté (c'est une config de model normale, défaut `[]`) mais n'installe rien. C'est pourquoi, dans le lab, *tu* installes pandas avec `uv pip`.\n\n> [!DEEP]\n>\n> **Comment dbt-duckdb enregistre ton DataFrame.** Le fichier `customer_segments.py` sous `target/run/` est le code qui s'est vraiment exécuté. À la fin, dbt-duckdb ajoute cette fonction, appelée avec le DataFrame que ton `model()` a renvoyé :\n>\n> ```python\n> def materialize(df, con):\n>     ...\n>     tmp_name = '__dbt_python_model_df_' + 'customer_segments__dbt_tmp'\n>     con.register(tmp_name, df)\n>\n>     con.execute('create table \"practice\".\"dbt_adnane\".\"customer_segments__dbt_tmp\" as select * from ' + tmp_name)\n>\n>     con.unregister(tmp_name)\n> ```\n>\n> DuckDB enregistre le DataFrame comme une view temporaire, et un simple `create table … as select *` le transforme en table. Puis dbt échange `customer_segments__dbt_tmp` avec l'ancienne table et exécute les post-hooks, exactement comme pour un model SQL en table. Sur Snowflake, l'étape équivalente est le `save_as_table` de Snowpark.\n>"
+  lessons/c15-s03/title:
+    h: e0326ffebd
+    t: 15.3 Où le code Python s'exécute-t-il ?
+  lessons/c15-s04/body:
+    h: 01a234fd2c
+    t: "Le model lit `dim_customers` et ajoute deux colonnes :\n\n- `segment` : `no orders` (0 commande), `loyal` (4 commandes ou plus, *ou* une valeur vie client d'au moins 100 dollars), `regular` (2 ou 3 commandes), `new` (1 commande) ;\n\n- `value_tier` : parmi les clients qui ont commandé, le quart de valeur vie client auquel ils appartiennent (`bronze` pour les 25 % les plus bas, puis `silver`, `gold`, `platinum`) ; `none` pour les clients sans commande.\n\n**models/marts/customer_segments.py**\n\n```python\nimport pandas as pd\n\ndef model(dbt, session):\n    # configs can be set here (like config() in SQL) or in a properties file\n    dbt.config(materialized=\"table\")\n\n    # dbt.ref() returns a DuckDB relation; .df() turns it into a pandas DataFrame\n    customers = dbt.ref(\"dim_customers\").df()\n\n    def segment(row):\n        if row[\"number_of_orders\"] == 0:\n            return \"no orders\"\n        if row[\"number_of_orders\"] >= 4 or row[\"lifetime_value\"] >= 100:\n            return \"loyal\"\n        if row[\"number_of_orders\"] >= 2:\n            return \"regular\"\n        return \"new\"\n\n    customers[\"segment\"] = customers.apply(segment, axis=1)\n\n    # value tier: quartiles of lifetime value among customers who ordered\n    buyers = customers[\"number_of_orders\"] > 0\n    customers[\"value_tier\"] = \"none\"\n    customers.loc[buyers, \"value_tier\"] = pd.qcut(\n        customers.loc[buyers, \"lifetime_value\"].rank(method=\"first\"),\n        q=4,\n        labels=[\"bronze\", \"silver\", \"gold\", \"platinum\"],\n    ).astype(str)\n\n    return customers[\n        [\"customer_id\", \"country\", \"number_of_orders\", \"lifetime_value\", \"segment\", \"value_tier\"]\n    ]\n```\n\nLigne par ligne :\n\n- `import pandas as pd` : la bibliothèque dont nous avons besoin. Les imports sont permis (et habituels) en haut du fichier.\n\n- `dbt.config(materialized=\"table\")` : le model est une table. C'est le défaut des models Python ; l'écrire le rend explicite.\n\n- `dbt.ref(\"dim_customers\")` renvoie une relation DuckDB (une requête paresseuse). `.df()` l'exécute et donne un DataFrame pandas. Sur Snowflake, tu appellerais plutôt `.to_pandas()` sur un DataFrame Snowpark.\n\n- `customers.apply(segment, axis=1)` appelle `segment()` une fois par ligne (`axis=1` veut dire « ligne par ligne ») et stocke le résultat dans une nouvelle colonne.\n\n- `pd.qcut(…, q=4, labels=…)` découpe les valeurs en 4 groupes de taille égale (quartiles). Nous classons d'abord les valeurs (`rank(method=\"first\")`) pour que des montants égaux ne fassent jamais s'effondrer deux groupes.\n\n- `return customers[[…]]` garde six colonnes. Le DataFrame renvoyé *est* le model.\n\n> [!LAB|Lab pratique : construis le model Python customer_segments]\n>\n> **Objectifs de l'examen :** 1.8, 1.2, 5.1\n>\n> **Objectif :** ajouter le premier model Python du projet, voir ce qui se passe sans pandas, l'installer, construire et tester le model.\n>\n> **Étape 0.** Comme toujours : `cd ~/dbt-course && source .venv/bin/activate && cd jaffle_dbt`, ligne de commande DuckDB fermée, `git status --short` vide (le chapitre 14 est commité).\n>\n> **Étape 1.** Crée `models/marts/customer_segments.py` avec le code ci-dessus.\n>\n> **Étape 2.** Décris le model et teste sa clé : ajoute cette entrée à la fin de `models/marts/_marts__models.yml` (sous `models:`, alignée avec les autres entrées `- name:`, après une ligne vide comme entre les autres entrées) :\n>\n> **models/marts/_marts__models.yml (nouvelle entrée à la fin)**\n>\n> ```yaml\n> - name: customer_segments\n>   description: One row per customer with a marketing segment and a value tier (Python model, pandas).\n>   config:\n>     tags: ['marketing']\n>   columns:\n>     - name: customer_id\n>       description: Primary key.\n>       data_tests:\n>         - unique\n>         - not_null\n>     - name: segment\n>       description: no orders, new, regular or loyal.\n> ```\n>\n> Oui : un model Python se décrit et se teste en YAML exactement comme un model SQL.\n>\n> **Étape 3.** Vérifie que dbt voit un model Python et ses deux tests :\n>\n> ```bash\n> $ dbt ls -s customer_segments+ --output json --output-keys name resource_type language\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:32:30  Found 14 models, 2 analyses, 1 seed, 2 snapshots, 14 data tests, 5 sources, 669 macros\n> {\"name\": \"customer_segments\", \"resource_type\": \"model\", \"language\": \"python\"}\n> {\"name\": \"not_null_customer_segments_customer_id\", \"resource_type\": \"test\", \"language\": \"sql\"}\n> {\"name\": \"unique_customer_segments_customer_id\", \"resource_type\": \"test\", \"language\": \"sql\"}\n> ```\n>\n> **Étape 4.** Construis le model et tout ce qui est en amont :\n>\n> ```bash\n> $ dbt build --select +customer_segments\n> ```\n>\n> Ton environnement virtuel (chapitre 2) contient dbt et DuckDB, mais pas pandas. Donc le premier build échoue sur le model Python :\n>\n> *Résultat*\n>\n> ```text\n> 22:18:40  16 of 19 OK created sql table model dbt_adnane.dim_customers ................... [OK in 0.04s]\n> 22:18:40  17 of 19 START python table model dbt_adnane.customer_segments ................. [RUN]\n> 22:18:41  17 of 19 ERROR creating python table model dbt_adnane.customer_segments ........ [ERROR in 0.07s]\n> 22:18:41  18 of 19 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]\n> 22:18:41  19 of 19 SKIP test unique_customer_segments_customer_id ........................ [SKIP]\n> ...\n> 22:18:41  Failure in model customer_segments (models/marts/customer_segments.py)\n> 22:18:41    Runtime Error in model customer_segments (models/marts/customer_segments.py)\n>   Python model failed:\n>   Traceback (most recent call last):\n>     File \"/Users/mac/dbt-course/.venv/lib/python3.12/site-packages/dbt/adapters/duckdb/environments/__init__.py\", line 278, in run_python_job\n>       spec.loader.exec_module(module)\n>     ...\n>       import pandas as pd\n>   ModuleNotFoundError: No module named 'pandas'\n> ...\n> 22:18:41  Done. PASS=16 WARN=0 ERROR=1 SKIP=2 NO-OP=0 TOTAL=19\n> ```\n>\n> Lis-le comme n'importe quel échec dbt (chapitre 22) : le model est en `ERROR`, ses tests sont en `SKIP`, et la dernière ligne de la traceback dit pourquoi : *No module named 'pandas'*. Sur DuckDB, ton venv *est* le runtime Python.\n>\n> **Étape 5.** Installe pandas dans le venv actif (les numéros de version peuvent être plus récents chez toi) :\n>\n> ```bash\n> $ uv pip install pandas\n> ...\n> Installed 2 packages in 40ms\n>  + numpy==2.5.4\n>  + pandas==3.0.6\n> ```\n>\n> **Étape 6.** Construis de nouveau :\n>\n> ```bash\n> $ dbt build --select +customer_segments\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 21:02:33  1 of 19 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]\n> ...\n> 21:02:34  16 of 19 OK created sql table model dbt_adnane.dim_customers ................... [OK in 0.04s]\n> 21:02:34  17 of 19 START python table model dbt_adnane.customer_segments ................. [RUN]\n> 21:02:34  17 of 19 OK created python table model dbt_adnane.customer_segments ............ [OK in 0.37s]\n> 21:02:34  18 of 19 START test not_null_customer_segments_customer_id ..................... [RUN]\n> 21:02:34  19 of 19 START test unique_customer_segments_customer_id ....................... [RUN]\n> 21:02:34  18 of 19 PASS not_null_customer_segments_customer_id ........................... [PASS in 0.02s]\n> 21:02:34  19 of 19 PASS unique_customer_segments_customer_id ............................. [PASS in 0.02s]\n> 21:02:34\n> 21:02:34  Finished running 1 incremental model, 1 seed, 2 table models, 10 data tests, 5 view models in 0 hours 0 minutes and 0.87 seconds (0.87s).\n> 21:02:34\n> 21:02:34  Completed successfully\n> 21:02:34\n> 21:02:34  Done. PASS=19 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=19\n> ```\n>\n> Remarque les mots `python table model`, et que le résumé le compte parmi les « 2 table models ». (La première exécution après l'installation peut prendre plusieurs secondes au lieu de 0.37s : Python charge pandas pour la première fois.)\n>\n> **Étape 7.** Regarde les segments, puis les paliers (`dbt show` affiche 5 lignes par défaut, d'où `--limit`) :\n>\n> ```bash\n> $ dbt show --inline \"select segment, count(*) as n_customers, round(avg(lifetime_value), 2) as avg_lifetime_value, min(number_of_orders) as min_orders, max(number_of_orders) as max_orders from {{ ref('customer_segments') }} group by segment order by min_orders\" --limit 20\n> $ dbt show --inline \"select value_tier, count(*) as n_customers, min(lifetime_value) as min_value, max(lifetime_value) as max_value from {{ ref('customer_segments') }} group by value_tier order by min_value\" --limit 20\n> ```\n>\n> **Étape 8.** Dans la ligne de commande DuckDB, regarde les types de colonnes de la nouvelle table :\n>\n> ```sql\n> select column_name, data_type\n> from information_schema.columns\n> where table_schema = 'dbt_adnane' and table_name = 'customer_segments'\n> order by ordinal_position;\n> ```\n>\n> **Résultat attendu** (étapes 7 et 8 ; les lignes `Found` et `Concurrency` sont coupées) :\n>\n> *Résultat*\n>\n> ```text\n> Previewing inline node:\n> | segment   | n_customers | avg_lifetime_value | min_orders | max_orders |\n> | --------- | ----------- | ------------------ | ---------- | ---------- |\n> | no orders |           9 |               0.00 |          0 |          0 |\n> | new       |          11 |              18.51 |          1 |          1 |\n> | regular   |          36 |              42.91 |          2 |          3 |\n> | loyal     |          44 |              83.61 |          4 |          8 |\n>\n> Previewing inline node:\n> | value_tier | n_customers | min_value | max_value |\n> | ---------- | ----------- | --------- | --------- |\n> | none       |           9 |       0.0 |       0.0 |\n> | bronze     |          23 |       3.0 |      32.5 |\n> | silver     |          23 |      32.7 |      52.2 |\n> | gold       |          22 |      53.7 |      81.4 |\n> | platinum   |          23 |      83.5 |     167.9 |\n>\n> +------------------+-----------+\n> | column_name      | data_type |\n> +------------------+-----------+\n> | customer_id      | INTEGER   |\n> | country          | VARCHAR   |\n> | number_of_orders | BIGINT    |\n> | lifetime_value   | DOUBLE    |\n> | segment          | VARCHAR   |\n> | value_tier       | VARCHAR   |\n> +------------------+-----------+\n> ```\n>\n> 100 clients au total (9 + 11 + 36 + 44) : les 9 sans commande sont ceux qui restent après le jour 2. Les paliers répartissent les 91 acheteurs en quatre groupes de 22 ou 23. Une requête SQL a lu le model Python avec `ref()` : les models SQL et Python se mélangent librement dans le DAG.\n>\n\n## Ce que dbt a vraiment exécuté\n\n`target/compiled/jaffle_dbt/models/marts/customer_segments.py` commence par ton code, inchangé, puis dbt ajoute son propre code auxiliaire. Un extrait :\n\n```python\n# This part is user provided model code\n# you will need to copy the next section to run the code\n# COMMAND ----------\n# this part is dbt logic for get ref work, do not modify\n\ndef ref(*args, **kwargs):\n    refs = {\"dim_customers\": \"\\\"practice\\\".\\\"dbt_adnane\\\".\\\"dim_customers\\\"\"}\n    key = '.'.join(args)\n    ...\nconfig_dict = {}\n...\nclass this:\n    \"\"\"dbt.this() or dbt.this.identifier\"\"\"\n    database = \"practice\"\n    schema = \"dbt_adnane\"\n    identifier = \"customer_segments\"\n...\nclass dbtObj:\n    def __init__(self, load_df_function) -> None:\n        self.source = lambda *args: source(*args, dbt_load_df_function=load_df_function)\n        self.ref = lambda *args, **kwargs: ref(*args, **kwargs, dbt_load_df_function=load_df_function)\n        self.config = config\n        self.this = this()\n        self.is_incremental = False\n```\n\nC'est le « code compilé » d'un model Python (objectif 3.2) : au lieu de transformer du Jinja en SQL, dbt écrit les noms de tables résolus dans un petit dictionnaire (`refs`), les valeurs des configs que ton code lit avec `dbt.config.get()` dans `config_dict` (vide ici : notre model n'en lit aucune), et la relation courante dans `this`. Cela explique aussi la règle de l'analyse statique : dbt devait connaître `\"dim_customers\"` *avant* d'exécuter ta fonction, pour remplir `refs`. Et `is_incremental` est un simple attribut, `False` ici parce que le model est une table."
+  lessons/c15-s04/title:
+    h: 786d170b0f
+    t: '15.4 Ton premier model Python : `customer_segments`'
+  lessons/c15-s05/body:
+    h: f927ffa966
+    t: "Tu peux configurer un model Python aux trois mêmes endroits qu'un model SQL, avec la même précédence (le plus spécifique l'emporte) :\n\n1.  **Dans `dbt_project.yml`**, par dossier. Notre model se trouve dans `models/marts/`, donc il hérite des configs marts du chapitre 10. Nous l'avons vérifié avec `dbt ls -s customer_segments --resource-type model --output json --output-keys name config` : `'materialized': 'table'`, `'schema': 'marts'`, `'tags': ['marts', 'marketing']`, `'meta': {'owner': 'analytics-engineering'}`, et le post-hook `analyze {{ this }}`, qui s'est vraiment exécuté après le model Python (`analyze \"practice\".\"dbt_adnane\".\"customer_segments\"` dans `logs/dbt.log`).\n\n2.  **Dans un fichier YAML de propriétés**, sous `config:` (l'étape 2 a ajouté `tags: ['marketing']`). Ici Jinja *est* permis, parce que c'est du YAML, pas du Python.\n\n3.  **Dans le fichier `.py`**, avec `dbt.config(...)` (valeurs littérales seulement).\n\n## Passer des valeurs dynamiques : `dbt.config.get()`\n\nComment donner à un model Python le nom de la target, une variable ou un seuil ? Mets-le dans la config YAML (Jinja y fonctionne) et lis-le avec `dbt.config.get()`. Nous avons testé ce model de démonstration (il ne fait pas partie du projet) :\n\n**models/demo/_demo.yml (jetable)**\n\n```yaml\nmodels:\n  - name: py_config_demo\n    config:\n      loyal_threshold: 100\n      target_name: \"{{ target.name }}\"\n```\n\n**models/demo/py_config_demo.py (jetable)**\n\n```python\ndef model(dbt, session):\n    dbt.config(materialized=\"table\")\n    threshold = dbt.config.get(\"loyal_threshold\")\n    target_name = dbt.config.get(\"target_name\")\n    customers = dbt.ref(\"dim_customers\")\n    return customers.filter(f\"lifetime_value >= {threshold}\").aggregate(\n        f\"'{target_name}' as target_name, {threshold} as threshold, count(*) as n_customers\"\n    )\n```\n\n*Résultat*\n\n```text\n+-------------+-----------+-------------+\n| target_name | threshold | n_customers |\n+-------------+-----------+-------------+\n| dev         |       100 |          13 |\n+-------------+-----------+-------------+\n```\n\nLe fichier compilé a montré les valeurs que dbt a passées : `config_dict = {'loyal_threshold': 100, 'target_name': 'dev'}`. Cette démo montre aussi qu'un model Python n'est pas obligé d'utiliser pandas : avec dbt-duckdb, `dbt.ref()` renvoie une relation DuckDB avec des méthodes comme `filter()` et `aggregate()` ([chapitre 5](/app/modules/c05-yaml-jinja-python)), et tu peux renvoyer directement cette relation."
+  lessons/c15-s05/title:
+    h: 788e18b20e
+    t: 15.5 Configurer un model Python
+  lessons/c15-s06/body:
+    h: 513dadece0
+    t: "## `table` (le défaut)\n\nChaque exécution reconstruit la table à partir du DataFrame renvoyé, comme un model SQL en table.\n\n## `incremental`\n\nUn model Python incrémental reçoit la même aide qu'un model SQL : `dbt.is_incremental` te dit si la table existe déjà (et que `--full-refresh` n'est pas défini), et `dbt.this` pointe vers elle. Tu filtres toi-même l'entrée, puis tu ne renvoies que les lignes nouvelles ou modifiées ; dbt les fusionne avec `unique_key` et la stratégie incrémentale de l'adapter (chapitre 14). Nous avons testé ce model dans une copie jetable :\n\n**models/demo/orders_loaded_py.py (jetable)**\n\n```python\ndef model(dbt, session):\n    dbt.config(materialized=\"incremental\", unique_key=\"order_id\")\n\n    orders = dbt.ref(\"stg_jaffle_shop__orders\")\n\n    if dbt.is_incremental:\n        # only the rows loaded after the newest row already in the table\n        max_loaded = session.sql(f\"select max(loaded_at) from {dbt.this}\").fetchone()[0]\n        orders = orders.filter(f\"loaded_at > '{max_loaded}'\")\n\n    return orders.select(\"order_id, status, loaded_at\")\n```\n\nLa première exécution a affiché `START python incremental model dbt_adnane.orders_loaded_py` et créé 320 lignes (`loaded_at` max 2026-01-04 16:13:00). Nous avons inséré une nouvelle commande brute (321, chargée le 2026-01-05 10:00) et relancé : 321 lignes, et le code compilé disait maintenant `self.is_incremental = True`. Remarque `session.sql(...)` : la session est la connexion à la plateforme (ici DuckDB), et `dbt.this` s'affiche comme le nom complet de la relation `\"practice\".\"dbt_adnane\".\"orders_loaded_py\"`.\n\n## `view` et `ephemeral` : non supportés\n\nUne view ou un model ephemeral n'est que du texte SQL qu'une autre requête réutilise ; une fonction Python ne peut pas être stockée ainsi. Nous avons changé notre model en `dbt.config(materialized=\"view\")` :\n\n*Résultat*\n\n```text\n21:02:56  1 of 1 START python view model dbt_adnane.customer_segments .................... [RUN]\n21:02:56  1 of 1 ERROR creating python view model dbt_adnane.customer_segments ........... [ERROR in 0.02s]\n...\n21:02:56  Failure in model customer_segments (models/marts/customer_segments.py)\n21:02:56    Runtime Error in model customer_segments (models/marts/customer_segments.py)\n  Materialization \"materialization_view_default\" only supports languages ['sql']; got \"python\"\n```\n\nAvec `materialized=\"ephemeral\"`, dbt 1.11.16 ne se plaint même pas au parsing : `dbt run -s customer_segments` n'a affiché aucune ligne de model (un model ephemeral n'est jamais construit), et `dbt build -s customer_segments` a ensuite échoué sur les deux tests du model avec une erreur SQL, parce que dbt a collé le code *Python* dans leur SQL comme une CTE :\n\n*Résultat*\n\n```text\nParser Error: syntax error at or near \"import\"\n\nLINE 16: import pandas as pd\n         ^\n```\n\nMême chose dans l'autre sens : un model Python qui fait `dbt.ref()` vers un model *SQL ephemeral* échoue, parce qu'il n'y a pas de table à lire. Nous avons essayé `dbt.ref(\"int_payments__successful\")` (notre model ephemeral du chapitre 8) :\n\n*Résultat*\n\n```text\n22:13:27    Runtime Error in model py_from_ephemeral (models/demo/py_from_ephemeral.py)\n  Python model failed:\n  ...\n      with\n      ^^^^\n  SyntaxError: invalid syntax\n```\n\ndbt a injecté la CTE SQL (`with __dbt__cte__int_payments__successful as (…)`) en haut du fichier Python. Si un model Python a besoin de cette logique, matérialise le parent en view ou en table.\n\n> [!TRAP]\n>\n> **« Un model Python peut être une view ou ephemeral. »** Seulement `table` (défaut) et `incremental`. Une view échoue à l'exécution (*only supports languages \\[’sql’\\]; got \"python\"*) : le parsing réussit, seul ce model est en erreur, et les autres models de l'exécution se construisent quand même (ses tests et ses enfants sont sautés). Ephemeral n'est pas supporté non plus. Et un model Python ne peut pas faire `dbt.ref()` vers un model ephemeral. Pièges T80 et T82 au [chapitre 27](/app/modules/c27-exam-strategy).\n>"
+  lessons/c15-s06/title:
+    h: c3f92eb7bf
+    t: '15.6 Matérialisations : table et incremental seulement'
+  lessons/c15-s07/body:
+    h: a0316f8348
+    t: "## Data tests : oui\n\nLes data tests génériques et singular sont des requêtes SQL sur la *table* du model, et la table d'un model Python est une table normale. Ton lab a exécuté `unique` et `not_null` sur `customer_segments` (les deux en `PASS`). Les tests dans `dbt build` s'exécutent après le model Python, et sont sautés quand il échoue (étape 4).\n\n## Unit tests : non\n\nLes unit tests (chapitre 19) fonctionnent en remplaçant les entrées du model par des lignes fixes à l'intérieur du *SQL* du model. Un model Python n'a pas de SQL à réécrire. dbt 1.11.16 a accepté notre définition de unit test pour `customer_segments` au parsing, mais l'exécution a échoué :\n\n*Résultat*\n\n```text\n22:13:57  1 of 1 START unit_test customer_segments::test_customer_segments_loyal ......... [RUN]\n22:13:57  1 of 1 ERROR customer_segments::test_customer_segments_loyal ................... [ERROR in 0.06s]\n...\n  An error occurred during execution of unit test 'test_customer_segments_loyal'. There may be an error in the unit test definition: check the data types.\n   Runtime Error\n    Parser Error: syntax error at or near \"as\"\n    LINE 12:         import pandas as pd\n```\n\nLes unit tests ne supportent que les models SQL. Pour tester la logique Python, utilise des data tests sur le résultat (ou les propres outils de test de Python en dehors de dbt).\n\n## Contrats : non\n\nLes contrats de model (chapitre 17) vérifient les noms et types de colonnes d'un model *avant* sa construction, à partir de son SQL. Nous avons ajouté `contract: {enforced: true}` avec les six colonnes et leurs types à `customer_segments` :\n\n*Résultat*\n\n```text\nParsing Error\n  Contract enforcement failed for: (models/marts/customer_segments.py)\n  Language Error: Expected 'sql' but found 'python'\n```\n\nUne Parsing Error : tout le projet s'arrête. Les contrats sont pour les models SQL (table, view, incremental).\n\n> [!TRAP]\n>\n> **« Les unit tests et les contrats marchent pour tous les models. »** Pas pour les models Python : un unit test sur un model Python échoue quand il s'exécute, et un contrat sur un model Python est une Parsing Error. Les data tests, descriptions, tags, `meta`, groupes et accès fonctionnent normalement. Pièges T95 et T128 au [chapitre 27](/app/modules/c27-exam-strategy).\n>\n\n## `dbt show` sur un model Python\n\n`dbt show --select` exécute le code compilé d'un model *comme une requête*. Pour un model Python, ce code est du Python :\n\n```bash\n$ dbt show -s customer_segments\n```\n\n*Résultat*\n\n```text\n22:12:41  Encountered an error:\nRuntime Error\n  Runtime Error in model customer_segments (models/marts/customer_segments.py)\n    Parser Error: syntax error at or near \"pandas\"\n\n    LINE 4:   import pandas as pd\n                     ^\n```\n\nConstruis d'abord le model, puis prévisualise sa table avec `dbt show --inline \"select * from {{ ref('customer_segments') }}\"`, comme dans le lab.\n\n## Autres limites à connaître\n\n- Sur une plateforme cloud, la sortie de `print()` n'apparaît pas dans les logs de dbt (le code s'exécute dans la plateforme). Renvoie les informations de debug sous forme de DataFrame, ou utilise les logs de la plateforme. (Avec dbt-duckdb le code s'exécute dans le process dbt : nous avons vu le texte de notre `print()` dans le terminal, mais pas dans `logs/dbt.log`.)\n\n- Tu ne peux pas importer des fonctions d'un fichier de model dans un autre.\n\n- Les models Python sont généralement plus lents et plus chers que le SQL (une stored procedure, un cluster à démarrer…), donc garde-les pour les cas qui ont besoin de Python.\n\n- Les models SQL (et les tests, snapshots, exposures) peuvent faire `ref()` vers un model Python sans aucune syntaxe spéciale."
+  lessons/c15-s07/title:
+    h: c488d13e6f
+    t: 15.7 Tests, contrats et autres limites
+  lessons/c15-s08/body:
+    h: baab52b811
+    t: "Compare `lifetime_value` dans le parent et dans le model Python (ligne de commande DuckDB) :\n\n```sql\nselect table_name, column_name, data_type\nfrom information_schema.columns\nwhere table_schema = 'dbt_adnane'\n  and table_name in ('dim_customers', 'customer_segments')\n  and column_name in ('customer_id', 'number_of_orders', 'lifetime_value')\norder by table_name, column_name;\n```\n\n*Résultat*\n\n```text\n+-------------------+------------------+---------------+\n| table_name        | column_name      | data_type     |\n+-------------------+------------------+---------------+\n| customer_segments | customer_id      | INTEGER       |\n| customer_segments | lifetime_value   | DOUBLE        |\n| customer_segments | number_of_orders | BIGINT        |\n| dim_customers     | customer_id      | INTEGER       |\n| dim_customers     | lifetime_value   | DECIMAL(38,2) |\n| dim_customers     | number_of_orders | BIGINT        |\n+-------------------+------------------+---------------+\n```\n\nLa colonne d'argent était un `DECIMAL(38,2)` exact dans `dim_customers` et est devenue un `DOUBLE` (un **nombre à virgule flottante**) dans `customer_segments`. La raison : `.df()` convertit le DECIMAL en `float64` de pandas, et la table est créée à partir du DataFrame. Tu le vois dans la sortie des paliers plus haut, où les valeurs s'affichent `3.0` et `167.9` au lieu de `3.00`. Un nombre à virgule flottante ne peut pas stocker exactement tous les montants décimaux (0.1 + 0.2 n'est pas exactement 0.3), ce qui compte pour de l'argent.\n\nQue faire :\n\n- garde les calculs d'argent dans des models SQL quand c'est possible ;\n\n- si un model Python doit renvoyer de l'argent, convertis-le de nouveau dans un model SQL en aval (`cast(lifetime_value as decimal(16, 2))`), ou construis la colonne avec un type exact dans le DataFrame avant de le renvoyer ;\n\n- vérifie toujours les types de colonnes d'un nouveau model Python, comme à l'étape 8 du lab.\n\nLe même genre de conversion arrive sur d'autres plateformes dès que des données passent par pandas ; les types exacts dépendent de l'adapter.\n\n> [!LAB|Lab pratique : casse le model Python exprès]\n>\n> **Objectifs de l'examen :** 1.8, 3.1\n>\n> **Objectif :** reconnaître les trois erreurs classiques d'un model Python, puis restaurer le fichier avec Git.\n>\n> **Étape 0.** Tes deux fichiers ne sont pas encore commités (le commit vient à la fin du chapitre). Mets-les en staging, pour que Git garde une copie de la version qui marche dans sa zone de staging ([chapitre 3](/app/modules/c03-git)) :\n>\n> ```bash\n> $ git add models/marts\n> $ git status --short\n> M  models/marts/_marts__models.yml\n> A  models/marts/customer_segments.py\n> ```\n>\n> **Étape 1 (view).** Dans `customer_segments.py`, change `materialized=\"table\"` en `materialized=\"view\"` et lance `dbt run -s customer_segments`. Attendu : `ERROR creating python view model` et *Materialization \"materialization_view_default\" only supports languages \\[’sql’\\]; got \"python\"*.\n>\n> **Étape 2 (Jinja).** Remets `table`, et remplace la ligne de commentaire sur `.df()` par `# in SQL we would write {{ ref(\"dim_customers\") }}`. Lance `dbt run -s customer_segments`. Attendu : *Parsing Error … No jinja in python model code is allowed*.\n>\n> **Étape 3 (argument non littéral).** Retire ce commentaire, puis écris `name = \"dim_customers\"` sur sa propre ligne et change la ligne suivante en `customers = dbt.ref(name).df()`. Lance `dbt parse`. Attendu : *Error when trying to literal_eval an arg to dbt.ref() … function args only support Python literal structures*.\n>\n> **Étape 4.** Remets le fichier exactement comme tu l'as mis en staging à l'étape 0, et reconstruis :\n>\n> ```bash\n> $ git checkout -- models/marts/customer_segments.py\n> $ dbt run -s customer_segments\n> ```\n>\n> **Résultat attendu** de l'étape 4 :\n>\n> *Résultat*\n>\n> ```text\n> 21:02:59  1 of 1 START python table model dbt_adnane.customer_segments ................... [RUN]\n> 21:02:59  1 of 1 OK created python table model dbt_adnane.customer_segments .............. [OK in 0.32s]\n> ...\n> 21:02:59  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n> (`git checkout -- <file>`, comme `git restore <file>`, recopie la version de la zone de staging dans ton dossier. Sans l'étape 0, le nouveau fichier serait inconnu de Git et la commande échouerait avec *did not match any file(s) known to git*.)\n>"
+  lessons/c15-s08/title:
+    h: 6b3538c1d8
+    t: 15.8 Les types changent quand les données passent par pandas
+  lessons/c15-s09/body:
+    h: 1757d020f2
+    t: '- Dans **dbt Studio**, tu écris le fichier `.py` dans l''éditeur et tu l''exécutes avec `dbt run` ou `dbt build` dans la barre de commande, exactement comme un model SQL. Le code s''exécute toujours dans ton warehouse (Snowpark, Databricks, BigQuery), pas sur les serveurs de dbt.
+
+
+      - Dans les **jobs**, les models Python sont construits dans l''ordre du DAG avec le reste du projet ; aucune étape spéciale n''est nécessaire.
+
+
+      - Dans **dbt Catalog** et dans la doc, les models Python apparaissent dans le lineage comme les models SQL, avec leur description, leurs colonnes et leurs tests.
+
+
+      > [!TIP]
+
+      >
+
+      > **Un bug se cache dans notre model.** Au chapitre 16, tu lanceras `dbt build --empty` sur une nouvelle base. Cette commande construit `dim_customers` comme une table *vide*, donc `dbt.ref("dim_customers")` donne alors à notre model un DataFrame vide, et `pd.qcut` échoue dessus (*Bin edges must be unique*). (`--empty` ne vide pas les entrées du model Python lui-même : notre `dbt run --empty -s customer_segments` sur la base complète a quand même construit 100 lignes ; le problème est le parent vide.) Du vrai code doit gérer les entrées vides ; le chapitre 16 corrige le model. Pour l''instant, garde la version ci-dessus : elle correspond au tag de référence `ch15`.
+
+      >'
+  lessons/c15-s09/title:
+    h: 2efc2d6722
+    t: 15.9 Les models Python sur la dbt platform, et un regard vers la suite
+  lessons/c15-s10/body:
+    h: f4b2778c10
+    t: '> [!LAB|Lab pratique : commite le chapitre 15 et compare avec la référence]
+
+      >
+
+      > **Objectifs de l''examen :** CP0-GIT, 1.8
+
+      >
+
+      > **Étape 1.** Deux fichiers ont changé (déjà en staging au Lab 2, étape 0). pandas vit dans ton venv, pas dans le projet, donc rien d''autre n''apparaît :
+
+      >
+
+      > ```bash
+
+      > $ git status --short
+
+      > M  models/marts/_marts__models.yml
+
+      > A  models/marts/customer_segments.py
+
+      > $ git add models/marts
+
+      > $ git commit -m "Chapter 15: Python model customer_segments"
+
+      > [main 68a6bf2] Chapter 15: Python model customer_segments
+
+      >  2 files changed, 46 insertions(+)
+
+      >  create mode 100644 models/marts/customer_segments.py
+
+      > ```
+
+      >
+
+      > **Étape 2.** Compare avec la référence :
+
+      >
+
+      > ```bash
+
+      > $ git diff ref-ch15 --stat
+
+      > ```
+
+      >
+
+      > **Résultat attendu :** aucune sortie si ton projet correspond au tag de référence `ch15` (voir le [chapitre 13](/app/modules/c13-snapshots), [section 13.13](/app/lessons/c13-s13), si les tags `ref-*` manquent). Sinon `git diff ref-ch15 -- models/marts/` montre les différences.
+
+      >'
+  lessons/c15-s10/title:
+    h: 34e98a2c57
+    t: 15.10 Commit et comparaison
+  lessons/c15-sum/body:
+    h: 94c0cbb0ca
+    t: '- Un model Python est un fichier `.py` dans `models/` avec `def model(dbt, session)` qui renvoie **un DataFrame** ; dbt l''enregistre comme une table.
+
+
+      - Utilise `dbt.ref()`, `dbt.source()`, `dbt.config()` (arguments littéraux seulement), `dbt.config.get()`, `dbt.this`, `dbt.is_incremental`. **Pas de Jinja** dans le fichier, même pas dans les commentaires.
+
+
+      - Le code s''exécute **dans la plateforme de données** : Snowpark (Snowflake), clusters PySpark (Databricks), Dataproc ou BigFrames (BigQuery), le process dbt lui-même (DuckDB). Le type de DataFrame suit la plateforme ; pandas est largement accepté.
+
+
+      - Bibliothèques : la config `packages` sur Snowflake/Databricks ; ton propre venv avec DuckDB (`uv pip install pandas`).
+
+
+      - Matérialisations : `table` (défaut) et `incremental` seulement ; pas de view, pas d''ephemeral ; un model Python ne peut pas faire `ref` vers un model ephemeral.
+
+
+      - Data tests : oui. Unit tests : non. Contrats : non (Parsing Error). `dbt show -s` échoue sur les models Python ; utilise `--inline` avec `ref()`.
+
+
+      - Configure dans `dbt_project.yml` (les configs de dossier et les hooks s''appliquent), en YAML (Jinja permis, lis avec `dbt.config.get`) ou dans le fichier.
+
+
+      - Les données qui passent par pandas peuvent changer de type (DECIMAL devenu DOUBLE) : vérifie les types et convertis l''argent en SQL.
+
+
+      - Préfère SQL quand les deux sont possibles ; utilise Python pour les bibliothèques et les algorithmes que SQL exprime mal.'
+  lessons/c15-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 29199dae9a
+    t: Chapitre 15 — Models Python
+  quiz/questions/c15-q01/explanation:
+    h: '7415616165'
+    t: 'dbt enregistre le DataFrame renvoyé comme la table. A est une idée de model SQL. C : les configs se définissent avec `dbt.config()`. D : tu renvoies les données ; dbt et la plateforme écrivent la table.'
+  quiz/questions/c15-q01/options/0:
+    h: bb7198c1ee
+    t: Une instruction SQL `select` sous forme de chaîne.
+  quiz/questions/c15-q01/options/1:
+    h: cef98bca85
+    t: Un DataFrame (d'un type supporté par la plateforme).
+  quiz/questions/c15-q01/options/2:
+    h: e88f6880e3
+    t: Un dictionnaire avec les configs du model.
+  quiz/questions/c15-q01/options/3:
+    h: 30f190d16c
+    t: 'Rien : la fonction écrit elle-même la table avec `session`.'
+  quiz/questions/c15-q01/prompt:
+    h: c58101fc8f
+    t: Que doit renvoyer la fonction `model` d'un model Python dbt ?
+  quiz/questions/c15-q02/explanation:
+    h: 6d163a8d5b
+    t: Les models Python ne supportent que `table` (défaut) et `incremental`. A échoue (*only supports languages \[’sql’\]*). C n'est pas supporté. E est réservé au SQL.
+  quiz/questions/c15-q02/options/0:
+    h: c6aa643fd6
+    t: '`view`'
+  quiz/questions/c15-q02/options/1:
+    h: c54cd15db6
+    t: '`table`'
+  quiz/questions/c15-q02/options/2:
+    h: 41bdca3050
+    t: '`ephemeral`'
+  quiz/questions/c15-q02/options/3:
+    h: 2671f48fc3
+    t: '`incremental`'
+  quiz/questions/c15-q02/options/4:
+    h: 774f55a85a
+    t: '`materialized_view`'
+  quiz/questions/c15-q02/prompt:
+    h: 56f0bec776
+    t: Quelles deux matérialisations un model Python peut-il utiliser ?
+  quiz/questions/c15-q03/explanation:
+    h: 7e4004df5d
+    t: — la connexion à la plateforme (session Snowpark, session Spark, connexion DuckDB).
+  quiz/questions/c15-q03/prompt:
+    h: 18872f522c
+    t: 'Complète la signature d''un model Python : `def model(dbt, ______):`'
+  quiz/questions/c15-q04/explanation:
+    h: f29e51f5af
+    t: Avec DuckDB, la « plateforme » est embarquée dans le process dbt.
+  quiz/questions/c15-q04/extra/right/0:
+    h: fe92372f00
+    t: Dans le process dbt, sur la machine qui exécute dbt.
+  quiz/questions/c15-q04/extra/right/1:
+    h: bc37d9192f
+    t: Dataproc (serverless ou un cluster) ou BigQuery DataFrames.
+  quiz/questions/c15-q04/extra/right/2:
+    h: d6b182bcfc
+    t: Snowpark, dans une stored procedure du warehouse.
+  quiz/questions/c15-q04/extra/right/3:
+    h: 77815b6fb5
+    t: PySpark sur un cluster all-purpose, job ou serverless.
+  quiz/questions/c15-q04/options/0:
+    h: fda76b0bcc
+    t: Snowflake
+  quiz/questions/c15-q04/options/1:
+    h: 2d3dad417c
+    t: Databricks
+  quiz/questions/c15-q04/options/2:
+    h: d1bdeb66da
+    t: BigQuery
+  quiz/questions/c15-q04/options/3:
+    h: 2b611cf924
+    t: DuckDB
+  quiz/questions/c15-q04/prompt:
+    h: f8155ff088
+    t: Associe chaque plateforme à l'endroit où s'exécute le code d'un model Python.
+  quiz/questions/c15-q05/explanation:
+    h: f8e76e6e99
+    t: '`dbt.ref(parent)` utilise une variable ; dbt a besoin d''arguments littéraux pour trouver les dépendances au parsing (*Error when trying to literal_eval an arg to dbt.ref()*). La ligne 5 seule est correcte ; la ligne 7 est du pandas ordinaire.'
+  quiz/questions/c15-q05/prompt:
+    h: 4fd0a76b97
+    t: '`dbt parse` échoue sur ce fichier. Quelle ligne cause l''erreur ?'
+  quiz/questions/c15-q06/explanation:
+    h: 33093e8ac0
+    t: Parsing (analyse statique), compilation et envoi, exécution de la fonction, enregistrement du DataFrame (puis post-hooks et, dans `dbt build`, tests).
+  quiz/questions/c15-q06/options/0:
+    h: 7582aab375
+    t: La plateforme exécute `model(dbt, session)` et obtient un DataFrame.
+  quiz/questions/c15-q06/options/1:
+    h: 9f45f97697
+    t: dbt lit le fichier et trouve les appels `dbt.ref()` et `dbt.config()` sans exécuter le code.
+  quiz/questions/c15-q06/options/2:
+    h: be42317d0f
+    t: Le DataFrame est enregistré comme la table du model.
+  quiz/questions/c15-q06/options/3:
+    h: 1896144cc2
+    t: dbt ajoute son code auxiliaire (refs résolus, configs, `this`) et envoie le code à la plateforme.
+  quiz/questions/c15-q06/prompt:
+    h: fc155c9004
+    t: Mets dans l'ordre ce qui se passe quand `dbt run` construit un model Python en table.
+  quiz/questions/c15-q07/explanation:
+    h: 1991e41d83
+    t: Les data tests interrogent la table obtenue. Les unit tests et les contrats sont réservés au SQL. Les models SQL peuvent faire `ref()` vers des models Python.
+  quiz/questions/c15-q07/options/0:
+    h: cbb36364be
+    t: Des data tests génériques comme `unique` et `not_null` peuvent être déclarés en YAML et s'exécuter dessus.
+  quiz/questions/c15-q07/options/1:
+    h: 91247341ea
+    t: Un unit test peut simuler ses entrées avec des lignes `given`.
+  quiz/questions/c15-q07/options/2:
+    h: 37ce6f1946
+    t: 'Un contrat de model (`contract: {enforced: true}`) peut être appliqué.'
+  quiz/questions/c15-q07/options/3:
+    h: f9e4ea8f17
+    t: Un model SQL peut faire un select dessus avec `{{ ref() }}`.
+  quiz/questions/c15-q07/prompt:
+    h: dd33be5f33
+    t: 'Pour un model Python :'
+  quiz/questions/c15-q08/explanation:
+    h: b71fdbbadf
+    t: '*Materialization "materialization_view_default" only supports languages \[’sql’\]; got "python"*. A : une view ne peut pas contenir du Python. B et D : dbt ne change jamais la matérialisation tout seul.'
+  quiz/questions/c15-q08/options/0:
+    h: 3f74aaa7e1
+    t: dbt crée une view qui appelle la fonction Python quand on l'interroge.
+  quiz/questions/c15-q08/options/1:
+    h: '0560442657'
+    t: dbt construit silencieusement une table à la place.
+  quiz/questions/c15-q08/options/2:
+    h: f4dbd5cd25
+    t: 'L''exécution échoue : la matérialisation view ne supporte que le SQL.'
+  quiz/questions/c15-q08/options/3:
+    h: 1a74240a22
+    t: dbt construit un model ephemeral à la place.
+  quiz/questions/c15-q08/prompt:
+    h: f8974d5f92
+    t: Un collègue définit `dbt.config(materialized="view")` dans un model Python. Que se passe-t-il ?
+  quiz/questions/c15-q09/explanation:
+    h: 64855697dc
+    t: 'Tout délimiteur Jinja dans un model `.py`, même dans un commentaire, donne *No jinja in python model code is allowed*. A est faux pour les models Python. B : les fichiers Python ne sont pas rendus. D : une Parsing Error arrête toute la commande.'
+  quiz/questions/c15-q09/options/0:
+    h: 27804ba171
+    t: 'Rien de spécial : les commentaires sont ignorés.'
+  quiz/questions/c15-q09/options/1:
+    h: 698df563aa
+    t: Le commentaire est rendu par Jinja et devient un nom de table.
+  quiz/questions/c15-q09/options/2:
+    h: ba87144f8c
+    t: 'dbt s''arrête avec une Parsing Error : aucun Jinja n''est permis dans le code d''un model Python.'
+  quiz/questions/c15-q09/options/3:
+    h: '15733581e7'
+    t: Seul ce model échoue ; les autres se construisent normalement.
+  quiz/questions/c15-q09/prompt:
+    h: 65bf379425
+    t: Un model Python contient le commentaire `# same as {{ source('shop', 'orders') }}`. Que se passe-t-il quand tu lances `dbt build` ?
+  quiz/questions/c15-q10/explanation:
+    h: 3d3a0eaccf
+    t: 'Un model ephemeral n''a pas de relation à lire (dbt injecte une CTE SQL dans le code Python, qui échoue alors). A : `source()` est pour les sources et demande deux arguments. C n''a aucun sens. D : cela échoue.'
+  quiz/questions/c15-q10/options/0:
+    h: 107409bec2
+    t: Appeler plutôt `dbt.source("int_payments")`.
+  quiz/questions/c15-q10/options/1:
+    h: e7e68bfe9e
+    t: Matérialiser `int_payments` en view ou en table, parce qu'un model Python ne peut pas lire un model ephemeral.
+  quiz/questions/c15-q10/options/2:
+    h: 58b1872f0a
+    t: Ajouter `packages=["ephemeral"]` au model Python.
+  quiz/questions/c15-q10/options/3:
+    h: f9c7b48b86
+    t: 'Rien : cela fonctionne dans dbt 1.11.'
+  quiz/questions/c15-q10/prompt:
+    h: 14540f4b32
+    t: '`int_payments` est un model SQL ephemeral. Un model Python appelle `dbt.ref("int_payments")`. Quelle est la meilleure correction ?'
+  quiz/questions/c15-q11/explanation:
+    h: e8fb7f5a53
+    t: '`dbt.is_incremental` est un attribut de l''objet `dbt`. A n''est pas défini dans les models Python. B est du Jinja (interdit). D lit une config, pas l''état de l''exécution.'
+  quiz/questions/c15-q11/options/0:
+    h: c4bcb061ad
+    t: '`if is_incremental():`'
+  quiz/questions/c15-q11/options/1:
+    h: 9610b74ac7
+    t: '`if {{ is_incremental() }}:`'
+  quiz/questions/c15-q11/options/2:
+    h: 964a1e384d
+    t: '`if dbt.is_incremental:`'
+  quiz/questions/c15-q11/options/3:
+    h: b97aeeae87
+    t: '`if dbt.config.get("incremental"):`'
+  quiz/questions/c15-q11/prompt:
+    h: '1204043205'
+    t: Dans un model Python incrémental, comment sais-tu si c'est une exécution incrémentale ?
+  quiz/questions/c15-q12/explanation:
+    h: 220fa6971c
+    t: 'La config `packages` liste les bibliothèques que la plateforme installe (depuis le canal Anaconda de Snowflake). A : `packages.yml` est pour les paquets dbt (chapitre 11). C : le code ne s''exécute pas sur le portable. D : seuls les paquets listés sont installés.'
+  quiz/questions/c15-q12/options/0:
+    h: 02db6e5e6b
+    t: Dans `packages.yml`, puis lance `dbt deps`.
+  quiz/questions/c15-q12/options/1:
+    h: 0cde0b9842
+    t: Dans la config `packages` du model, pour que Snowflake l'installe quand le model s'exécute.
+  quiz/questions/c15-q12/options/2:
+    h: dc7707fa08
+    t: Dans `requirements.txt` sur le portable du développeur seulement.
+  quiz/questions/c15-q12/options/3:
+    h: b1d6da0f8a
+    t: 'Nulle part : toute bibliothèque Python est disponible sur Snowflake.'
+  quiz/questions/c15-q12/prompt:
+    h: 97a92213a1
+    t: Ton model Python sur Snowflake utilise scikit-learn. Où le déclares-tu ?
+  quiz/questions/c15-q13/explanation:
+    h: b9a7d0133a
+    t: '`.df()` transforme DECIMAL en `float64` de pandas, et la table est créée à partir du DataFrame. A : les autres plateformes ont leurs propres conversions ; ce n''est pas une règle de dbt. C : les models Python ne peuvent pas avoir de contrats. D : DuckDB a DECIMAL (le parent l''utilise).'
+  quiz/questions/c15-q13/options/0:
+    h: 59e6ba7e24
+    t: dbt convertit toujours les décimaux en doubles dans les models Python, sur toutes les plateformes.
+  quiz/questions/c15-q13/options/1:
+    h: 941c9b627f
+    t: La valeur est passée par pandas, qui la stocke comme un flottant 64 bits.
+  quiz/questions/c15-q13/options/2:
+    h: dd6a257884
+    t: Le contrat du model Python a changé le type.
+  quiz/questions/c15-q13/options/3:
+    h: 63fc22b319
+    t: DuckDB n'a pas de type DECIMAL.
+  quiz/questions/c15-q13/prompt:
+    h: 78fc544b21
+    t: Avec dbt-duckdb, `dim_customers.lifetime_value` est `DECIMAL(38,2)`. Dans la table d'un model Python qui le lit avec `.df()` et renvoie le DataFrame, la colonne est `DOUBLE`. Pourquoi ?
+  quiz/questions/c15-q14/explanation:
+    h: 67d3e4d751
+    t: Des bibliothèques et des méthodes qui manquent à SQL. B est du SQL simple. D et E sont impossibles pour les models Python.
+  quiz/questions/c15-q14/options/0:
+    h: 7ea183f5b6
+    t: Le model entraîne ou applique un modèle de machine learning avec scikit-learn.
+  quiz/questions/c15-q14/options/1:
+    h: d79f42255d
+    t: Le model joint deux models de staging et additionne les montants.
+  quiz/questions/c15-q14/options/2:
+    h: ab956ec9ca
+    t: Le model a besoin d'une méthode statistique que SQL ne propose pas.
+  quiz/questions/c15-q14/options/3:
+    h: 25dbd95996
+    t: Le model doit être matérialisé en view.
+  quiz/questions/c15-q14/options/4:
+    h: 20cae881bc
+    t: Le model doit avoir un unit test.
+  quiz/questions/c15-q14/prompt:
+    h: fad6b94fd9
+    t: Quelles deux raisons sont de bonnes raisons d'écrire un model en Python plutôt qu'en SQL ?
+  quiz/questions/c15-q15/explanation:
+    h: e1bd0cdcdb
+    t: ': `dbt.config.get("loyal_threshold")` renvoie 100.'
+  quiz/questions/c15-q15/prompt:
+    h: b60753cd17
+    t: 'La config YAML d''un model Python contient `loyal_threshold: 100`. Dans le model, tu la lis avec `dbt.______("loyal_threshold")`.'
+  quiz/questions/c15-q16/explanation:
+    h: 99e31b724a
+    t: Avec DuckDB, le code s'exécute dans ton venv, donc la bibliothèque doit y être installée. A ne compte que sur les plateformes qui installent des paquets (Snowflake, Databricks). C est pour les paquets dbt. D casserait le model.
+  quiz/questions/c15-q16/options/0:
+    h: 6cc58888c8
+    t: Ajouter `packages=["pandas"]` à `dbt.config()`.
+  quiz/questions/c15-q16/options/1:
+    h: 4f207ccc81
+    t: Installer pandas dans l'environnement Python qui exécute dbt (par exemple `uv pip install pandas`).
+  quiz/questions/c15-q16/options/2:
+    h: bb5835b717
+    t: Ajouter pandas à `packages.yml` et lancer `dbt deps`.
+  quiz/questions/c15-q16/options/3:
+    h: a085086d3f
+    t: Renommer le fichier en `.sql`.
+  quiz/questions/c15-q16/prompt:
+    h: a51d139cdd
+    t: 'Sur DuckDB, `dbt build` échoue avec *ModuleNotFoundError: No module named ''pandas''* dans un model Python. Quelle est la correction ?'
+  quiz/questions/c15-q17/explanation:
+    h: 345ffdcaae
+    t: '`dbt show --select` exécute le code compilé comme du SQL, et pour un model Python ce code est du Python (nous avons obtenu une erreur de parsing). `--inline` avec `ref()` interroge la table construite. C et D : ces flags n''existent pas.'
+  quiz/questions/c15-q17/options/0:
+    h: b659a89cfc
+    t: '`dbt show -s customer_segments`'
+  quiz/questions/c15-q17/options/1:
+    h: 2f0ce0cfea
+    t: '`dbt show --inline "select * from {{ ref(''customer_segments'') }}"`'
+  quiz/questions/c15-q17/options/2:
+    h: '94e6547642'
+    t: '`dbt compile -s customer_segments --preview`'
+  quiz/questions/c15-q17/options/3:
+    h: 2dde5155ee
+    t: '`dbt run -s customer_segments --show`'
+  quiz/questions/c15-q17/prompt:
+    h: 3e8aa56b7d
+    t: Tu veux prévisualiser les lignes du model Python `customer_segments` après l'avoir construit. Quelle commande fonctionne ?
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: c132cba60e
+    t: 'Un model Python est un fichier `.py` dans `models/` qui définit `model(dbt, session)` : il lit ses entrées avec `dbt.ref()` et `dbt.source()`, définit sa configuration avec `dbt.config()`, et renvoie un DataFrame que dbt enregistre comme une table.'
+  title:
+    h: 20142c13dd
+    t: Models Python

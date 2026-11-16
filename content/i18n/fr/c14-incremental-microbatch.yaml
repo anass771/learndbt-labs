@@ -1,0 +1,1536 @@
+# Translation of c14-incremental-microbatch (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c14-incremental-microbatch
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 94a2b11a69
+    t: Choisir la meilleure stratégie incrémentale (`append`, `merge`, `delete+insert`, `insert_overwrite`, `microbatch`) à partir des caractéristiques d'un jeu de données ; utiliser correctement `unique_key`, `merge_update_columns`, `merge_exclude_columns`, `incremental_predicates`, `on_schema_change`, `--full-refresh` et la config `full_refresh`.
+  intro/objectives/1:
+    h: f9786d6aa8
+    t: 'Construire un model microbatch : `event_time`, `batch_size`, `begin`, `lookback`, `concurrent_batches` ; faire un backfill avec `--event-time-start` et `--event-time-end` ; comprendre le succès partiel et la reprise des batches en échec.'
+  intro/objectives/2:
+    h: dbb9bb79ef
+    t: 'La matérialisation `incremental` : la première exécution et les suivantes, `is_incremental()` et `{{ this }}`.'
+  intro/objectives/3:
+    h: 7f6f0cb16c
+    t: Pourquoi un model incrémental peut rester vide après une exécution avec `--empty`, et comment s'en protéger (le flag lui-même est enseigné au chapitre 16).
+  intro/objectives/4:
+    h: aeab945b8b
+    t: Pourquoi `--sample` a besoin de `event_time` sur les entrées (chapitre 16).
+  intro/objectives/5:
+    h: b4857c9468
+    t: '`dbt retry` ne ré-exécute que les batches en échec d''un model microbatch (chapitre 24).'
+  labs/lab-incremental/context:
+    h: dbfcc74856
+    t: La table des paiements grossit vite. La reconstruire entièrement toutes les heures coûte trop cher.
+  labs/lab-incremental/objective:
+    h: 54bfdc32f3
+    t: Convertis un model en incrémental et prouve que seules les nouvelles lignes sont traitées.
+  labs/lab-incremental/steps/s1/checks/0/label:
+    h: 847de3ef53
+    t: incrémental avec unique_key payment_id
+  labs/lab-incremental/steps/s1/checks/1/label:
+    h: 82ea95de09
+    t: utilise is_incremental()
+  labs/lab-incremental/steps/s1/checks/2/label:
+    h: b8f8fe8dbb
+    t: 'chargement initial : 245 lignes'
+  labs/lab-incremental/steps/s1/hints/0:
+    h: 385a3b60a4
+    t: config(materialized='incremental', unique_key='payment_id')
+  labs/lab-incremental/steps/s1/hints/1:
+    h: acdd5d8168
+    t: Le filtre va à l'intérieur de {% if is_incremental() %} ... {% endif %}.
+  labs/lab-incremental/steps/s1/hints/2:
+    h: b106e6e2fe
+    t: where created_at > (select max(created_at) from {{ this }})
+  labs/lab-incremental/steps/s1/hints/3:
+    h: d691d9061e
+    t: '{{ config(materialized=''incremental'', unique_key=''payment_id'') }}
+
+      select id as payment_id, order_id, payment_method, amount_cents, created_at
+
+      from {{ source(''raw'', ''payments'') }}
+
+      {% if is_incremental() %}
+
+      where created_at >= (select max(created_at) from {{ this }})
+
+      {% endif %}
+
+      '
+  labs/lab-incremental/steps/s1/instructions:
+    h: e7c93c7c1d
+    t: 'Crée `models/fct_payments.sql`, incrémental avec `unique_key=''payment_id''`, qui sélectionne
+
+      depuis `source(''raw'',''payments'')` (id → `payment_id`) et filtre sur `created_at` avec
+
+      `is_incremental()` et `{{ this }}`. Exécute-le une fois.'
+  labs/lab-incremental/steps/s1/title:
+    h: ffd81c5c8f
+    t: Écris le model incrémental
+  labs/lab-incremental/steps/s2/checks/0/label:
+    h: 97298891f9
+    t: 246 lignes, pas de doublons
+  labs/lab-incremental/steps/s2/checks/1/label:
+    h: e0fdbaca40
+    t: la dernière exécution était incrémentale
+  labs/lab-incremental/steps/s2/hints/0:
+    h: 5a2b14a8b1
+    t: La nouvelle ligne doit avoir un created_at supérieur au max actuel.
+  labs/lab-incremental/steps/s2/hints/1:
+    h: 4f7265440e
+    t: Si tu obtiens des doublons, vérifie la config unique_key.
+  labs/lab-incremental/steps/s2/hints/2:
+    h: 3b4960124e
+    t: dbt run -s fct_payments (sans --full-refresh)
+  labs/lab-incremental/steps/s2/hints/3:
+    h: 7c3a0f2569
+    t: sql "insert into raw.payments values (9999, 1, 'cash', 500, date '2030-01-01')" && dbt run -s fct_payments
+  labs/lab-incremental/steps/s2/instructions:
+    h: cdc444dcd5
+    t: 'Insère un nouveau paiement dans la source, puis relance le model :
+
+
+      ```bash
+
+      sql "insert into raw.payments values (9999, 1, ''cash'', 500, date ''2030-01-01'')"
+
+      dbt run -s fct_payments
+
+      ```'
+  labs/lab-incremental/steps/s2/title:
+    h: 31721e8ee4
+    t: Traite les nouvelles données
+  labs/lab-incremental/title:
+    h: 95f5b80738
+    t: Construis une table de paiements incrémentale
+  lessons/c14-s00/body:
+    h: d30a3fb3bc
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.11** Choisir la meilleure stratégie incrémentale (`append`, `merge`, `delete+insert`, `insert_overwrite`, `microbatch`) à partir des caractéristiques d''un jeu de données ; utiliser correctement `unique_key`, `merge_update_columns`, `merge_exclude_columns`, `incremental_predicates`, `on_schema_change`, `--full-refresh` et la config `full_refresh`.
+
+      >
+
+      > - **EXAM 1.14** Construire un model microbatch : `event_time`, `batch_size`, `begin`, `lookback`, `concurrent_batches` ; faire un backfill avec `--event-time-start` et `--event-time-end` ; comprendre le succès partiel et la reprise des batches en échec.
+
+      >
+
+      > - **EXAM 1.2** La matérialisation `incremental` : la première exécution et les suivantes, `is_incremental()` et `{{ this }}`.
+
+      >
+
+      > - **EXAM 1.12** Pourquoi un model incrémental peut rester vide après une exécution avec `--empty`, et comment s''en protéger (le flag lui-même est enseigné au [chapitre 16](/app/modules/c16-commands-selection)).
+
+      >
+
+      > - **EXAM 1.13** Pourquoi `--sample` a besoin de `event_time` sur les entrées ([chapitre 16](/app/modules/c16-commands-selection)).
+
+      >
+
+      > - **EXAM 7.2** `dbt retry` ne ré-exécute que les batches en échec d''un model microbatch ([chapitre 24](/app/modules/c24-state-defer-retry)).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Jusqu''ici, chaque model `table` de `jaffle_dbt` est reconstruit de zéro à chaque exécution. Avec 300 commandes, cela prend un dixième de seconde, donc personne ne s''en soucie. Une vraie boutique a des centaines de millions de lignes de commande, et de nouvelles chaque minute. Tout reconstruire toutes les heures coûterait beaucoup d''argent de warehouse et prendrait des heures. Les **models incrémentaux** résolvent ce problème : après la première construction, ils ne traitent que les lignes nouvelles ou modifiées.
+
+      >
+
+      > Pour l''examen, c''est l''un des sujets les plus riches. L''objectif 1.11 te donne une courte description d''un jeu de données et te demande quelle stratégie convient. L''objectif 1.14 porte sur les configs microbatch, les backfills et les reprises. Et beaucoup de pièges classiques vivent ici : ce que `is_incremental()` vérifie vraiment, la valeur par défaut de `on_schema_change`, ce que fait `--full-refresh`, quelles configs microbatch sont obligatoires. Dans ce chapitre, tu rends `fct_orders` incrémental, tu ajoutes un model microbatch, et tu les regardes absorber le « jour 2 » de la boutique.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un model incrémental est une table que dbt construit entièrement la première fois, puis met à jour à chaque exécution avec seulement les lignes sélectionnées par ton filtre `is_incremental()`. La stratégie incrémentale décide comment ces lignes entrent dans la table : `append` les ajoute, `merge` et `delete+insert` remplacent les lignes qui ont la même `unique_key`, `insert_overwrite` remplace des partitions entières, et `microbatch` reconstruit des tranches de temps indépendantes définies par `event_time`. Tu choisis la stratégie d''après la forme des données (en ajout seul ou modifiables, avec ou sans clé fiable, partitionnées, séries temporelles avec des données tardives), et tu reconstruis avec `--full-refresh` quand la logique ou les colonnes changent.
+
+      >'
+  lessons/c14-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c14-s01/body:
+    h: ad5f04f80a
+    t: 'Au [chapitre 8](/app/modules/c08-materializations), tu as rencontré quatre matérialisations. Une `view` ne stocke que la requête. Une `table` stocke le résultat et est *supprimée et reconstruite* à chaque exécution. Un model `ephemeral` n''est pas construit du tout. La quatrième, `incremental`, n''avait été qu''entrevue. Un **model incrémental** est stocké comme une table, mais dbt ne le reconstruit pas à chaque exécution : il *ajoute* les nouvelles lignes et *met à jour* celles qui ont changé.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense au cahier de ventes d''une petite boutique. Chaque soir, la commerçante écrit les ventes du jour sur une nouvelle page. Quand un client rapporte un article, elle corrige une ancienne ligne. Elle ne recopie jamais tout le cahier ; cela prendrait des heures. C''est un model incrémental. Une fois par an, quand elle change la mise en page du cahier (une nouvelle colonne pour la taxe, par exemple), elle achète un nouveau cahier et recopie tout à partir des tickets de caisse. C''est un **full refresh**.
+
+      >
+
+
+      ## L''argument du coût
+
+
+      Sur un warehouse cloud, tu paies le calcul : en gros, plus une requête lit et écrit de lignes, plus tu paies et plus tu attends. Un model `table` de 500 millions de lignes lit les 500 millions de lignes à chaque fois. Si seulement 200 000 lignes sont arrivées depuis hier, un model incrémental lit ces 200 000 lignes (plus ce dont la stratégie a besoin pour retrouver les anciennes lignes correspondantes) et laisse le reste de la table tranquille.
+
+
+      |                    | **`view`**                           | **`table`**                 | **`incremental`**                               |
+
+      |:-------------------|:----------------------------------------|:------------------------------|:--------------------------------------------|
+
+      | Données stockées        | Non (seulement la requête)                     | Oui                           | Oui                                         |
+
+      | À chaque exécution           | Recrée la view (rapide)               | Supprime et reconstruit tout | Ne traite que les lignes sélectionnées                |
+
+      | Coût d''une exécution      | Presque nul, mais chaque lecture est calculée | Proportionnel à toutes les données  | Proportionnel aux nouvelles données                |
+
+      | Travail en plus pour toi | Aucun                                    | Aucun                          | Un filtre, une clé, une stratégie, des full refreshes |
+
+
+      ## Quand ne PAS utiliser un model incrémental
+
+
+      Les models incrémentaux sont un *outil de performance*, et chaque outil a un prix : plus de code, plus de configs, plus de façons d''obtenir de mauvaises données. Le conseil habituel : **commence par une view ou une table ; ne passe à l''incrémental que quand l''exécution est trop lente ou trop chère**. Évite les models incrémentaux quand :
+
+
+      - **La table est petite.** Si la table se reconstruit en quelques secondes, la complexité en plus n''apporte rien. Nos 300 commandes sont un exemple pédagogique, pas un vrai besoin.
+
+
+      - **La logique change souvent.** Chaque changement de logique métier demande un full refresh, parce que les anciennes lignes ont été calculées avec l''ancienne logique.
+
+
+      - **Il n''y a pas de moyen fiable de trouver les « nouvelles » lignes.** Il te faut un timestamp fiable (une heure de chargement, une heure de mise à jour) ou une colonne de temps fiable. Sans cela, le filtre rate des lignes ou retraite tout.
+
+
+      - **Une ligne dépend de tout l''historique.** Un rang sur tous les clients, un cumul depuis la première commande, un flag « toute première commande » : les nouvelles lignes seules ne suffisent pas à les calculer correctement.
+
+
+      - **Des lignes sont supprimées dans la source.** Une exécution incrémentale ne voit que les lignes renvoyées par ta requête, donc une ligne supprimée dans la source reste simplement dans la table cible.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Incrémental n''est pas historique.** Un model incrémental avec une `unique_key` ne garde que la *dernière* version de chaque ligne (l''ancienne version est écrasée). Si tu as besoin de l''historique des changements (« quel était le statut de cette commande lundi dernier ? »), utilise un snapshot ([chapitre 13](/app/modules/c13-snapshots)). Et rappelle-toi : un model incrémental ne remarque pas les lignes *supprimées* dans la source.
+
+      >'
+  lessons/c14-s01/title:
+    h: f305f1a198
+    t: 14.1 Pourquoi des models incrémentaux (et quand ne pas en utiliser)
+  lessons/c14-s02/body:
+    h: 180be25513
+    t: "Tu transformes un model en model incrémental avec une seule config, dans le fichier du model, dans un fichier de propriétés, ou pour tout un dossier dans `dbt_project.yml` ([chapitre 10](/app/modules/c10-configuration)) :\n\n```sql\n{{ config(materialized='incremental') }}\n```\n\nÀ partir de là, une exécution suit l'un des deux chemins (figure [14.2](/app/lessons/c14-s02)).\n\n- **Première exécution** (la table n'existe pas encore), ou exécution avec `--full-refresh` : dbt exécute toute la requête et crée la table avec toutes les lignes, exactement comme un model `table`.\n\n-  **Exécutions suivantes** : dbt exécute la requête *avec le filtre incrémental*, stocke le résultat dans une table temporaire (`fct_orders__ dbt_tmp...`), compare ses colonnes avec la table existante (`on_schema_change`, [section 14.7](/app/lessons/c14-s07)), puis déplace les lignes dans la table cible avec le SQL de la **stratégie incrémentale** choisie ([section 14.5](/app/lessons/c14-s05)).\n\n![Diagram](/book/figs/ch14-incremental-microbatch-1.svg)\n\nLes deux chemins d'un model incrémental, avec les vrais chiffres de ce chapitre (jour 1, puis jour 2).\n\n## Ce que `is_incremental()` vérifie vraiment\n\nTon model décide quelles lignes traiter avec la macro `is_incremental()`. Elle renvoie `True` ou `False`. Voici son vrai code source dans dbt 1.11. Elle appartient au « global project » de macros que toute installation de dbt embarque (dans le paquet Python `dbt-adapters`, installé avec dbt-core) :\n\n**is_incremental.sql (dbt 1.11, global project)**\n\n```jinja\n{% macro is_incremental() %}\n    {#-- do not run introspective queries in parsing #}\n    {% if not execute %}\n        {{ return(False) }}\n    {% else %}\n        {% set relation = adapter.get_relation(this.database, this.schema, this.table) %}\n        {{ return(relation is not none\n                  and relation.type == 'table'\n                  and model.config.materialized == 'incremental'\n                  and not should_full_refresh()) }}\n    {% endif %}\n{% endmacro %}\n```\n\nDonc `is_incremental()` n'est `True` que quand **toutes** ces conditions sont vraies :\n\n| **Condition** | **En clair**                                                                                                                                                                                                     |\n|:--------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `execute`     | dbt exécute vraiment le model (pendant le parsing, la macro renvoie toujours `False`).                                                                                                                                  |\n| `relation is not none`     | L'objet du model *existe déjà* dans le schema cible.                                                                                                                                                              |\n| `relation.type == 'table'`     | Cet objet est une *table* (pas une view).                                                                                                                                                                                 |\n| `materialized == 'incremental'`     | Le model est configuré comme incrémental.                                                                                                                                                                                |\n| `not should_full_refresh()`     | Pas de full refresh : le flag `--full-refresh` n'est pas passé, *ou* la config `full_refresh` du model est `false`. La config l'emporte sur le flag : avec `full_refresh: true` la macro est toujours `False` ([section 14.8](/app/lessons/c14-s08)). |\n\nDeux conséquences que tu rencontreras dans les labs :\n\n- À la **première exécution**, la table n'existe pas, donc le filtre est sauté et toutes les lignes sont chargées.\n\n- Si un objet portant le nom du model existe mais est une **view** (parce que le model était une view avant), la macro renvoie `False` : dbt construit la table à partir de toutes les lignes et remplace la view. Nous l'avons vérifié avec un petit model qui a d'abord été une view puis un model incrémental ; le log du changement montre une construction complète :\n\n*Résultat*\n\n```text\n    create  table\nalter view \"practice\".\"dbt_adnane\".\"toy_view_to_inc\" rename to \"toy_view_to_inc__dbt_backup\"\nalter table \"practice\".\"dbt_adnane\".\"toy_view_to_inc__dbt_tmp\" rename to \"toy_view_to_inc\"\n      drop view if exists \"practice\".\"dbt_adnane\".\"toy_view_to_inc__dbt_backup\" cascade\n```\n\n> [!TRAP]\n>\n> « `is_incremental()` est vrai dès que le model est incrémental » est **faux** (piège T68 au [chapitre 27](/app/modules/c27-exam-strategy)). Il faut aussi une *table* existante et pas de full refresh. Lis les questions d'examen qui disent « la première fois que le model s'exécute » ou « avec `--full-refresh` » ainsi : *le filtre n'est pas appliqué, toutes les lignes sont traitées*.\n>\n\n> [!TRAP]\n>\n> **Un `ref()` caché dans la branche incrémentale.** dbt dessine le DAG quand il *parse* le projet, et au moment du parsing `is_incremental()` est `False`. Un `ref()` qui apparaît *uniquement* dans `{% if is_incremental() %}` est donc invisible pour le DAG. La première exécution fonctionne (le bloc est sauté) ; la suivante s'arrête. Vrai message, tiré d'un model de test dont la branche incrémentale lisait `ref('fct_orders')` :\n>\n> ```text\n> dbt was unable to infer all dependencies for the model \"toy_hidden_ref\".\n> This typically happens when ref() is placed within a conditional block.\n> To fix this, add the following hint to the top of the model \"toy_hidden_ref\":\n> -- depends_on: {{ ref('fct_orders') }}\n> ```\n>\n> L'indice est un commentaire SQL que dbt lit quand même au parsing ; avec lui, l'exécution a réussi et `fct_orders` est apparu en amont du model. `{{ this }}` n'est pas un `ref()`, donc il n'a jamais besoin d'indice.\n>\n\n## `{{ this }}` : la propre table du model\n\nPour trouver « la ligne la plus récente que j'ai déjà », le model doit lire sa propre table. Ne fais pas `ref()` du model à l'intérieur de lui-même : dans le bloc incrémental, ce `ref()` provoque l'erreur « unable to infer all dependencies » du piège ci-dessus. dbt te donne `{{ this }}` à la place : la relation (database, schema, nom) du model en cours de construction. Dans notre projet, dans `fct_orders`, `{{ this }}` compile vers `\"practice\".\"dbt_adnane\".\"fct_orders\"` en dev, et vers la relation de prod quand tu exécutes avec `--target prod`.\n\n- `{{ this }}` est une *relation*, pas un model : il ne crée pas de dépendance dans le DAG.\n\n- Utilise-le dans le bloc `{% if is_incremental() %}`. À la première exécution la table n'existe pas, et une requête sur `{{ this }}` échouerait.\n\n- Le SQL de ton model doit être valide dans les *deux* cas : avec le filtre et sans lui.\n\n> [!TRAP]\n>\n> **`dbt show -s <incremental model>` ne montre pas la table.** `dbt show` compile et exécute le `SELECT` du model ; quand la table existe, ce `SELECT` inclut le filtre `is_incremental()`, donc tu ne vois que les lignes que l'exécution *suivante* traiterait. Vraie exécution, quand `fct_orders` contenait 300 lignes et qu'aucune nouvelle donnée n'était arrivée :\n>\n> ```bash\n> $ dbt show -s fct_orders\n> ...\n> Previewing node 'fct_orders':\n> | order_id | customer_id | order_date | status | bank_transfer_amount | coupon_amount | ... |\n> | -------- | ----------- | ---------- | ------ | -------------------- | ------------- | --- |\n> $ dbt show --inline \"select count(*) as n_rows from {{ ref('fct_orders') }}\"\n> ...\n> | n_rows |\n> | ------ |\n> |    300 |\n> ```\n>\n> Pour lire la *table*, interroge-la : `dbt show --inline` avec un `ref()` (comme dans tous les labs de ce chapitre), ou du SQL dans DuckDB. La même chose arrive quand tu prévisualises un model incrémental dans l'IDE Studio.\n>"
+  lessons/c14-s02/title:
+    h: 2375fa8dfd
+    t: '14.2 Première exécution et suivantes : `is_incremental()` et `this`'
+  lessons/c14-s03/body:
+    h: 942a2838f6
+    t: "Voici le filtre de notre model `fct_orders` (le fichier complet est dans le Lab 14.1). Il se trouve dans la première CTE, pour que le filtrage se fasse le plus tôt possible :\n\n**models/marts/fct_orders.sql (la première CTE)**\n\n```sql\norders as (\n\n    select * from {{ ref('int_orders__enriched') }}\n\n    {% if is_incremental() %}\n    -- only the orders loaded after the newest row already in this table\n    -- (coalesce: if the table is empty, for example after --empty, max() is NULL -> take every row)\n    where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from {{ this }})\n    {% endif %}\n\n),\n```\n\nLors d'une exécution incrémentale, dbt le compile ainsi (vrai fichier `target/compiled/.../fct_orders.sql`) :\n\n*Résultat*\n\n```text\norders as (\n\n    select * from \"practice\".\"dbt_adnane\".\"int_orders__enriched\"\n\n    -- only the orders loaded after the newest row already in this table\n    -- (coalesce: if the table is empty, for example after --empty, max() is NULL -> take every row)\n    where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from \"practice\".\"dbt_adnane\".\"fct_orders\")\n```\n\nQuatre décisions de conception se cachent dans ces quelques lignes.\n\n**1. Filtre sur l'heure de chargement, pas sur la date métier.** Une commande garde son `order_date` pour toujours, mais quand son statut change (placed → shipped), l'outil de chargement réécrit la ligne avec un nouveau `_loaded_at`. Un filtre sur `order_date` ne verrait jamais les anciennes commandes modifiées ; un filtre sur `loaded_at` les voit. C'est pourquoi le Lab 14.1 ajoute la colonne `loaded_at` à `fct_orders` : le filtre en a besoin dans la table cible.\n\n**2. `>` ou `>=` ?** Avec `>`, une ligne qui arrive plus tard *avec exactement le même timestamp* que le maximum actuel est ratée. Avec `>=`, les lignes au maximum sont retraitées à chaque exécution. Avec une `unique_key` et `merge` ou `delete+insert`, traiter une ligne deux fois est sans danger (elle se remplace elle-même), donc `>=` est le choix le plus sûr dans beaucoup de projets ; avec `append`, `>=` crée des doublons. Dans nos données, chaque `_loaded_at` est différent (320 valeurs distinctes pour 320 commandes) et chaque chargement est complet avant que dbt s'exécute, donc `>` convient ici.\n\n**3. `coalesce` autour de `max()`.** Le `max()` d'une table vide est `NULL`, et en SQL `loaded_at > NULL` n'est jamais vrai. Sans `coalesce`, une table incrémentale *vide* resterait vide pour toujours. Cela arrive vraiment après `dbt run --empty` (sous-section suivante).\n\n**4. Filtre tôt.** Mets le filtre dans la CTE qui lit la grosse entrée, pas tout à la fin. Certains warehouses ne savent pas pousser un filtre tardif vers le bas, et les jointures traiteraient alors toutes les lignes avant d'en jeter la plupart.\n\n## Le piège de `--empty` (objectif 1.12)\n\nLe flag `--empty` ([chapitre 16](/app/modules/c16-commands-selection)) exécute tes models avec chaque `ref()` et `source()` remplacé par une requête qui renvoie zéro ligne. C'est une vérification peu coûteuse du type « tout compile et s'exécute ? », souvent utilisée en CI. Mais elle *crée* les objets, vides. Pour un model incrémental, cette table vide change l'exécution suivante : la table existe maintenant, donc `is_incremental()` est `True`. Le projet de référence a d'abord utilisé le filtre sans `coalesce`. Voici la vraie séquence, sur une base neuve avec les données du jour 1 (300 commandes).\n\nÉtape 1, l'exécution vide crée `fct_orders` avec 0 ligne. Étape 2, une exécution normale, maintenant incrémentale, réussit… et ne charge rien :\n\n```bash\n$ dbt run --empty --select +fct_orders\n...\n21:25:50  6 of 6 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.05s]\n...\n$ dbt run --select +fct_orders\n...\n21:25:53  6 of 6 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.10s]\n...\n21:25:53  Done. PASS=6 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=6\n```\n\n*Résultat*\n\n```text\n+--------+\n| n_rows |\n+--------+\n|      0 |\n+--------+\n+------------------------------+\n| max_loaded_at_of_empty_table |\n+------------------------------+\n| NULL                         |\n+------------------------------+\n```\n\nRelancer ne change rien (toujours 0 ligne) : chaque exécution compare avec `NULL`. Seul `--full-refresh` réparerait la table. Avec le filtre robuste `coalesce(max(loaded_at), '1900-01-01')`, les deux mêmes étapes (`dbt run --empty`, puis une exécution normale) donnent le résultat attendu :\n\n*Résultat*\n\n```text\n+--------+\n| n_rows |\n+--------+\n|    300 |\n+--------+\n```\n\n> [!TRAP]\n>\n> **Après `--empty`, un model incrémental peut rester vide** (piège T85). L'exécution est verte, mais le filtre compare avec `NULL`. Deux corrections : écrire le filtre avec `coalesce(max(...), <a very old date>)`, ou reconstruire les models incrémentaux avec `--full-refresh` après une exécution vide. Le `fct_orders` de ce livre utilise désormais la version avec `coalesce`.\n>\n\n## Données tardives et fenêtres de rattrapage\n\nLes **données tardives** (late-arriving data) sont des lignes qui arrivent dans le warehouse après que des lignes avec un timestamp plus récent ont déjà été traitées. Exemple : une application mobile envoie ses événements quand le téléphone retrouve du réseau, parfois deux jours plus tard. Avec un filtre « plus récent que mon maximum », ces lignes tardives sont sous le maximum et sont ratées pour toujours.\n\nLa réponse classique est une **fenêtre de rattrapage** (lookback window) : retraiter quelques jours avant le maximum, à chaque exécution. La macro multi-bases de dbt `dbt.dateadd` écrit l'arithmétique de dates pour ton warehouse :\n\n```sql\n{% if is_incremental() %}\nwhere loaded_at >= (select {{ dbt.dateadd('day', -3, 'max(loaded_at)') }} from {{ this }})\n{% endif %}\n```\n\nSur DuckDB cela compile vers `(max(loaded_at) + cast(-3 as bigint) * interval 1 day)` ; pour nos données du jour 2, le rattrapage commence trois jours avant le chargement le plus récent :\n\n*Résultat*\n\n```text\n|       max_loaded_at |      lookback_start |\n| ------------------- | ------------------- |\n| 2026-01-04 16:13:00 | 2026-01-01 16:13:00 |\n```\n\nUne fenêtre de rattrapage retraite des lignes que tu as déjà, donc elle **demande une `unique_key` avec `merge` ou `delete+insert`** ; avec `append`, chaque exécution dupliquerait trois jours de lignes. C'est un compromis : une fenêtre plus longue attrape des données plus tardives mais coûte plus cher. Les models microbatch ont une version intégrée de cette idée, la config `lookback` ([section 14.9](/app/lessons/c14-s09)).\n\n> [!LAB|Lab pratique : 14.1 — `fct_orders` devient incrémental]\n>\n> **Objectifs de l'examen :** 1.2, 1.11\n>\n> Dans ce lab, tu transformes `fct_orders` en model incrémental. Tu commences par revenir aux données du jour 1, pour que dans le Lab 14.4 tu puisses regarder le model absorber le jour 2.\n>\n> 1.  **Remets les données brutes au jour 1.** Le chapitre 13 a appliqué `day2.sql` ; `setup.sql` recrée les cinq tables brutes (il ne touche pas aux schemas dbt). Ferme d'abord toute session DuckDB ouverte.\n>\n> ```bash\n> $ cd ~/dbt-course/practice\n> $ duckdb practice.duckdb < setup.sql\n> ```\n>\n>     Attendu : la table de contrôle montre `jaffle_shop.orders` avec 300 lignes et `stripe.payments` avec 341. **Important :** tant que tu n'as pas réappliqué `day2.sql` (Lab 14.4), ne lance *pas* `dbt snapshot` ni un `dbt build` complet : les snapshots du [chapitre 13](/app/modules/c13-snapshots) enregistreraient la réinitialisation comme un changement.\n>\n> 2.  **Reconstruis les autres models sur les données du jour 1** (`fct_orders` est exclu exprès) :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ dbt run --exclude fct_orders\n> ...\n> 20:56:47  Done. PASS=10 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=10\n> ```\n>\n> 3.  **Modifie `models/marts/fct_orders.sql`.** Ajoute le bloc de config, le filtre incrémental et la colonne `loaded_at`. Le fichier entier devient :\n>\n> **models/marts/fct_orders.sql**\n>\n> ```sql\n> {#\n>     Incremental: each run only processes the orders loaded since the last run.\n>     - unique_key='order_id': an order that changes (new status, new payment) replaces its old row\n>     - merge: an upsert on order_id (update the rows that exist, insert the new ones)\n> #}\n> {{\n>     config(\n>         materialized='incremental',\n>         unique_key='order_id',\n>         incremental_strategy='merge',\n>         on_schema_change='append_new_columns'\n>     )\n> }}\n>\n> with\n>\n> orders as (\n>\n>     select * from {{ ref('int_orders__enriched') }}\n>\n>     {% if is_incremental() %}\n>     -- only the orders loaded after the newest row already in this table\n>     -- (coalesce: if the table is empty, for example after --empty, max() is NULL -> take every row)\n>     where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from {{ this }})\n>     {% endif %}\n>\n> ),\n>\n> payment_methods as (\n>\n>     select * from {{ ref('int_orders__payment_methods_pivoted') }}\n>\n> ),\n>\n> final as (\n>\n>     select\n>         orders.order_id,\n>         orders.customer_id,\n>         orders.order_date,\n>         orders.status,\n>         coalesce(payment_methods.bank_transfer_amount, 0) as bank_transfer_amount,\n>         coalesce(payment_methods.coupon_amount, 0) as coupon_amount,\n>         coalesce(payment_methods.credit_card_amount, 0) as credit_card_amount,\n>         coalesce(payment_methods.gift_card_amount, 0) as gift_card_amount,\n>         orders.paid_amount as amount,\n>         orders.loaded_at\n>\n>     from orders\n>     left join payment_methods\n>         on orders.order_id = payment_methods.order_id\n>\n> )\n>\n> select * from final\n> ```\n>\n>     Pourquoi ces choix : une commande peut *changer* après son chargement (placed → shipped, un paiement arrive plus tard), donc la nouvelle version doit *remplacer* l'ancienne ligne : il nous faut une `unique_key` et une stratégie d'upsert (`merge`). Les [sections 14.4](/app/lessons/c14-s04)–[14.6](/app/lessons/c14-s06) expliquent les alternatives.\n>\n> 4.  **Lance-le sans aucun flag.** L'ancienne *table* `fct_orders` du chapitre 13 existe encore, donc `is_incremental()` est déjà `True`… et l'ancienne table n'a pas de colonne `loaded_at` :\n>\n> ```bash\n> $ dbt run --select fct_orders\n> ...\n> 22:05:58  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]\n> 22:05:58  1 of 1 ERROR creating sql incremental model dbt_adnane.fct_orders .............. [ERROR in 0.04s]\n> ...\n> 22:05:58  Failure in model fct_orders (models/marts/fct_orders.sql)\n> 22:05:58    Runtime Error in model fct_orders (models/marts/fct_orders.sql)\n>   Binder Error: WHERE clause cannot contain aggregates!\n>\n>   LINE 23:     where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from \"practice\".\"dbt_adnane...\n>                                                   ^\n> ...\n> 22:05:58  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n>     Le message est déroutant. L'ancienne table n'a pas de `loaded_at`, donc DuckDB prend le `loaded_at` de la requête *externe* dans la sous-requête, puis se plaint d'un agrégat dans un `WHERE`. Un autre warehouse afficherait un autre message (par exemple une colonne inconnue), mais la leçon est la même : **après avoir transformé une table en model incrémental, ou changé sa logique, lance-le une fois avec `--full-refresh`**.\n>\n> 5.  **Reconstruis-le de zéro :**\n>\n> ```bash\n> $ dbt run --select fct_orders --full-refresh\n> ...\n> 22:06:05  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]\n> 22:06:06  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.08s]\n> ...\n> 22:06:06  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> $ dbt show --inline \"select count(*) as n_rows, max(loaded_at) as max_loaded_at, sum(amount) as total_amount from {{ ref('fct_orders') }}\"\n> ...\n> | n_rows |       max_loaded_at | total_amount |\n> | ------ | ------------------- | ------------ |\n> |    300 | 2025-12-31 16:22:00 |      5,004.4 |\n> ```\n>\n> 6.  **Relance-le, sans aucun flag.** Maintenant le chemin incrémental s'exécute. Il n'y a pas de nouvelles données, donc le filtre garde 0 ligne, et l'exécution est quand même verte :\n>\n> ```bash\n> $ dbt run --select fct_orders\n> ...\n> 22:06:24  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n> 7.  **Regarde ce que dbt a exécuté.** Le SQL compilé contient maintenant le filtre (montré au début de cette section). Le fichier `target/run/jaffle_dbt/models/marts/fct_orders.sql` contient l'instruction `MERGE` :\n>\n> *Résultat*\n>\n> ```text\n> MERGE INTO \"practice\".\"dbt_adnane\".\"fct_orders\" AS DBT_INTERNAL_DEST\n>     USING \"fct_orders__dbt_tmp20261021220624712673\" AS DBT_INTERNAL_SOURCE\n>     ...\n>     ON (DBT_INTERNAL_SOURCE.order_id = DBT_INTERNAL_DEST.order_id)\n>\n> WHEN MATCHED\n> THEN\n>     UPDATE BY NAME\n> WHEN NOT MATCHED\n>\n> THEN\n>     INSERT BY NAME\n> ```\n>\n>     `DBT_INTERNAL_DEST` est la table existante, `DBT_INTERNAL_SOURCE` la table temporaire avec les lignes filtrées. `UPDATE BY NAME` / `INSERT BY NAME` est la syntaxe de DuckDB (DuckDB 1.4 et suivants) ; sur Snowflake ou BigQuery, dbt liste les colonnes explicitement.\n>\n> 8.  **Reconstruis `dim_customers`** par-dessus le `fct_orders` du jour 1 :\n>\n> ```bash\n> $ dbt run --select fct_orders dim_customers\n> ...\n> 20:57:25  1 of 2 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.15s]\n> 20:57:25  2 of 2 START sql table model dbt_adnane.dim_customers .......................... [RUN]\n> 20:57:25  2 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.04s]\n> ...\n> 20:57:25  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n> **Résultat attendu :** `fct_orders` est une table incrémentale de 300 lignes, montant total 5,004.4, `loaded_at` le plus récent 2025-12-31 16:22:00. Tu ne commites pas encore : le chapitre se termine par un seul commit (Lab 14.6).\n>"
+  lessons/c14-s03/title:
+    h: 0dcfafd9b6
+    t: 14.3 Écrire un filtre incrémental sûr
+  lessons/c14-s04/body:
+    h: 7af2cc8c99
+    t: 'La **unique key** dit à dbt quelle colonne (ou quelles colonnes) identifie une ligne du model : son *grain*. Avec une `unique_key`, dbt peut reconnaître qu''une ligne des nouvelles données est une *nouvelle version* d''une ligne qu''il a déjà, et la remplacer au lieu d''ajouter une deuxième copie. Ce « mettre à jour si elle existe, insérer sinon » s''appelle un **upsert**.
+
+
+      ```sql
+
+      -- one column
+
+      {{ config(materialized=''incremental'', unique_key=''order_id'') }}
+
+      -- a list of columns
+
+      {{ config(materialized=''incremental'', unique_key=[''order_id'', ''product_id'']) }}
+
+      ```
+
+
+      - **Une colonne** : une chaîne. **Plusieurs colonnes** : une liste. Préfère une liste à une expression en chaîne comme `''order_id || product_id''` : dbt écrit alors une égalité par colonne, dans la bonne syntaxe pour le warehouse. Nous l''avons vérifié sur DuckDB. Avec `merge`, la liste est devenue cette vraie clause `ON` (et avec `delete+insert`, un `delete … using … where` avec les deux mêmes égalités) :
+
+
+      *Résultat*
+
+
+      ```text
+
+      ON (DBT_INTERNAL_SOURCE.order_id = DBT_INTERNAL_DEST.order_id) AND (DBT_INTERNAL_SOURCE.product_id = DBT_INTERNAL_DEST.product_id)
+
+      ```
+
+
+      -  Une autre option est une colonne de **clé de substitution** (surrogate key), construite avec la macro `generate_surrogate_key` du paquet `dbt_utils` ([chapitre 11](/app/modules/c11-jinja-macros-packages)).
+
+
+      - La clé doit être **unique** et **jamais NULL**, dans la table existante *et* dans les nouvelles lignes. Teste-la avec des data tests `unique` et `not_null` ([chapitre 18](/app/modules/c18-data-tests)).
+
+
+      - Sans `unique_key`, la plupart des adapters se comportent comme `append` : chaque ligne sélectionnée est insérée.
+
+
+      Ce qui arrive quand la clé n''est *pas* respectée dépend de la stratégie et du warehouse. Nous avons testé quatre petits cas sur DuckDB dans le Lab 14.2 :
+
+
+      | **Situation**                                      | **Ce que nous avons observé sur DuckDB**                                                      | **Ailleurs / la règle**                                                                            |
+
+      |:---------------------------------------------------|:------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------------------------|
+
+      | `append` avec une `unique_key`                         | La clé est ignorée : 3 lignes, 2 exécutions → 6 lignes.                                        | Pareil partout (piège T69).                                                                         |
+
+      | `merge`, les nouvelles lignes contiennent deux fois la même clé | Pas d''erreur ; une des deux nouvelles lignes a été gardée (laquelle, ce n''est pas défini).              | Snowflake échoue avec une erreur « nondeterministic merge » ; la doc dbt suggère `delete+insert` dans ce cas. |
+
+      | `delete+insert`, même clé deux fois dans les nouvelles lignes          | Les deux nouvelles lignes sont insérées : la clé est maintenant dupliquée dans la table.                     | La stratégie supprime par clé, puis insère tout.                                               |
+
+      | `merge` avec une clé `NULL`                     | La ligne `NULL` ne correspond jamais (`NULL = NULL` n''est pas vrai) : une copie de plus à chaque exécution. | Même logique partout (piège T74).                                                                   |
+
+
+      > [!TRAP]
+
+      >
+
+      > **`unique_key` ne dédoublonne pas toute seule.** Elle dit seulement à la stratégie comment faire correspondre les nouvelles lignes avec les anciennes. `append` l''ignore complètement. Si tes *nouvelles* lignes contiennent des doublons ou des clés `NULL`, tu obtiens des doublons dans la table (ou une erreur sur certains warehouses). Rends la clé vraiment unique et non nulle *avant* que la stratégie s''exécute (dédoublonne dans le SQL du model, ou construis une surrogate key).
+
+      >
+
+
+      > [!LAB|Lab pratique : 14.2 — les pièges de `unique_key` dans un bac à sable]
+
+      >
+
+      > **Objectifs de l''examen :** 1.11
+
+      >
+
+      > Ces quatre minuscules models n''ont besoin d''aucune donnée : leurs lignes sont écrites dans le SQL. Tu les exécutes deux fois, tu regardes le résultat, puis tu les supprimes. Ils n''appartiennent pas au projet.
+
+      >
+
+      > 1.  Crée le dossier `models/playground/` et quatre fichiers :
+
+      >
+
+      > **models/playground/toy_append.sql**
+
+      >
+
+      > ```sql
+
+      > -- append ignores unique_key: every run inserts the 3 rows again
+
+      > {{ config(materialized=''incremental'', incremental_strategy=''append'', unique_key=''k'') }}
+
+      >
+
+      > select * from (values (1, ''a''), (2, ''b''), (3, ''c'')) as t(k, v)
+
+      > ```
+
+      >
+
+      > **models/playground/toy_dup_merge.sql**
+
+      >
+
+      > ```sql
+
+      > -- the NEW rows contain the key 2 twice
+
+      > {{ config(materialized=''incremental'', incremental_strategy=''merge'', unique_key=''k'') }}
+
+      >
+
+      > {% if is_incremental() %}
+
+      > select * from (values (2, ''new-1''), (2, ''new-2''), (3, ''c'')) as t(k, v)
+
+      > {% else %}
+
+      > select * from (values (1, ''a''), (2, ''b'')) as t(k, v)
+
+      > {% endif %}
+
+      > ```
+
+      >
+
+      >     `models/playground/toy_dup_del_ins.sql` : le même fichier, avec `incremental_strategy=''delete+insert''`.
+
+      >
+
+      > **models/playground/toy_null_key.sql**
+
+      >
+
+      > ```sql
+
+      > -- one row has a NULL key
+
+      > {{ config(materialized=''incremental'', incremental_strategy=''merge'', unique_key=''k'') }}
+
+      >
+
+      > select * from (values (1, ''a''), (null, ''no key'')) as t(k, v)
+
+      > ```
+
+      >
+
+      > 2.  Exécute le dossier deux fois (la première exécution crée les tables, la deuxième est incrémentale) :
+
+      >
+
+      > ```bash
+
+      > $ dbt run --select playground
+
+      > $ dbt run --select playground
+
+      > ...
+
+      > 22:17:56  1 of 4 OK created sql incremental model dbt_adnane.toy_append .................. [OK in 0.18s]
+
+      > 22:17:56  4 of 4 OK created sql incremental model dbt_adnane.toy_null_key ................ [OK in 0.18s]
+
+      > 22:17:56  3 of 4 OK created sql incremental model dbt_adnane.toy_dup_merge ............... [OK in 0.18s]
+
+      > 22:17:56  2 of 4 OK created sql incremental model dbt_adnane.toy_dup_del_ins ............. [OK in 0.18s]
+
+      > ...
+
+      > 22:17:56  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=4
+
+      > ```
+
+      >
+
+      >     (`--select playground` sélectionne les quatre models : un simple nom correspond aussi aux noms de dossiers de chaque model, [chapitre 16](/app/modules/c16-commands-selection).)
+
+      >
+
+      > 3.  Regarde les quatre tables en une seule requête :
+
+      >
+
+      > ```bash
+
+      > $ dbt show --limit 20 --inline "select ''toy_append'' as model, k, v from {{ ref(''toy_append'') }} union all select ''toy_dup_merge'', k, v from {{ ref(''toy_dup_merge'') }} union all select ''toy_dup_del_ins'', k, v from {{ ref(''toy_dup_del_ins'') }} union all select ''toy_null_key'', k, v from {{ ref(''toy_null_key'') }} order by 1, 2 nulls last, 3"
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > | model           | k | v      |
+
+      > | --------------- | - | ------ |
+
+      > | toy_append      | 1 | a      |
+
+      > | toy_append      | 1 | a      |
+
+      > | toy_append      | 2 | b      |
+
+      > | toy_append      | 2 | b      |
+
+      > | toy_append      | 3 | c      |
+
+      > | toy_append      | 3 | c      |
+
+      > | toy_dup_del_ins | 1 | a      |
+
+      > | toy_dup_del_ins | 2 | new-1  |
+
+      > | toy_dup_del_ins | 2 | new-2  |
+
+      > | toy_dup_del_ins | 3 | c      |
+
+      > | toy_dup_merge   | 1 | a      |
+
+      > | toy_dup_merge   | 2 | new-1  |
+
+      > | toy_dup_merge   | 3 | c      |
+
+      > | toy_null_key    | 1 | a      |
+
+      > | toy_null_key    |   | no key |
+
+      > | toy_null_key    |   | no key |
+
+      > ```
+
+      >
+
+      >     Lis-le ligne par ligne : `toy_append` a chaque ligne deux fois bien qu''il ait une `unique_key` ; `toy_dup_del_ins` a la clé 2 deux fois ; `toy_dup_merge` a gardé une des deux nouvelles lignes (tu peux voir `new-2` au lieu de `new-1` : le choix n''est pas défini) ; `toy_null_key` a deux lignes `NULL`.
+
+      >
+
+      > 4.  **Nettoie.** Supprime le dossier, puis (facultatif) supprime les quatre tables. Ferme d''abord toute autre session DuckDB :
+
+      >
+
+      > ```bash
+
+      > $ rm -r models/playground
+
+      > $ duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.toy_append; drop table dbt_adnane.toy_dup_merge; drop table dbt_adnane.toy_dup_del_ins; drop table dbt_adnane.toy_null_key;"
+
+      > ```
+
+      >
+
+      > **Résultat attendu :** tu as vu les trois façons dont une clé peut casser (ignorée, dupliquée dans les nouvelles lignes, `NULL`), et `git status` ne liste plus `models/playground/` (seul reste le changement de `fct_orders.sql` du Lab 14.1, pas encore commité).
+
+      >'
+  lessons/c14-s04/title:
+    h: fd20b37a18
+    t: 14.4 La `unique_key`
+  lessons/c14-s05/body:
+    h: 908fba0157
+    t: "Le filtre décide *quelles* lignes une exécution traite. La config `incremental_strategy` décide *comment* ces lignes entrent dans la table existante. dbt a cinq stratégies intégrées. Chacune est une macro qui écrit le SQL (par exemple `get_incremental_merge_sql`) ; les adapters peuvent les implémenter différemment, et tu peux écrire les tiennes.\n\n```sql\n{{ config(materialized='incremental', unique_key='order_id', incremental_strategy='merge') }}\n```\n\n**dbt_project.yml (pour tout un dossier)**\n\n```yaml\nmodels:\n  jaffle_dbt:\n    marts:\n      +incremental_strategy: merge\n```\n\n## Ce que fait chaque stratégie, en SQL\n\nPour les comparer, le constructeur du projet de référence a exécuté `fct_orders` avec chaque stratégie dans une copie jetable : full refresh au jour 1 (300 lignes), application de `day2.sql` (13 commandes modifiées, 20 nouvelles), une exécution incrémentale. La commande 288 fait partie des commandes modifiées (placed au jour 1, shipped et payée au jour 2).\n\n**`append`.** Insère les nouvelles lignes. Il ne met jamais à jour, ne supprime jamais, et ignore `unique_key`. Dans `logs/dbt.log` tu vois une seule instruction, `insert into \"practice\".\"dbt_adnane\".\"fct_orders\" (...) (select ... from\n\"fct_orders__ dbt_tmp...\")`. Résultat : 333 lignes pour 320 commandes ; la commande 288 apparaît deux fois (`placed` avec 0.00 et `shipped` avec 34.00). Parfait pour des lignes qui ne changent jamais (logs, clics, mesures de capteurs) ; faux pour des commandes.\n\n**`delete+insert`.** Supprime les lignes de la cible dont la clé apparaît dans les nouvelles lignes, puis insère toutes les nouvelles lignes. Deux instructions (vraies, début du delete) :\n\n*Résultat*\n\n```text\ndelete from \"practice\".\"dbt_adnane\".\"fct_orders\"\nwhere (\n    order_id) in (\n    select (order_id)\n    from \"fct_orders__dbt_tmp20261021205847665839\"\n```\n\nRésultat : 320 lignes, commande 288 une seule fois (`shipped`). Utile quand `merge` n'est pas disponible ou est lent, ou quand la clé n'est pas unique dans les nouvelles lignes (il n'échoue pas, mais vois l'avertissement du Lab 14.2 sur les doublons). La clé peut aussi être grossière, comme un jour : « supprime tout le jour, insère de nouveau tout le jour ».\n\n**`merge`.** Une seule instruction `MERGE` : met à jour les lignes qui correspondent sur la clé, insère les autres (tu as vu l'instruction complète dans le Lab 14.1). Résultat : 320 lignes, commande 288 une seule fois. Sans `unique_key`, la condition `ON` est `FALSE` et `merge` se comporte comme `append` (nous l'avons vérifié : `ON (FALSE)`, 333 lignes). La documentation de dbt-bigquery va plus loin et exige une `unique_key` avec `merge`. Il lit (scanne) la table cible pour trouver les correspondances, ce qui peut coûter cher sur une table énorme ; `incremental_predicates` (plus bas) peut limiter ce scan.\n\n**`insert_overwrite`.** Remplace des **partitions** entières d'une table partitionnée : chaque partition présente dans les nouvelles lignes est supprimée et réécrite, les autres partitions ne sont pas touchées. Il n'utilise pas `unique_key`. C'est la stratégie de BigQuery (avec une config `partition_by`, par exemple sur la date de commande) et de Spark/Databricks. Sur Snowflake, `insert_overwrite` existe mais remplace la table *entière* (Snowflake n'a pas de partitions définies par l'utilisateur). Sur DuckDB elle n'existe pas, et l'exécution échoue :\n\n*Résultat*\n\n```text\n20:58:59    Runtime Error in model fct_orders (models/marts/fct_orders.sql)\n  The incremental strategy 'insert_overwrite' is not valid for this adapter\n```\n\n**`microbatch`.** Découpe le travail en batches de temps basés sur `event_time`, et remplace chaque batch indépendamment. C'est une stratégie avec ses propres configs et sa propre section ([section 14.9](/app/lessons/c14-s09)).\n\n**Aucune stratégie.** L'adapter choisit son *défaut*. Sur dbt-duckdb, le défaut est `delete+insert` (sans `unique_key` il ne fait qu'insérer, comme `append`). L'expérience sans `incremental_strategy` a donné la même instruction `delete from …` que `delete+insert`, et 320 lignes.\n\n| **Stratégie sur dbt-duckdb** | **Lignes après** | **Commande 288**             | **Première instruction dans `logs/dbt.log`**   |\n|:---------------------------|:---------------|:--------------------------|:-----------------------------------|\n| aucune (défaut)             | 320            | 1 ligne (shipped)           | `delete from ... where (order_id) in (select ...)`                          |\n| `append`                  | 333            | 2 lignes (placed + shipped) | `insert into ... (select ... from ...__dbt_tmp...)`                          |\n| `delete+insert`                  | 320            | 1 ligne                     | `delete from ... where (order_id) in (...)`                          |\n| `merge`                  | 320            | 1 ligne                     | `MERGE INTO ... WHEN MATCHED THEN UPDATE BY NAME ...`                          |\n| `insert_overwrite`                  | 300 (échec)   | 1 ligne (placed)            | aucune : « not valid for this adapter » |\n\n## Quel adapter supporte quelle stratégie\n\nLe support dépend de l'adapter (le plugin de ton warehouse). Ce tableau suit la documentation de dbt ; le défaut est la stratégie utilisée quand tu ne définis pas `incremental_strategy`.\n\n| **Adapter**    | **append** | **merge** | **del+ins** | **ins_overwr.** | **microbatch** | **Défaut**                       |\n|:---------------|:-----------|:----------|:------------|:----------------|:---------------|:----------------------------------|\n| dbt-snowflake  |            |           |             |                 |                | `merge`                         |\n| dbt-bigquery   |            |           |             |                 |                | `merge`                         |\n| dbt-databricks |            |           |             |                 |                | `merge` (Delta)                 |\n| dbt-spark      |            |           |             |                 |                | `append`                         |\n| dbt-postgres   |            |           |             |                 |                | `append` ; `delete+insert` si `unique_key` |\n| dbt-redshift   |            |           |             |                 |                | `append` ; `delete+insert` si `unique_key` |\n| dbt-duckdb     |            |           |             |                 |                | `delete+insert` (= append sans clé)  |\n\nSur dbt-duckdb, `merge` (et `microbatch`) demandent DuckDB 1.4 ou plus récent ; notre DuckDB 1.5.6 les a. Databricks a aussi une stratégie spécifique `replace_where`. Tu n'as pas besoin de mémoriser tout le tableau, mais retiens deux faits : **le défaut dépend de l'adapter** (Snowflake, BigQuery et Databricks utilisent `merge`), et **`insert_overwrite` est la stratégie de partitions de BigQuery et de Spark/Databricks**.\n\n> [!TRAP]\n>\n> « La stratégie incrémentale par défaut est la même sur tous les warehouses » est faux (piège T72). Si le comportement compte (et il compte toujours), définis `incremental_strategy` explicitement. C'est aussi pourquoi notre `fct_orders` dit `incremental_strategy='merge'` alors que le défaut de DuckDB (`delete+insert`) donnerait le même résultat.\n>\n\n## Affiner un merge : `merge_update_columns` et `merge_exclude_columns`\n\nPar défaut, `merge` écrase *toutes* les colonnes d'une ligne qui correspond. Deux configs changent cela (sur les adapters qui supportent `merge` ; tu utilises l'une ou l'autre) :\n\n- `merge_update_columns = ['status', 'loaded_at']` : met à jour *seulement* ces colonnes, garde les anciennes valeurs des autres.\n\n- `merge_exclude_columns = ['created_at']` : met à jour toutes les colonnes *sauf* celles-ci. Usage typique : garder le timestamp de première apparition d'une ligne.\n\nNous avons exécuté le scénario du jour 2 avec `merge_update_columns=['status', 'loaded_at']` dans une copie jetable. La partie `WHEN MATCHED` de la vraie instruction :\n\n*Résultat*\n\n```text\nWHEN MATCHED\nTHEN\n    UPDATE SET\n            status = DBT_INTERNAL_SOURCE.status, loaded_at = DBT_INTERNAL_SOURCE.loaded_at\n```\n\n*Résultat*\n\n```text\n+--------+--------------+\n| n_rows | total_amount |\n+--------+--------------+\n|    320 |      5192.00 |\n+--------+--------------+\n+----------+-----------+--------+--------------------+---------------------+\n| order_id | status    | amount | credit_card_amount | loaded_at           |\n+----------+-----------+--------+--------------------+---------------------+\n|      288 | shipped   |   0.00 |               0.00 | 2026-01-02 07:00:00 |\n|      301 | completed |   6.00 |               6.00 | 2026-01-01 08:00:00 |\n+----------+-----------+--------+--------------------+---------------------+\n```\n\nLa commande 288 est maintenant `shipped`, mais son montant est resté à 0.00 : le nouveau paiement n'a *pas* été copié, parce que `amount` n'est pas dans la liste. Les nouvelles lignes (commande 301) sont insérées complètement. Le total est 5,192.00 au lieu de 5,443.20. Avec `merge_exclude_columns=['customer_id', 'order_date']`, dbt a généré un `UPDATE SET` avec les huit autres colonnes, et le total était le bon : 5,443.20.\n\n## Limiter le scan de la cible : `incremental_predicates`\n\nPour trouver les lignes correspondantes, `merge` (et `delete+insert`) peut lire toute la table cible. Sur une table de milliards de lignes, c'est la partie la plus coûteuse de l'exécution. `incremental_predicates` est une liste de conditions SQL que dbt ajoute à la condition de correspondance, pour dire au warehouse « ne regarde que cette partie des anciennes données ». dbt ne vérifie pas ce SQL. Pour `merge`, désigne les anciennes lignes avec l'alias `DBT_INTERNAL_DEST` et les nouvelles lignes avec `DBT_INTERNAL_SOURCE`.\n\n```sql\n{{\n    config(\n        materialized='incremental',\n        unique_key='order_id',\n        incremental_strategy='merge',\n        incremental_predicates=[\"DBT_INTERNAL_DEST.order_date >= '2025-12-01'\"]\n    )\n}}\n```\n\nLa vraie clause `ON`, et ce qu'elle a fait à nos données du jour 2 :\n\n*Résultat*\n\n```text\nON (DBT_INTERNAL_SOURCE.order_id = DBT_INTERNAL_DEST.order_id) AND (DBT_INTERNAL_DEST.order_date >= '2025-12-01')\n```\n\n*Résultat*\n\n```text\n+--------+----------+\n| n_rows | n_orders |\n+--------+----------+\n|    321 |      320 |\n+--------+----------+\n+----------+------------+-----------+---------------------+\n| order_id | order_date | status    | loaded_at           |\n+----------+------------+-----------+---------------------+\n|      255 | 2025-11-25 | shipped   | 2025-11-25 16:34:00 |\n|      255 | 2025-11-25 | completed | 2026-01-02 07:50:00 |\n|      276 | 2025-12-08 | completed | 2026-01-02 07:55:00 |\n+----------+------------+-----------+---------------------+\n```\n\nLa commande 255 date de novembre. Le prédicat a dit au `MERGE` d'ignorer les anciennes lignes d'avant décembre, donc la nouvelle version de la commande 255 n'a trouvé aucune correspondance et a été *insérée* : un doublon. La commande 276 (décembre) a été mise à jour correctement. **Leçon :** un prédicat est une promesse qu'aucun changement ne touchera jamais des lignes en dehors de la fenêtre. Ne l'utilise que quand les données le garantissent (par exemple, les événements ne changent jamais après 7 jours).\n\n> [!TIP]\n>\n> Ne confonds pas les deux filtres. Le filtre `is_incremental()` limite les *nouvelles* données que ta requête lit (côté source). `incremental_predicates` limite les *anciennes* données que la stratégie scanne (côté cible). Les gros models ont souvent besoin des deux.\n>\n\n> [!DEEP]\n>\n> **Stratégies personnalisées.** Une stratégie est simplement une macro nommée `get_incremental_<name>_sql`. Si tu écris dans ton projet une macro `get_incremental_insert_only_sql(arg_dict)`, tu peux définir `incremental_strategy='insert_only'`. dbt ne la valide pas ; il cherche la macro et échoue s'il ne la trouve pas. L'`arg_dict` contient `target_relation`, `temp_relation`, `unique_key`, `dest_columns` et `incremental_predicates`. Les stratégies personnalisées ne sont pas supportées sur BigQuery et Spark.\n>"
+  lessons/c14-s05/title:
+    h: 6dd80df67d
+    t: 14.5 Les stratégies incrémentales
+  lessons/c14-s06/body:
+    h: c77d86237c
+    t: 'L''examen décrit un jeu de données en deux ou trois phrases et demande la stratégie « optimale ». Cherche ces indices : *les lignes changent-elles après leur chargement ?* *y a-t-il une clé fiable ?* *la table est-elle partitionnée par date ?* *est-ce une grosse série temporelle avec des données tardives ou un besoin de backfills ?*
+
+
+      | **Caractéristiques du jeu de données**                                                                                    | **Stratégie**                            | **Pourquoi**                                                                                                   |
+
+      |:---------------------------------------------------------------------------------------------------------------|:----------------------------------------|:----------------------------------------------------------------------------------------------------------|
+
+      | Événements en ajout seul (clics, logs, mesures IoT) : une ligne ne change jamais, pas de mise à jour nécessaire                         | `append`                               | Le moins cher : un insert, pas de scan de la cible. Filtre strictement (`>`) pour éviter les doublons.             |
+
+      | Lignes qui changent après leur chargement, avec une clé unique fiable (commandes, clients, tickets)                        | `merge`                               | Upsert : met à jour par clé, insère les nouvelles. Défaut sur Snowflake, BigQuery, Databricks.                   |
+
+      | Pareil, mais `merge` n''est pas disponible ou est lent, ou la clé n''est pas unique dans les nouvelles lignes (erreur de merge Snowflake) | `delete+insert`                               | Supprime par clé, insère de nouveau. Défaut sur Postgres et Redshift quand une `unique_key` est définie, et sur dbt-duckdb. |
+
+      | Grosse table partitionnée par date ; tu recalcules des jours entiers (corrections tardives à l''intérieur d''un jour)                      | `insert_ overwrite` (BigQuery, Spark, Databricks) | Remplace des partitions entières, sans correspondance ligne à ligne.                                                         |
+
+      | Très grosse série temporelle ; des données peuvent arriver en retard ; tu as besoin de backfills d''une période et de la reprise des périodes en échec       | `microbatch`                               | Batches indépendants sur `event_time`, `lookback`, `--event-time-start/end`, `dbt retry`.                                        |
+
+      | Garder certaines colonnes de l''ancienne ligne (par exemple `created_at`)                                                       | `merge` + `merge_ exclude_ columns`                   | Met à jour tout sauf ces colonnes.                                                                   |
+
+      | Cible énorme, les changements ne touchent que des lignes récentes                                                                    | `merge` + `incremental_ predicates`                   | Limite le scan de la cible.                                                                            |
+
+      | Petite table, ou logique qui change chaque semaine, ou pas de timestamp fiable                                     | pas d''incrémental : `table`               | Plus simple et toujours correct.                                                                               |
+
+
+      > [!TIP]
+
+      >
+
+      > **Un raccourci en deux questions.** (1) Une ligne peut-elle changer après son chargement ? *Non* → `append`. *Oui* → il te faut une clé : `merge` (ou `delete+insert`). (2) Est-ce vraiment une question de *tranches de temps* (partitions, jours, batches, backfills) ? → `insert_overwrite` sur des tables BigQuery/Spark partitionnées, ou `microbatch` pour de grosses séries temporelles sur n''importe quel adapter supporté.
+
+      >'
+  lessons/c14-s06/title:
+    h: e52c7a767a
+    t: 14.6 Choisir la stratégie (objectif 1.11)
+  lessons/c14-s07/body:
+    h: 1c17ec2e6d
+    t: "Un model `table` est reconstruit à chaque exécution, donc une nouvelle colonne apparaît simplement. Un model incrémental garde sa table existante ; quand tu ajoutes ou retires une colonne dans le SQL, les nouvelles lignes et l'ancienne table n'ont plus la même forme. La config `on_schema_change` dit à dbt quoi faire lors d'une exécution incrémentale quand les colonnes diffèrent :\n\n| **Valeur**               | **Comportement lors d'une exécution incrémentale**                                                          |\n|:------------------------|:---------------------------------------------------------------------------------------------|\n| `ignore` (**défaut**) | Ne rien faire à la table. Une *nouvelle* colonne n'est pas ajoutée ; une colonne *retirée* fait échouer l'exécution. |\n| `fail`               | S'arrêter avec une erreur dès que les colonnes diffèrent. La table n'est pas touchée.                  |\n| `append_new_columns`               | Ajouter les nouvelles colonnes à la table. Ne jamais retirer de colonne.                                     |\n| `sync_all_columns`               | Ajouter les nouvelles colonnes *et* retirer celles qui ont disparu (changements de type de données compris).     |\n\n**dbt_project.yml, ou la config du model**\n\n```yaml\nmodels:\n  jaffle_dbt:\n    marts:\n      +on_schema_change: append_new_columns\n```\n\n## Les quatre modes, testés\n\nLe constructeur a exécuté chaque mode dans une copie jetable. Point de départ : le `fct_orders` incrémental avec 300 lignes (jour 1). Changement : le SQL *perd* la colonne `gift_card_amount` et reçoit une *nouvelle* colonne :\n\n```sql\ncast(date_trunc('month', orders.order_date) as date) as order_month,\n```\n\nPuis `day2.sql` est appliqué et le model s'exécute de façon incrémentale (33 lignes à traiter).\n\nAvec `fail`, l'exécution s'arrête avant d'écrire quoi que ce soit, et le message liste les différences (les longues descriptions de colonnes sont raccourcies avec `...`) :\n\n*Résultat*\n\n```text\n20:59:50    Compilation Error in model fct_orders (models/marts/fct_orders.sql)\n      The source and target schemas on this incremental model are out of sync!\n      They can be reconciled in several ways:\n        - set the `on_schema_change` config to either append_new_columns or sync_all_columns, ...\n        - Re-run the incremental model with `full_refresh: True` to update the target schema.\n        - update the schema manually and re-run the process.\n      Additional troubleshooting context:\n         Source columns not in target: [DuckDBColumn(column='order_month', dtype='DATE', ...)]\n         Target columns not in source: [DuckDBColumn(column='gift_card_amount', dtype='DECIMAL(38,2)', ...)]\n         New column types: []\n```\n\nIci « source » désigne les nouvelles lignes (la table temporaire) et « target » la table existante.\n\nAvec `append_new_columns`, l'exécution réussit. La table a maintenant 11 colonnes : les 10 anciennes (dont `gift_card_amount`, qui est gardée) et `order_month` à la fin. Puis nous avons compté les valeurs :\n\n*Résultat*\n\n```text\n+--------+-----------------------+\n| n_rows | rows_with_order_month |\n+--------+-----------------------+\n|    320 |                    33 |\n+--------+-----------------------+\n```\n\nRegarde la dernière ligne : seules les 33 lignes traitées par cette exécution ont une valeur dans `order_month`. Les 287 autres lignes ont `NULL`. **Aucun mode de `on_schema_change` ne remplit la nouvelle colonne pour les anciennes lignes.** Pour la calculer pour toutes les lignes, lance un full refresh.\n\nAvec `sync_all_columns` : même résultat, mais `gift_card_amount` est retirée de la table (10 colonnes, `order_month` en dernier, 33 lignes avec une valeur).\n\nRésumé de toutes les expériences :\n\n| **Mode (stratégie) et changement**         | **Résultat sur DuckDB**                                   | **Comportement générique de dbt (examen)**                                   |\n|:---------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------------------|\n| `fail`, colonne ajoutée + retirée        | Erreur « out of sync », table inchangée                   | Pareil                                                               |\n| `append_new_columns`, ajoutée + retirée               | OK ; `order_month` ajoutée (NULL dans les anciennes lignes) ; `gift_card_amount` gardée | Pareil                                                               |\n| `sync_all_columns`, ajoutée + retirée               | OK ; `order_month` ajoutée ; `gift_card_amount` supprimée                 | Pareil                                                               |\n| `ignore` (`delete+insert`), colonne ajoutée seulement | OK, 320 lignes ; la nouvelle colonne n'est *pas* ajoutée            | Pareil : nouvelle colonne ignorée silencieusement                                  |\n| `ignore` (`delete+insert`), ajoutée + retirée   | Erreur : `Binder Error: Referenced column \"gift_card_amount\" not found`                                       | Pareil : une colonne retirée casse `ignore`                            |\n| `ignore` (`merge`), colonne ajoutée seulement | Erreur : `Binder Error: Table \"fct_orders\" does not have a column with name \"order_month\"`                                       | **DuckDB seulement** : son `MERGE … BY NAME` échoue. La réponse d'examen est « ignorée » |\n\n> [!TRAP]\n>\n> **Le défaut est `ignore`** (pièges T70 et T71). Avec le défaut, une nouvelle colonne n'est *pas* ajoutée et l'exécution est verte : un changement silencieux. `append_new_columns` l'ajoute mais ne retire jamais de colonnes ; `sync_all_columns` ajoute et retire ; `fail` s'arrête. Et quel que soit le mode, **les anciennes lignes ne sont jamais remplies rétroactivement** : elles ont `NULL` dans une nouvelle colonne jusqu'à ce que tu lances `--full-refresh`.\n>\n\n> [!TRAP]\n>\n> **Contrats et models incrémentaux** (piège T96, [chapitre 17](/app/modules/c17-governance)). Un model incrémental avec un contrat appliqué ne peut pas garder le défaut. Tout le projet échoue alors au parsing :\n>\n> ```text\n> Invalid value for on_schema_change: ignore. Models materialized as incremental with contracts enabled must set on_schema_change to 'append_new_columns' or 'fail'\n> ```\n>\n\n> [!TIP]\n>\n> `on_schema_change` ne regarde que les colonnes de premier niveau (un changement à l'intérieur d'une colonne imbriquée sur BigQuery n'est pas détecté), et il n'agit que sur les exécutions *incrémentales* : la première exécution et les full refreshes créent la table à partir de la requête de toute façon. Notre `fct_orders` utilise `append_new_columns` : une nouvelle colonne apparaît sans casser l'exécution de nuit, et nous décidons plus tard quand payer un full refresh.\n>"
+  lessons/c14-s07/title:
+    h: 2fd49b9a66
+    t: '14.7 Quand les colonnes changent : `on_schema_change`'
+  lessons/c14-s08/body:
+    h: bcbca55bf1
+    t: "Le flag `--full-refresh` (forme courte `-f`) dit à dbt de jeter la table incrémentale et de la reconstruire à partir de toutes les données, comme à la toute première exécution. `is_incremental()` renvoie `False`, donc le filtre est sauté. Il fonctionne avec `dbt run` et `dbt build` (qui le passe aussi aux seeds, [chapitre 12](/app/modules/c12-seeds-analyses)).\n\n```bash\n$ dbt run --select fct_orders --full-refresh\n$ dbt build -s fct_orders+ -f          # the model and everything downstream\n```\n\nAvec le `+` final, chaque model incrémental en aval est aussi reconstruit de zéro. Sur DuckDB, le full refresh se fait en toute sécurité, par étapes (vraies instructions de `logs/dbt.log` dans le Lab 14.1) : construire une nouvelle table à côté de l'ancienne, échanger les noms, supprimer l'ancienne. Si la requête échoue, l'ancienne table est toujours là.\n\n*Résultat*\n\n```text\n    create  table\nalter table \"practice\".\"dbt_adnane\".\"fct_orders\" rename to \"fct_orders__dbt_backup\"\nalter table \"practice\".\"dbt_adnane\".\"fct_orders__dbt_tmp\" rename to \"fct_orders\"\n        analyze \"practice\".\"dbt_adnane\".\"fct_orders\"\n      drop table if exists \"practice\".\"dbt_adnane\".\"fct_orders__dbt_backup\" cascade\n```\n\n(`analyze` est notre post-hook des marts du [chapitre 10](/app/modules/c10-configuration). D'autres adapters peuvent utiliser `create or replace table` au lieu de la danse de renommage ; l'effet est le même.)\n\n**Quand as-tu besoin d'un full refresh ?**\n\n- La **logique** du model a changé (un nouveau calcul, un bug corrigé) : les anciennes lignes ont été calculées avec l'ancienne logique.\n\n- Tu as ajouté une colonne et tu veux qu'elle soit remplie aussi pour les **anciennes lignes** (`on_schema_change` ne le fait jamais).\n\n- La table a été créée avec **une autre forme** (Lab 14.1 : une table transformée en model incrémental) ou est fausse (vide après `--empty`, doublons après une mauvaise clé).\n\n- Les **types de colonnes** ont changé d'une façon que `on_schema_change` ne sait pas gérer.\n\n## La config `full_refresh`\n\nCertaines tables ne doivent *jamais* être reconstruites par accident : un historique d'événements de dix ans, une table dont la source ne garde que 30 jours de données (une reconstruction perdrait tout ce qui est plus ancien). La config `full_refresh` l'emporte sur le flag, model par model :\n\n| **Valeur de `full_refresh`**          | **Comportement**                                                                       |\n|:-----------------------------|:------------------------------------------------------------------------------------|\n| non définie (`none`, défaut) | Suivre le flag : full refresh seulement avec `--full-refresh`.                                  |\n| `false`                    | **Jamais** de full refresh, même avec `--full-refresh`.                                        |\n| `true`                    | **Toujours** un full refresh, même sans le flag (le model est reconstruit à chaque exécution). |\n\nNous avons testé `full_refresh=false` sur `fct_orders` dans une copie jetable. La commande demandait un full refresh, la sortie a l'air normale, mais `target/run` montre que dbt a exécuté le `MERGE` incrémental, pas un `create table` :\n\n```bash\n$ dbt run --select fct_orders --full-refresh\n...\n22:10:14  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n$ head -4 target/run/jaffle_dbt/models/marts/fct_orders.sql\n\n    MERGE INTO \"practice\".\"dbt_adnane\".\"fct_orders\" AS DBT_INTERNAL_DEST\n        USING \"fct_orders__dbt_tmp20261021221013971855\" AS DBT_INTERNAL_SOURCE\n```\n\nPour garder une porte de secours ouverte, la doc de dbt suggère une variable dans la config, `full_refresh = var('force_full_refresh', false)`, et le jour où tu as vraiment besoin d'une reconstruction :\n\n```bash\n$ dbt run --select big_model --vars '{\"force_full_refresh\": true}'\n```\n\n> [!TRAP]\n>\n> « `--full-refresh` ajoute les lignes manquantes et garde la table » est faux (piège T73) : il supprime et reconstruit la table à partir de toutes les données. Et un model avec `full_refresh: false` ignore le flag silencieusement : l'exécution est verte, mais rien n'a été reconstruit. Quand une question d'examen dit « la table ne doit jamais être reconstruite, même si quelqu'un lance `--full-refresh` », la réponse est la config `full_refresh: false`.\n>"
+  lessons/c14-s08/title:
+    h: dfe4236b3d
+    t: '14.8 Reconstruire : `--full-refresh` et la config `full_refresh`'
+  lessons/c14-s09/body:
+    h: 1ff9400ef0
+    t: "Avec les stratégies classiques, *toi* tu définis « nouveau » dans un filtre `is_incremental()`, et tu dois penser toi-même aux données tardives, aux tables vides et aux backfills. La stratégie `microbatch` (dbt 1.9 et suivants) adopte une autre approche. Tu dis à dbt quelle colonne indique *quand chaque ligne s'est produite* (l'`event_time`) et quelle est la taille d'une tranche de temps (le `batch_size`). dbt découpe alors le temps en **batches**, et construit chaque batch avec une requête séparée. Tu écris le SQL pour *un* batch ; dbt ajoute le filtre de temps pour toi.\n\n> [!ANALOGY]\n>\n> Pense à une salle d'archives avec une boîte par mois. Pour classer les reçus de mars, tu prends la boîte de mars, tu la vides, et tu la remplis avec tous les reçus de mars. Tu ne touches jamais la boîte d'avril. Si un reçu de mars arrive en retard, tu refais seulement la boîte de mars. Deux collègues peuvent remplir deux boîtes différentes en même temps. Si la boîte de juin tombe par terre, tu refais juin et rien d'autre. Chaque boîte est un batch.\n>\n\nChaque batch est **idempotent** : l'exécuter deux fois avec la même entrée donne la même table, parce que dbt *remplace* tout le batch (il n'y ajoute pas). C'est ce qui rend les backfills et les reprises simples.\n\n## Les configs\n\n| **Config** | **Obligatoire ?**     | **Signification**                                                                                                                                          |\n|:-----------|:------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------|\n| `incremental_ strategy`  | oui               | `'microbatch'` (avec `materialized='incremental'`).                                                                                                                          |\n| `event_time`  | oui               | La colonne de *ce* model qui dit quand la ligne s'est produite. À définir aussi sur les entrées (refs et sources) que dbt doit filtrer.                     |\n| `begin`  | oui               | Le « début des temps » du model : le premier batch de la première exécution (et d'un full refresh). Une date ou une chaîne timestamp, par exemple `'2025-01-01'`. |\n| `batch_size`  | oui               | `hour`, `day`, `month` ou `year`. Rien d'autre (pas de `week`).                                                                           |\n| `lookback`  | non, défaut **1** | Combien de batches *avant* le batch courant une exécution normale retraite (pour les données tardives).                                                              |\n| `concurrent_ batches`  | non, aucun défaut  | `true`/`false` force des batches parallèles/séquentiels ; non défini = dbt décide.                                                                       |\n\ndbt vérifie les configs obligatoires quand il *parse* le projet, donc un seul mauvais model bloque toutes les commandes. Les vrais messages, tirés de petits models de test :\n\n*Résultat*\n\n```text\nParsing Error\n  Microbatch model 'mb_bad' must provide a 'batch_size' config that is one of ['hour', 'day', 'month', 'year'], but got: None.\nParsing Error\n  Microbatch model 'mb_bad' must provide a 'batch_size' config that is one of ['hour', 'day', 'month', 'year'], but got: week.\nParsing Error\n  Microbatch model 'mb_bad' must provide an 'event_time' (string) config that indicates the name of the event time column.\nParsing Error\n  Microbatch model 'fct_orders' must provide a 'begin' (datetime) config that indicates the earliest timestamp the microbatch model should be built from.\n```\n\n> [!TRAP]\n>\n> `event_time`, `begin` et `batch_size` sont **obligatoires** ; `lookback` est facultatif et vaut **1** par défaut ; `batch_size` n'accepte que `hour`, `day`, `month`, `year` (piège T77). Et un model microbatch n'a **pas** besoin d'un filtre `is_incremental()` (piège T75) : tu écris la requête pour un batch, dbt filtre les entrées.\n>\n\n## Comment dbt filtre les entrées\n\nPour chaque batch, dbt remplace chaque `ref()` et `source()` *dont le node a un `event_time`* par une sous-requête filtrée : `event_time >= batch start and event_time < batch end`. SQL compilé réel du batch de mars 2025 de notre model (dbt écrit un fichier compilé par batch, dans un dossier nommé d'après le model à l'intérieur de `target/compiled/`) :\n\n*Résultat*\n\n```text\nwith\n\norder_items as (\n\n    select * from (select * from \"practice\".\"dbt_adnane\".\"fct_order_items\" where order_date >= '2025-03-01 00:00:00+00:00' and order_date < '2025-04-01 00:00:00+00:00')\n\n)\n...\n```\n\nTrois règles en découlent, toutes testées :\n\n- **Une entrée sans `event_time` est lue en entier pour chaque batch**, sans aucun avertissement. Dans un model de test qui joint `fct_order_items` (avec `event_time`) à `stg_jaffle_shop__products` (sans), le batch compilé montre une entrée filtrée et une non filtrée :\n\n*Résultat*\n\n```text\nfrom (select * from \"practice\".\"dbt_adnane\".\"fct_order_items\" where order_date >= '2026-10-01 00:00:00+00:00' and order_date < '2026-11-01 00:00:00+00:00') as items\nleft join \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__products\" as products\n```\n\n  C'est correct pour une petite table de référence (12 produits). Pour une grosse entrée, cela veut dire un scan complet par batch.\n\n- **Si aucune entrée n'a d'`event_time`**, dbt prévient au parsing, parce qu'aucun filtrage n'est possible :\n\n*Résultat*\n\n```text\n[WARNING]: The microbatch model 'mb_nofilter' has no 'ref' or 'source' input with an 'event_time' configuration.\nThis means no filtering can be applied and can result in unexpected duplicate records in the resulting microbatch model.\n```\n\n- **Pour lire volontairement en entier une entrée filtrée**, écris `{{ ref('fct_order_items').render() }}`. Le batch compilé contient alors la relation simple, sans le filtre de temps.\n\n> [!TRAP]\n>\n> « L'`event_time` sur le model microbatch suffit » est faux (piège T76). L'`event_time` propre au model dit à dbt quelles lignes de la *cible* appartiennent à un batch ; l'`event_time` de chaque *entrée* dit à dbt comment filtrer cette entrée. Définis-le sur chaque gros model parent ou source. Le nom de la colonne peut différer : notre source `stripe.payments` utilise `created`, le model de staging `stg_stripe__payments` utilise `created_at`.\n>\n\n## Comment chaque batch est écrit\n\ndbt utilise le mécanisme « remplacer cette tranche de temps » le plus efficace de chaque adapter :\n\n| **Adapter**                 | **Mécanisme utilisé pour chaque batch**                                     |\n|:----------------------------|:----------------------------------------------------------------------|\n| dbt-snowflake, dbt-redshift | `delete+insert`                                                             |\n| dbt-bigquery, dbt-spark     | `insert_overwrite` (demande une config `partition_by`)                                  |\n| dbt-databricks              | `replace_where`                                                             |\n| dbt-postgres                | `merge` (demande une `unique_key`)                                         |\n| dbt-duckdb                  | delete + insert sur la plage de temps du batch (une `unique_key` est *rejetée*) |\n\nSur DuckDB, chaque batch supprime la plage de temps du batch dans la cible, puis insère les nouvelles lignes de cette plage (vraies instructions du batch 2026-10, tirées de `logs/dbt.log`) :\n\n*Résultat*\n\n```text\ndelete from \"practice\".\"dbt_adnane\".\"fct_order_items_daily\"\n        where order_date >= '2026-10-01 00:00:00+00:00'\n        and order_date < '2026-11-01 00:00:00+00:00';\n\n        insert into \"practice\".\"dbt_adnane\".\"fct_order_items_daily\" (\"order_date\", \"product_id\", ...)\n        select \"order_date\", \"product_id\", ...\n        from \"fct_order_items_daily__dbt_tmp_20261020261021205754863550\"\n        where order_date >= '2026-10-01 00:00:00+00:00'\n        and order_date < '2026-11-01 00:00:00+00:00';\n```\n\nLe constructeur a aussi essayé de faire de `fct_orders` un model microbatch, avec sa `unique_key` toujours définie. dbt-duckdb la refuse à chaque batch ; le premier batch échoue, donc dbt saute les autres :\n\n*Résultat*\n\n```text\n20:59:18  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_orders ............................ [RUN]\n20:59:18  Unhandled error while executing\nException on worker thread. Compilation Error in model fct_orders (models/marts/fct_orders.sql)\n  microbatch incremental strategy does not support 'unique_key'. Microbatch runs delete+insert per batch based on 'event_time' and does not do key-based upserts. Remove 'unique_key' or use incremental_strategy='merge'.\n...\n20:59:18  Batch 1 of 2 ERROR creating batch 2026-09 of dbt_adnane.fct_orders ................... [ERROR in 0.07s]\n20:59:18  Batch 2 of 2 SKIP batch 2026-10 of dbt_adnane.fct_orders ............................. [SKIPPED in 0.00s]\n20:59:18  1 of 1 ERROR creating sql microbatch model dbt_adnane.fct_orders ............... [ERROR in 0.07s]\n```\n\nC'est un bon rappel : microbatch n'est *pas* un upsert par clé. Il convient aux données où une ligne appartient pour toujours à une tranche de temps (lignes de commande par date de commande, événements par heure d'événement), pas aux données où une ligne change et doit être retrouvée par sa clé (nos commandes, dont le statut change : `merge` reste le bon choix pour `fct_orders`).\n\n## Batches parallèles ou séquentiels\n\nLes batches sont indépendants, donc dbt peut en exécuter plusieurs en même temps, dans la limite de tes `threads`. Les règles (de dbt-core 1.11, et visibles dans les sorties de ce chapitre) :\n\n- Le **premier** batch s'exécute toujours seul (il peut devoir créer la table). S'il échoue, les autres batches sont sautés (comme ci-dessus).\n\n- Le **dernier** batch s'exécute seul, après tous les autres. Les pre-hooks du model ne s'exécutent qu'avec le premier batch, les post-hooks qu'avec le dernier.\n\n- Les batches intermédiaires s'exécutent en parallèle seulement si l'adapter le supporte (Snowflake, BigQuery, et dbt-duckdb dans notre configuration), si la table existe déjà, et si : `concurrent_batches` vaut `true`, ou n'est pas défini et le model n'utilise pas `{{ this }}`. Un model qui lit `{{ this }}` s'exécute séquentiellement (nous l'avons vérifié : ajouter un commentaire avec `{{ this }}` a suffi), parce que des batches qui lisent la table qu'ils écrivent entreraient en conflit.\n\n- `concurrent_batches=false` force un batch après l'autre. Utilise-le quand l'ordre compte (métriques cumulatives) ou quand des écritures parallèles entrent en conflit. Au [chapitre 20](/app/modules/c20-documentation), `persist_docs` ajoute un `comment on table` à chaque batch, et les batches parallèles échouent alors sur DuckDB avec un « write-write conflict » ; le projet y ajoute `concurrent_batches=False`.\n\n> [!TIP]\n>\n> Tous les temps microbatch sont en **UTC** : `event_time`, `begin`, `--event-time-start` et `--event-time-end`. Tu le vois dans les filtres : `'2025-03-01 00:00:00+00:00'`.\n>\n\n> [!LAB|Lab pratique : 14.3 — Un model microbatch : `fct_order_items_daily`]\n>\n> **Objectifs de l'examen :** 1.14, 1.13\n>\n> Tu ajoutes un model avec la quantité et le chiffre d'affaires par jour et par produit, construit par batches mensuels. Les batches mensuels gardent des logs lisibles : de `begin='2025-01-01'` à aujourd'hui (octobre 2026 quand ce livre a été exécuté) il y a 22 batches ; des batches quotidiens en donneraient plus de 600. Tu ajoutes aussi `event_time` aux nodes en amont, pour ce model et pour `--sample` au [chapitre 16](/app/modules/c16-commands-selection).\n>\n> 1.  **Ajoute `event_time` aux sources.** Dans `models/ staging/ jaffle_shop/ _jaffle_shop__sources.yml`, sous la table `orders`, et dans `models/ staging/ stripe/ _stripe__sources.yml`, sous la table `payments` :\n>\n> **_jaffle_shop__sources.yml (table orders)**\n>\n> ```yaml\n> - name: orders\n>   description: One row per order. user_id points to customers.id.\n>   config:\n>     event_time: order_date   # used by microbatch and --sample\n> ```\n>\n> **_stripe__sources.yml (table payments)**\n>\n> ```yaml\n> - name: payments\n>   description: One row per payment attempt. Amounts are in cents.\n>   config:\n>     event_time: created\n> ```\n>\n> 2.  **Ajoute `event_time` aux models de staging**, dans leurs fichiers de propriétés :\n>\n> **_jaffle_shop__models.yml (extrait)**\n>\n> ```yaml\n> - name: stg_jaffle_shop__orders\n>   description: One row per order.\n>   config:\n>     event_time: order_date\n>   columns:\n>     ...\n> ```\n>\n> **_stripe__models.yml (extrait)**\n>\n> ```yaml\n> - name: stg_stripe__payments\n>   description: One row per payment attempt, amount in dollars.\n>   config:\n>     event_time: created_at\n>   columns:\n>     ...\n> ```\n>\n> 3.  **Crée `models/intermediate/_intermediate__models.yml`** (les models intermediate n'avaient pas encore de fichier de propriétés) :\n>\n> **models/intermediate/_intermediate__models.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: int_payments__successful\n>     description: Successful payments only (ephemeral, one row per payment).\n>\n>   - name: int_orders__enriched\n>     description: One row per order, with the customer country and the amount paid.\n>     config:\n>       event_time: order_date\n>\n>   - name: int_orders__payment_methods_pivoted\n>     description: One row per paid order, one amount column per payment method.\n> ```\n>\n> 4.  **Modifie `models/marts/_marts__models.yml`** : ajoute `event_time` à `fct_orders` et `fct_order_items`, et décris le nouveau model. La fin du fichier devient :\n>\n> **models/marts/_marts__models.yml (parties modifiées)**\n>\n> ```yaml\n> - name: fct_orders\n>   description: One row per order, with the amount paid (successful payments only).\n>   config:\n>     event_time: order_date\n>     tags: ['finance']\n>     ...\n>\n> - name: fct_order_items\n>   description: One row per order line (order x product), with the line amount in dollars.\n>   config:\n>     event_time: order_date\n>     tags: ['finance']\n>\n> - name: fct_order_items_daily\n>   description: Quantity and revenue per day and product (microbatch incremental model).\n>   config:\n>     tags: ['finance']\n> ```\n>\n> 5.  **Crée le model :**\n>\n> **models/marts/fct_order_items_daily.sql**\n>\n> ```sql\n> {#\n>     Microbatch: dbt splits the work into batches of one month (batch_size) on\n>     order_date (event_time), from 2025-01-01 (begin). Each batch only reads the\n>     rows of fct_order_items whose event_time is inside the batch.\n>     A normal run re-processes the current batch and 1 previous batch (lookback).\n> #}\n> {{\n>     config(\n>         materialized='incremental',\n>         incremental_strategy='microbatch',\n>         event_time='order_date',\n>         begin='2025-01-01',\n>         batch_size='month',\n>         lookback=1\n>     )\n> }}\n>\n> with\n>\n> order_items as (\n>\n>     select * from {{ ref('fct_order_items') }}\n>\n> )\n>\n> select\n>     order_date,\n>     product_id,\n>     product_name,\n>     category,\n>     count(distinct order_id) as number_of_orders,\n>     sum(quantity) as quantity,\n>     sum(line_amount) as revenue\n>\n> from order_items\n> group by 1, 2, 3, 4\n> ```\n>\n>     Pas de `is_incremental()`, pas de `{{ this }}` : le SQL décrit un batch. (`lookback=1` est le défaut ; nous l'écrivons pour le rendre visible.)\n>\n> 6.  **Première exécution.** La table n'existe pas, donc dbt traite chaque batch de `begin` à maintenant :\n>\n> ```bash\n> $ dbt run --select fct_order_items fct_order_items_daily\n> ...\n> 22:06:38  1 of 2 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.06s]\n> 22:06:38  2 of 2 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]\n> 22:06:38  Batch 1 of 22 START batch 2025-01 of dbt_adnane.fct_order_items_daily ................ [RUN]\n> 22:06:38  Batch 1 of 22 OK created batch 2025-01 of dbt_adnane.fct_order_items_daily ........... [OK in 0.03s]\n> 22:06:38  Batch 2 of 22 START batch 2025-02 of dbt_adnane.fct_order_items_daily ................ [RUN]\n> 22:06:38  Batch 3 of 22 START batch 2025-03 of dbt_adnane.fct_order_items_daily ................ [RUN]\n> 22:06:38  Batch 4 of 22 START batch 2025-04 of dbt_adnane.fct_order_items_daily ................ [RUN]\n> 22:06:38  Batch 3 of 22 OK created batch 2025-03 of dbt_adnane.fct_order_items_daily ........... [OK in 0.06s]\n> ...\n> 22:06:39  Batch 21 of 22 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily .......... [OK in 0.02s]\n> 22:06:39  Batch 22 of 22 START batch 2026-10 of dbt_adnane.fct_order_items_daily ............... [RUN]\n> 22:06:39  Batch 22 of 22 OK created batch 2026-10 of dbt_adnane.fct_order_items_daily .......... [OK in 0.02s]\n> 22:06:39  2 of 2 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.50s]\n> ...\n> 22:06:39  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n>     Lis le motif : le batch 1 seul, puis 2, 3 et 4 ensemble (4 threads), …, le batch 22 seul à la fin. Les batches de 2026 sont vides au jour 1, mais ils s'exécutent quand même : dbt ne regarde pas les données pour décider quels batches existent, seulement `begin`, `batch_size` et l'heure actuelle. Le nombre de batches sur ta machine dépend de la date du jour.\n>\n> 7.  **Vérifie le contenu et les batches compilés :**\n>\n> ```bash\n> $ dbt show --inline \"select count(*) as n_rows, min(order_date) as first_day, max(order_date) as last_day, sum(quantity) as quantity, sum(revenue) as revenue from {{ ref('fct_order_items_daily') }}\"\n> ...\n> | n_rows |  first_day |   last_day | quantity | revenue |\n> | ------ | ---------- | ---------- | -------- | ------- |\n> |    564 | 2025-01-05 | 2025-12-31 |     1021 | 5,255.6 |\n> $ ls target/compiled/jaffle_dbt/models/marts/fct_order_items_daily/ | head -3\n> fct_order_items_daily_2025-01.sql\n> fct_order_items_daily_2025-02.sql\n> fct_order_items_daily_2025-03.sql\n> ```\n>\n>     Ouvre `fct_order_items_daily_2025-03.sql` : le `ref` est devenu la sous-requête filtrée montrée plus haut dans cette section.\n>\n> **Résultat attendu :** `fct_order_items_daily` existe avec 564 lignes (quantité 1021, chiffre d'affaires 5,255.6, les mêmes totaux que `fct_order_items` au jour 1), et `dbt ls -s config.incremental_strategy:microbatch` le liste.\n>"
+  lessons/c14-s09/title:
+    h: a63c9b594a
+    t: '14.9 Microbatch : incrémental par tranches de temps (objectif 1.14)'
+  lessons/c14-s10/body:
+    h: ed218175a3
+    t: '## Une exécution normale suit l''horloge, pas les données
+
+
+      Lors d''une exécution normale (incrémentale), dbt calcule les batches à partir de l''*heure actuelle* :
+
+
+      - la **fin** est maintenant, arrondie à la fin du batch courant ;
+
+
+      - le **début** est le début du batch courant, moins `lookback` batches.
+
+
+      Avec des batches mensuels, `lookback=1`, et une exécution le 21 octobre 2026, une exécution normale traite **2026-09 et 2026-10**. dbt ne regarde pas les données, et il ne regarde pas l''`event_time` le plus récent dans la table. (La documentation dit que `lookback` compte les batches avant le dernier « bookmark » : lors d''une exécution normale, ce bookmark est le batch courant, calculé d''après l''horloge.) Vraies exécutions le même jour :
+
+
+      ```bash
+
+      $ dbt run --select fct_order_items_daily          # lookback not set: default 1
+
+      ...
+
+      22:13:24  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      22:13:24  Batch 2 of 2 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      ...
+
+      $ dbt run --select fct_order_items_daily          # with lookback=3
+
+      ...
+
+      22:13:34  Batch 1 of 4 START batch 2026-07 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      22:13:34  Batch 2 of 4 START batch 2026-08 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      22:13:34  Batch 3 of 4 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      22:13:34  Batch 4 of 4 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      ...
+
+      ```
+
+
+      ![Diagram](/book/figs/ch14-incremental-microbatch-2.svg)
+
+
+      Les 22 batches mensuels de `fct_order_items_daily`. Une exécution normale ne reconstruit que les deux derniers ; les anciennes périodes demandent un backfill.
+
+
+      C''est la force et la faiblesse de microbatch. La force : les exécutions sont prévisibles et peu coûteuses, et tu n''écris jamais de filtre sur `{{ this }}`. La faiblesse : une période *plus ancienne que le lookback* n''est jamais touchée par les exécutions normales. Dans notre projet, les données du jour 2 contiennent des commandes de janvier 2026, chargées « aujourd''hui » (octobre 2026 d''après l''horloge) : dix mois de retard. Une exécution normale ne les verra pas (Lab 14.4). Choisis `lookback` d''après le retard que tes données peuvent vraiment avoir, et fais un backfill pour le reste.
+
+
+      La même faiblesse donne à microbatch sa propre version du piège `--empty`. Nous avons lancé `dbt run --empty` sur un `fct_order_items_daily` tout neuf : les 22 batches se sont exécutés, avec 0 ligne. L''exécution normale suivante n''a traité que 2026-09 et 2026-10, et la table avait toujours **0 ligne** : toute l''année 2025 manquait. Après une exécution vide, reconstruis un model microbatch avec `--full-refresh` (ou fais un backfill de l''historique).
+
+
+      ## Backfills avec `--event-time-start` et `--event-time-end`
+
+
+      Un **backfill** reconstruit une période passée choisie. Avec microbatch tu n''écris aucun code spécial : tu donnes la période sur la ligne de commande (`dbt run` ou `dbt build`) :
+
+
+      ```bash
+
+      $ dbt run --select fct_order_items_daily --event-time-start ''2026-01-01'' --event-time-end ''2026-02-01''
+
+      ```
+
+
+      Les règles exactes, toutes vérifiées :
+
+
+      - **Les deux flags sont obligatoires ensemble.** Avec seulement le début, dbt s''arrête avant de rien faire :
+
+
+      *Résultat*
+
+
+      ```text
+
+      22:12:13  Encountered an error:
+
+      The flag `--event-time-start` was specified, but `--event-time-end` was not. When specifying `--event-time-start`, `--event-time-end` must also be present.
+
+      ...
+
+      ```
+
+
+      - **Début inclus, fin exclue** (c''est ainsi que `dbt run --help` les décrit). Les batches couvrent `[start, end)`.
+
+
+      - **dbt travaille avec des batches entiers.** Le début est arrondi vers le bas au début de son batch, la fin est arrondie vers le haut à la fin de son batch, sauf si elle est déjà sur une frontière. Vrais exemples avec des batches mensuels :
+
+
+      | **`--event-time-start`** | **`--event-time-end`** | **Batches exécutés**                                         |
+
+      |:--------------|:--------------|:-------------------------------------------------------------|
+
+      | `2026-01-01`     | `2026-02-01`     | 2026-01 (un batch ; février exclu : la fin est exclue) |
+
+      | `2025-11-15`     | `2026-01-01`     | 2025-11 (le mois *entier*, à partir du 2025-11-01) et 2025-12     |
+
+      | `2025-12-01`     | `2026-01-15`     | 2025-12 et 2026-01 (tout janvier)                   |
+
+
+      > [!TRAP]
+
+      >
+
+      > « `--event-time-start` seul fait un backfill depuis cette date jusqu''à maintenant » est faux (piège T78) : les deux flags sont nécessaires, et la fin est exclue. Avec des batches quotidiens, `--event-time-start 2025-12-30 --event-time-end 2026-01-01` exécute exactement les batches du 30 et du 31 décembre.
+
+      >
+
+
+      ## Full refresh d''un model microbatch
+
+
+      `--full-refresh` sur un model microbatch reconstruit chaque batch de `begin` à maintenant (nous avons obtenu les 22 batches, de 2025-01 à 2026-10). Sur une grosse table cela peut vouloir dire des milliers de requêtes, et les batches plus anciens que la rétention de la source seraient perdus. La documentation de dbt recommande donc `full_refresh: false` sur les models microbatch, et des backfills ciblés avec `--event-time-start` et `--event-time-end` pour retraiter l''historique. La valeur de `begin` peut aussi être calculée (par exemple « hier » avec `modules.datetime`), mais une date fixe est plus facile à raisonner.
+
+
+      > [!LAB|Lab pratique : 14.4 — Le jour 2 arrive : les deux models incrémentaux au travail]
+
+      >
+
+      > **Objectifs de l''examen :** 1.11, 1.14
+
+      >
+
+      > 1.  **Applique le jour 2** (ferme d''abord les autres sessions DuckDB) :
+
+      >
+
+      > ```bash
+
+      > $ cd ~/dbt-course/practice
+
+      > $ duckdb practice.duckdb < updates/day2.sql
+
+      > ```
+
+      >
+
+      >     Table de contrôle attendue :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > +-------------------------+--------+
+
+      > | table_name              | n_rows |
+
+      > +-------------------------+--------+
+
+      > | jaffle_shop.customers   |    100 |
+
+      > | jaffle_shop.orders      |    320 |
+
+      > | jaffle_shop.order_items |    638 |
+
+      > | jaffle_shop.products    |     12 |
+
+      > | stripe.payments         |    371 |
+
+      > +-------------------------+--------+
+
+      > ```
+
+      >
+
+      > 2.  **Prédis le travail de l''exécution incrémentale.** `fct_orders` contient encore le jour 1 (300 lignes, `loaded_at` le plus récent 2025-12-31 16:22:00). Exécute le filtre à la main :
+
+      >
+
+      > ```bash
+
+      > $ cd ~/dbt-course/jaffle_dbt
+
+      > $ dbt show --inline "select count(*) as rows_to_process from {{ ref(''int_orders__enriched'') }} where loaded_at > (select coalesce(max(loaded_at), ''1900-01-01'') from {{ ref(''fct_orders'') }})"
+
+      > ...
+
+      > | rows_to_process |
+
+      > | --------------- |
+
+      > |              33 |
+
+      > $ dbt show --inline "select count(*) filter (where order_id <= 300) as changed_orders, count(*) filter (where order_id > 300) as new_orders from {{ ref(''int_orders__enriched'') }} where loaded_at > ''2025-12-31 16:22:00''"
+
+      > ...
+
+      > | changed_orders | new_orders |
+
+      > | -------------- | ---------- |
+
+      > |             13 |         20 |
+
+      > ```
+
+      >
+
+      >     33 lignes : 13 commandes modifiées (10 commandes placed maintenant shipped, 3 commandes shipped maintenant completed) et 20 nouvelles commandes (301 à 320).
+
+      >
+
+      > 3.  **Exécute le model incrémental** et vérifie-le :
+
+      >
+
+      > ```bash
+
+      > $ dbt run --select fct_orders
+
+      > ...
+
+      > 22:14:24  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]
+
+      > 22:14:24  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.21s]
+
+      > ...
+
+      > 22:14:24  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
+
+      > $ dbt show --inline "select count(*) as n_rows, count(distinct order_id) as n_orders, max(loaded_at) as max_loaded_at, sum(amount) as total_amount from {{ ref(''fct_orders'') }}"
+
+      > ...
+
+      > | n_rows | n_orders |       max_loaded_at | total_amount |
+
+      > | ------ | -------- | ------------------- | ------------ |
+
+      > |    320 |      320 | 2026-01-04 16:13:00 |      5,443.2 |
+
+      > $ dbt show --inline "select order_id, status, amount, credit_card_amount, loaded_at from {{ ref(''fct_orders'') }} where order_id in (255, 288, 301) order by order_id"
+
+      > ...
+
+      > | order_id | status    | amount | credit_card_amount |           loaded_at |
+
+      > | -------- | --------- | ------ | ------------------ | ------------------- |
+
+      > |      255 | completed |   18.4 |               18.4 | 2026-01-02 07:50:00 |
+
+      > |      288 | shipped   |   34.0 |               34.0 | 2026-01-02 07:00:00 |
+
+      > |      301 | completed |    6.0 |                6.0 | 2026-01-01 08:00:00 |
+
+      > ```
+
+      >
+
+      >     De 300 à 320 lignes et 320 commandes distinctes : les 13 commandes modifiées ont été *mises à jour sur place* (la commande 288 est maintenant shipped et payée) et les 20 nouvelles insérées. Pas de doublons : c''est le `merge` sur `order_id` au travail.
+
+      >
+
+      > 4.  **Maintenant le model microbatch.** Reconstruis d''abord son parent (une `table`), pour qu''il contienne les 32 nouvelles lignes de commande de janvier 2026 ; puis exécute normalement le model microbatch :
+
+      >
+
+      > ```bash
+
+      > $ dbt run --select fct_order_items
+
+      > ...
+
+      > 22:14:44  1 of 1 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.07s]
+
+      > ...
+
+      > $ dbt run --select fct_order_items_daily
+
+      > ...
+
+      > 22:14:46  1 of 1 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
+
+      > 22:14:46  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      > 22:14:46  Batch 1 of 2 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily ............ [OK in 0.07s]
+
+      > 22:14:46  Batch 2 of 2 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      > 22:14:46  Batch 2 of 2 OK created batch 2026-10 of dbt_adnane.fct_order_items_daily ............ [OK in 0.05s]
+
+      > 22:14:46  1 of 1 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.12s]
+
+      > ...
+
+      > $ dbt show --inline "select count(*) as rows_in_january_2026 from {{ ref(''fct_order_items_daily'') }} where order_date >= ''2026-01-01'' and order_date < ''2026-02-01''"
+
+      > ...
+
+      > | rows_in_january_2026 |
+
+      > | -------------------- |
+
+      > |                    0 |
+
+      > ```
+
+      >
+
+      >     L''exécution est verte, mais janvier manque : son batch est plus ancien que le lookback (figure [14.10.1](/app/lessons/c14-s10)).
+
+      >
+
+      > 5.  **Fais le backfill de janvier 2026 :**
+
+      >
+
+      > ```bash
+
+      > $ dbt run --select fct_order_items_daily --event-time-start ''2026-01-01'' --event-time-end ''2026-02-01''
+
+      > ...
+
+      > 22:14:58  1 of 1 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
+
+      > 22:14:58  Batch 1 of 1 START batch 2026-01 of dbt_adnane.fct_order_items_daily ................. [RUN]
+
+      > 22:14:58  Batch 1 of 1 OK created batch 2026-01 of dbt_adnane.fct_order_items_daily ............ [OK in 0.08s]
+
+      > 22:14:58  1 of 1 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.08s]
+
+      > ...
+
+      > 22:14:58  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
+
+      > ```
+
+      >
+
+      > 6.  **Vérifie les totaux par rapport au parent :**
+
+      >
+
+      > ```bash
+
+      > $ dbt show --inline "select count(*) as n_rows, sum(quantity) as quantity, sum(revenue) as revenue, count(*) filter (where order_date >= ''2026-01-01'') as rows_in_2026 from {{ ref(''fct_order_items_daily'') }}"
+
+      > ...
+
+      > | n_rows | quantity | revenue | rows_in_2026 |
+
+      > | ------ | -------- | ------- | ------------ |
+
+      > |    596 |     1064 | 5,443.2 |           32 |
+
+      > $ dbt show --inline "select sum(quantity) as quantity, sum(line_amount) as revenue from {{ ref(''fct_order_items'') }}"
+
+      > ...
+
+      > | quantity | revenue |
+
+      > | -------- | ------- |
+
+      > |     1064 | 5,443.2 |
+
+      > ```
+
+      >
+
+      > **Résultat attendu :** `fct_orders` a 320 lignes (5,443.2) après une exécution qui a traité 33 lignes (13 mises à jour, 20 insérées) ; `fct_order_items_daily` a 596 lignes et les mêmes totaux que `fct_order_items` (quantité 1064, chiffre d''affaires 5,443.2) après un backfill d''un seul batch. Tes données brutes sont de nouveau au jour 2, donc `dbt snapshot` et `dbt build` sont sans danger à partir de maintenant.
+
+      >'
+  lessons/c14-s10/title:
+    h: f11ef4310c
+    t: 14.10 Quels batches s'exécutent ? Lookback, données tardives et backfills
+  lessons/c14-s11/body:
+    h: 12ab8ed9e4
+    t: 'Comme les batches sont indépendants, un mauvais batch ne ruine pas les autres. Le statut d''un node de model microbatch est :
+
+
+      - `SUCCESS` : tous les batches ont réussi ;
+
+
+      - `PARTIAL SUCCESS (n/m)` : n batches sur m ont réussi. Les batches réussis *sont* écrits dans la table ; ceux qui ont échoué ne le sont pas ;
+
+
+      - `ERROR` : aucun batch n''a réussi (par exemple le premier batch a échoué et dbt a sauté les autres).
+
+
+      Un succès partiel compte comme une erreur dans la ligne `Done.`, et la commande se termine avec le code de sortie 1, donc un job ou un pipeline de CI voit un échec. Voici une vraie exécution d''un model de test dont le batch de juin 2025 échoue exprès (Lab 14.5) :
+
+
+      *Résultat*
+
+
+      ```text
+
+      22:19:16  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_adnane.mb_retry .................... [ERROR in 0.02s]
+
+      ...
+
+      22:19:16  1 of 1 PARTIALLY created sql microbatch model dbt_adnane.mb_retry .............. [PARTIAL SUCCESS (21/22) in 0.46s]
+
+      22:19:16
+
+      22:19:16  Finished running 1 incremental model in 0 hours 0 minutes and 0.51 seconds (0.51s).
+
+      22:19:16
+
+      22:19:16  Completed with 1 partial success and 0 warnings
+
+      22:19:16
+
+      22:19:16  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1
+
+      ```
+
+
+      dbt enregistre les batches dans `target/run_results.json` : chaque résultat d''un model microbatch a une entrée `batch_results` avec les listes `successful` et `failed`. Affiché avec un petit one-liner Python (mois seulement) :
+
+
+      *Résultat*
+
+
+      ```text
+
+      model.jaffle_dbt.mb_retry partial success {''successful'': [''2025-01'', ''2025-02'', ''2025-03'', ''2025-04'', ''2025-05'', ''2025-07'', ''2025-08'', ''2025-09'', ''2025-10'', ''2025-11'', ''2025-12'', ''2026-01'', ''2026-02'', ''2026-03'', ''2026-04'', ''2026-05'', ''2026-06'', ''2026-07'', ''2026-08'', ''2026-09'', ''2026-10''], ''failed'': [''2025-06'']}
+
+      ```
+
+
+      `dbt retry` ([chapitre 24](/app/modules/c24-state-defer-retry)) lit ce fichier et ne ré-exécute que ce qui a échoué. Pour un model microbatch, cela veut dire **seulement les batches en échec** : après avoir corrigé le bug, le retry a exécuté un batch, 2025-06, pas 22.
+
+
+      > [!TRAP]
+
+      >
+
+      > « Si un batch échoue, tout le model doit être ré-exécuté » est faux (piège T79) : `dbt retry` ne retraite que les batches en échec. Dans la dbt platform, le bouton de job **Rerun** → **Rerun from failure** fait la même chose (il utilise `dbt retry`). Mais retry dépend du *dernier* `run_results.json` : une commande qui le réécrit entre l''échec et le retry (`dbt compile`, `dbt show`…) casse la chaîne. Nous avons lancé `dbt show` avant `dbt retry` par erreur et obtenu :
+
+      >
+
+      > ```text
+
+      > 22:19:04  Encountered an error:
+
+      > ''NoneType'' object has no attribute ''name''
+
+      > ```
+
+      >
+
+      > Avec `dbt compile` entre les deux, `dbt retry` a affiché `Nothing to do` et juin 2025 est resté manquant (`dbt ls` ne réécrit pas le fichier, donc il est sans danger).
+
+      >
+
+
+      > [!LAB|Lab pratique : 14.5 — Casse un batch, puis refais-le (bac à sable)]
+
+      >
+
+      > **Objectifs de l''examen :** 1.14, 7.2
+
+      >
+
+      > 1.  Crée un model temporaire avec un bug qui ne touche que juin 2025 :
+
+      >
+
+      > **models/playground/mb_retry.sql**
+
+      >
+
+      > ```sql
+
+      > {{ config(materialized=''incremental'', incremental_strategy=''microbatch'',
+
+      >           event_time=''order_date'', begin=''2025-01-01'', batch_size=''month'') }}
+
+      >
+
+      > select
+
+      >     order_date,
+
+      >     sum(quantity) as quantity,
+
+      >     -- BUG on purpose: ''oops'' cannot become an integer (June 2025 only)
+
+      >     cast(case when order_date >= ''2025-06-01'' and order_date < ''2025-07-01''
+
+      >               then ''oops'' else ''0'' end as integer) as check_value
+
+      > from {{ ref(''fct_order_items'') }}
+
+      > group by order_date
+
+      > ```
+
+      >
+
+      > 2.  Exécute-le. Le batch 6 échoue, les 21 autres réussissent :
+
+      >
+
+      > ```bash
+
+      > $ dbt run --select mb_retry
+
+      > ...
+
+      > 22:18:45  Unhandled error while executing
+
+      > Exception on worker thread. Runtime Error
+
+      >   Conversion Error: Could not convert string ''oops'' to INT32
+
+      >
+
+      >   LINE 17:     cast(case when order_date >= ''2025-06-01'' and order_date...
+
+      >                ^
+
+      > 22:18:45  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_adnane.mb_retry .................... [ERROR in 0.02s]
+
+      > ...
+
+      > 22:18:45  1 of 1 PARTIALLY created sql microbatch model dbt_adnane.mb_retry .............. [PARTIAL SUCCESS (21/22) in 0.43s]
+
+      > ...
+
+      > 22:18:45  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1
+
+      > ```
+
+      >
+
+      > 3.  Corrige le bug : remplace `then ''oops''` par `then ''0''` (et le commentaire par `-- FIXED: no more ''oops''`). Ne lance *aucune* autre commande dbt maintenant.
+
+      >
+
+      > 4.  Retry :
+
+      >
+
+      > ```bash
+
+      > $ dbt retry
+
+      > ...
+
+      > 22:19:19  1 of 1 START sql microbatch model dbt_adnane.mb_retry .......................... [RUN]
+
+      > 22:19:19  Batch 1 of 1 START batch 2025-06 of dbt_adnane.mb_retry .............................. [RUN]
+
+      > 22:19:19  Batch 1 of 1 OK created batch 2025-06 of dbt_adnane.mb_retry ......................... [OK in 0.07s]
+
+      > 22:19:19  1 of 1 OK created sql microbatch model dbt_adnane.mb_retry ..................... [SUCCESS in 0.08s]
+
+      > ...
+
+      > 22:19:19  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
+
+      > $ dbt show --inline "select count(*) as n_rows, count(*) filter (where order_date >= ''2025-06-01'' and order_date < ''2025-07-01'') as june_rows from {{ ref(''mb_retry'') }}"
+
+      > ...
+
+      > | n_rows | june_rows |
+
+      > | ------ | --------- |
+
+      > |    195 |        14 |
+
+      > ```
+
+      >
+
+      > 5.  Nettoie : `rm -r models/playground`, et éventuellement `duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.mb_retry;"`.
+
+      >
+
+      > **Résultat attendu :** le retry a traité un batch (2025-06) ; la table a une ligne par jour de commande (195 jours, dont 14 en juin 2025) ; `git status` ne liste plus `models/playground/`.
+
+      >'
+  lessons/c14-s11/title:
+    h: 605a9363c9
+    t: 14.11 Batches en échec, succès partiel et `dbt retry`
+  lessons/c14-s12/body:
+    h: '0123226700'
+    t: "Rien dans ce chapitre n'est propre à dbt Core. Les configs, le SQL et les flags sont les mêmes dans la dbt platform :\n\n- **IDE Studio.** Tu tapes les mêmes commandes dans la barre de commande (`dbt run --select fct_orders\n        --full-refresh`, `dbt run --select fct_order_items_daily --event-time-start …`). Quand tu compiles ou prévisualises un model incrémental, la branche `is_incremental()` n'apparaît que si la table existe déjà dans *ton* schema de développement.\n\n- **Environments.** Chaque environment (développement, CI, production) écrit dans son propre schema, donc chacun a ses propres tables incrémentales. Un job de CI qui construit dans un nouveau schema vide exécute chaque model incrémental comme une *première exécution* ; s'il utilise `--empty`, rappelle-toi les pièges des [sections 14.3.1](/app/lessons/c14-s03) et [14.10](/app/lessons/c14-s10) ([chapitre 25](/app/modules/c25-environments-ci)).\n\n- **Deploy jobs.** Un job planifié avec `dbt build` met à jour les models incrémentaux de façon incrémentale. Une reconstruction est une décision séparée : un job (ou une exécution manuelle) avec `dbt build --full-refresh`, idéalement avec `--select` pour la limiter. Protège les énormes tables avec `full_refresh: false`.\n\n- **Échecs.** Dans **Run History**, **Rerun** → **Rerun from failure** utilise `dbt retry` : les nodes en échec, et pour les models microbatch seulement les batches en échec.\n\n**`event_time` et `--sample` (objectif 1.13).** Les configs `event_time` que tu as ajoutées dans le Lab 14.3 ont un deuxième usage. Une commande comme `dbt run --sample=\"3 days\"` construit les models sur une tranche de temps des données (une fenêtre fixe est aussi possible, [chapitre 16](/app/modules/c16-commands-selection)), et la tranche n'est appliquée *qu'*aux refs et sources qui ont un `event_time`. La vraie source compilée de `stg_jaffle_shop__orders` avec `--sample=\"{'start': '2026-01-01', 'end': '2026-01-05'}\"` (fin exclue) :\n\n*Résultat*\n\n```text\n(select * from \"practice\".\"jaffle_shop\".\"orders\" where order_date >= '2026-01-01 00:00:00+00:00' and order_date < '2026-01-05 00:00:00+00:00')\n```\n\nSans `event_time` sur `jaffle_shop.orders`, l'échantillon lirait toute la table.\n\n**Tester la logique incrémentale.** Un unit test peut vérifier les deux branches de `fct_orders` : tu simules `is_incremental()` avec `overrides: macros: is_incremental: true` et tu donnes les lignes « déjà dans la table » comme une entrée nommée `this`. Cela se fait au [chapitre 19](/app/modules/c19-unit-tests) (et c'est le piège T129 : un full refresh ne teste pas la branche incrémentale).\n\n> [!LAB|Lab pratique : 14.6 — Full refresh, build final, commit et comparaison]\n>\n> **Objectifs de l'examen :** 1.2, 1.11, 1.14\n>\n> 1.  **Prouve que le chemin incrémental et une reconstruction complète donnent la même chose :**\n>\n> ```bash\n> $ dbt run --select fct_orders --full-refresh\n> ...\n> 22:21:53  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]\n> 22:21:53  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.13s]\n> ...\n> 22:21:53  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> $ dbt show --inline \"select count(*) as n_rows, sum(amount) as total_amount from {{ ref('fct_orders') }}\"\n> ...\n> | n_rows | total_amount |\n> | ------ | ------------ |\n> |    320 |      5,443.2 |\n> ```\n>\n>     Les mêmes 320 lignes et 5,443.2 qu'après l'exécution incrémentale du Lab 14.4 : le filtre et le `merge` ont fait ce qu'il fallait.\n>\n> 2.  **Construis tout** (les données brutes sont au jour 2, donc les snapshots sont sans danger) :\n>\n> ```bash\n> $ dbt build\n> ...\n> 22:21:56  24 of 27 START sql microbatch model dbt_adnane.fct_order_items_daily ........... [RUN]\n> 22:21:56  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]\n> ...\n> 22:21:57  26 of 27 OK created sql incremental model dbt_adnane.fct_orders ................ [OK in 0.20s]\n> ...\n> 22:21:57  24 of 27 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 0.27s]\n> ...\n> 22:21:57  Finished running 2 incremental models, 1 seed, 2 snapshots, 3 table models, 12 data tests, 7 view models in 0 hours 0 minutes and 1.09 seconds (1.09s).\n> ...\n> 22:21:57  Done. PASS=27 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=27\n> ```\n>\n>     Remarque que `dbt build` compte le model microbatch parmi les « 2 incremental models ».\n>\n> 3.  **Liste les models incrémentaux par stratégie** (sélection par config, [chapitre 16](/app/modules/c16-commands-selection)) :\n>\n> ```bash\n> $ dbt ls -s config.materialized:incremental --output name -q\n> fct_order_items_daily\n> fct_orders\n> $ dbt ls -s config.incremental_strategy:microbatch --output name -q\n> fct_order_items_daily\n> ```\n>\n> 4.  **Commite :**\n>\n> ```bash\n> $ git add .\n> $ git status --short\n> A  models/intermediate/_intermediate__models.yml\n> M  models/marts/_marts__models.yml\n> A  models/marts/fct_order_items_daily.sql\n> M  models/marts/fct_orders.sql\n> M  models/staging/jaffle_shop/_jaffle_shop__models.yml\n> M  models/staging/jaffle_shop/_jaffle_shop__sources.yml\n> M  models/staging/stripe/_stripe__models.yml\n> M  models/staging/stripe/_stripe__sources.yml\n> $ git commit -m \"Incremental fct_orders (merge on order_id), microbatch fct_order_items_daily, event_time configs\"\n> ...\n> $ git log --oneline -1\n> b15358d Incremental fct_orders (merge on order_id), microbatch fct_order_items_daily, event_time configs\n> ```\n>\n>     Huit fichiers : deux nouveaux, six modifiés. Ton hash de commit sera différent.\n>\n> 5.  **Compare avec la référence** (le remote `reference` a été ajouté dans un chapitre précédent ; sinon, suis le README du dépôt de référence) :\n>\n> ```bash\n> $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> $ git diff ref-ch14 --stat\n> ```\n>\n>     Attendu : aucune sortie, ou seulement des différences dans les commentaires et les lignes vides. Si `fct_orders.sql` diffère dans le filtre, vérifie que tu as la version avec `coalesce`.\n>\n> **Résultat attendu :** ton projet correspond au tag `ch14` : `fct_orders` est incrémental (`merge` sur `order_id`, `on_schema_change='append_new_columns'`, filtre avec `coalesce`), `fct_order_items_daily` est un model microbatch (batches mensuels à partir de 2025-01-01, lookback 1), et `event_time` est défini sur deux sources (`jaffle_shop.orders`, `stripe.payments`) et cinq models en amont (`stg_jaffle_shop__orders`, `stg_stripe__payments`, `int_orders__enriched`, `fct_orders`, `fct_order_items`), plus le model microbatch lui-même.\n>"
+  lessons/c14-s12/title:
+    h: 1a7c296f00
+    t: 14.12 Dans la dbt platform, et fin du chapitre
+  lessons/c14-sum/body:
+    h: '38626e0374'
+    t: '- Un model incrémental est une table construite entièrement la première fois, puis mise à jour avec seulement les lignes sélectionnées par `{% if is_incremental() %}`. Utilise-le quand une table est trop grosse ou trop lente à reconstruire, pas par défaut.
+
+
+      - `is_incremental()` n''est vrai que si la *table* du model existe, que le model est incrémental, et qu''il n''y a pas de full refresh. `{{ this }}` est la propre relation du model. `dbt show -s` sur un model incrémental existant prévisualise le `SELECT` filtré (les lignes de la prochaine exécution), pas la table.
+
+
+      - Un filtre sûr utilise l''heure de *chargement*, se place tôt dans le SQL, et enveloppe le maximum dans `coalesce` : sinon une table vide (après `--empty`) reste vide. Les données tardives demandent une fenêtre de rattrapage et une clé.
+
+
+      - `unique_key` (une colonne ou une liste) doit être unique et non nulle. `append` l''ignore ; des doublons ou des clés `NULL` dans les nouvelles lignes créent des doublons.
+
+
+      - Stratégies : `append` (événements immuables), `merge` (upsert par clé ; défaut sur Snowflake, BigQuery, Databricks), `delete+insert` (défaut de dbt-duckdb ; Postgres/Redshift avec une clé), `insert_overwrite` (partitions : BigQuery, Spark, Databricks ; table entière sur Snowflake), `microbatch` (tranches de temps). `merge_update_columns`/`merge_exclude_columns` limitent les colonnes mises à jour ; `incremental_predicates` limitent le scan de la cible.
+
+
+      - `on_schema_change` : `ignore` (défaut), `fail`, `append_new_columns`, `sync_all_columns`. Aucun ne remplit les anciennes lignes. Avec un contrat : `append_new_columns` ou `fail`.
+
+
+      - `--full-refresh` (`-f`) supprime et reconstruit ; la config `full_refresh` l''emporte sur lui (`false` : jamais, `true` : toujours).
+
+
+      - Microbatch demande `event_time`, `begin`, `batch_size` (`hour`/`day`/`month`/`year`) ; `lookback` vaut 1 par défaut. Tu écris le SQL d''un batch ; dbt filtre les entrées qui ont `event_time` (les autres sont lues en entier, `.render()` permet de s''en passer).
+
+
+      - Une exécution microbatch normale couvre le batch courant plus `lookback`, d''après l''horloge. Backfill avec `--event-time-start` et `--event-time-end` (les deux obligatoires, fin exclue). Les batches en échec donnent `PARTIAL SUCCESS` ; `dbt retry` ne ré-exécute qu''eux.'
+  lessons/c14-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: '2052517642'
+    t: Chapitre 14 — Models incrémentaux et microbatch
+  quiz/questions/c14-q01/explanation:
+    h: bb07f205f5
+    t: 'Toutes les conditions sont remplies : table existante, matérialisation incrémentale, pas de full refresh. A : à la première exécution la table n''existe pas. B : `--full-refresh` le met à `False`. D : l''objet existant est une view, pas une table ; dbt construit la table à partir de toutes les lignes.'
+  quiz/questions/c14-q01/options/0:
+    h: cc687dc311
+    t: Le model est configuré comme incrémental et s'exécute pour la première fois dans un nouveau schema.
+  quiz/questions/c14-q01/options/1:
+    h: 81f43697f2
+    t: La table du model existe, et tu lances `dbt run --full-refresh`.
+  quiz/questions/c14-q01/options/2:
+    h: d743feab2b
+    t: La table du model existe, le model est matérialisé en incrémental, et aucun full refresh n'est demandé.
+  quiz/questions/c14-q01/options/3:
+    h: c6a607c9e8
+    t: Un objet portant le nom du model existe comme view, et le model vient d'être changé en incrémental.
+  quiz/questions/c14-q01/prompt:
+    h: 8eaa45423a
+    t: Dans quelle situation `is_incremental()` renvoie-t-il `True` ?
+  quiz/questions/c14-q02/explanation:
+    h: e82c1dda14
+    t: 'Les lignes ne changent jamais, donc rien n''a besoin de correspondre : `append` est un seul insert peu coûteux. A et C fonctionnent mais scannent la cible pour faire correspondre les clés, ce qui coûte plus cher sans bénéfice. D reconstruit deux milliards de lignes toutes les heures : le contraire de peu coûteux.'
+  quiz/questions/c14-q02/options/0:
+    h: 0f6b820293
+    t: '`merge` avec `unique_key=''event_id''`'
+  quiz/questions/c14-q02/options/1:
+    h: dd18e9d325
+    t: '`append`'
+  quiz/questions/c14-q02/options/2:
+    h: 24034f7348
+    t: '`delete+insert` avec `unique_key=''event_id''`'
+  quiz/questions/c14-q02/options/3:
+    h: bcf8e3496d
+    t: 'Pas de model incrémental : une `table` reconstruite toutes les heures'
+  quiz/questions/c14-q02/prompt:
+    h: 34b7616504
+    t: Une table reçoit deux milliards d'événements de clic par mois. Un événement n'est jamais modifié après son écriture. L'équipe veut la stratégie incrémentale la moins chère. Laquelle ?
+  quiz/questions/c14-q03/explanation:
+    h: bec418ee4c
+    t: 'Des lignes qui changent avec une clé fiable : un upsert, et `merge` est le défaut de Snowflake pour cela. A crée une ligne par version (doublons). C sur Snowflake remplace la table *entière*, pas des partitions. D : microbatch n''est pas un upsert par clé (et `order_date` ne change jamais, donc une ancienne commande modifiée ne serait pas dans un batch récent).'
+  quiz/questions/c14-q03/options/0:
+    h: de2856dc3a
+    t: '`incremental_strategy=''append''`, filtre sur `updated_at`'
+  quiz/questions/c14-q03/options/1:
+    h: 3121b8b4a3
+    t: '`incremental_strategy=''merge''`, `unique_key=''order_id''`, filtre sur `updated_at`'
+  quiz/questions/c14-q03/options/2:
+    h: 0bb8d15ee7
+    t: '`incremental_strategy=''insert_overwrite''`, filtre sur `order_date`'
+  quiz/questions/c14-q03/options/3:
+    h: 1c82a1628b
+    t: '`incremental_strategy=''microbatch''`, `event_time=''order_date''`, `unique_key=''order_id''`'
+  quiz/questions/c14-q03/prompt:
+    h: 22e45b20d4
+    t: Sur Snowflake, un model `orders` doit refléter les changements de statut (placed → shipped → completed). Chaque commande a un `order_id` unique et jamais nul, et une commande modifiée reçoit un nouveau `updated_at`. Quelle configuration convient le mieux ?
+  quiz/questions/c14-q04/explanation:
+    h: 7f6c941587
+    t: '`begin` et `batch_size` sont obligatoires (le parsing échoue sans eux). B est facultatif (défaut 1). D n''est pas utilisé par microbatch (dbt-duckdb le rejette même ; seul dbt-postgres en a besoin). E est facultatif (dbt décide).'
+  quiz/questions/c14-q04/options/0:
+    h: 3f77f7944e
+    t: '`begin`'
+  quiz/questions/c14-q04/options/1:
+    h: 3ead15e282
+    t: '`lookback`'
+  quiz/questions/c14-q04/options/2:
+    h: 51ba21eea1
+    t: '`batch_size`'
+  quiz/questions/c14-q04/options/3:
+    h: 550ccf7710
+    t: '`unique_key`'
+  quiz/questions/c14-q04/options/4:
+    h: 0fa285fd32
+    t: '`concurrent_batches`'
+  quiz/questions/c14-q04/prompt:
+    h: 4560b25679
+    t: En plus de `materialized='incremental'`, `incremental_strategy='microbatch'` et `event_time`, quelles **deux** configs sont obligatoires pour un model microbatch ?
+  quiz/questions/c14-q05/explanation:
+    h: 0affc7786d
+    t: . Une nouvelle colonne n'est pas ajoutée et l'exécution réussit ; une colonne retirée fait échouer l'exécution.
+  quiz/questions/c14-q05/prompt:
+    h: 236225f9d4
+    t: Si tu ne définis pas `on_schema_change` sur un model incrémental, sa valeur est \_\_\_\_\_\_.
+  quiz/questions/c14-q06/explanation:
+    h: b9827ff44a
+    t: (ou sa forme courte `-f`). La table est supprimée et reconstruite à partir de la requête complète.
+  quiz/questions/c14-q06/prompt:
+    h: a5dc16c935
+    t: Pour supprimer et reconstruire `fct_orders` à partir de toutes les données, tu lances `dbt run --select fct_orders` \_\_\_\_\_\_.
+  quiz/questions/c14-q07/explanation:
+    h: 85888fe96c
+    t: Retiens que seul `sync_all_columns` retire des colonnes, et qu'aucun mode ne remplit les anciennes lignes.
+  quiz/questions/c14-q07/extra/right/0:
+    h: ae351fdb03
+    t: Ajoute la nouvelle colonne et supprime celle qui manque.
+  quiz/questions/c14-q07/extra/right/1:
+    h: 6e45bd0f62
+    t: Ajoute la nouvelle colonne, garde l'ancienne.
+  quiz/questions/c14-q07/extra/right/2:
+    h: 2fdaafeb00
+    t: S'arrête avec une erreur « out of sync », n'écrit rien.
+  quiz/questions/c14-q07/extra/right/3:
+    h: 2f013dda95
+    t: N'ajoute pas la nouvelle colonne ; la colonne retirée fait échouer l'exécution.
+  quiz/questions/c14-q07/options/0:
+    h: c356cb8def
+    t: '`ignore`'
+  quiz/questions/c14-q07/options/1:
+    h: 6611c35660
+    t: '`fail`'
+  quiz/questions/c14-q07/options/2:
+    h: 43d885e171
+    t: '`append_new_columns`'
+  quiz/questions/c14-q07/options/3:
+    h: 453f361328
+    t: '`sync_all_columns`'
+  quiz/questions/c14-q07/prompt:
+    h: a9042b3625
+    t: Associe chaque valeur de `on_schema_change` à son comportement quand le model gagne une colonne et en perd une autre.
+  quiz/questions/c14-q08/explanation:
+    h: c0bc658fea
+    t: '`delete+insert` utilise deux instructions ; `merge` une ; `insert_overwrite` travaille par partition et ignore `unique_key`.'
+  quiz/questions/c14-q08/extra/right/0:
+    h: 52bb76f9be
+    t: Remplace des partitions entières trouvées dans les nouvelles données.
+  quiz/questions/c14-q08/extra/right/1:
+    h: 6fb9769a40
+    t: Supprime les lignes de la cible dont la clé est dans les nouvelles données, puis insère toutes les nouvelles lignes.
+  quiz/questions/c14-q08/extra/right/2:
+    h: 6d746a8fa0
+    t: Insère les nouvelles lignes, ne met jamais à jour.
+  quiz/questions/c14-q08/extra/right/3:
+    h: c019420530
+    t: Reconstruit des tranches de temps indépendantes définies par `event_time`.
+  quiz/questions/c14-q08/extra/right/4:
+    h: '4081580e80'
+    t: Met à jour les lignes qui correspondent à la clé, insère les autres, en une seule instruction.
+  quiz/questions/c14-q08/options/0:
+    h: dd18e9d325
+    t: '`append`'
+  quiz/questions/c14-q08/options/1:
+    h: 06dbca191a
+    t: '`merge`'
+  quiz/questions/c14-q08/options/2:
+    h: 578b243c2f
+    t: '`delete+insert`'
+  quiz/questions/c14-q08/options/3:
+    h: b9ad246d60
+    t: '`insert_overwrite`'
+  quiz/questions/c14-q08/options/4:
+    h: 2ee663be91
+    t: '`microbatch`'
+  quiz/questions/c14-q08/prompt:
+    h: 3d23e2d64a
+    t: Associe chaque stratégie à ce que fait une exécution incrémentale.
+  quiz/questions/c14-q09/explanation:
+    h: 2bef3f29c5
+    t: La recherche de la relation se fait quand `is_incremental()` est évalué pendant le rendu ; puis les lignes filtrées vont dans une table temporaire, les colonnes sont comparées, et le SQL de la stratégie déplace les lignes.
+  quiz/questions/c14-q09/options/0:
+    h: c2fce10342
+    t: dbt exécute l'instruction `MERGE` de la table temporaire vers la table cible.
+  quiz/questions/c14-q09/options/1:
+    h: e07beb4c61
+    t: dbt cherche la relation du model dans le schema cible et trouve une table.
+  quiz/questions/c14-q09/options/2:
+    h: 82d8ea9897
+    t: dbt compare les colonnes de la table temporaire avec la cible (`on_schema_change`).
+  quiz/questions/c14-q09/options/3:
+    h: 36bb669325
+    t: dbt rend le SQL avec la branche `is_incremental()`.
+  quiz/questions/c14-q09/options/4:
+    h: 8e53bbf3e4
+    t: dbt crée une table temporaire avec les lignes filtrées.
+  quiz/questions/c14-q09/prompt:
+    h: 4132276b98
+    t: 'Mets dans l''ordre ces étapes d''une exécution *ultérieure* (incrémentale) d''un model `merge` :'
+  quiz/questions/c14-q10/explanation:
+    h: f900f80820
+    t: Lis l'erreur, corrige, relance, *puis* vérifie. Si tu lances `dbt show` (ou `dbt compile`) avant `dbt retry`, il réécrit `run_results.json` et le retry ne sait plus ce qui a échoué.
+  quiz/questions/c14-q10/options/0:
+    h: 4633b46fd1
+    t: Vérifie le résultat avec `dbt show`.
+  quiz/questions/c14-q10/options/1:
+    h: 30f113465a
+    t: Lis l'erreur du batch en échec dans la sortie ou dans `logs/dbt.log`.
+  quiz/questions/c14-q10/options/2:
+    h: 99088c63a6
+    t: Lance `dbt retry`.
+  quiz/questions/c14-q10/options/3:
+    h: 5781b6599c
+    t: Corrige le SQL du model.
+  quiz/questions/c14-q10/prompt:
+    h: fe6804e679
+    t: 'Un model microbatch s''est terminé par `PARTIAL SUCCESS (21/22)`. Mets les étapes de reprise dans l''ordre :'
+  quiz/questions/c14-q11/explanation:
+    h: 717af1e4c4
+    t: '`batch_size` doit être `hour`, `day`, `month` ou `year` ; `week` donne une erreur de parsing. La ligne 8 est correcte (`lookback` est facultatif et peut valoir 2) ; la ligne 6 est un `begin` valide.'
+  quiz/questions/c14-q11/prompt:
+    h: 695fe0f459
+    t: Quelle ligne fait échouer tout le projet au parsing ?
+  quiz/questions/c14-q12/explanation:
+    h: f8e6d36b33
+    t: 'Après `--empty`, la table existe mais est vide, donc `max(loaded_at)` est `NULL` et `loaded_at > NULL` n''est jamais vrai. Correction : `coalesce(max(loaded_at), ''1900-01-01'')`, ou un full refresh après l''exécution vide. La ligne 6 est correcte : la branche doit s''exécuter, puisque la table existe.'
+  quiz/questions/c14-q12/prompt:
+    h: 5d5d257557
+    t: Un job de CI a lancé `dbt build --empty`. Depuis, chaque exécution normale de ce model est verte mais insère 0 ligne. Quelle ligne en est la cause ?
+  quiz/questions/c14-q13/explanation:
+    h: 95b1843c3b
+    t: Les batches d'une exécution normale viennent de l'heure actuelle et de `lookback`, pas des données. La fin d'un backfill est exclue.
+  quiz/questions/c14-q13/options/0:
+    h: ec3468e692
+    t: dbt ajoute le filtre de batch à chaque `ref` et `source` dont le node a un `event_time`.
+  quiz/questions/c14-q13/options/1:
+    h: a3b4db4d09
+    t: Une exécution normale choisit ses batches d'après l'`event_time` le plus récent déjà dans la table.
+  quiz/questions/c14-q13/options/2:
+    h: 0ee3761e16
+    t: '`dbt retry` ne ré-exécute que les batches qui ont échoué.'
+  quiz/questions/c14-q13/options/3:
+    h: 56bb8f188f
+    t: '`--event-time-end` est inclus.'
+  quiz/questions/c14-q13/options/4:
+    h: ef32dae5f7
+    t: Une entrée sans `event_time` est lue entièrement pour chaque batch.
+  quiz/questions/c14-q13/prompt:
+    h: c70fea3053
+    t: 'Affirmations sur les models microbatch :'
+  quiz/questions/c14-q14/explanation:
+    h: 2df6e9fbbb
+    t: '`append` ignore la clé. Une clé peut être une liste (`[''order_id'', ''product_id'']`). `NULL = NULL` n''est pas vrai en SQL, donc une clé `NULL` ne correspond jamais : une copie de plus à chaque exécution.'
+  quiz/questions/c14-q14/options/0:
+    h: 4d8f452bdb
+    t: Avec `incremental_strategy='append'`, une `unique_key` empêche les doublons.
+  quiz/questions/c14-q14/options/1:
+    h: 2286a6e800
+    t: '`merge` sans aucune `unique_key` se comporte comme `append`.'
+  quiz/questions/c14-q14/options/2:
+    h: b9dfa97274
+    t: Une `unique_key` peut être une liste de colonnes.
+  quiz/questions/c14-q14/options/3:
+    h: 35e09f4c42
+    t: Les lignes avec une clé `NULL` sont correctement appariées par `merge`.
+  quiz/questions/c14-q14/prompt:
+    h: fa3313117e
+    t: 'Affirmations sur `unique_key` :'
+  quiz/questions/c14-q15/explanation:
+    h: a800138050
+    t: 'La config l''emporte sur le flag ; `false` veut dire « jamais de full refresh ». A est le comportement sans la config. B : il n''y a pas d''erreur, et c''est le danger (l''exécution a l''air normale). D : le model s''exécute.'
+  quiz/questions/c14-q15/options/0:
+    h: ad1a90d633
+    t: La table est supprimée et reconstruite, parce que le flag l'emporte sur la config.
+  quiz/questions/c14-q15/options/1:
+    h: becbebe24e
+    t: dbt lève une erreur parce que la config et le flag sont en désaccord.
+  quiz/questions/c14-q15/options/2:
+    h: 08fc6a057a
+    t: L'exécution est une exécution incrémentale normale ; la table n'est pas reconstruite.
+  quiz/questions/c14-q15/options/3:
+    h: ffa7fa8ac2
+    t: Le model est sauté.
+  quiz/questions/c14-q15/prompt:
+    h: d97d20c273
+    t: Un model a `full_refresh=false` dans sa config. Quelqu'un lance `dbt run --select big_events --full-refresh`. Que se passe-t-il ?
+  quiz/questions/c14-q16/explanation:
+    h: 2abd79b397
+    t: 'Le prédicat restreint les *anciennes* lignes que le `MERGE` peut faire correspondre ; la ligne corrigée ne trouve aucune correspondance dans la fenêtre de 7 jours et est insérée. Nous l''avons reproduit : la commande 255 (novembre) a été dupliquée par un prédicat de décembre. A ignore le prédicat. C : dbt ne vérifie pas les données par rapport aux prédicats. D : les prédicats agissent sur la cible, pas sur les nouvelles données.'
+  quiz/questions/c14-q16/options/0:
+    h: da53fcf9bc
+    t: L'ancienne ligne est mise à jour, comme d'habitude.
+  quiz/questions/c14-q16/options/1:
+    h: b71213d52e
+    t: 'La ligne corrigée ne correspond à aucune ancienne ligne et est insérée : la clé est maintenant dupliquée.'
+  quiz/questions/c14-q16/options/2:
+    h: 16aa2eef38
+    t: L'exécution échoue parce que la ligne est en dehors du prédicat.
+  quiz/questions/c14-q16/options/3:
+    h: cf4d995923
+    t: Le prédicat filtre les nouvelles données, donc la ligne corrigée est ignorée.
+  quiz/questions/c14-q16/prompt:
+    h: 0fca580ba3
+    t: Un model `merge` sur une table énorme ajoute `incremental_predicates=["DBT_INTERNAL_DEST.event_date >= current_date - 7"]`. Une ligne d'il y a 20 jours est corrigée dans la source et arrive dans les nouvelles données. Que se passe-t-il ?
+  quiz/questions/c14-q17/explanation:
+    h: 6a724584d6
+    t: Le remplacement de partitions entières sur une table BigQuery partitionnée, c'est exactement `insert_overwrite`. A demande une clé fiable. B dupliquerait les jours recalculés. D n'est pas supporté par dbt-bigquery.
+  quiz/questions/c14-q17/options/0:
+    h: 06dbca191a
+    t: '`merge`'
+  quiz/questions/c14-q17/options/1:
+    h: dd18e9d325
+    t: '`append`'
+  quiz/questions/c14-q17/options/2:
+    h: b9ad246d60
+    t: '`insert_overwrite`'
+  quiz/questions/c14-q17/options/3:
+    h: 578b243c2f
+    t: '`delete+insert`'
+  quiz/questions/c14-q17/prompt:
+    h: 96c4e094e4
+    t: Sur BigQuery, une table est partitionnée par `event_date`. Chaque exécution recalcule entièrement les trois derniers jours ; il n'y a pas de clé de ligne fiable. Quelle stratégie convient ?
+  quiz/questions/c14-q18/explanation:
+    h: fa9d3f0610
+    t: 'La colonne est ajoutée, et seules les lignes traitées par cette exécution reçoivent une valeur. C : aucun mode ne remplit les anciennes lignes ; il faut `--full-refresh`. D serait `fail` (ou `ignore` avec une colonne retirée). E n''arrive jamais automatiquement.'
+  quiz/questions/c14-q18/options/0:
+    h: 46ba78dd9f
+    t: La colonne `discount` est ajoutée à la table.
+  quiz/questions/c14-q18/options/1:
+    h: 8252e158b5
+    t: Les lignes qui existaient avant l'exécution ont `NULL` dans `discount`.
+  quiz/questions/c14-q18/options/2:
+    h: 9c25a9a32c
+    t: dbt calcule aussi `discount` pour les anciennes lignes.
+  quiz/questions/c14-q18/options/3:
+    h: '8883982480'
+    t: L'exécution échoue parce que le schema a changé.
+  quiz/questions/c14-q18/options/4:
+    h: 8cea8d09bb
+    t: dbt fait automatiquement un full refresh.
+  quiz/questions/c14-q18/prompt:
+    h: df7c5b42fa
+    t: Un model incrémental a `on_schema_change='append_new_columns'`. Tu ajoutes une colonne `discount` à son SQL et lances `dbt run` sans flags. Quelles **deux** affirmations sont vraies ?
+  quiz/questions/c14-q19/explanation:
+    h: 0c98c33f70
+    t: 'Les deux flags, début inclus, fin exclue : de 2026-01-01 à 2026-02-01 est exactement le batch de janvier. A : la fin manque, dbt s''arrête avec une erreur. C : une exécution normale ne couvre que 2026-09 et 2026-10. D fonctionne aussi (la fin est arrondie vers le haut à la fin de son batch), mais ce n''est pas « la seule façon », et la frontière nette est plus claire.'
+  quiz/questions/c14-q19/options/0:
+    h: 92ab34e9e2
+    t: '`dbt run -s m --event-time-start 2026-01-01`'
+  quiz/questions/c14-q19/options/1:
+    h: 2912d42bf2
+    t: '`dbt run -s m --event-time-start 2026-01-01 --event-time-end 2026-02-01`'
+  quiz/questions/c14-q19/options/2:
+    h: '7331363932'
+    t: '`dbt run -s m`, parce que le lookback attrape les données tardives'
+  quiz/questions/c14-q19/options/3:
+    h: 1d17976d0d
+    t: '`dbt run -s m --event-time-start 2026-01-01 --event-time-end 2026-01-31`, qui est la seule façon d''inclure le 31 janvier'
+  quiz/questions/c14-q19/prompt:
+    h: 6dfe60a2dc
+    t: Un model microbatch a `batch_size='month'` et `lookback=1`. Le 21 octobre 2026, des lignes tardives arrivent pour janvier 2026. Quelle commande les charge ?
+  quiz/questions/c14-q20/explanation:
+    h: 9084c05ca8
+    t: '. Le défaut dépend de l''adapter : Postgres et Redshift utilisent `append`, ou `delete+insert` avec une `unique_key` ; dbt-duckdb utilise `delete+insert` ; Spark utilise `append`.'
+  quiz/questions/c14-q20/prompt:
+    h: d75e1e16a0
+    t: Sur Snowflake, BigQuery et Databricks, un model incrémental sans `incremental_strategy` utilise la stratégie \_\_\_\_\_\_.
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: 1313c168f8
+    t: Un model incrémental est une table que dbt construit entièrement la première fois, puis met à jour à chaque exécution avec seulement les lignes sélectionnées par ton filtre `is_incremental()`.
+  title:
+    h: d798e0d035
+    t: Models incrémentaux et microbatch

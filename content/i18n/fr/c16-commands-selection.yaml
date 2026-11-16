@@ -1,0 +1,1683 @@
+# Translation of c16-commands-selection (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c16-commands-selection
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 5aab1ffd5f
+    t: 'Les commandes dbt `build`, `run`, `test`, `seed`, `snapshot`, `show`, `docs`, et leurs compagnes (`compile`, `ls`, `parse`, `deps`, `clean`, `debug`, `run-operation`, `retry`, `clone`, `source freshness`) : ce que fait chacune, quelles ressources elle touche, quels fichiers elle écrit.'
+  intro/objectives/1:
+    h: ab85e1169f
+    t: 'La sélection de nodes : `--select`, `--exclude`, opérateurs de graphe (`+`, `n+`, `@`), union et intersection, méthodes de sélection, `--resource-type`, sélecteurs YAML et sélection indirecte des tests.'
+  intro/objectives/2:
+    h: 1efd26a475
+    t: 'Les dry runs avec `--empty` : ce qui est limité, quelles commandes l''acceptent, et ses deux pièges (models incrémentaux et snapshots).'
+  intro/objectives/3:
+    h: 87e1da16c5
+    t: 'Des exécutions plus petites avec `--sample` : `event_time`, fenêtres de temps relatives et fixes, limites.'
+  intro/objectives/4:
+    h: 265413186d
+    t: Où s'exécutent les data tests et les unit tests dans `dbt build`, et comment un échec saute les nodes en dessous.
+  intro/objectives/5:
+    h: 50fd75317d
+    t: 'Un premier regard sur les flags d''exécution : `--fail-fast`, `--threads`, `--target`, `--vars`, `--full-refresh`, `--warn-error`, `--no-partial-parse`.'
+  intro/objectives/6:
+    h: 0984c953a4
+    t: Un aperçu de la sélection `state:` et `result:` (le chapitre 24 va plus loin).
+  labs/lab-node-selection/context:
+    h: d3b964a40c
+    t: 'Le projet a grandi. Tout exécuter à chaque fois est lent : utilise des sélecteurs.'
+  labs/lab-node-selection/objective:
+    h: eb94365b02
+    t: Tague des models et utilise des sélecteurs de graphe.
+  labs/lab-node-selection/steps/s1/checks/0/label:
+    h: c065d120a2
+    t: exactement fct_orders et stg_payments sont taggés finance
+  labs/lab-node-selection/steps/s1/hints/0:
+    h: 2cd1b45672
+    t: Les tags sont une config.
+  labs/lab-node-selection/steps/s1/hints/1:
+    h: b5ab4bded7
+    t: '{{ config(tags=[''finance'']) }} at the top of each model.'
+  labs/lab-node-selection/steps/s1/hints/2:
+    h: 7ac67a3de8
+    t: Vérifie avec dbt ls -s tag:finance
+  labs/lab-node-selection/steps/s1/hints/3:
+    h: c44bfc1b8c
+    t: Ajoute {{ config(tags=['finance']) }} à fct_orders.sql et stg_payments.sql
+  labs/lab-node-selection/steps/s1/instructions:
+    h: a2c4ad46f2
+    t: Donne à `fct_orders` et `stg_payments` le tag `finance` (avec `config(tags=['finance'])` ou en YAML).
+  labs/lab-node-selection/steps/s1/title:
+    h: 402454d3b8
+    t: Tague les models finance
+  labs/lab-node-selection/steps/s2/checks/0/label:
+    h: 621582f17e
+    t: la dernière exécution a construit fct_orders et ses parents seulement
+  labs/lab-node-selection/steps/s2/hints/0:
+    h: 3af28b3ac6
+    t: Les opérateurs de graphe sélectionnent des parents ou des enfants.
+  labs/lab-node-selection/steps/s2/hints/1:
+    h: c030f989fe
+    t: Un + au début veut dire les parents.
+  labs/lab-node-selection/steps/s2/hints/2:
+    h: b6416df946
+    t: dbt run -s +<model>
+  labs/lab-node-selection/steps/s2/hints/3:
+    h: 7581da33bc
+    t: dbt run -s +fct_orders
+  labs/lab-node-selection/steps/s2/instructions:
+    h: d4af32e795
+    t: Exécute seulement `fct_orders` **et tous ses parents** avec une seule commande `dbt run`.
+  labs/lab-node-selection/steps/s2/title:
+    h: 565bdcd35a
+    t: Construis un mart et ses parents
+  labs/lab-node-selection/title:
+    h: cc5f1f6678
+    t: Sélectionne exactement ce dont tu as besoin
+  lessons/c16-s00/body:
+    h: 5554956dca
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.4** Les commandes dbt `build`, `run`, `test`, `seed`, `snapshot`, `show`, `docs`, et leurs compagnes (`compile`, `ls`, `parse`, `deps`, `clean`, `debug`, `run-operation`, `retry`, `clone`, `source freshness`) : ce que fait chacune, quelles ressources elle touche, quels fichiers elle écrit.
+
+      >
+
+      > - **EXAM 1.4** La sélection de nodes : `--select`, `--exclude`, opérateurs de graphe (`+`, `n+`, `@`), union et intersection, méthodes de sélection, `--resource-type`, sélecteurs YAML et sélection indirecte des tests.
+
+      >
+
+      > - **EXAM 1.12** Les dry runs avec `--empty` : ce qui est limité, quelles commandes l''acceptent, et ses deux pièges (models incrémentaux et snapshots).
+
+      >
+
+      > - **EXAM 1.13** Des exécutions plus petites avec `--sample` : `event_time`, fenêtres de temps relatives et fixes, limites.
+
+      >
+
+      > - **EXAM 5.3** Où s''exécutent les data tests et les unit tests dans `dbt build`, et comment un échec saute les nodes en dessous.
+
+      >
+
+      > - **EXAM 4.1** **EXAM 3.5** Un premier regard sur les flags d''exécution : `--fail-fast`, `--threads`, `--target`, `--vars`, `--full-refresh`, `--warn-error`, `--no-partial-parse`.
+
+      >
+
+      > - **EXAM 7.1** Un aperçu de la sélection `state:` et `result:` (le [chapitre 24](/app/modules/c24-state-defer-retry) va plus loin).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Ton projet `jaffle_dbt` a maintenant 14 models, un seed, 2 snapshots, 5 sources et 14 tests. Un vrai projet d''entreprise a des centaines ou des milliers de nodes. Tout construire après chaque petit changement serait lent et coûteux. Alors, plusieurs fois par jour, un analytics engineer pose une question : *que veux-je exactement que dbt fasse, et sur quels nodes ?* La réponse est toujours une *commande* plus une *sélection* : « construis `fct_orders` et tout ce qui est en dessous », « teste seulement la couche staging », « vérifie que tout le projet compile et s''exécute, mais sans lire de données ».
+
+      >
+
+      > C''est aussi l''un des sujets les plus testés de l''examen. Tu verras des questions comme « Quelle commande… », « Quels nodes `2+dim_customers` sélectionne-t-il ? », « Que fait `--empty` à un seed ? ». La bonne nouvelle : tu peux vérifier chaque réponse toi-même avec `dbt ls`, qui liste les nodes sélectionnés sans rien exécuter. Dans ce chapitre tu vas prédire, puis vérifier, encore et encore, jusqu''à ce que la syntaxe devienne naturelle.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Une commande dbt est un verbe (`build`, `run`, `test`, `show`…) et la sélection de nodes en est l''objet : les models, tests, seeds et snapshots auxquels le verbe s''applique. Une sélection combine des noms et des méthodes (`tag:`, `path:`, `source:`…) avec des opérateurs de graphe (`+`, `n+`, `@`) et des opérateurs ensemblistes (une espace veut dire union, une virgule veut dire intersection, `--exclude` retire), et `dbt ls` montre le résultat sans rien exécuter. Des flags comme `--empty`, `--sample`, `--fail-fast` et `--threads` changent *comment* la commande s''exécute, pas *ce qu''*elle sélectionne.
+
+      >'
+  lessons/c16-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c16-s01/body:
+    h: 9ce765ed94
+    t: "Tu as déjà utilisé la plupart des commandes dans les [chapitres 6](/app/modules/c06-first-project) à [15](/app/modules/c15-python-models). Cette section les met côte à côte, pour que tu puisses répondre à la question d'examen la plus courante : « quelle commande fait ça ? ».\n\n> [!ANALOGY]\n>\n> Pense à une cuisine de restaurant. Le projet dbt est le livre de recettes ; le warehouse est la cuisine. `dbt run` veut dire « cuisine ces plats ». `dbt test` veut dire « goûte-les ». `dbt build` veut dire « cuisine et goûte chaque plat dans le bon ordre, et ne sers pas un plat si un de ses ingrédients avait mauvais goût ». `dbt compile` écrit la recette avec les quantités exactes, mais ne cuisine rien. `dbt show` te donne une cuillère à regarder. `dbt ls` lit à voix haute le menu de ce soir. La *sélection* est la liste des plats que tu désignes.\n>\n\n## Cinq familles de commandes\n\n| **Famille**                     | **Commandes**                                                            |\n|:-------------------------------|:------------------------------------------------------------------------|\n| Construire des objets dans le warehouse | `dbt run`, `dbt seed`, `dbt snapshot`, `dbt build`, `dbt clone`                   |\n| Vérifier les données                     | `dbt test`, `dbt source freshness` (et les tests dans `dbt build`)                   |\n| Regarder, sans construire         | `dbt compile`, `dbt show`, `dbt ls` (alias `dbt list`), `dbt parse`, `dbt docs generate` |\n| Installer et maintenir            | `dbt init`, `dbt debug`, `dbt deps`, `dbt clean`, `dbt docs serve`                   |\n| Outils spéciaux                  | `dbt run-operation` (exécuter une macro), `dbt retry` (relancer ce qui a échoué)                |\n\n## Chaque commande dans un tableau\n\nLe tableau ci-dessous est la référence la plus importante de ce chapitre. La dernière colonne vient d'une vraie expérience : nous avons supprimé `target/` avant chaque commande, lancé la commande, et listé ce qui apparaissait dans `target/`. Toute commande qui lit le projet écrit aussi `manifest.json`, `partial_parse.msgpack` et quelques petits fichiers internes (`semantic_manifest.json`, et sauf pour `dbt parse`, `graph.gpickle` et `graph_summary.json`) ; le tableau ne montre que les fichiers qui diffèrent.\n\n| **Commande**           | **Ce qu'elle fait**                                                                                                           | **Ressources sur lesquelles elle travaille**                                                                  | **Écrit dans `target/`**                            |\n|:----------------------|:---------------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------|:---------------------------------------------------|\n| `dbt run`             | Construit les models : rend le SQL, l'enveloppe dans du DDL (`create view`, `create table`, `merge`…) et l'exécute.                            | models SQL et Python                                                                      | `compiled/`, `run/`, `run_results.json`                    |\n| `dbt test`             | Exécute les data tests (un test échoue quand sa requête renvoie des lignes) *et* les unit tests.                                               | data tests, unit tests                                                                     | `compiled/`, `run/`, `run_results.json`                    |\n| `dbt seed`             | Charge les fichiers CSV de `seeds/` dans des tables.                                                                                | seeds                                                                                      | `run/`, `run_results.json`                               |\n| `dbt snapshot`             | Prend un snapshot : ajoute ou ferme des lignes d'historique.                                                                             | snapshots                                                                                  | `run/`, `run_results.json`                               |\n| `dbt build`             | Tout ce qui précède, dans l'ordre du DAG, avec les tests de chaque node juste après lui.                                                | models, seeds, snapshots, data tests, unit tests (et user-defined functions, nouveau en 1.11) | `compiled/`, `run/`, `run_results.json`                    |\n| `dbt compile`             | Rend le Jinja en SQL simple. Ne crée rien (il peut quand même exécuter de petites requêtes de métadonnées). Avec un seul node, il affiche le SQL. | models, tests, analyses…                                                                   | `compiled/`, `run_results.json`                               |\n| `dbt show`             | Exécute une requête et affiche un aperçu (5 lignes par défaut). N'enregistre rien.                                                    | un model, un test ou une analysis, ou du SQL `--inline`                                              | `compiled/`, `run_results.json`                               |\n| `dbt ls` / `dbt list` | Liste les nodes sélectionnés. Ne se connecte jamais au warehouse.                                                                 | tous les types (les analyses seulement sur demande)                                                      | seulement les fichiers du manifest                            |\n| `dbt parse`             | Lit et vérifie tout le projet (YAML, structure Jinja, le DAG). Pas de connexion.                                        | –                                                                                          | `manifest.json`, `perf_info.json`                               |\n| `dbt docs generate`             | Compile le projet et lit les métadonnées du warehouse (colonnes, types).                                                    | –                                                                                          | `catalog.json`, `index.html`, `compiled/`, `run_results.json`         |\n| `dbt docs serve`             | Démarre un serveur web local pour le site de documentation (`--port`, défaut 8080).                                            | –                                                                                          | rien                                            |\n| `dbt source freshness`             | Compare `max(loaded_at_field)` de chaque table source avec l'heure actuelle.                                                             | sources avec `freshness`                                                                     | `sources.json`                                          |\n| `dbt deps`             | Installe les paquets de `packages.yml` (versions verrouillées dans `package-lock.yml`).                                                         | –                                                                                          | rien (remplit `dbt_packages/`)                          |\n| `dbt clean`             | Supprime les dossiers listés dans `clean-targets` (`target/`, `dbt_packages/`).                                                            | –                                                                                          | le supprime                                         |\n| `dbt debug`             | Vérifie l'installation, `profiles.yml`, `dbt_project.yml`, Git et la connexion.                                                     | –                                                                                          | rien                                            |\n| `dbt init`             | Crée un nouveau dossier de projet (et peut créer le profil).                                                                 | –                                                                                          | –                                                  |\n| `dbt run-operation`             | Exécute une macro, par exemple `print_row_counts` ([chapitre 11](/app/modules/c11-jinja-macros-packages)).                              | –                                                                                          | `run_results.json`                                          |\n| `dbt retry`             | Relance seulement les nodes qui ont échoué (erreur, échec ou saut) dans la commande précédente.                                        | ce qui a échoué                                                                                | lit `run_results.json`                                    |\n| `dbt clone`             | Copie des nodes sélectionnés depuis un autre état (un manifest de production) vers ta target.                                         | models, seeds, snapshots                                                                   | voir le [chapitre 23](/app/modules/c23-pipelines-clone) |\n\n> [!TRAP]\n>\n> **Trois confusions classiques (pièges T28, T31, T36 au [chapitre 27](/app/modules/c27-exam-strategy)).**\n>\n> - `dbt run` ne construit que des models. Il n'exécute ni tests, ni seeds, ni snapshots. `dbt test` exécute les data tests *et* les unit tests. Seul `dbt build` fait tout ensemble.\n>\n> - `dbt compile` ne crée *rien* dans le warehouse. Pour créer des objets vides, utilise `dbt run --empty` ou `dbt build --empty` ([section 16.12](/app/lessons/c16-s12)).\n>\n> - `dbt docs generate` écrit des fichiers ; `dbt docs serve` les ouvre dans un site web local. Aucun des deux ne construit de models.\n>\n\n## Des commandes qui ne font rien sur la mauvaise ressource\n\nUne commande ignore simplement les types de ressources qu'elle ne gère pas. Elle n'échoue pas ; elle dit qu'elle n'a rien à faire. Regarde `dbt run` sur notre seed, et sur le model ephemeral du [chapitre 8](/app/modules/c08-materializations) :\n\n```bash\n$ dbt run -s country_regions\n...\n22:12:42  Found 14 models, 2 analyses, 1 seed, 14 data tests, 2 snapshots, 5 sources, 669 macros\n22:12:42  Nothing to do. Try checking your model configs and model specification args\n\n$ dbt run -s int_payments__successful\n...\n22:12:45  Concurrency: 4 threads (target='dev')\n22:12:45  Finished running  in 0 hours 0 minutes and 0.09 seconds (0.09s).\n```\n\nLe seed n'est pas un model, donc `dbt run` n'a rien à faire (utilise `dbt seed` ou `dbt build`). Le model ephemeral *est* un model, mais il n'est jamais créé dans le warehouse : son SQL est injecté dans les models qui l'utilisent, donc l'exécution se termine avec zéro node. Les deux commandes finissent avec le code de sortie 0.\n\n> [!TRAP]\n>\n> **« `dbt run -s country_regions` charge mon seed » (T29) et « `dbt run` met à jour mes snapshots » (T60).** Non : `dbt run` ignore les seeds et les snapshots. L'examen aime les scénarios où un seed a changé et quelqu'un lance `dbt run` : les nouvelles lignes du CSV ne sont pas chargées. Utilise `dbt seed`, `dbt snapshot` ou `dbt build`.\n>\n\n## `dbt compile` avec un seul node affiche le SQL\n\nQuand tu sélectionnes exactement un node, `dbt compile` affiche le SQL compilé dans le terminal (il est aussi sauvegardé dans `target/compiled/`). C'est le moyen le plus rapide de voir ce qu'un `source()` ou une macro est devenu.\n\n```bash\n$ dbt compile -s stg_jaffle_shop__products\n...\nCompiled node 'stg_jaffle_shop__products' is:\nwith\n\nsource as (\n\n    select * from \"practice\".\"jaffle_shop\".\"products\"\n\n),\n...\n```"
+  lessons/c16-s01/title:
+    h: be5127e09a
+    t: 16.1 La carte des commandes dbt
+  lessons/c16-s02/body:
+    h: 3fc6963cc2
+    t: '`dbt build` est la commande utilisée par la plupart des jobs de production et des vérifications de CI, donc l''examen pose beaucoup de questions à son sujet.
+
+
+      ## Ce qu''il exécute, et dans quel ordre
+
+
+      - **Types de ressources :** models, seeds, snapshots, data tests et unit tests (dbt 1.11 construit aussi les user-defined functions). Une exposure que tu sélectionnes est listée comme `NO-OP` : rien à construire ([chapitre 21](/app/modules/c21-freshness-exposures)).
+
+
+      - **Non inclus :** la source freshness (lance `dbt source freshness` comme étape à part), les analyses (seul `dbt compile` les rend ; `dbt build` ne les compile même pas), la documentation.
+
+
+      - **Ordre :** le DAG. Un node ne démarre que quand tous ses parents sont terminés. Avec plusieurs threads, les nodes indépendants s''exécutent en même temps.
+
+
+      - **Les data tests s''exécutent juste après le node qu''ils testent**, avant les enfants de ce node.
+
+
+      - **Les unit tests d''un model s''exécutent juste avant le model.** Si un unit test échoue, le model n''est pas construit. Cela économise du coût de warehouse : pourquoi construire un model dont la logique est fausse ?
+
+
+      Tu n''as pas encore d''unit tests (ils arrivent au [chapitre 19](/app/modules/c19-unit-tests)), donc voici un vrai extrait du projet de référence à la fin du [chapitre 19](/app/modules/c19-unit-tests). Regarde l''ordre : unit test, puis le model, à chaque fois.
+
+
+      **Résultat (projet de référence, tag ch19) : dbt build –select +dim_customers –exclude-resource-type test**
+
+
+      ```text
+
+      21:18:58  4 of 14 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]
+
+      ...
+
+      21:18:58  4 of 14 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars .. [PASS in 0.16s]
+
+      21:18:58  5 of 14 START sql view model dbt_adnane.stg_stripe__payments ................... [RUN]
+
+      ...
+
+      21:18:58  9 of 14 PASS fct_orders::test_fct_orders_incremental_keeps_only_new_rows ....... [PASS in 0.04s]
+
+      21:18:58  10 of 14 START sql incremental model dbt_adnane.fct_orders ..................... [RUN]
+
+      ```
+
+
+      Et voici le côté data tests, tiré du build `nightly` de ce chapitre (tu le lanceras dans le lab de la [section 16.8](/app/lessons/c16-s08)) : les deux tests de `stg_jaffle_shop__customers` s''exécutent dès que la view existe, bien avant les marts.
+
+
+      **Résultat : dbt build –selector nightly (premières lignes)**
+
+
+      ```text
+
+      21:09:14  1 of 28 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ........ [OK in 0.12s]
+
+      ...
+
+      21:09:14  7 of 28 START test not_null_stg_jaffle_shop__customers_customer_id ............. [RUN]
+
+      21:09:14  8 of 28 START test unique_stg_jaffle_shop__customers_customer_id ............... [RUN]
+
+      ```
+
+
+      ## Un échec saute tout ce qui est en dessous
+
+
+      Pour voir la règle du **saut** (skip), nous avons ajouté un singular test *temporaire* sur `stg_stripe__payments` qui renvoie toujours une ligne, donc qui échoue toujours :
+
+
+      **tests/demo_payment_check.sql (temporaire, supprimé juste après)**
+
+
+      ```sql
+
+      -- TEMPORARY demo: a singular test fails when it returns rows (here: always 1 row)
+
+      select * from {{ ref(''stg_stripe__payments'') }}
+
+      where payment_id = 1
+
+      ```
+
+
+      ```bash
+
+      $ dbt build -s stg_stripe__payments+
+
+      ...
+
+      22:14:25  1 of 12 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.08s]
+
+      22:14:25  2 of 12 START test demo_payment_check .......................................... [RUN]
+
+      22:14:25  3 of 12 START test not_null_stg_stripe__payments_payment_id .................... [RUN]
+
+      22:14:25  4 of 12 START test unique_stg_stripe__payments_payment_id ...................... [RUN]
+
+      22:14:25  3 of 12 PASS not_null_stg_stripe__payments_payment_id .......................... [PASS in 0.04s]
+
+      22:14:25  2 of 12 FAIL 1 demo_payment_check .............................................. [FAIL 1 in 0.04s]
+
+      22:14:25  4 of 12 PASS unique_stg_stripe__payments_payment_id ............................ [PASS in 0.04s]
+
+      22:14:25  5 of 12 SKIP relation dbt_adnane.int_orders__enriched due to ephemeral model status ''skipped''  [ERROR SKIP]
+
+      22:14:25  6 of 12 SKIP relation dbt_adnane.int_orders__payment_methods_pivoted due to ephemeral model status ''skipped''  [ERROR SKIP]
+
+      22:14:25  7 of 12 SKIP relation dbt_adnane.fct_monthly_revenue ........................... [SKIP]
+
+      22:14:25  8 of 12 SKIP relation dbt_adnane.fct_orders .................................... [SKIP]
+
+      22:14:25  9 of 12 SKIP relation dbt_adnane.dim_customers ................................. [SKIP]
+
+      22:14:25  10 of 12 SKIP relation dbt_adnane.customer_segments ............................ [SKIP]
+
+      22:14:25  11 of 12 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]
+
+      22:14:25  12 of 12 SKIP test unique_customer_segments_customer_id ........................ [SKIP]
+
+      ...
+
+      22:14:25  Done. PASS=3 WARN=0 ERROR=1 SKIP=8 NO-OP=0 TOTAL=12
+
+      ```
+
+
+      Lis-le ligne par ligne :
+
+
+      - La view est construite (1), puis ses trois tests s''exécutent (2–4). Un test échoue.
+
+
+      - Chaque node en dessous du test en échec est sauté (5–12). dbt ne construit pas de marts par-dessus des données qui ont échoué à un test.
+
+
+      - Les lignes 5 et 6 disent `ERROR SKIP` : ces deux models lisent le model *ephemeral* `int_payments__successful`, qui a été sauté aussi. Le model ephemeral n''a pas de numéro à lui, parce qu''il n''est jamais exécuté seul.
+
+
+      - Le total est de 12 nodes, pas 13 : le model ephemeral n''est pas compté.
+
+
+      Maintenant la même sélection avec `dbt run`, qui n''exécute aucun test :
+
+
+      ```bash
+
+      $ dbt run -s stg_stripe__payments+
+
+      ...
+
+      22:14:37  Finished running 1 incremental model, 3 table models, 3 view models in 0 hours 0 minutes and 0.79 seconds (0.79s).
+
+      ...
+
+      22:14:37  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7
+
+      ```
+
+
+      Chaque model a été reconstruit par-dessus les « mauvaises » données. Si tu lances ensuite `dbt test`, l''échec est trouvé, mais trop tard : les marts contiennent déjà le problème. C''est la principale raison de préférer `dbt build` en production. (Le test temporaire a été supprimé après cette démo.)
+
+
+      |                  | `dbt run` puis `dbt test`     | `dbt build`                               | `dbt build` avec un test `warn` |
+
+      |:-----------------|:-----------------------------|:----------------------------------------|:--------------------------------|
+
+      | Un model échoue      | ses enfants sont sautés     | ses enfants sont sautés                | –                               |
+
+      | Un test échoue       | tout était déjà construit | les enfants du node testé sont sautés | un warning ; rien n''est sauté   |
+
+      | Seeds, snapshots | non exécutés                      | exécutés dans l''ordre du DAG                        | exécutés dans l''ordre du DAG                |
+
+
+      > [!TRAP]
+
+      >
+
+      > **Règles de saut que l''examen aime (T30, T113).**
+
+      >
+
+      > - Un test en échec avec la sévérité `error` (le défaut) saute tous les nodes en aval dans `dbt build`. Avec `severity: warn`, rien n''est sauté ([chapitre 18](/app/modules/c18-data-tests)).
+
+      >
+
+      > - Seuls les *descendants* de l''échec sont sautés. Les branches indépendantes continuent de s''exécuter. Pour tout arrêter au premier échec, utilise `--fail-fast` ([section 16.14](/app/lessons/c16-s14)).
+
+      >
+
+      > - Un test avec deux parents (par exemple un test `relationships`) ne bloque que les enfants du parent le plus en aval. Le [chapitre 18](/app/modules/c18-data-tests) le montre avec un vrai test en échec.
+
+      >'
+  lessons/c16-s02/title:
+    h: 46e577f1c8
+    t: 16.2 `dbt build` en détail
+  lessons/c16-s03/body:
+    h: b98685999f
+    t: '## Les nodes, et les flags qui les sélectionnent
+
+
+      Un *node* est n''importe quelle ressource du DAG : un model, un seed, un snapshot, un data test, un unit test, une source, une exposure, une analysis (et, dans les projets qui utilisent la dbt Semantic Layer, des semantic models, des metrics et des saved queries). La façon dont tu dis à une commande sur quels nodes travailler s''appelle la **sélection de nodes**.
+
+
+      | **Flag**                     | **Signification**                                                                      |
+
+      |:-----------------------------|:---------------------------------------------------------------------------------|
+
+      | `--select` (court : `-s`) | Les nodes à inclure. Plusieurs valeurs séparées par des espaces.                        |
+
+      | `--exclude`                    | Les nodes à retirer de la sélection.                                          |
+
+      | `--selector <name>`                    | Utilise une sélection nommée de `selectors.yml` ([section 16.8](/app/lessons/c16-s08)).     |
+
+      | `--resource-type`, `--exclude-resource-type`         | Garde ou retire des types de ressources entiers ([section 16.7](/app/lessons/c16-s07)).      |
+
+      | `--indirect-selection`                    | Quels tests accompagnent les nodes sélectionnés ([section 16.9](/app/lessons/c16-s09)). |
+
+      | `--models` / `-m`        | Ancien nom de `--select`, encore accepté. Ne l''utilise pas dans du nouveau code.                |
+
+
+      Sans aucun flag de sélection, une commande travaille sur *tous* les nodes qu''elle sait gérer (`dbt run` sur chaque model, `dbt test` sur chaque test…), sauf si le projet définit un *sélecteur par défaut* ([section 16.8](/app/lessons/c16-s08)). Les flags de sélection existent sur `run`, `build`, `test`, `seed`, `snapshot`, `compile`, `show`, `ls`, `docs generate`, `source freshness` et `clone`. `dbt run-operation`, `dbt deps`, `dbt debug` et `dbt clean` ne sélectionnent pas de nodes.
+
+
+      ## `dbt ls` : ton vérificateur de sélection
+
+
+      `dbt ls` affiche les nodes qu''une sélection désigne. Il ne se connecte jamais au warehouse, donc il est rapide et sûr. Utilise-le avant tout `run` ou `build` dont tu n''es pas sûr.
+
+
+      ```bash
+
+      $ dbt ls --select fct_orders
+
+      22:27:31  Running with dbt=1.11.16
+
+      22:27:31  Registered adapter: duckdb=1.11.0
+
+      22:27:32  Found 14 models, 2 analyses, 1 seed, 14 data tests, 2 snapshots, 5 sources, 669 macros
+
+      jaffle_dbt.marts.fct_orders
+
+      ```
+
+
+      Les trois premières lignes sont des logs. La dernière ligne est le résultat, écrit comme le *nom complet* (FQN) du node : nom du projet, dossiers à l''intérieur de `models/`, nom du model. Le flag global `-q` (`--quiet`) cache les logs ; nous l''utilisons dans la suite du chapitre pour garder des sorties courtes.
+
+
+      > [!TIP]
+
+      >
+
+      > Écris `-q` *avant* le nom de la commande : `dbt -q ls -s fct_orders`. C''est un flag global, et cette position fonctionne toujours. Tu peux aussi ajouter `--resource-type model` pour ne voir que les models : la plupart des exemples ci-dessous le font, parce que sinon les tests de chaque model sont listés aussi.
+
+      >
+
+
+      ## Comment dbt lit un mot seul
+
+
+      Tu peux écrire `fct_orders` sans dire quelle méthode utiliser. dbt choisit alors une méthode par défaut, avec une règle simple (nous l''avons lue dans le code source de dbt-core, fichier `selector_spec.py`) :
+
+
+      1.  La valeur contient une barre oblique `/` → méthode `path:` (`models/staging`).
+
+
+      2.  Elle se termine par `.sql`, `.py` ou `.csv` → méthode `file:` (`customer_segments.py`).
+
+
+      3.  Sinon → méthode `fqn:`. Elle correspond à un nom de node (`fct_orders`), ou à un chemin à points dans le projet (`staging.stripe`, `marts`). Elle ne correspond jamais aux sources : utilise `source:` pour elles.
+
+
+      ```bash
+
+      $ dbt -q ls -s staging.stripe
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      jaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id
+
+      jaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id
+
+      ```
+
+
+      > [!TRAP]
+
+      >
+
+      > **Le shell mange tes étoiles.** Sur macOS, zsh essaie de développer un `*` non protégé en noms de fichiers avant que dbt ne le voie :
+
+      >
+
+      > ```bash
+
+      > $ dbt ls -s stg_jaffle_shop__*
+
+      > zsh: no matches found: stg_jaffle_shop__*
+
+      > ```
+
+      >
+
+      > dbt n''a jamais démarré. Mets toujours entre guillemets une sélection qui contient `*`, `?` ou des crochets : `dbt ls -s "stg_jaffle_shop__*"`. Mettre entre guillemets une sélection avec des virgules ou des espaces est aussi une bonne habitude.
+
+      >'
+  lessons/c16-s03/title:
+    h: d4d0dfeaaf
+    t: '16.3 Sélection de nodes : les bases'
+  lessons/c16-s04/body:
+    h: b80aa5f688
+    t: "Un **opérateur de graphe** parcourt le DAG à partir d'un node de départ. Voici le DAG du projet tel qu'il est dans ce chapitre. Garde-le sous les yeux : tu peux vérifier chaque sortie ci-dessous dessus.\n\n![Diagram](/book/figs/ch16-commands-selection-1.svg)\n\n## Les opérateurs\n\n| **Syntaxe**             | **Sélectionne**                                                                                     |\n|:-----------------------|:------------------------------------------------------------------------------------------------|\n| `fct_orders`              | Le node seulement.                                                                                  |\n| `+fct_orders`              | Le node et **tous ses ancêtres** (parents, grands-parents…, jusqu'aux sources et seeds).       |\n| `fct_orders+`              | Le node et **tous ses descendants**.                                                           |\n| `1+fct_orders`              | Le node et ses **parents directs** seulement (un niveau vers le haut).                                        |\n| `fct_orders+1`              | Le node et ses **enfants directs** seulement (un niveau vers le bas).                                     |\n| `2+dim_customers`              | Jusqu'à deux niveaux de parents. N'importe quel nombre fonctionne : `3+x`, `x+2`, `2+x+1`…                 |\n| `+fct_orders+`              | Tous les ancêtres et tous les descendants.                                                              |\n| `@int_orders__enriched`              | Le node, tous ses descendants, **et tous les ancêtres de ces descendants**.                  |\n| `*` ou `\"stg_*\"` | Jokers sur les noms. `\"*\"` seul correspond à tous les nodes sauf les sources (31 de nos 36 nodes). |\n\nUn moyen mnémotechnique : le `+` est du côté du DAG que tu veux. À *gauche* (`+x`) : ce qui vient avant x. À *droite* (`x+`) : ce qui vient après x. Un nombre à côté du `+` limite la distance parcourue.\n\n## Chaque opérateur sur le vrai projet\n\n```bash\n$ dbt -q ls -s +fct_orders --resource-type model\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_orders__payment_methods_pivoted\njaffle_dbt.intermediate.int_payments__successful\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.stripe.stg_stripe__payments\n\n$ dbt -q ls -s fct_orders+ --resource-type model\njaffle_dbt.marts.customer_segments\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\n```\n\n`+fct_orders` remonte par les deux parents intermédiaires, le model ephemeral et trois models de staging. Il atteint aussi les sources (cachées ici par `--resource-type model`). `fct_orders+` descend : `dim_customers` utilise `fct_orders`, et `customer_segments` utilise `dim_customers`.\n\n```bash\n$ dbt -q ls -s 1+fct_orders --resource-type model\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_orders__payment_methods_pivoted\n\n$ dbt -q ls -s fct_orders+1 --resource-type model\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\n\n$ dbt -q ls -s 2+dim_customers --resource-type model\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_orders__payment_methods_pivoted\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\n```\n\nPour `2+dim_customers` : niveau 1 = `fct_orders`, `stg_jaffle_shop__customers` (et le seed `country_regions`, qui n'est pas un model) ; niveau 2 = les parents de ceux-ci, c'est-à-dire les deux models intermediate (et la source `customers`). `stg_jaffle_shop__orders` est trois niveaux plus haut, donc il n'y est pas.\n\n## L'opérateur `@`, et pourquoi il existe\n\nCompare `+int_orders__enriched+` et `@int_orders__enriched` :\n\n```bash\n$ dbt -q ls -s +int_orders__enriched+ --resource-type model\njaffle_dbt.marts.customer_segments\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_monthly_revenue\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_payments__successful\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.stripe.stg_stripe__payments\n\n$ dbt -q ls -s @int_orders__enriched --resource-type model\njaffle_dbt.marts.customer_segments\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.fct_monthly_revenue\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_orders__payment_methods_pivoted\njaffle_dbt.intermediate.int_payments__successful\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.stripe.stg_stripe__payments\n```\n\nUn model de plus apparaît avec `@` : `int_orders__payment_methods_pivoted`. Ce n'est pas un ancêtre de `int_orders__enriched` ; c'est l'*autre parent* d'un descendant (`fct_orders` a besoin des deux). Imagine un schema tout neuf et vide (une vérification de CI, [chapitre 25](/app/modules/c25-environments-ci)) : pour construire chaque enfant de ton changement, il te faut aussi les autres parents de ces enfants. `+x+` échouerait sur `fct_orders`, parce que le model pivoté n'existe pas encore. `@x` le construit d'abord.\n\n## Erreurs de syntaxe, et ce que dit dbt\n\n```bash\n$ dbt ls -s +1fct_orders --resource-type model\n...\n22:09:56  The selection criterion '+1fct_orders' does not match any enabled nodes\n22:09:56  No nodes selected!\n\n$ dbt ls -s @int_orders__enriched+ --resource-type model\n...\n22:10:00  Encountered an error:\nRuntime Error\n  Invalid node spec @int_orders__enriched+ - \"@\" prefix and \"+\" suffix are incompatible\n```\n\nLe nombre va à l'*extérieur* du `+` (`1+x`, `x+1`). Dans `+1fct_orders`, dbt lit « tous les ancêtres d'un node appelé `1fct_orders` », ne trouve rien, affiche un warning et sort avec le code 0. Fais attention : dans un job, « rien de sélectionné » n'est *pas* une erreur, donc une faute de frappe peut silencieusement ne rien construire (la [section 16.14](/app/lessons/c16-s14) montre comment `--warn-error` en fait une erreur). `@` est un préfixe seulement, et il ne peut pas se combiner avec un suffixe `+`.\n\n> [!TRAP]\n>\n> **Les opérateurs de graphe à l'examen (T87, T88, T89).**\n>\n> - `+fct_orders` = *ancêtres*, pas enfants. `fct_orders+` = descendants.\n>\n> - `1+dim_customers` = le model et ses *parents directs* ; `dim_customers+1` = le model et ses *enfants directs*. Des mots comme « directement », « de premier degré » ou « immédiat » dans une question veulent dire un `1`.\n>\n> - `@model` ≠ `model+` : `@` ajoute les autres parents des descendants. Des mots comme « tout ce qui est nécessaire pour construire les enfants » veulent dire `@`.\n>\n> - Les opérateurs fonctionnent aussi avec n'importe quelle méthode : `tag:finance+`, `+source:stripe`, `+exposure:weekly_kpis`.\n>"
+  lessons/c16-s04/title:
+    h: e27503d7e7
+    t: 16.4 Opérateurs de graphe
+  lessons/c16-s05/body:
+    h: dc379b5716
+    t: 'Un **opérateur ensembliste** combine plusieurs sélections.
+
+
+      | **Syntaxe**                    | **Signification**                                       |
+
+      |:------------------------------|:--------------------------------------------------|
+
+      | `-s a b` (une espace)           | **Union** : les nodes dans a *ou* dans b.                  |
+
+      | `-s a -s b`                     | Aussi une union (plusieurs flags `-s` s''additionnent).    |
+
+      | `-s "a,b"` (une virgule, sans espace) | **Intersection** : les nodes dans a *et* dans b.          |
+
+      | `-s a --exclude b`                     | **Différence** : les nodes dans a, moins les nodes dans b. |
+
+
+      ```bash
+
+      $ dbt -q ls -s fct_orders dim_customers --resource-type model
+
+      jaffle_dbt.marts.dim_customers
+
+      jaffle_dbt.marts.fct_orders
+
+
+      $ dbt -q ls -s "tag:staging,+fct_monthly_revenue" --resource-type model
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      La deuxième commande garde les nodes qui ont le tag `staging` *et* sont des ancêtres de `fct_monthly_revenue` : les models de staging dont ce mart a vraiment besoin.
+
+
+      **Précédence.** À l''intérieur d''un élément séparé par des espaces, les virgules s''appliquent d''abord ; puis les éléments sont joints par union. Donc `"tag:finance,config.materialized:table tag:staging,stg_stripe__payments"` veut dire (finance *et* table) *ou* (staging *et* `stg_stripe__payments`) :
+
+
+      ```bash
+
+      $ dbt -q ls -s "tag:finance,config.materialized:table tag:staging,stg_stripe__payments" --resource-type model
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_order_items
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      **L''exclusion** s''applique après toute la sélection. Elle accepte la même syntaxe que `--select`, y compris plusieurs valeurs et des opérateurs de graphe :
+
+
+      ```bash
+
+      $ dbt -q ls -s +fct_monthly_revenue --exclude tag:staging int_payments__successful --resource-type model
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+
+      $ dbt -q ls -s tag:marts --exclude fct_orders+ --resource-type model
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_order_items
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+      ```
+
+
+      Dans la dernière commande, `--exclude fct_orders+` retire `fct_orders` *et* ses descendants (`dim_customers`, `customer_segments`) des six marts.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Virgule ou espace ? (T90)** Une espace est un *ou* ; une virgule est un *et*. `tag:nightly,tag:finance` ne garde que les nodes qui ont *les deux* tags ; `tag:nightly tag:finance` garde les nodes qui en ont *au moins un*. Et ne mets jamais d''espace après la virgule : l''espace coupe le texte en deux éléments, et le premier se termine par une virgule solitaire.
+
+      >
+
+      > ```bash
+
+      > $ dbt ls -s "tag:finance, tag:marketing" --resource-type model
+
+      > ...
+
+      > 22:35:53  The selection criterion ''tag:finance,'' does not match any enabled nodes
+
+      > jaffle_dbt.marts.customer_segments
+
+      > jaffle_dbt.marts.dim_customers
+
+      > ```
+
+      >
+
+      > Tu voulais une intersection ; tu as obtenu un warning et seulement les models `marketing`.
+
+      >'
+  lessons/c16-s05/title:
+    h: 1c9347d83a
+    t: '16.5 Opérateurs ensemblistes : union, intersection, exclusion'
+  lessons/c16-s06/body:
+    h: 8cdf4a4be7
+    t: 'Une **méthode de sélection** sélectionne des nodes par une propriété plutôt que par un nom. La syntaxe est toujours `method:value`, sans espaces. Le tableau liste chaque méthode de dbt 1.11 ; les sorties qui suivent sont de vraies sorties de ton projet.
+
+
+      | **Méthode**                      | **Sélectionne**                                                                                                 | **Exemple**          |
+
+      |:--------------------------------|:------------------------------------------------------------------------------------------------------------|:---------------------|
+
+      | `tag:`                       | Les nodes avec ce tag (les tags s''additionnent depuis les dossiers et les fichiers, [chapitre 10](/app/modules/c10-configuration)).     | `tag:finance`            |
+
+      | `path:`                       | Chaque ressource dans un dossier ou un fichier, *y compris les sources* déclarées en YAML à cet endroit.                         | `path:models/staging`            |
+
+      | `file:`                       | Un fichier par son nom (`.sql`, `.py`, `.csv`…).                                                      | `file:customer_segments.py`            |
+
+      | `fqn:`                       | Par nom complet : nom, ou chemin à points dans le projet. Défaut pour un mot seul.                      | `fqn:marts`, `staging.stripe` |
+
+      | `package:`                       | Les nodes d''un paquet ; `this` ou le nom de ton projet = ton projet.                                          | `package:this`            |
+
+      | `source:`                       | Une source, ou une de ses tables. Avec `+`, les models qui la lisent.                                      | `source:stripe+`            |
+
+      | `resource_type:`                       | Les nodes d''un type (`source` fonctionne aussi).                                                                    | `resource_type:seed`            |
+
+      | `config.<key>:`                       | Les nodes avec cette valeur de config ; les clés imbriquées et les éléments de liste fonctionnent.                                              | `config.materialized:view`            |
+
+      | `test_type:`                       | `generic`, `singular`, `data` (= les deux), `unit`.                                                        | `test_type:singular`            |
+
+      | `test_name:`                       | Chaque instance d''un test générique.                                                                         | `test_name:unique`            |
+
+      | `unit_test:`                       | Les unit tests par nom ([chapitre 19](/app/modules/c19-unit-tests)).                                             | `unit_test:*`            |
+
+      | `exposure:`                       | Une exposure ; avec `+`, tout ce dont elle dépend ([chapitre 21](/app/modules/c21-freshness-exposures)). | `+exposure:my_dashboard`            |
+
+      | `group:`, `access:`            | Les models d''un groupe ; les models par niveau d''accès ([chapitre 17](/app/modules/c17-governance)).                      | `access:public`            |
+
+      | `version:`                       | `latest`, `prerelease`, `old`, `none` ([chapitre 17](/app/modules/c17-governance)).                     | `version:latest`            |
+
+      | `state:`                       | Comparé à un ancien manifest ; demande `--state` ([section 16.16](/app/lessons/c16-s16)).                   | `state:modified+`            |
+
+      | `result:`                       | Par statut dans un `run_results.json` précédent ; demande `--state`.                                                         | `result:error+`            |
+
+      | `source_status:`                       | Les sources avec des données plus récentes que dans une exécution de freshness précédente ; demande `--state`.                                  | `source_status:fresher+`            |
+
+      | `metric:`, `semantic_model:`, `saved_query:` | Les ressources de la Semantic Layer (non utilisées dans ce livre).                                                           | `+metric:revenue`            |
+
+
+      ## `tag:`, `path:`, `file:`, `fqn:`
+
+
+      ```bash
+
+      $ dbt -q ls -s tag:finance
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_order_items
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+      jaffle_dbt.marts.fct_orders
+
+
+      $ dbt -q ls -s path:models/intermediate
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_orders__payment_methods_pivoted
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+
+      $ dbt -q ls -s path:models/marts/fct_orders.sql
+
+      jaffle_dbt.marts.fct_orders
+
+
+      $ dbt -q ls -s path:models/staging/stripe
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      source:jaffle_dbt.stripe.payments
+
+      jaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id
+
+      jaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id
+
+
+      $ dbt -q ls -s file:customer_segments.py
+
+      jaffle_dbt.marts.customer_segments
+
+      jaffle_dbt.marts.not_null_customer_segments_customer_id
+
+      jaffle_dbt.marts.unique_customer_segments_customer_id
+
+
+      $ dbt -q ls -s fqn:jaffle_dbt.marts.dim_customers
+
+      jaffle_dbt.marts.dim_customers
+
+      ```
+
+
+      Deux choses à remarquer. D''abord, `path:models/staging/stripe` renvoie la *source* `stripe.payments`, parce qu''elle est déclarée dans `_stripe__sources.yml` à l''intérieur de ce dossier. Ensuite, `file:customer_segments.py` liste aussi deux tests : tu as sélectionné le model, et dbt a ajouté les tests qui lui sont attachés. C''est la *sélection indirecte* ([section 16.9](/app/lessons/c16-s09)). `fct_orders` n''a pas encore de tests (ils arrivent au [chapitre 18](/app/modules/c18-data-tests)), donc il apparaît seul.
+
+
+      ## `source:`
+
+
+      ```bash
+
+      $ dbt -q ls -s "source:*"
+
+      source:jaffle_dbt.jaffle_shop.customers
+
+      source:jaffle_dbt.jaffle_shop.order_items
+
+      source:jaffle_dbt.jaffle_shop.orders
+
+      source:jaffle_dbt.jaffle_shop.products
+
+      source:jaffle_dbt.stripe.payments
+
+
+      $ dbt -q ls -s source:jaffle_shop.orders
+
+      source:jaffle_dbt.jaffle_shop.orders
+
+
+      $ dbt -q ls -s source:stripe+ --resource-type model
+
+      jaffle_dbt.marts.customer_segments
+
+      jaffle_dbt.marts.dim_customers
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_orders
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_orders__payment_methods_pivoted
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      `source:stripe+` répond à une vraie question : « Stripe a chargé de mauvaises données cette nuit ; que dois-je reconstruire ? ». Tous les models en aval des paiements. Écris `source:<source name>.<table name>` avec les clés `name` du fichier YAML, jamais l''`identifier` ni le schema du warehouse ([chapitre 7](/app/modules/c07-models-sources-dag)) : un sélecteur avec un identifier ne correspond à rien.
+
+
+      ## `resource_type:`, `config.`, `package:`
+
+
+      ```bash
+
+      $ dbt -q ls -s resource_type:seed resource_type:snapshot
+
+      jaffle_dbt.country_regions
+
+      jaffle_dbt.customers_snapshot
+
+      jaffle_dbt.orders_snapshot
+
+      jaffle_dbt.not_null_country_regions_country
+
+      jaffle_dbt.unique_country_regions_country
+
+
+      $ dbt -q ls -s config.materialized:incremental
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+      jaffle_dbt.marts.fct_orders
+
+
+      $ dbt -q ls -s config.incremental_strategy:microbatch
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+
+      $ dbt -q ls -s config.meta.owner:finance-team
+
+      jaffle_dbt.marts.fct_orders
+
+
+      $ dbt -q ls -s config.schema:marts
+
+      jaffle_dbt.marts.customer_segments
+
+      jaffle_dbt.marts.dim_customers
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_order_items
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+      jaffle_dbt.marts.fct_orders
+
+      jaffle_dbt.marts.not_null_customer_segments_customer_id
+
+      jaffle_dbt.marts.unique_customer_segments_customer_id
+
+
+      $ dbt -q ls -s package:dbt_utils
+
+      ```
+
+
+      - `config.meta.owner:finance-team` lit une clé *imbriquée* : `fct_orders` remplace la valeur du dossier `analytics-engineering` par `finance-team` ([chapitre 10](/app/modules/c10-configuration)).
+
+
+      - `config.schema:marts` correspond à la valeur *configurée* `+schema: marts`, pas au nom du schema dans le warehouse (qui est `dbt_adnane` en dev avec notre macro `generate_schema_name`).
+
+
+      - `package:dbt_utils` ne sélectionne rien : le paquet apporte des macros et des tests, mais pas de models. Avec `-q`, une sélection vide n''affiche rien du tout.
+
+
+      ## `test_type:` et `test_name:`
+
+
+      ```bash
+
+      $ dbt -q ls -s test_name:not_null
+
+      jaffle_dbt.not_null_country_regions_country
+
+      jaffle_dbt.marts.not_null_customer_segments_customer_id
+
+      jaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__customers_customer_id
+
+      ...
+
+
+      $ dbt -q ls -s test_type:generic,staging.stripe
+
+      jaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id
+
+      jaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id
+
+
+      $ dbt ls -s test_type:singular
+
+      ...
+
+      22:29:01  The selection criterion ''test_type:singular'' does not match any enabled nodes
+
+      22:29:01  No nodes selected!
+
+      ```
+
+
+      `test_name:not_null` a affiché 7 lignes : les tests `not_null` du seed, du model Python et des 5 models de staging. Il n''y a pas encore de singular test. `test_type:data` veut dire les data tests génériques *et* singular ; `test_type:unit` veut dire les unit tests.
+
+
+      ## Jokers
+
+
+      Dans une valeur tu peux utiliser `*` (n''importe quels caractères), `?` (exactement un caractère) et `[abc]` (un caractère de la liste) :
+
+
+      ```bash
+
+      $ dbt -q ls -s "stg_stripe__payment?" "fct_order[_s]*" --resource-type model
+
+      jaffle_dbt.marts.fct_order_items
+
+      jaffle_dbt.marts.fct_order_items_daily
+
+      jaffle_dbt.marts.fct_orders
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      ## Méthodes que tu utiliseras dans les chapitres suivants
+
+
+      Certaines méthodes ont besoin de ressources que ton projet n''a pas encore (unit tests, exposures, groupes, versions). Les voici sur le projet de référence *terminé* (tag `ch25`), pour que tu saches à quoi t''attendre. Ce sont de vraies sorties.
+
+
+      **Résultat : méthodes sur le projet de référence au tag ch25**
+
+
+      ```text
+
+      $ dbt -q ls --resource-type unit_test
+
+      unit_test:jaffle_dbt.test_dim_customers_lifetime_value_v1
+
+      ...
+
+      unit_test:jaffle_dbt.test_stg_stripe__payments_cents_to_dollars
+
+      $ dbt -q ls -s group:marketing --resource-type model
+
+      jaffle_dbt.marts.customer_segments
+
+      jaffle_dbt.marts.dim_customers.v1
+
+      jaffle_dbt.marts.dim_customers.v2
+
+      $ dbt -q ls -s access:private --resource-type model
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_orders__payment_methods_pivoted
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+      $ dbt -q ls -s version:latest --resource-type model
+
+      jaffle_dbt.marts.dim_customers.v2
+
+      $ dbt -q ls -s version:old --resource-type model
+
+      jaffle_dbt.marts.dim_customers.v1
+
+      $ dbt -q ls -s +exposure:monthly_revenue_dashboard --resource-type model
+
+      jaffle_dbt.marts.dim_customers.v2
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.marts.fct_orders
+
+      ...
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      > [!TRAP]
+
+      >
+
+      > **« `path:models/staging` ne sélectionne que des models » (T92).** Une méthode sélectionne *chaque* type de ressource qui correspond : models, tests, sources, seeds, snapshots. Regarde de nouveau `path:models/staging/stripe` : une source et deux tests sont venus avec le model. Quand une question dit « seulement les models », la réponse ajoute généralement `--resource-type model`. Remarque que `--indirect-selection empty` n''aiderait pas ici : les tests sont définis dans des fichiers YAML *à l''intérieur* du dossier, donc `path:` les sélectionne directement (nous l''avons vérifié : `dbt -q ls -s
+
+      > path:models/staging --indirect-selection empty` affiche encore les 10 tests).
+
+      >
+
+
+      > [!DEEP]
+
+      >
+
+      > **La méthode `selector:` n''existe pas dans dbt 1.11.** La documentation montre maintenant une méthode `selector:` qui réutilise un sélecteur YAML dans `--select`. Elle est arrivée dans dbt 1.12. En 1.11, elle échoue :
+
+      >
+
+      > ```bash
+
+      > $ dbt ls -s selector:nightly
+
+      > ...
+
+      > Runtime Error
+
+      >   ''selector'' is not a valid method name
+
+      > ```
+
+      >
+
+      > L''examen vise dbt 1.11 : utilise `--selector nightly` ([section 16.8](/app/lessons/c16-s08)).
+
+      >'
+  lessons/c16-s06/title:
+    h: 2c78834592
+    t: 16.6 Méthodes de sélection
+  lessons/c16-s07/body:
+    h: a1ee614dda
+    t: '`--resource-type` ne garde que certains types de ressources ; `--exclude-resource-type` en retire. Les deux flags peuvent être répétés. Ils existent sur `dbt ls`, `dbt build` et `dbt test` (et sur `dbt clone`). Les valeurs acceptées en 1.11 sont `model`, `seed`, `snapshot`, `test`, `unit_test`, `source`, `analysis`, `exposure`, `function`, `metric`, `semantic_model`, `saved_query`, plus `default` et `all` (pour `--resource-type` seulement).
+
+
+      ```bash
+
+      $ dbt -q ls --resource-type seed --resource-type snapshot
+
+      jaffle_dbt.country_regions
+
+      jaffle_dbt.customers_snapshot
+
+      jaffle_dbt.orders_snapshot
+
+
+      $ dbt -q ls -s +dim_customers --exclude-resource-type test
+
+      jaffle_dbt.marts.dim_customers
+
+      jaffle_dbt.marts.fct_orders
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_orders__payment_methods_pivoted
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      jaffle_dbt.country_regions
+
+      source:jaffle_dbt.jaffle_shop.customers
+
+      source:jaffle_dbt.jaffle_shop.orders
+
+      source:jaffle_dbt.stripe.payments
+
+      ```
+
+
+      **La méthode ou le flag ?** Compare `-s resource_type:seed resource_type:snapshot` (section précédente : 5 lignes, dont les deux tests du seed) avec `--resource-type seed --resource-type snapshot` (3 lignes). La méthode est une *sélection* : la sélection indirecte ajoute ensuite les tests des nodes sélectionnés. Le flag est un *filtre final* sur le résultat : les nodes des autres types sont retirés, tests compris.
+
+
+      **Les analyses sont cachées par défaut dans `dbt ls`.** `dbt ls` liste tous les types *sauf* les analyses, à moins que tu ne les demandes :
+
+
+      ```bash
+
+      $ dbt -q ls -s revenue_by_region
+
+      $ dbt -q ls --resource-type analysis
+
+      jaffle_dbt.analysis.audit_fct_monthly_revenue
+
+      jaffle_dbt.analysis.revenue_by_region
+
+      ```
+
+
+      (Nous avons aussi compté : `dbt -q ls | wc -l` donne 36 lignes, `dbt -q ls --resource-type all | wc -l` en donne 38.)
+
+
+      > [!TIP]
+
+      >
+
+      > **Pas d''unit tests en production.** L''usage le plus courant de `--exclude-resource-type` est un job de production : `dbt build --exclude-resource-type unit_test`. Les unit tests vérifient la logique avec de fausses lignes ; ils ont leur place en développement et en CI ([chapitre 19](/app/modules/c19-unit-tests)). Le flag peut aussi venir d''une variable d''environnement, `DBT_EXCLUDE_RESOURCE_TYPES=unit_test`, définie une fois dans l''environment de production (la variable correspondante pour `--resource-type` est `DBT_RESOURCE_TYPES`).
+
+      >
+
+
+      > [!LAB|Lab pratique : prédis, puis vérifie avec dbt ls]
+
+      >
+
+      > **Objectifs de l''examen :** 1.4
+
+      >
+
+      > Ce lab ne change aucun fichier. Pour chaque sélection, **écris d''abord ta prédiction sur papier** (utilise la figure du DAG), puis lance-la.
+
+      >
+
+      > **Étape 1.** Va dans ton projet et vérifie qu''il se parse :
+
+      >
+
+      > ```bash
+
+      > $ cd ~/dbt-course/jaffle_dbt
+
+      > $ source ../.venv/bin/activate
+
+      > $ dbt -q ls -s fct_orders
+
+      > jaffle_dbt.marts.fct_orders
+
+      > ```
+
+      >
+
+      > **Étape 2.** Prédis et lance ces huit sélections (ajoute `--resource-type model` à chacune) :
+
+      >
+
+      > 1.  `+fct_monthly_revenue`
+
+      >
+
+      > 2.  `fct_order_items+`
+
+      >
+
+      > 3.  `2+fct_orders`
+
+      >
+
+      > 4.  `@stg_stripe__payments`
+
+      >
+
+      > 5.  `"tag:marts,config.materialized:table"`
+
+      >
+
+      > 6.  `source:jaffle_shop.orders+1`
+
+      >
+
+      > 7.  `path:models/marts --exclude tag:finance`
+
+      >
+
+      > 8.  `"*" --exclude "+fct_orders" "fct_orders+"`
+
+      >
+
+      > **Étape 3.** Lance `dbt -q ls -s path:models/staging` *sans* le filtre de type de ressource, et compte les sources et les tests dans la sortie. Explique pourquoi ils sont là.
+
+      >
+
+      > **Étape 4.** Fais exprès l''erreur zsh : `dbt ls -s stg_*`. Lis le message, puis corrige avec des guillemets.
+
+      >
+
+      > **Résultat attendu** (nombre de models ; vérifie les noms sur la figure du DAG) : (a) 6 (`fct_monthly_revenue`, `int_orders__enriched`, `int_payments__successful` et trois models de staging) ; (b) 2 ; (c) 6 (`stg_jaffle_shop__products` et `stg_jaffle_shop__order_items` n''y sont pas) ; (d) 10, tous les models sauf `fct_order_items`, `fct_order_items_daily`, `stg_jaffle_shop__order_items` et `stg_jaffle_shop__products` ; (e) 4 (les deux marts incrémentaux ne sont pas `table`) ; (f) seulement 1, `stg_jaffle_shop__orders` : `+1` garde les enfants *directs* de la source (l''autre enfant direct, `orders_snapshot`, et la source elle-même sont cachés par `--resource-type model`) ; (g) 2 (`dim_customers`, `customer_segments`) ; (h) 5 (`fct_monthly_revenue`, `fct_order_items`, `fct_order_items_daily`, `stg_jaffle_shop__order_items`, `stg_jaffle_shop__products`) : as-tu oublié `fct_monthly_revenue` ? Ce n''est ni un parent ni un enfant de `fct_orders`. L''étape 3 montre 5 models, 5 sources et 10 tests (20 lignes).
+
+      >'
+  lessons/c16-s07/title:
+    h: 1b5052a4fb
+    t: 16.7 Filtrer par type de ressource
+  lessons/c16-s08/body:
+    h: 4327605fd1
+    t: "## Pourquoi nommer une sélection ?\n\nUn job de production, une vérification de CI et tes collègues ont souvent besoin de la même longue sélection. Copier `\"tag:finance+ tag:marketing+ --exclude …\"` à cinq endroits est fragile : un jour quelqu'un change une copie et oublie les autres. Un **sélecteur YAML** donne un *nom* à la sélection, dans un fichier appelé `selectors.yml` à la racine du projet (à côté de `dbt_project.yml`). Il est versionné avec Git, relu dans les pull requests, et utilisé avec `--selector <name>`.\n\n## Les sélecteurs de `jaffle_dbt`\n\n**selectors.yml**\n\n```yaml\nselectors:\n  - name: staging_only\n    description: Only the staging layer (models and their tests).\n    definition:\n      method: path\n      value: models/staging\n\n  - name: nightly\n    description: The nightly job - every finance or marketing mart, with all its parents.\n    definition:\n      union:\n        - method: tag\n          value: finance\n          parents: true\n        - method: tag\n          value: marketing\n          parents: true\n\n  - name: finance_marts\n    description: Finance models that live in the marts folder (intersection).\n    definition:\n      intersection:\n        - method: tag\n          value: finance\n        - method: path\n          value: models/marts\n\n  - name: no_python\n    description: Everything except the Python model.\n    definition:\n      union:\n        - method: fqn\n          value: \"*\"\n        - exclude:\n            - method: fqn\n              value: customer_segments\n```\n\nChaque sélecteur a un `name`, une `description` facultative et une `definition`. Dans la définition :\n\n| **Clé**               | **Pareil que sur la ligne de commande**                                   |\n|:----------------------|:------------------------------------------------------------------|\n| `method`, `value`  | `method:value` (par exemple `tag:finance`)                                 |\n| `parents: true` / `children: true` | `+x` / `x+`                                             |\n| `parents_depth: 1` / `children_depth: 2` | `1+x` / `x+2` (avec `parents`/`children` à `true`) |\n| `childrens_parents: true`             | `@x` (oui, la clé s'écrit `childrens_parents`)                     |\n| `indirect_selection: cautious`             | `--indirect-selection cautious`, pour cette partie seulement (il l'emporte sur le flag)             |\n| `union:` (une liste)    | une espace entre les éléments                                             |\n| `intersection:` (une liste)    | une virgule entre les éléments                                             |\n| `exclude:` (une liste)    | `--exclude` ; toujours appliqué en *dernier* dans son bloc                 |\n\nDeux formes courtes existent aussi : une chaîne de style CLI, `definition: '+fct_orders'`, et une forme à une clé, `definition: {tag: finance}` (sans aucun opérateur). La forme longue est la plus claire en revue de code.\n\n> [!TRAP]\n>\n> **Une chaîne de style CLI contient *une* sélection en dbt 1.11.** Les opérateurs de graphe y fonctionnent (`'+fct_orders'`, `'@stg_stripe__payments'` ont donné les mêmes nodes que sur la ligne de commande). Une espace ou une virgule, non : nous avons testé `definition: 'tag:finance+ tag:marketing+'` et `definition: 'tag:finance,config.materialized:table'`, et les deux ont affiché seulement `No nodes selected!`, sans erreur. dbt lit toute la chaîne comme un seul critère. (La page de documentation, écrite pour des versions plus récentes, dit que les opérateurs ensemblistes y fonctionnent aussi.) Pour une union ou une intersection, utilise les clés `union:` et `intersection:`.\n>\n\n## Les utiliser\n\n```bash\n$ dbt -q ls --selector finance_marts\njaffle_dbt.marts.fct_monthly_revenue\njaffle_dbt.marts.fct_order_items\njaffle_dbt.marts.fct_order_items_daily\njaffle_dbt.marts.fct_orders\n\n$ dbt ls --selector does_not_exist\n...\n22:25:21  Encountered an error:\nRuntime Error\n  Could not find selector named does_not_exist, expected one of ['staging_only', 'nightly', 'finance_marts', 'no_python']\n```\n\nUn mauvais nom est une erreur (code de sortie 2), avec la liste des noms valides. Le lab ci-dessous montre les sorties des trois autres sélecteurs.\n\n> [!TRAP]\n>\n> **`--selector` et `--select` ensemble.** Dans dbt 1.11, quand tu donnes `--selector`, dbt *ignore* `--select` et `--exclude`, sans aucun message :\n>\n> ```bash\n> $ dbt -q ls --selector finance_marts --select dim_customers\n> jaffle_dbt.marts.fct_monthly_revenue\n> jaffle_dbt.marts.fct_order_items\n> jaffle_dbt.marts.fct_order_items_daily\n> jaffle_dbt.marts.fct_orders\n> ```\n>\n> `dim_customers` n'y est pas. (Nous avons aussi testé `--selector finance_marts --exclude fct_orders` : `fct_orders` reste.) dbt 1.12 ajoute un warning pour ce cas et la méthode `selector:` pour combiner les deux.\n>\n\n## Le sélecteur par défaut\n\nUn sélecteur peut dire `default: true`. Alors toute commande qui ne reçoit *aucun* flag de sélection l'utilise. Une commande avec son propre `--select` ou `--exclude` ignore complètement le défaut. Un seul sélecteur peut être le défaut. La valeur peut être du Jinja, donc le défaut peut dépendre de la target. Nous l'avons testé avec un cinquième sélecteur temporaire (retiré ensuite) :\n\n**selectors.yml (ajout temporaire, retiré après le test)**\n\n```yaml\n- name: dev_default\n  description: TEMPORARY demo - used when no selection is given, in dev only.\n  default: \"{{ target.name == 'dev' }}\"\n  definition: 'tag:finance'\n```\n\n```bash\n$ dbt ls\n...\n22:13:04  Using default selector dev_default\njaffle_dbt.marts.fct_monthly_revenue\njaffle_dbt.marts.fct_order_items\njaffle_dbt.marts.fct_order_items_daily\njaffle_dbt.marts.fct_orders\n\n$ dbt -q ls -s dim_customers\njaffle_dbt.marts.dim_customers\n\n$ dbt -q ls --target prod | wc -l\n      36\n```\n\nEn dev, un simple `dbt ls` (et aussi un simple `dbt run`, qui a affiché la même ligne « Using default selector » et n'a construit que les 4 models finance) utilise le défaut. `-s dim_customers` l'emporte sur lui. En prod, le Jinja est faux, donc il n'y a pas de défaut et les 36 nodes sont listés.\n\n> [!LAB|Lab pratique : nomme tes sélections dans selectors.yml]\n>\n> **Objectifs de l'examen :** 1.4\n>\n> **Étape 1.** Crée `selectors.yml` à la racine de `~/dbt-course/jaffle_dbt` (à côté de `dbt_project.yml`) avec les quatre sélecteurs montrés plus haut. Tape-le, ne le copie pas : l'indentation compte.\n>\n> **Étape 2.** Vérifie chaque sélecteur :\n>\n> ```bash\n> $ dbt -q ls --selector staging_only\n> $ dbt -q ls --selector nightly --resource-type model\n> $ dbt -q ls --selector finance_marts\n> $ dbt -q ls --selector no_python --resource-type model\n> ```\n>\n> **Étape 3.** Lance le job de nuit :\n>\n> ```bash\n> $ dbt build --selector nightly\n> ```\n>\n> **Étape 4.** Fais l'erreur `dbt ls --selector nighlty` et lis l'erreur.\n>\n> **Résultat attendu.** `staging_only` : 20 lignes (5 models de staging, les 5 sources déclarées dans `models/staging`, 10 tests). `nightly` : *les 14* models (le tag marketing apporte `dim_customers` et `customer_segments` ; les parents de tous les marts taggés apportent chaque model intermediate et staging). `finance_marts` : les 4 marts finance. `no_python` : 13 models (tous sauf `customer_segments`). Le build se termine ainsi (le seed est inclus : c'est un parent de `dim_customers` ; les snapshots ne le sont pas) :\n>\n> *Résultat*\n>\n> ```text\n> 22:25:35  Finished running 2 incremental models, 1 seed, 4 table models, 14 data tests, 7 view models in 0 hours 0 minutes and 1.32 seconds (1.32s).\n> 22:25:35\n> 22:25:35  Completed successfully\n> 22:25:35\n> 22:25:35  Done. PASS=28 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=28\n> ```\n>"
+  lessons/c16-s08/title:
+    h: 54eb993fd7
+    t: 16.8 Sélecteurs YAML
+  lessons/c16-s09/body:
+    h: 41dbac5cc4
+    t: "Quand tu sélectionnes un model, dbt sélectionne aussi les tests qui lui sont attachés. C'est la **sélection indirecte** : tu n'as jamais nommé ces tests, ils sont venus *indirectement*. Simple quand un test a un seul parent. Mais certains tests ont deux parents : un test `relationships` sur `fct_orders.customer_id` qui pointe vers `stg_jaffle_shop__customers` dépend des *deux* models. Si tu n'en sélectionnes qu'un, le test doit-il s'exécuter ? Les quatre modes répondent différemment.\n\n| **Mode**            | **Un test est sélectionné quand…**                                                |\n|:--------------------|:----------------------------------------------------------------------------|\n| `eager` (défaut) | *au moins un* de ses parents est sélectionné. Le mode le plus inclusif.         |\n| `buildable`           | tous ses parents sont sélectionnés *ou sont des ancêtres* des nodes sélectionnés.      |\n| `cautious`           | *tous* ses parents sont sélectionnés. Le mode le plus exclusif (sauf `empty`). |\n| `empty`           | jamais : aucun test n'est ajouté ; seulement les nodes que tu as sélectionnés.                       |\n\n## Les quatre modes sur un vrai test à deux parents\n\nTon projet n'a pas encore de test à deux parents ([chapitre 18](/app/modules/c18-data-tests) en ajoute). Nous en avons donc ajouté un temporaire dans `models/marts/_marts__models.yml` (il a été retiré après la démo) :\n\n**models/marts/_marts__models.yml (ajout temporaire sous fct_orders)**\n\n```yaml\ncolumns:\n  - name: customer_id\n    data_tests:\n      - relationships:      # TEMPORARY demo (Chapter 18 explains this test)\n          arguments:\n            to: ref('stg_jaffle_shop__customers')\n            field: customer_id\n```\n\nSes parents sont `fct_orders` et `stg_jaffle_shop__customers`. Rappelle-toi que `stg_jaffle_shop__customers` est un *ancêtre* de `fct_orders` (via `int_orders__enriched`).\n\n```bash\n$ dbt -q ls -s fct_orders --indirect-selection eager\njaffle_dbt.marts.fct_orders\njaffle_dbt.marts.relationships_fct_orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_\n$ dbt -q ls -s fct_orders --indirect-selection buildable\njaffle_dbt.marts.fct_orders\njaffle_dbt.marts.relationships_fct_orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_\n$ dbt -q ls -s fct_orders --indirect-selection cautious\njaffle_dbt.marts.fct_orders\n$ dbt -q ls -s fct_orders --indirect-selection empty\njaffle_dbt.marts.fct_orders\n```\n\n```bash\n$ dbt -q ls -s stg_jaffle_shop__customers --resource-type test --indirect-selection eager\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__customers_customer_id\njaffle_dbt.marts.relationships_fct_orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__customers_customer_id\n$ dbt -q ls -s stg_jaffle_shop__customers --resource-type test --indirect-selection buildable\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__customers_customer_id\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__customers_customer_id\n$ dbt -q ls -s stg_jaffle_shop__customers --resource-type test --indirect-selection cautious\njaffle_dbt.staging.jaffle_shop.not_null_stg_jaffle_shop__customers_customer_id\njaffle_dbt.staging.jaffle_shop.unique_stg_jaffle_shop__customers_customer_id\n```\n\n| **Mode**  | **`-s fct_orders` : test relationships ?**                 | **`-s stg_jaffle_shop__customers` : test relationships ?**                 |\n|:----------|:---------------------------------------------------|:---------------------------------------------------|\n| `eager` | oui (un parent sélectionné)                          | oui (un parent sélectionné)                          |\n| `buildable` | oui (l'autre parent est un ancêtre de `fct_orders`) | non (`fct_orders` n'est ni sélectionné ni un ancêtre) |\n| `cautious` | non (pas tous les parents sélectionnés)                      | non                                                 |\n| `empty` | non (aucun test)                               | non                                                 |\n\n## Pourquoi le défaut peut te surprendre\n\nAvec `eager`, `dbt build -s stg_jaffle_shop__customers` reconstruit la view de staging puis exécute le test relationships, qui lit `fct_orders`, une table qui n'a *pas* été reconstruite :\n\n```bash\n$ dbt build -s stg_jaffle_shop__customers\n...\n22:14:08  1 of 4 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.10s]\n22:14:08  2 of 4 START test not_null_stg_jaffle_shop__customers_customer_id .............. [RUN]\n22:14:08  3 of 4 START test unique_stg_jaffle_shop__customers_customer_id ................ [RUN]\n22:14:08  2 of 4 PASS not_null_stg_jaffle_shop__customers_customer_id .................... [PASS in 0.04s]\n22:14:08  3 of 4 PASS unique_stg_jaffle_shop__customers_customer_id ...................... [PASS in 0.04s]\n22:14:08  4 of 4 START test relationships_fct_orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [RUN]\n22:14:08  4 of 4 FAIL 1 relationships_fct_orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [FAIL 1 in 0.01s]\n...\n22:14:08  Done. PASS=3 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=4\n```\n\nL'échec est réel (la commande 159 appartient au client 101, qui n'existe pas ; le [chapitre 18](/app/modules/c18-data-tests) s'en occupe), mais il n'a rien à voir avec le changement que tu as fait. Avec `--indirect-selection cautious`, le même build exécute 3 nodes et réussit. Sur un schema tout neuf, c'est pire : un test eager peut lire un model qui n'existe pas encore, et échouer avec une erreur de base de données. C'est pourquoi les jobs de CI utilisent parfois `cautious` ou `buildable`.\n\n## Comment définir le mode\n\n- Sur la ligne de commande : `--indirect-selection cautious` (sur `build`, `test`, `ls`, `run`…).\n\n- Avec une variable d'environnement : `DBT_INDIRECT_SELECTION=cautious` (nous l'avons testé sur `dbt ls` : même résultat que le flag).\n\n- Dans un sélecteur YAML, pour une partie de la définition : `indirect_selection: buildable`.\n\n**L'exclusion est gloutonne.** Si tu exclus *un* parent d'un test, le test est exclu aussi, quel que soit le mode : `dbt -q ls -s fct_orders --exclude stg_jaffle_shop__customers` n'a affiché que `jaffle_dbt.marts.fct_orders`.\n\n> [!TRAP]\n>\n> **« `dbt test -s fct_orders` n'exécute que les tests écrits sous `fct_orders` » (T91).** Avec le mode `eager` par défaut, il exécute aussi chaque test qui *touche* `fct_orders`, y compris les tests définis sous un autre model (un test `relationships` qui pointe vers lui). Il exécute aussi les *unit tests* du model (le [chapitre 19](/app/modules/c19-unit-tests) montre `dbt test -s dim_customers` qui exécute 2 data tests et 2 unit tests).\n>"
+  lessons/c16-s09/title:
+    h: 9cb4fb3aee
+    t: '16.9 Sélection indirecte : quels tests accompagnent la sélection ?'
+  lessons/c16-s10/body:
+    h: bac2c10598
+    t: '`dbt ls` (ou `dbt list` : la même commande) est ton débogueur de sélection. Il lit `profiles.yml` (la target peut changer des configs), parse le projet, applique la sélection et affiche. Il ne *se connecte jamais* au warehouse et n''écrit pas de `run_results.json`, donc il ne perturbe pas un `dbt retry` ultérieur.
+
+
+      | **`--output`**       | **Affiche**                                                                               |
+
+      |:--------------------|:-----------------------------------------------------------------------------------------|
+
+      | `selector` (défaut) | Un sélecteur par ligne (le FQN, ou `source:…`). Tu pourrais coller chaque ligne dans `--select`. |
+
+      | `name`           | Seulement les noms de nodes.                                                                     |
+
+      | `path`           | Le fichier de chaque node (une source ou un test montre son fichier YAML).                          |
+
+      | `json`           | Un objet JSON par node ; `--output-keys` choisit les clés (notation à points pour les clés imbriquées).     |
+
+
+      ```bash
+
+      $ dbt -q ls --select tag:marketing --output name
+
+      customer_segments
+
+      dim_customers
+
+      not_null_customer_segments_customer_id
+
+      unique_customer_segments_customer_id
+
+
+      $ dbt ls --select source:stripe stg_stripe__payments --output path
+
+      ...
+
+      models/staging/stripe/stg_stripe__payments.sql
+
+      models/staging/stripe/_stripe__sources.yml
+
+      models/staging/stripe/_stripe__models.yml
+
+      models/staging/stripe/_stripe__models.yml
+
+
+      $ dbt ls --select tag:finance --output json --output-keys name resource_type config.materialized
+
+      ...
+
+      {"name": "fct_monthly_revenue", "resource_type": "model", "config.materialized": "table"}
+
+      {"name": "fct_order_items", "resource_type": "model", "config.materialized": "table"}
+
+      {"name": "fct_order_items_daily", "resource_type": "model", "config.materialized": "incremental"}
+
+      {"name": "fct_orders", "resource_type": "model", "config.materialized": "incremental"}
+
+      ```
+
+
+      Dans la sortie `path`, les deux dernières lignes sont les deux tests du model : ils sont définis dans `_stripe__models.yml`. Sans `--output-keys`, `--output json` affiche un gros objet par node (nom, type de ressource, paquet, chemin, ID unique, la `config` complète, tags, `depends_on`). La sortie de `dbt -q ls … --output name` est parfaite pour des scripts, par exemple pour boucler sur des models dans un script shell.'
+  lessons/c16-s10/title:
+    h: 7cf3b28507
+    t: 16.10 `dbt ls` en détail
+  lessons/c16-s11/body:
+    h: 0cec238eda
+    t: "`dbt show` compile un node (ou une requête inline), l'exécute avec un `limit`, et affiche les lignes. Rien n'est enregistré dans le warehouse.\n\n```bash\n$ dbt show -s fct_monthly_revenue\n...\nPreviewing node 'fct_monthly_revenue':\n| order_month | country        | number_of_orders | revenue |\n| ----------- | -------------- | ---------------- | ------- |\n|  2025-01-01 | United States  |                1 |     7.5 |\n|  2025-02-01 | Spain          |                6 |   171.9 |\n|  2025-03-01 | United Kingdom |                1 |     9.6 |\n|  2025-04-01 | France         |                4 |   114.2 |\n|  2025-08-01 | United States  |                2 |    63.8 |\n```\n\n(Le model n'a pas de `order by`, donc le warehouse peut renvoyer 5 lignes quelconques : ton aperçu peut montrer d'autres mois.)\n\n| **Option** | **Effet**                                                                                                                      |\n|:-----------|:--------------------------------------------------------------------------------------------------------------------------------|\n| `-s <node>`  | Le node à prévisualiser : un model (SQL), un test, une analysis. Sélectionne *un seul* node.                                                     |\n| `--inline \"<sql>\"`  | N'importe quel SQL, avec Jinja (`ref`, `source`, macros).                                                                             |\n| `--limit n`  | Lignes à récupérer ; **défaut 5**. La limite est ajoutée au SQL, donc le warehouse ne renvoie que n lignes. `--limit -1` retire la limite. |\n| `--output json`  | Les lignes en JSON.                                                                                                               |\n| `-q`  | Seulement le tableau (pas de logs, pas de ligne « Previewing »).                                                                                 |\n\n```bash\n$ dbt show --inline \"select status, count(*) as n from {{ ref('fct_orders') }} group by status order by n desc\" --limit -1\n...\nPreviewing inline node:\n| status         |   n |\n| -------------- | --- |\n| completed      | 252 |\n| shipped        |  38 |\n| returned       |  18 |\n| return_pending |  12 |\n\n$ dbt -q show --inline \"select order_id from {{ ref('stg_jaffle_shop__orders') }}\" --limit -1 | wc -l\n     323\n```\n\n323 lignes = 320 commandes + la ligne d'en-tête + la ligne de séparation + une ligne vide : `--limit -1` renvoie vraiment toutes les lignes.\n\n## Ce que `dbt show` exécute vraiment\n\n`dbt show -s model` ne lit *pas* la table dans le warehouse. Il ré-exécute le `select` compilé du model. Trois conséquences, toutes testées :\n\n- **Les models ephemeral fonctionnent**, même s'ils n'ont pas de table : `dbt show -s int_payments__successful --limit 3` a affiché trois paiements.\n\n- **Les models Python ne fonctionnent pas** : dbt envoie le code Python comme si c'était du SQL.\n\n```bash\n$ dbt show -s customer_segments\n...\nRuntime Error\n  Runtime Error in model customer_segments (models/marts/customer_segments.py)\n    Parser Error: syntax error at or near \"pandas\"\n```\n\n- **Les models incrémentaux montrent la branche incrémentale.** `fct_orders` existe, donc `is_incremental()` est vrai, et le SQL compilé ne garde que les lignes plus récentes que la ligne la plus récente de la table. Résultat : zéro ligne, bien que la table en ait 320.\n\n```bash\n$ dbt show -s fct_orders\n...\nPreviewing node 'fct_orders':\n| order_id | customer_id | order_date | status | bank_transfer_amount | coupon_amount | ... |\n| -------- | ----------- | ---------- | ------ | -------------------- | ------------- | --- |\n```\n\n  Pour regarder le *contenu* de la table, interroge-la : `dbt show --inline \"select * from {{ ref('fct_orders') }}\"`.\n\n**Un seul node.** `dbt show` est fait pour un seul node. Dans nos tests, `dbt show -s fct_orders\ndim_customers` n'a affiché qu'un seul aperçu, et `dbt show -s tag:finance` n'a affiché aucun aperçu, sans erreur.\n\n> [!TRAP]\n>\n> **« `dbt show` enregistre le résultat » (T32).** Il n'enregistre rien dans le warehouse : il exécute un `select` avec une limite et affiche les lignes (5 par défaut). Ne le confonds pas avec le bouton **Preview** de l'IDE dbt Studio, qui exécute le code du fichier ouvert avec une limite par défaut de **500** lignes ([section 16.17](/app/lessons/c16-s17)). Et rappelle-toi que `--inline` exécute *n'importe quel* SQL que tu tapes : utilise un rôle en lecture seule si tu crains les erreurs.\n>"
+  lessons/c16-s11/title:
+    h: a65aafcb34
+    t: '16.11 `dbt show` : prévisualiser sans construire'
+  lessons/c16-s12/body:
+    h: f668db7248
+    t: "## L'idée\n\nAvant de fusionner un changement, tu veux savoir : chaque model compile-t-il encore ? Les colonnes existent-elles ? Les types sont-ils compatibles ? Le DAG s'exécute-t-il dans le bon ordre ? Tu pourrais exécuter tout le projet, mais sur un gros warehouse cela coûte du temps et de l'argent. Un **dry run** répond à ces questions sans lire les données.\n\n`--empty` fait exactement cela. dbt exécute le vrai SQL dans le vrai warehouse, mais chaque `ref()` et chaque `source()` est remplacé par une sous-requête qui renvoie zéro ligne :\n\n```bash\n$ dbt compile -s stg_jaffle_shop__products --empty\n...\nCompiled node 'stg_jaffle_shop__products' is:\nwith\n\nsource as (\n\n    select * from (select * from \"practice\".\"jaffle_shop\".\"products\" where false limit 0)\n\n),\n...\n```\n\nLe warehouse parse toujours la requête, vérifie chaque nom et type de colonne, et crée la view ou la table, avec les bonnes colonnes et sans lignes. Les erreurs comme « column does not exist » apparaissent toujours. Seule la partie coûteuse, la lecture des données d'entrée, a disparu.\n\n## Ce qui est limité, et ce qui ne l'est pas\n\n```bash\n$ dbt compile --empty --inline \"select count(*) from {{ source('jaffle_shop', 'orders') }} union all select count(*) from jaffle_shop.orders union all select count(*) from {{ ref('fct_orders').render() }}\"\n...\nCompiled inline node is:\nselect count(*) from (select * from \"practice\".\"jaffle_shop\".\"orders\" where false limit 0) union all select count(*) from jaffle_shop.orders union all select count(*) from \"practice\".\"dbt_adnane\".\"fct_orders\"\n```\n\nTrois entrées, trois comportements :\n\n- `source()` (et `ref()`) : enveloppés dans `where false limit 0`, aussi à l'intérieur du SQL inséré d'un model ephemeral.\n\n- Un nom de table **écrit en dur** (`jaffle_shop.orders`) : intact, lu en entier. Une raison de plus de ne jamais écrire des tables en dur ([chapitre 7](/app/modules/c07-models-sources-dag)).\n\n- `ref('fct_orders').render()` : `.render()` transforme la référence en simple nom de relation, donc elle n'est pas limitée. Utilise-le quand un hook ou une instruction a besoin du vrai objet même pendant une exécution vide.\n\n`{{ this }}` n'est pas limité non plus. Compilé avec `--empty`, le filtre incrémental de `fct_orders` lit toujours `select coalesce(max(loaded_at), …)` `from \"practice\".\"dbt_adnane\".\"fct_orders\"`, alors que ses deux entrées `ref()` reçoivent le `where false limit 0`.\n\n> [!TRAP]\n>\n> **`--empty` remplace de vrais objets.** Une exécution vide crée ou remplace vraiment les views et tables de ta target, donc chaque model en table que tu sélectionnes devient vide. Lance-la dans un schema de CI ou de test (ou un fichier de base séparé, comme dans le lab ci-dessous), jamais dans un schema que des gens lisent. Les contrats de model ([chapitre 17](/app/modules/c17-governance)) sont toujours vérifiés : un mauvais `data_type` fait échouer une exécution vide exactement comme une exécution normale.\n>\n\n## Quelles commandes acceptent `--empty`\n\n`dbt run`, `dbt build`, `dbt compile` et `dbt snapshot`. Pas `dbt seed`, `dbt test` ni `dbt show` :\n\n```bash\n$ dbt seed --empty\nUsage: dbt seed [OPTIONS]\nTry 'dbt seed --help' for help.\n\nError: No such option '--empty'. Did you mean '--help'?\n```\n\n(Le même message apparaît pour `dbt test --empty` et `dbt show --empty`. Le flag peut aussi venir de la variable d'environnement `DBT_EMPTY=true`.)\n\n## Ce que `dbt build --empty` fait à chaque type de ressource\n\nNous avons lancé `dbt build --empty` sur une base *neuve* qui ne contenait que les données brutes (tu le feras dans le lab à la fin de cette section). Ce que nous avons observé :\n\n| **Ressource**       | **Comportement avec `--empty`**                                                                                                                                                                                                                                   |\n|:-------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| Views et tables   | Créées avec leurs colonnes et 0 ligne.                                                                                                                                                                                                                         |\n| Views (plus tard)      | Une view garde le `limit 0` *dans sa définition* : elle reste vide jusqu'à ce qu'une exécution normale la reconstruise.                                                                                                                                                                 |\n| Models incrémentaux | Nouveaux : créés vides, et l'exécution normale suivante est *incrémentale* (la table existe) : voir le piège ci-dessous. Déjà construits : l'exécution est incrémentale et ajoute 0 ligne ; les anciennes lignes restent (`fct_orders` a gardé ses 320 lignes dans notre test sur une copie).                             |\n| Models microbatch  | Chaque batch s'exécute (22 batches ici), chacun avec 0 ligne. L'exécution normale suivante ne traite que les derniers batches (le lookback) : la nôtre a exécuté 2 batches, 2026-09 et 2026-10, et la table est restée vide. Fais un backfill avec `--event-time-start`/`--event-time-end` ou utilise `--full-refresh`.           |\n| Models Python      | `--empty` ne limite pas `dbt.ref()` à l'intérieur d'un model Python (sur une base complète, `dbt run --empty -s customer_segments` a construit ses 100 lignes). Dans un build vide complet, ses parents viennent d'être construits vides, donc la fonction reçoit des *DataFrames vides* : notre `customer_segments` a planté (voir le lab ci-dessous). |\n| Seeds              | Chargés *normalement*, avec toutes leurs lignes (`INSERT 6`).                                                                                                                                                                                                            |\n| Snapshots          | Sur une nouvelle base : créés vides. Sur un snapshot existant : voir le deuxième piège ci-dessous.                                                                                                                                                                          |\n| Data tests         | Exécutés. Les tests habituels (`not_null`, `unique`, `accepted_values`, `relationships`) passent : zéro ligne à vérifier veut dire zéro ligne en échec. Un test qui *attend* des lignes échoue (un singular test temporaire « échoue si la view des commandes est vide » a renvoyé `FAIL 1`).                        |\n| Unit tests         | Toujours exécutés, avec leurs fausses lignes ([chapitre 19](/app/modules/c19-unit-tests)).                                                                                                                                                                                   |\n\n> [!TIP]\n>\n> **L'usage classique en CI.** Dans un nouveau schema vide, une première étape peu coûteuse crée les relations avec les bonnes colonnes et zéro ligne : `dbt run --empty` (après `dbt seed`, ou avec `--defer` vers la production pour les parents que tu n'as pas sélectionnés). Puis le vrai `dbt build` s'exécute sur les models modifiés. Les unit tests en sont la raison : ils lisent les types de colonnes de leurs parents dans le warehouse, et un unit test qui simule `this` a même besoin de la propre table du model, qui n'existe pas encore sur un nouveau schema quand le unit test s'exécute. Utilise `run`, pas `build`, pour cela : `dbt build --empty` exécute déjà les unit tests, avant que ces relations n'existent (à partir du [chapitre 19](/app/modules/c19-unit-tests), le unit test de notre `fct_orders` y échoue sur une base toute neuve). Le [chapitre 25](/app/modules/c25-environments-ci) construit ce pipeline.\n>\n\n> [!TRAP]\n>\n> **Piège 1 : `--empty` et les models incrémentaux (T85, du [chapitre 14](/app/modules/c14-incremental-microbatch)).** Après `dbt run --empty`, `fct_orders` existe et est vide. L'exécution normale suivante est incrémentale, donc le filtre du model est appliqué. Avec la première version de notre filtre, `loaded_at > (select max(loaded_at) from {{ this }})`, le `max` d'une table vide est `NULL`, la comparaison n'est jamais vraie, et l'exécution a inséré **0 ligne**, encore et encore (le constructeur du projet de référence l'a mesuré). Deux corrections : lancer le build suivant avec `--full-refresh`, ou rendre le filtre robuste, comme le fait maintenant notre model :\n>\n> **models/marts/fct_orders.sql (extrait)**\n>\n> ```sql\n> {% if is_incremental() %}\n> where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from {{ this }})\n> {% endif %}\n> ```\n>\n> Avec ce filtre, une exécution normale après l'exécution vide a chargé les 300 commandes (étape 6 du lab ci-dessous).\n>\n\n> [!TRAP]\n>\n> **Piège 2 : `--empty` et un snapshot existant qui suit les suppressions.** Avec `--empty`, la source d'un snapshot a l'air vide. Un snapshot configuré avec `hard_deletes: invalidate` ([chapitre 13](/app/modules/c13-snapshots)) croit alors que *chaque* ligne a été supprimée, et ferme toutes les lignes courantes. Nous l'avons testé sur une *copie* de la base de dev, avec `hard_deletes: invalidate` ajouté pour le test sur `customers_snapshot` :\n>\n> | **`customers_snapshot` dans la copie**       | **lignes** | **lignes courantes** |\n> |:--------------------------------|:---------|:-----------------|\n> | avant                          | 105      | 100              |\n> | après `dbt build --empty`                 | 105      | **0**            |\n> | après le `dbt snapshot` normal suivant | 205      | 100              |\n>\n> Les 100 lignes courantes ont reçu un `dbt_valid_to` égal à l'heure de l'exécution vide. Le snapshot normal suivant a retrouvé les clients et inséré 100 nouvelles versions : l'historique dit maintenant que chaque client a été supprimé puis est revenu. Tu ne peux pas annuler cela sans modifier la table du snapshot à la main. Avec le `hard_deletes: ignore` par défaut (notre projet), le même test n'a rien changé (105 lignes, 100 courantes). L'option `new_record` réagit aussi aux lignes qui disparaissent, donc traite-la comme `invalidate`.\n>\n> **Pratique sûre :** garde les snapshots hors des exécutions vides.\n>\n> ```bash\n> $ dbt build --empty --exclude-resource-type snapshot\n> ...\n> 22:26:55  Finished running 2 incremental models, 1 seed, 4 table models, 14 data tests, 7 view models in 0 hours 0 minutes and 1.10 seconds (1.10s).\n> 22:26:55  Done. PASS=28 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=28\n> ```\n>\n> Aucun snapshot dans la liste, et dans cette exécution la copie a gardé ses 100 lignes courantes même avec `invalidate`.\n>\n\n> [!TRAP]\n>\n> **Autres pièges de `--empty` (T83, T84).**\n>\n> - « `--empty` ne vérifie que la syntaxe. » Non : le SQL s'exécute vraiment dans le warehouse et des objets sont créés. Un mauvais nom de colonne échoue exactement comme dans une exécution normale.\n>\n> - « `--empty` vide tout. » Non : seuls `ref()` et `source()` sont limités. Les seeds se chargent entièrement, les tables écrites en dur sont lues en entier.\n>\n> - « Les tests échouent sur des tables vides. » Généralement non : un data test renvoie les lignes en échec ; sur une table vide il n'y en a pas, donc `not_null`, `unique` et les autres tests habituels passent. Seul un test qui attend au moins une ligne échoue. Une exécution vide prouve que le SQL fonctionne, pas que les données sont bonnes.\n>\n\n> [!LAB|Lab pratique : un dry run qui trouve un vrai bug]\n>\n> **Objectifs de l'examen :** 1.12, 1.4\n>\n> Nous utilisons un fichier de base *séparé*, pour ne pas toucher à tes données de dev. Rappelle-toi ([chapitre 10](/app/modules/c10-configuration)) : le profil lit le chemin du fichier DuckDB dans `DBT_DUCKDB_PATH`, avec `../practice/practice.duckdb` comme valeur par défaut.\n>\n> **Étape 1.** Crée une base neuve avec seulement les données brutes (jour 1). `setup.sql` lit `data/*.csv` relativement au dossier courant, donc lance-le depuis le dossier `practice` :\n>\n> ```bash\n> $ cd ~/dbt-course/practice && duckdb empty_check.duckdb < setup.sql\n> $ cd ~/dbt-course/jaffle_dbt\n> ```\n>\n> Le CLI affiche le nombre de lignes des cinq tables brutes (100 clients, 300 commandes, 606 order items, 12 produits, 341 paiements).\n>\n> **Étape 2.** Exécute tout le projet à vide contre ce fichier :\n>\n> ```bash\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt build --empty\n> ```\n>\n> **Résultat attendu :** 27 nodes passent, le model Python échoue, et ses 2 tests sont sautés.\n>\n> *Résultat*\n>\n> ```text\n> 22:19:36  Unable to do partial parsing because profile has changed\n> ...\n> 22:19:38  6 of 30 OK loaded seed file dbt_adnane.country_regions ......................... [INSERT 6 in 0.12s]\n> ...\n> 22:19:39  24 of 30 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 1.30s]\n> 22:19:39  28 of 30 ERROR creating python table model dbt_adnane.customer_segments ........ [ERROR in 0.41s]\n> 22:19:39  29 of 30 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]\n> 22:19:39  30 of 30 SKIP test unique_customer_segments_customer_id ........................ [SKIP]\n> ...\n>   Python model failed:\n> ...\n>       customers.loc[buyers, \"value_tier\"] = pd.qcut(\n> ...\n>   ValueError: Bin edges must be unique: Index([nan, nan, nan, nan, nan], dtype='float64', name='lifetime_value').\n>   You can drop duplicate edges by setting the 'duplicates' kwarg\n> ...\n> 22:19:39  Done. PASS=27 WARN=0 ERROR=1 SKIP=2 NO-OP=0 TOTAL=30\n> ```\n>\n> La ligne « partial parsing » est normale : le profil pointe maintenant vers un autre fichier, donc dbt reparse tout. Le seed a chargé ses 6 lignes : `--empty` ne s'applique pas aux seeds.\n>\n> **Étape 3.** Comprends le bug. `--empty` ne touche pas à `dbt.ref()` dans un model Python, mais son parent `dim_customers` vient d'être construit vide, donc `customers` est un DataFrame vide ; `pd.qcut` ne sait pas découper une colonne vide en 4 groupes. L'exécution vide a trouvé une vraie faiblesse : un jour, un nouvel environment ou un filtre sans données ferait planter le job de production. Corrige `models/marts/customer_segments.py` : calcule les quartiles seulement quand il y a au moins 4 acheteurs.\n>\n> **models/marts/customer_segments.py (le bloc modifié)**\n>\n> ```python\n> # value tier: quartiles of lifetime value among customers who ordered\n> buyers = customers[\"number_of_orders\"] > 0\n> customers[\"value_tier\"] = \"none\"\n> if buyers.sum() >= 4:  # qcut needs data: an empty input (dbt build --empty) must not crash\n>     customers.loc[buyers, \"value_tier\"] = pd.qcut(\n>         customers.loc[buyers, \"lifetime_value\"].rank(method=\"first\"),\n>         q=4,\n>         labels=[\"bronze\", \"silver\", \"gold\", \"platinum\"],\n>     ).astype(str)\n> ```\n>\n> **Étape 4.** Relance le build vide pour le model Python et ses tests seulement :\n>\n> ```bash\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt build --empty --select customer_segments+\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:20:03  1 of 3 OK created python table model dbt_adnane.customer_segments .............. [OK in 0.49s]\n> ...\n> 22:20:03  3 of 3 PASS unique_customer_segments_customer_id ............................... [PASS in 0.03s]\n> 22:20:03  2 of 3 PASS not_null_customer_segments_customer_id ............................. [PASS in 0.03s]\n> ...\n> 22:20:03  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3\n> ```\n>\n> **Étape 5.** Regarde à l'intérieur de la base vide avec `dbt show` :\n>\n> ```bash\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show --inline \"select (select count(*) from {{ source('jaffle_shop', 'orders') }}) as raw_orders, (select count(*) from {{ ref('stg_jaffle_shop__orders') }}) as stg_orders, (select count(*) from {{ ref('fct_orders') }}) as fct_orders, (select count(*) from {{ ref('country_regions') }}) as seed_rows\"\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show -q --limit -1 --inline \"select table_type, count(*) as n from information_schema.tables where table_schema = 'dbt_adnane' group by 1 order by 1\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> ...\n> Previewing inline node:\n> | raw_orders | stg_orders | fct_orders | seed_rows |\n> | ---------- | ---------- | ---------- | --------- |\n> |        300 |          0 |          0 |         6 |\n>\n> | table_type | n |\n> | ---------- | - |\n> | BASE TABLE | 9 |\n> | VIEW       | 7 |\n> ```\n>\n> La table brute a 300 commandes, mais la *view* de staging en renvoie 0 : sa définition stockée contient toujours le `limit 0`. Chaque objet existe (9 tables : 6 marts, 2 snapshots, 1 seed ; 7 views) ; seul le seed a des lignes.\n>\n> **Étape 6.** Une exécution normale après l'exécution vide (le piège incrémental, corrigé par `coalesce`) :\n>\n> ```bash\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt run -q -s +fct_orders\n> $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show -q --inline \"select count(*) as fct_orders_rows from {{ ref('fct_orders') }}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> | fct_orders_rows |\n> | --------------- |\n> |             300 |\n> ```\n>\n> **Étape 7.** Vérifie que la correction ne change rien en dev, puis supprime la base de test :\n>\n> ```bash\n> $ dbt build --select customer_segments+\n> $ rm ../practice/empty_check.duckdb\n> ```\n>\n> **Résultat attendu :** `Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3`, et `../practice` ne contient plus que `data`, `practice.duckdb`, `setup.sql` et `updates`.\n>"
+  lessons/c16-s12/title:
+    h: c658a1e0d8
+    t: 16.12 Dry runs avec `--empty`
+  lessons/c16-s13/body:
+    h: 87f6a63407
+    t: "## L'idée\n\n`--empty` ne lit aucune donnée. Parfois tu veux *un peu* de vraies données, mais pas tout : en développement, une tranche récente suffit pour vérifier que les chiffres ont l'air justes, et c'est bien moins cher que tout l'historique. `--sample` (nouveau dans dbt 1.10) donne à chaque model une **fenêtre de temps** : dbt filtre les entrées sur leur colonne `event_time`.\n\n## La condition : `event_time` sur les entrées\n\n`--sample` ne filtre un `ref()` ou un `source()` que si le node vers lequel il pointe a une config `event_time`. Tu les as définies au [chapitre 14](/app/modules/c14-incremental-microbatch) pour microbatch :\n\n| **Node**                                                       | **`event_time`**      |\n|:---------------------------------------------------------------|:-------------------|\n| source `jaffle_shop.orders`                                               | `order_date`          |\n| source `stripe.payments`                                               | `created`          |\n| `stg_jaffle_shop__orders`, `int_orders__enriched`, `fct_orders`, `fct_order_items`                     | `order_date`          |\n| `stg_stripe__payments`                                                      | `created_at`          |\n| tout autre node (clients, produits, order items, le seed…) | aucun : lu en entier |\n\n## Syntaxe\n\n| **Forme**  | **Fenêtre**                                                                                                                                     |\n|:----------|:-----------------------------------------------------------------------------------------------------------------------------------------------|\n| `--sample=\"3 days\"` | Relative : de maintenant moins 3 jours, à maintenant. Un entier et une unité : `hour`, `day`, `month`, `year` (singulier ou pluriel). Pas de `week`. |\n| `--sample=\"{'start': '2026-01-01', 'end': '2026-01-05'}\"` | Fixe : `start` inclus, `end` exclu. Dates ou timestamps. Les deux clés sont obligatoires.                                                    |\n\n`--sample` n'existe que sur `dbt run` et `dbt build` (variable d'environnement `DBT_SAMPLE`). Les models Python l'ignorent : leur `dbt.ref()` n'est pas filtré (un model Python temporaire qui lit `fct_orders`, qui a un `event_time`, a quand même obtenu ses 320 lignes).\n\n```bash\n$ dbt run --select stg_jaffle_shop__orders --sample='1 week'\nUsage: dbt run [OPTIONS]\nTry 'dbt run --help' for help.\n\nError: Invalid value for '--sample': Runtime Error\n  Invalid grain size 'week'. Must be one of ['hour', 'day', 'month', 'year', 'hours', 'days', 'months', 'years'].\n\n$ dbt compile --select stg_jaffle_shop__orders --sample='3 days'\n...\nError: No such option '--sample'. (Did you mean one of: '--select', '--state'?)\n```\n\nUne fenêtre fixe avec seulement `start` échoue aussi : `Error: Invalid value for '--sample': Field \"end\" of type\ndatetime is missing in SampleWindow instance`. Un nombre seul n'est pas une fenêtre (et jamais un nombre de lignes ni un pourcentage) : `--sample=100` répond `Cannot load SAMPLE_WINDOW from '100'. Must be of form 'DAYS_INT GRAIN_SIZE'`.\n\n## Ce qui est filtré : le SQL compilé\n\nAprès une exécution avec la fenêtre fixe `2026-01-01` à `2026-01-05` (le lab à la fin de cette section), regarde les fichiers compilés :\n\n```bash\n$ sed -n '1,8p' target/compiled/jaffle_dbt/models/staging/jaffle_shop/stg_jaffle_shop__orders.sql\nwith\n\nsource as (\n\n    select * from (select * from \"practice\".\"jaffle_shop\".\"orders\" where order_date >= '2026-01-01 00:00:00+00:00' and order_date < '2026-01-05 00:00:00+00:00')\n\n),\n```\n\nDans `int_orders__enriched`, trois entrées sont traitées de trois façons :\n\n- `ref('stg_jaffle_shop__orders')` est enveloppé avec `order_date >= … and order_date < …` ;\n\n- les paiements, lus via le model ephemeral `int_payments__successful`, sont enveloppés avec `created_at >= …` (son entrée `stg_stripe__payments` a un `event_time`) ;\n\n- `ref('stg_jaffle_shop__customers')` reste un simple `select * from` la view des clients : pas d'`event_time`, donc tous les clients sont lus.\n\nAvec une fenêtre *relative*, les limites sont calculées à l'exécution, à la microseconde. Notre exécution de `--sample='3 days'` le 21 octobre 2026 a produit :\n\n*Résultat*\n\n```text\n5:    select * from (select * from \"practice\".\"jaffle_shop\".\"orders\" where order_date >= '2026-10-18 22:41:31.963515+00:00' and order_date < '2026-10-21 22:41:31.963515+00:00')\n```\n\nNos données d'entraînement s'arrêtent en janvier 2026, donc cette fenêtre contient 0 commande. La forme relative est faite pour les projets dont les données arrivent chaque jour.\n\n> [!TRAP]\n>\n> **Une view échantillonnée reste échantillonnée.** Comme `--empty`, `--sample` change le SQL qui crée l'objet. Une *view* stocke ce SQL, donc elle continue de ne renvoyer que la fenêtre jusqu'à ce qu'une exécution normale la reconstruise (le lab ci-dessous le vérifie). Avec une fenêtre relative, la view stocke les deux timestamps *fixes* calculés à l'exécution : la fenêtre ne bouge pas avec l'horloge, donc la view continue de montrer cette ancienne fenêtre et jamais les lignes plus récentes. Une *table* ne contient que les lignes échantillonnées. Reconstruis normalement avant de faire confiance aux chiffres.\n>\n\n> [!TRAP]\n>\n> **« `--sample` prend un échantillon aléatoire de chaque table » (T86).** Non : c'est un filtre de *temps*, appliqué seulement aux entrées dont le node a un `event_time` ; les autres entrées sont lues en entier. Il fonctionne sur `run` et `build` seulement. Ne le confonds pas avec `--event-time-start` / `--event-time-end` ([chapitre 14](/app/modules/c14-incremental-microbatch)), qui choisissent les *batches* qu'un model microbatch traite (et doivent être donnés ensemble : « When specifying `--event-time-start`, `--event-time-end` must also be present »).\n>\n\n> [!LAB|Lab pratique : une exécution de dev échantillonnée sur une copie de la base]\n>\n> **Objectifs de l'examen :** 1.13\n>\n> **Étape 1.** Copie la base de dev *dans un nouveau dossier, avec le même nom de fichier* :\n>\n> ```bash\n> $ mkdir -p ../practice/sample_copy && cp ../practice/practice.duckdb ../practice/sample_copy/practice.duckdb\n> ```\n>\n> Pourquoi le même nom ? Dans DuckDB, le nom de la base est le nom du fichier sans `.duckdb`. Nos views ont été créées comme `\"practice\".\"dbt_adnane\"…`. Une copie appelée `sample_check.duckdb` serait la base `sample_check`, et chaque view à l'intérieur pointerait vers une base qui n'existe pas. Nous avons essayé :\n>\n> *Résultat*\n>\n> ```text\n> 22:18:27  2 of 2 ERROR creating sql view model dbt_adnane.int_orders__enriched ........... [ERROR in 0.02s]\n> ...\n>   Binder Error: Catalog \"practice\" does not exist!\n> ```\n>\n> **Étape 2.** Exécute trois models sur quatre jours de janvier 2026 :\n>\n> ```bash\n> $ export DBT_DUCKDB_PATH=../practice/sample_copy/practice.duckdb\n> $ dbt run --select stg_jaffle_shop__orders int_orders__enriched fct_order_items --sample=\"{'start': '2026-01-01', 'end': '2026-01-05'}\"\n> ```\n>\n> *Résultat*\n>\n> ```text\n> 22:41:21  1 of 3 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ............ [OK in 0.04s]\n> ...\n> 22:41:21  3 of 3 OK created sql view model dbt_adnane.int_orders__enriched ............... [OK in 0.06s]\n> 22:41:21  2 of 3 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.07s]\n> ...\n> 22:41:21  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3\n> ```\n>\n> **Étape 3.** Compte les lignes, et vérifie quelles définitions de views ont gardé le filtre :\n>\n> ```bash\n> $ dbt show -q --inline \"select (select count(*) from {{ ref('stg_jaffle_shop__orders') }}) as stg_orders, (select count(*) from {{ ref('int_orders__enriched') }}) as int_orders, (select count(*) from {{ ref('fct_order_items') }}) as order_items, (select count(*) from {{ ref('fct_orders') }}) as fct_orders\"\n> $ dbt show -q --inline \"select replace(view_name, 'stg_jaffle_shop__', '') as staging_view, sql ilike '%2026-01-05%' as keeps_filter from duckdb_views() where schema_name = 'dbt_adnane' and view_name in ('stg_jaffle_shop__orders', 'stg_jaffle_shop__customers') order by 1\"\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> | stg_orders | int_orders | order_items | fct_orders |\n> | ---------- | ---------- | ----------- | ---------- |\n> |         20 |         20 |          32 |        320 |\n>\n> | staging_view | keeps_filter |\n> | ------------ | ------------ |\n> | customers    |        False |\n> | orders       |         True |\n> ```\n>\n> Les 20 commandes du 1er au 4 janvier 2026 (les nouvelles commandes de `day2.sql`) et leurs 32 lignes de commande. `fct_orders` n'était pas sélectionné, donc il a toujours ses 320 lignes. La view des commandes stocke le filtre ; la view des clients n'a pas été reconstruite.\n>\n> **Étape 4.** Essaie la fenêtre relative, puis une unité invalide :\n>\n> ```bash\n> $ dbt run -q --select stg_jaffle_shop__orders --sample='3 days'\n> $ dbt show -q --inline \"select count(*) as stg_orders from {{ ref('stg_jaffle_shop__orders') }}\"\n> $ dbt run --select stg_jaffle_shop__orders --sample='1 week'\n> ```\n>\n> **Résultat attendu :** `stg_orders` = 0 (aucune commande dans les 3 derniers jours du vrai calendrier), puis l'erreur `Invalid grain size 'week'` montrée plus haut.\n>\n> **Étape 5.** Nettoie : oublie la variable et supprime la copie.\n>\n> ```bash\n> $ unset DBT_DUCKDB_PATH\n> $ rm -r ../practice/sample_copy\n> ```\n>"
+  lessons/c16-s13/title:
+    h: 9db6712ec8
+    t: 16.13 Des exécutions plus petites avec `--sample`
+  lessons/c16-s14/body:
+    h: d015331ece
+    t: "## D'où viennent les flags\n\nUn flag peut être donné à trois endroits. Quand plusieurs sont définis, le premier de cette liste l'emporte :\n\n1.  sur la ligne de commande : `dbt build --fail-fast` ;\n\n2.  dans une variable d'environnement, généralement `DBT_` + le nom du flag : `DBT_FAIL_FAST=true`, `DBT_TARGET=prod`, `DBT_FULL_REFRESH=true`, `DBT_WARN_ERROR=true`, `DBT_QUIET=true` (`--threads` et `--vars` n'ont pas de telle variable) ;\n\n3.  sous `flags:` dans `dbt_project.yml` ([chapitre 22](/app/modules/c22-debugging)) ;\n\net sinon la valeur par défaut. Un **flag global** comme `-q` ou `--debug` peut toujours s'écrire avant le nom de la commande (`dbt -q ls`) ; la plupart des flags sont aussi acceptés après.\n\n| **Flag**                        | **Effet**                                                                                                               |\n|:--------------------------------|:-------------------------------------------------------------------------------------------------------------------------|\n| `--fail-fast`, `-x`            | Arrête toute la commande au premier échec ; les nodes restants sont sautés.                                            |\n| `--threads n`                       | Exécute jusqu'à n nodes en même temps (remplace `threads:` du profil).                                                 |\n| `--target`, `-t`            | Utilise une autre sortie du profil (`dev`, `prod`…).                                                               |\n| `--vars '{k: v}'`                       | Donne des valeurs à `var()`, remplaçant `vars:` de `dbt_project.yml`. Un dictionnaire YAML entre guillemets.                                |\n| `--full-refresh`, `-f`            | Reconstruit les models incrémentaux de zéro ; supprime et recharge les seeds. Les snapshots l'ignorent (`dbt snapshot` ne l'accepte même pas). |\n| `--warn-error`                       | Chaque warning devient une erreur (`--warn-error-options` choisit lesquels, [chapitre 22](/app/modules/c22-debugging)).                 |\n| `--no-partial-parse`                       | Reparse tout le projet au lieu de réutiliser `target/partial_parse.msgpack`.                                                              |\n| `-q`, `--debug`, `--log-level` | Moins ou plus de sortie ([chapitre 22](/app/modules/c22-debugging)).                                                          |\n| `--state`, `--defer`, `--favor-state` | Compare avec un autre environment ou le réutilise ([chapitre 24](/app/modules/c24-state-defer-retry)).                            |\n| `--empty`, `--sample`            | Dry runs et fenêtres de temps ([sections 16.12](/app/lessons/c16-s12) et [16.13](/app/lessons/c16-s13)).                    |\n\n## `--fail-fast`\n\nPar défaut, un échec ne saute que les nodes *en dessous* ; les nodes indépendants continuent de s'exécuter, et le résumé liste chaque échec à la fin. Avec `--fail-fast`, dbt s'arrête au premier échec. Pour voir la différence, nous avons ajouté un singular test temporaire sans parent qui échoue toujours, et construit la couche staging avec lui (tu le referas dans le lab de la [section 16.15](/app/lessons/c16-s15)) :\n\n```bash\n$ dbt build --select staging tests/demo_always_fails.sql\n...\n22:20:30  6 of 16 FAIL 1 demo_always_fails ............................................... [FAIL 1 in 0.21s]\n...\n22:20:30  Done. PASS=15 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=16\n\n$ dbt build --select staging tests/demo_always_fails.sql --fail-fast --threads 1\n...\n22:20:34  5 of 16 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.02s]\n22:20:34  6 of 16 START test demo_always_fails ........................................... [RUN]\n22:20:34  6 of 16 FAIL 1 demo_always_fails ............................................... [FAIL 1 in 0.02s]\n22:20:34  7 of 16 START test not_null_stg_jaffle_shop__customers_customer_id ............. [RUN]\n22:20:34  CANCEL query test.jaffle_dbt.not_null_stg_jaffle_shop__customers_customer_id.b4343d8610  [CANCEL]\n22:20:34  7 of 16 PASS not_null_stg_jaffle_shop__customers_customer_id ................... [PASS in 0.02s]\n...\n22:20:34  Completed with 11 errors, 0 partial successes, and 0 warnings:\n...\n22:20:34  Done. PASS=5 WARN=0 ERROR=1 SKIP=10 NO-OP=0 TOTAL=16\n```\n\nSans `--fail-fast` : 15 nodes passent, 1 échoue, rien n'est sauté (le test en échec n'a pas d'enfants). Avec : les 5 views étaient déjà construites, le test échoue, dbt annule la requête qui démarrait, et les 10 tests restants sont sautés. Le résumé dit « 11 errors » parce qu'il compte les nodes sautés comme interrompus. La sélection `tests/demo_always_fails.sql` contient une barre oblique, donc elle utilise la méthode `path:`.\n\n## `--threads`\n\nUn **thread** est un worker qui exécute un node à la fois. Le profil dit `threads: 4` ; `--threads` le remplace pour une commande :\n\n```bash\n$ dbt run --select staging --threads 1\n...\n22:20:48  Concurrency: 1 threads (target='dev')\n22:20:48  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n22:20:48  1 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.14s]\n22:20:48  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]\n...\n$ dbt run --select staging --threads 8\n...\n22:20:52  Concurrency: 8 threads (target='dev')\n22:20:52  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]\n22:20:52  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]\n22:20:52  3 of 5 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]\n22:20:52  4 of 5 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]\n22:20:52  5 of 5 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]\n...\n```\n\nAvec 1 thread, chaque model démarre après la fin du précédent. Avec 8, les cinq views indépendantes démarrent ensemble. Les threads ne cassent jamais l'ordre du DAG : un enfant attend toujours ses parents (T114). Plus de threads utilisent plus de connexions au warehouse ; le meilleur nombre dépend du warehouse.\n\n## `--target`, `--vars`, `--full-refresh`\n\n```bash\n$ dbt run --select stg_jaffle_shop__products --target prod\n...\n22:20:56  Unable to do partial parsing because config vars, config profile, or config target have changed\n...\n22:20:57  Concurrency: 4 threads (target='prod')\n22:20:57  1 of 1 START sql view model prod.stg_jaffle_shop__products ..................... [RUN]\n22:20:57  1 of 1 OK created sql view model prod.stg_jaffle_shop__products ................ [OK in 0.05s]\n```\n\nLe même model est allé dans le schema `prod` : la target choisit la connexion et le schema ([chapitre 10](/app/modules/c10-configuration)).\n\n`--vars` définit la variable `dev_start_date` que `stg_jaffle_shop__orders` utilise en dev ([chapitre 10](/app/modules/c10-configuration)) :\n\n```bash\n$ dbt run --select stg_jaffle_shop__orders --vars '{dev_start_date: \"2026-01-01\"}' -q && dbt show -q --inline \"select count(*) as n_orders, min(order_date) as first_date from {{ ref('stg_jaffle_shop__orders') }}\"\n| n_orders | first_date |\n| -------- | ---------- |\n|       20 | 2026-01-01 |\n\n$ dbt run --select stg_jaffle_shop__orders -q && dbt show -q --inline \"select count(*) as n_orders, min(order_date) as first_date from {{ ref('stg_jaffle_shop__orders') }}\"\n| n_orders | first_date |\n| -------- | ---------- |\n|      320 | 2025-01-05 |\n```\n\nComme `--sample`, une valeur donnée avec `--vars` est incorporée dans la view ; la deuxième exécution, sans `--vars`, utilise de nouveau le défaut du projet `2025-01-01`.\n\n`--full-refresh` (`-f`) reconstruit les models incrémentaux comme s'ils étaient neufs, et supprime et recharge les seeds ([chapitres 12](/app/modules/c12-seeds-analyses) et [14](/app/modules/c14-incremental-microbatch)). Un model avec la config `full_refresh: false` en est protégé. Les snapshots ignorent le flag : leur historique n'est jamais reconstruit par dbt (`dbt build --full-refresh` a laissé `customers_snapshot` inchangé, et `dbt snapshot --full-refresh` répond `No such option`).\n\n## `--warn-error`\n\nRappelle-toi que « No nodes selected! » n'est qu'un warning, avec le code de sortie 0. Dans un job, cela peut cacher une faute de frappe. `--warn-error` transforme les warnings en erreurs :\n\n```bash\n$ dbt ls --select does_not_exist --warn-error\n...\n22:21:18  Encountered an error:\nCompilation Error\n  The selection criterion 'does_not_exist' does not match any enabled nodes\n```\n\nCode de sortie 2. Le [chapitre 22](/app/modules/c22-debugging) montre le `--warn-error-options` plus fin.\n\n## Partial parsing et `--no-partial-parse`\n\nParser un gros projet prend du temps. Donc dbt sauvegarde le projet parsé dans `target/partial_parse.msgpack`, et la commande suivante ne reparse que les fichiers qui ont changé : c'est le **partial parsing**. dbt reparse tout de lui-même quand quelque chose de global change, et dit pourquoi, par exemple `Unable to do partial parsing because profile has changed` (nous l'avons vu chaque fois que nous avons changé `DBT_DUCKDB_PATH`) ou `… because config vars, config profile, or config target have changed`. `--no-partial-parse` force un parsing complet. Utilise-le quand dbt semble ignorer un changement que tu as fait (rare, mais cela arrive avec des variables d'environnement lues dans des fichiers YAML)."
+  lessons/c16-s14/title:
+    h: 6e57c84707
+    t: 16.14 Flags qui changent la façon dont une commande s'exécute
+  lessons/c16-s15/body:
+    h: 54656311c0
+    t: "```bash\n$ dbt parse\n22:22:05  Running with dbt=1.11.16\n22:22:05  Registered adapter: duckdb=1.11.0\n22:22:06  Performance info: /Users/mac/dbt-course/jaffle_dbt/target/perf_info.json\n```\n\n`dbt parse` lit chaque fichier, vérifie le YAML et la structure Jinja, résout chaque `ref()` et `source()` (un `ref` vers un model manquant l'arrête), et écrit `target/manifest.json`. Il ne se connecte pas au warehouse, donc c'est une toute première vérification très rapide en CI. Il n'exécute rien, et il ne vérifie pas tout : au [chapitre 22](/app/modules/c22-debugging), un *cycle* de dépendances est passé à `dbt parse` et n'a été signalé que par le `dbt ls` suivant (« Found a cycle »).\n\n```bash\n$ dbt clean\n...\n22:22:10  Checking /Users/mac/dbt-course/jaffle_dbt/target/*\n22:22:10  Cleaned /Users/mac/dbt-course/jaffle_dbt/target/*\n22:22:10  Checking /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:22:10  Cleaned /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:22:10  Finished cleaning all paths.\n\n$ dbt ls --select fct_orders\n...\n22:22:13  Encountered an error:\nCompilation Error\n  dbt found 2 package(s) specified in packages.yml, but only 0 package(s) installed in dbt_packages. Run \"dbt deps\" to install package dependencies.\n\n$ dbt deps\n...\n22:22:17  Installing dbt-labs/dbt_utils\n22:22:18  Installed from version 1.4.1\n...\n22:22:18  Installing dbt-labs/audit_helper\n22:22:18  Installed from version 0.14.0\n```\n\n- `dbt clean` supprime les dossiers listés sous `clean-targets:` dans `dbt_project.yml` (`target` et `dbt_packages` dans notre projet). `logs/` n'est pas dans la liste, donc il reste. Par défaut dbt refuse de supprimer un chemin en dehors du projet (flag `--no-clean-project-files-only` pour l'autoriser).\n\n- Après un clean, le projet ne se parse même plus : les paquets manquent. `dbt deps` les réinstalle, avec les versions exactes de `package-lock.yml` (T34). Flags utiles de `deps` : `--upgrade` (versions plus récentes dans les plages), `--lock` (écrire seulement le fichier de verrouillage), `--add-package name@version`.\n\n- Pourquoi nettoyer ? Pour retirer les anciens fichiers compilés de models que tu as supprimés, avant une release, ou quand quelque chose semble périmé.\n\n```bash\n$ dbt debug\n...\n22:16:57  Using profiles.yml file at /Users/mac/.dbt/profiles.yml\n22:16:57  Using dbt_project.yml file at /Users/mac/dbt-course/jaffle_dbt/dbt_project.yml\n...\n22:16:57    profiles.yml file [OK found and valid]\n22:16:57    dbt_project.yml file [OK found and valid]\n22:16:57   - git [OK found]\n...\n22:16:57    Connection test: [OK connection ok]\n22:16:57  All checks passed!\n```\n\n`dbt debug` est la première commande à lancer quand « rien ne marche » : il te dit quel fichier de profil est utilisé, si les fichiers YAML sont valides, si Git est installé (nécessaire pour les paquets Git) et si la connexion fonctionne.\n\n> [!LAB|Lab pratique : fail fast, threads, clean et commit]\n>\n> **Objectifs de l'examen :** 1.4, 4.1, 3.5\n>\n> **Étape 1.** Crée un test temporaire en échec :\n>\n> **tests/demo_always_fails.sql (temporaire)**\n>\n> ```sql\n> -- DEMO (deleted after this lab): a singular test fails when it returns rows\n> select 1 as problem\n> ```\n>\n> **Étape 2.** Construis la couche staging et le test, d'abord normalement, puis avec `--fail-fast` :\n>\n> ```bash\n> $ dbt build --select staging tests/demo_always_fails.sql\n> $ dbt build --select staging tests/demo_always_fails.sql --fail-fast --threads 1\n> ```\n>\n> **Résultat attendu :** `PASS=15 WARN=0 ERROR=1 SKIP=0` la première fois ; `PASS=5 WARN=0 ERROR=1 SKIP=10` avec une ligne `CANCEL` la deuxième fois ([section 16.14](/app/lessons/c16-s14)).\n>\n> **Étape 3.** Supprime le test (`rm tests/demo_always_fails.sql`). Lance `dbt run --select staging --threads 1`, puis avec `--threads 8`, et compare les lignes `Concurrency:` et l'ordre des lignes `START`.\n>\n> **Étape 4.** Entretien :\n>\n> ```bash\n> $ dbt parse\n> $ ls target\n> $ dbt clean\n> $ dbt ls --select fct_orders      # fails: packages missing\n> $ dbt deps\n> $ dbt -q ls --select fct_orders   # works again\n> ```\n>\n> **Résultat attendu :** les sorties de la [section 16.15](/app/lessons/c16-s15) ; la dernière commande affiche `jaffle_dbt.marts.fct_orders`.\n>\n> **Étape 5.** Commite le chapitre (`selectors.yml` et le model Python corrigé) :\n>\n> ```bash\n> $ git status --short\n>  M models/marts/customer_segments.py\n> ?? selectors.yml\n> $ git add selectors.yml models/marts/customer_segments.py\n> $ git commit -m \"Selectors (staging_only, nightly, finance_marts, no_python); Python model handles empty input\"\n> ```\n>\n> Si `git status` montre d'autres fichiers (par exemple `tests/demo_always_fails.sql`), tu as oublié de supprimer un fichier temporaire : retire-le avant de commiter.\n>\n> **Compare avec la référence.** Le dépôt de référence a le tag `ch16`. Si tu n'as pas encore ajouté le remote (voir son `README.md`), ajoute-le une fois, puis récupère les tags et compare :\n>\n> ```bash\n> $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6\n> $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> $ git diff ref-ch16 --stat\n> ```\n>\n> **Résultat attendu :** aucune sortie (tes fichiers sont identiques à la référence), ou seulement de petites différences dans les commentaires. `git diff ref-ch15 --stat` montre les deux fichiers de ce chapitre :\n>\n> *Résultat*\n>\n> ```text\n> models/marts/customer_segments.py | 11 ++++++-----\n> selectors.yml                     | 36 ++++++++++++++++++++++++++++++++++++\n> 2 files changed, 42 insertions(+), 5 deletions(-)\n> ```\n>"
+  lessons/c16-s15/title:
+    h: 966656ab88
+    t: '16.15 Entretien : `parse`, `clean`, `deps`, `debug`'
+  lessons/c16-s16/body:
+    h: 11d6715ede
+    t: "Deux méthodes comparent ton projet avec une exécution *antérieure*. Elles sont au cœur du [chapitre 24](/app/modules/c24-state-defer-retry) ; voici un court aperçu, parce que les questions de sélection à l'examen les mélangent souvent avec des opérateurs de graphe.\n\n**`state:`** compare le projet actuel avec un `manifest.json` sauvegardé, donné avec `--state <folder>`. Nous avons sauvegardé un manifest, ajouté une ligne de commentaire à `stg_stripe__payments.sql`, et demandé ce qui avait changé :\n\n```bash\n$ dbt parse -q && mkdir -p ../state_ch16 && cp target/manifest.json ../state_ch16/\n$ echo '-- comment added for the state demo' >> models/staging/stripe/stg_stripe__payments.sql\n$ dbt -q ls --select state:modified --state ../state_ch16\njaffle_dbt.staging.stripe.stg_stripe__payments\njaffle_dbt.staging.stripe.not_null_stg_stripe__payments_payment_id\njaffle_dbt.staging.stripe.unique_stg_stripe__payments_payment_id\n$ dbt -q ls --select state:modified+ --state ../state_ch16 --resource-type model | wc -l\n       8\n```\n\n`state:modified` a trouvé le model modifié (et la sélection indirecte a ajouté ses deux tests) ; `state:modified+` ajoute tout ce qui est en aval (les 8 models de `source:stripe+` : la view modifiée et ses 7 descendants) : exactement ce qu'un job de CI doit reconstruire et tester (la fameuse commande *slim CI* `dbt build -s state:modified+ --defer --state <prod artifacts>`, [chapitre 25](/app/modules/c25-environments-ci)). Sans `--state`, dbt s'arrête : `Runtime Error: Got a state selector method, but no comparison manifest`. (Nous avons ensuite retiré la ligne de commentaire et le dossier `../state_ch16`.)\n\n**`result:`** lit `run_results.json` du dossier `--state`. Après `dbt build --select staging` :\n\n```bash\n$ dbt ls --select result:success --state target --resource-type model\n...\n22:22:59  Warning: The state and target directories are the same: 'target'. This could lead to missing changes due to overwritten state including non-idempotent retries.\n...\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\n...\n```\n\nLes models finissent avec `success` (ou `error`, `skipped`) ; les tests avec `pass`, `fail`, `warn` (ou `error`). Donc `result:error+` après un build où seul un *test* a échoué ne sélectionne rien : le statut du test est `fail`. Le warning apparaît parce que nous avons utilisé `target` lui-même comme dossier d'état ; le [chapitre 24](/app/modules/c24-state-defer-retry) copie plutôt les artifacts dans un dossier séparé.\n\n> [!TIP]\n>\n> **`dbt retry` lit le *dernier* `run_results.json`.** Après le build en échec de la [section 16.2](/app/lessons/c16-s02), nous avons lancé un `dbt run` réussi sur les mêmes models, puis `dbt retry`. Résultat : `Nothing to do. Try checking your model configs and model specification args`. L'exécution réussie avait remplacé `run_results.json`, donc il ne restait rien à relancer. `dbt ls` n'écrit pas ce fichier ; `dbt compile`, `dbt show` et `dbt docs generate` oui ([section 16.1](/app/lessons/c16-s01)).\n>"
+  lessons/c16-s16/title:
+    h: 34609548d7
+    t: '16.16 Aperçu : sélectionner par état et par résultat'
+  lessons/c16-s17/body:
+    h: f2ae44a9ce
+    t: 'L''examen ne porte pas que sur le terminal. Dans la dbt platform, tu retrouves les mêmes commandes et la même syntaxe de sélection à trois endroits.
+
+
+      ## IDE dbt Studio
+
+
+      - La **barre de commande**, en bas à gauche, exécute n''importe quelle commande dbt que tu tapes, par exemple `dbt build --select fct_orders+`. Les logs apparaissent dans le tiroir de l''historique des invocations.
+
+
+      - Le bouton **Build** exécute `dbt build`, `dbt run` ou `dbt test` sur le model ouvert dans l''éditeur : le model seul, avec ses nodes en amont, avec ses nodes en aval, ou avec les deux (les équivalents de `x`, `+x`, `x+`, `+x+`).
+
+
+      - **Preview** exécute le code du fichier ouvert (enregistré ou non) et montre le résultat, avec une limite par défaut de **500** lignes. `dbt show` dans un terminal montre **5** lignes par défaut.
+
+
+      - **Compile** montre le SQL compilé du fichier ouvert.
+
+
+      - L''onglet **Lineage** dessine le DAG autour du model ouvert, par défaut `2+model+2`, et accepte la syntaxe de sélection (mais pas `--exclude`).
+
+
+      ## CLI de la dbt platform
+
+
+      La dbt platform a aussi un outil en ligne de commande. Tu tapes le même `dbt build -s …` dans ton propre terminal, mais la commande s''exécute dans la plateforme, avec la connexion et l''environment de la plateforme.
+
+
+      ## Jobs
+
+
+      - Un job est une liste ordonnée de **commandes** (étapes), par exemple `dbt build --selector nightly`. Chaque étape ne s''exécute que si la précédente a réussi ; une étape en échec arrête le job avec le statut *Error*.
+
+
+      - `dbt deps` s''exécute automatiquement dans chaque job : tu ne l''ajoutes pas.
+
+
+      - **Generate docs on run** : une case des paramètres d''exécution du job qui génère aussi la documentation ([chapitre 20](/app/modules/c20-documentation)). Les versions de job les plus récentes rafraîchissent les métadonnées du Catalog à chaque exécution, sans elle.
+
+
+      - **Run source freshness** : une case qui exécute `dbt source freshness` comme *première* étape et n''arrête *pas* le job si elle échoue. Si au contraire tu ajoutes `dbt source freshness` comme une étape normale, une source périmée fait échouer l''étape et les étapes suivantes ne s''exécutent pas.
+
+
+      - Une exécution en échec peut être relancée avec **Rerun from failure** (la version plateforme de `dbt retry`) ou **Rerun from start**.
+
+
+      - Les sélecteurs YAML fonctionnent dans les commandes de job (`--selector nightly`) : une raison de plus de garder les sélections dans `selectors.yml`, sous revue de code, plutôt que tapées dans de nombreux jobs.
+
+
+      - Les jobs de CI ne construisent que ce qui a changé avec `state:modified+` ([chapitre 25](/app/modules/c25-environments-ci)).
+
+
+      Tu n''as pas besoin de `dbt docs serve` dans la plateforme : la documentation et le lineage sont affichés dans dbt Catalog ([chapitre 20](/app/modules/c20-documentation)).'
+  lessons/c16-s17/title:
+    h: 3637bc6884
+    t: 16.17 Les mêmes commandes dans la dbt platform
+  lessons/c16-s18/body:
+    h: 2b2230b9af
+    t: Toutes les questions utilisent le projet `jaffle_dbt` de ce chapitre (regarde la figure du DAG de la [section 16.4](/app/lessons/c16-s04)).
+  lessons/c16-s18/title:
+    h: 88adc57d0f
+    t: 16.18 Teste-toi
+  lessons/c16-sum/body:
+    h: 41cb5f1ed3
+    t: '- `run` = models ; `test` = data tests *et* unit tests ; `seed`, `snapshot` = leurs propres ressources ; `build` = tout cela dans l''ordre du DAG, avec les unit tests avant chaque model et les data tests après, et `SKIP` sous tout échec (sévérité `error`). `build` ne vérifie jamais la source freshness.
+
+
+      - `compile` et `show` ne créent rien ; `ls` et `parse` ne se connectent même pas. `show` exécute le SQL du model (5 lignes par défaut, `--limit -1` pour toutes, `--inline` pour n''importe quel SQL), pas la table stockée.
+
+
+      - Opérateurs de graphe : `+x` ancêtres, `x+` descendants, `n+x` / `x+n` profondeur limitée, `@x` descendants plus leurs autres parents (préfixe seulement).
+
+
+      - Opérateurs ensemblistes : espace = union, virgule = intersection (pas d''espace après), `--exclude` = différence. Mets entre guillemets toute sélection avec `*` dans zsh.
+
+
+      - Méthodes : `tag:`, `path:` (inclut les sources), `file:`, `fqn:` (défaut pour un mot seul), `source:`, `resource_type:`, `config.<key>:`, `package:`, `test_type:`, `test_name:`, `unit_test:`, `exposure:`, `group:`, `access:`, `version:`, `state:`, `result:`, `source_status:`. Ajoute `--resource-type model` quand tu veux seulement des models.
+
+
+      - Les sélecteurs YAML vivent dans `selectors.yml`, s''exécutent avec `--selector` ; en 1.11 `--select` est alors ignoré. Utilise les clés `union:`/`intersection:` (une chaîne de style CLI ne contient qu''un seul critère). `default: true` (Jinja permis) s''applique quand aucune sélection n''est donnée.
+
+
+      - Sélection indirecte : `eager` (défaut, n''importe quel parent sélectionné), `buildable`, `cautious` (tous les parents sélectionnés), `empty` ; flag, `DBT_INDIRECT_SELECTION` ou clé YAML ; l''exclusion est gloutonne.
+
+
+      - `--empty` (`run`, `build`, `compile`, `snapshot`) enveloppe les refs et sources dans `where false limit 0` : vrai SQL, zéro ligne (`{{ this }}`, `.render()`, les tables écrites en dur et le `dbt.ref()` Python ne sont pas limités). Les seeds se chargent entièrement, les tests habituels passent, les unit tests s''exécutent. Pièges : filtres incrémentaux et lookback microbatch après une exécution vide, snapshots avec `hard_deletes` (exclus les snapshots).
+
+
+      - `--sample` (`run`, `build`) filtre les refs et sources dont le node a `event_time` : `"3 days"` (hour, day, month, year) ou `{''start'': …, ''end'': …}`. Les views gardent le filtre.
+
+
+      - Flags d''exécution : `-x`/`--fail-fast`, `--threads`, `-t`/`--target`, `--vars`, `-f`/`--full-refresh`, `--warn-error`, `--no-partial-parse` ; précédence : CLI, puis variable d''environnement, puis `flags:`, puis défaut.'
+  lessons/c16-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: f84b3d9c41
+    t: Chapitre 16 — Commandes et sélection de nodes
+  quiz/questions/c16-q01/explanation:
+    h: 40926022c6
+    t: '`dbt ls` parse et sélectionne, ne se connecte jamais. A écrit des fichiers compilés et peut exécuter des requêtes de métadonnées (et il n''affiche pas la liste). C ne prévisualise qu''un node et exécute une requête. D crée des objets (vides) dans le warehouse.'
+  quiz/questions/c16-q01/options/0:
+    h: fb48651158
+    t: '`dbt compile -s tag:finance+`'
+  quiz/questions/c16-q01/options/1:
+    h: 3e338f7c91
+    t: '`dbt ls -s tag:finance+`'
+  quiz/questions/c16-q01/options/2:
+    h: fa3da54c44
+    t: '`dbt show -s tag:finance+`'
+  quiz/questions/c16-q01/options/3:
+    h: 416cfdd40d
+    t: '`dbt build -s tag:finance+ --empty`'
+  quiz/questions/c16-q01/prompt:
+    h: 3fa5c3d802
+    t: Adnane veut savoir quels nodes `tag:finance+` sélectionne, sans rien construire et sans se connecter au warehouse. Quelle commande doit-il utiliser ?
+  quiz/questions/c16-q02/explanation:
+    h: db4268bb1b
+    t: Le nombre à gauche limite les ancêtres à un niveau. A donne tous les ancêtres ; B donne les *enfants* directs ; D donne les descendants et leurs autres parents.
+  quiz/questions/c16-q02/options/0:
+    h: c57b4dde2c
+    t: '`+dim_customers`'
+  quiz/questions/c16-q02/options/1:
+    h: c9f0a6f32e
+    t: '`dim_customers+1`'
+  quiz/questions/c16-q02/options/2:
+    h: 92f37508e7
+    t: '`1+dim_customers`'
+  quiz/questions/c16-q02/options/3:
+    h: f4e4487605
+    t: '`@dim_customers`'
+  quiz/questions/c16-q02/prompt:
+    h: 54353a524d
+    t: Quelle sélection renvoie `dim_customers` et *seulement* ses parents directs ?
+  quiz/questions/c16-q03/explanation:
+    h: b9a1dd785e
+    t: 'Les deux veulent dire le model, ses descendants et tous les ancêtres de ces descendants (`childrens_parents` est l''écriture YAML de `@`). B ajoute seulement les ancêtres du node de *départ*, donc les autres parents (`stg_jaffle_shop__orders`, `stg_jaffle_shop__customers`, le seed) manquent. D a le même problème. E est l''intersection d''un ensemble avec un plus grand qui le contient : seuls `stg_stripe__payments` (et ses tests) restent.'
+  quiz/questions/c16-q03/options/0:
+    h: d03c82b154
+    t: '`dbt build -s @stg_stripe__payments`'
+  quiz/questions/c16-q03/options/1:
+    h: bbd47c6a80
+    t: '`dbt build -s +stg_stripe__payments+`'
+  quiz/questions/c16-q03/options/2:
+    h: 49b9490e04
+    t: '`dbt build --selector x`, où le sélecteur `x` a `method: fqn`, `value: stg_stripe__payments` et `childrens_parents: true`'
+  quiz/questions/c16-q03/options/3:
+    h: ccfc0ba128
+    t: '`dbt build -s stg_stripe__payments+`'
+  quiz/questions/c16-q03/options/4:
+    h: da2c2c384f
+    t: '`dbt build -s "stg_stripe__payments,@stg_stripe__payments"`'
+  quiz/questions/c16-q03/prompt:
+    h: 45c7f6440a
+    t: Dans un nouveau schema de CI vide, tu dois construire `stg_stripe__payments`, tous ses descendants, et chaque autre parent dont ces descendants ont besoin. Quelles deux options font cela ?
+  quiz/questions/c16-q04/explanation:
+    h: 4cfd447857
+    t: (« et »). Une espace voudrait dire union (« ou ») ; la virgule ne doit pas être suivie d'une espace.
+  quiz/questions/c16-q04/prompt:
+    h: 74a236c5fc
+    t: 'Dans `dbt ls -s "tag:finance,config.materialized:table"`, la virgule entre les deux méthodes veut dire \_\_\_\_\_\_ : seuls les nodes qui correspondent aux deux sont gardés.'
+  quiz/questions/c16-q05/explanation:
+    h: 349c53366e
+    t: Eager est le plus inclusif et le défaut ; cautious est le plus exclusif qui ajoute encore des tests ; empty n'en ajoute aucun.
+  quiz/questions/c16-q05/extra/right/0:
+    h: 4cc5d3df68
+    t: Aucun test n'est ajouté à la sélection.
+  quiz/questions/c16-q05/extra/right/1:
+    h: fa86d8a009
+    t: Un test n'est ajouté que si *tous* ses parents sont sélectionnés.
+  quiz/questions/c16-q05/extra/right/2:
+    h: a8ecbf66b0
+    t: Un test est ajouté si *au moins un* de ses parents est sélectionné.
+  quiz/questions/c16-q05/extra/right/3:
+    h: ff20fbece3
+    t: Un test est ajouté si tous ses parents sont sélectionnés ou sont des ancêtres de la sélection.
+  quiz/questions/c16-q05/options/0:
+    h: 31534f45e7
+    t: '`eager`'
+  quiz/questions/c16-q05/options/1:
+    h: 28b0bee6b5
+    t: '`buildable`'
+  quiz/questions/c16-q05/options/2:
+    h: dc1353eb8b
+    t: '`cautious`'
+  quiz/questions/c16-q05/options/3:
+    h: a6f2a968eb
+    t: '`empty`'
+  quiz/questions/c16-q05/prompt:
+    h: 9466f3bb5c
+    t: Associe chaque mode de sélection indirecte à sa règle.
+  quiz/questions/c16-q06/explanation:
+    h: 684f12af9c
+    t: Les parents d'abord (avec leurs data tests juste après eux), puis le unit test de `fct_orders` *avant* le model, le model, et enfin son data test.
+  quiz/questions/c16-q06/options/0:
+    h: bfd9a222ee
+    t: le data test sur `fct_orders` s'exécute
+  quiz/questions/c16-q06/options/1:
+    h: 4060cd84bd
+    t: le unit test de `fct_orders` s'exécute
+  quiz/questions/c16-q06/options/2:
+    h: d6be985253
+    t: '`int_orders__enriched` est construit'
+  quiz/questions/c16-q06/options/3:
+    h: 7e736b9e45
+    t: '`fct_orders` est construit'
+  quiz/questions/c16-q06/options/4:
+    h: c92cd12713
+    t: '`stg_jaffle_shop__orders` est construit et ses data tests s''exécutent'
+  quiz/questions/c16-q06/prompt:
+    h: 7d3a239aae
+    t: '`fct_orders` a un unit test et un data test. Mets ces événements de `dbt build -s +fct_orders` dans l''ordre où ils se produisent pour cette chaîne :'
+  quiz/questions/c16-q07/explanation:
+    h: de2e1c5c9e
+    t: '`dbt seed` n''a pas d''option `--empty` : « No such option `''--empty''` ». Les lignes 1, 2 et 4 sont valides (la ligne 4 est le build vide sûr). La ligne 5 est une syntaxe valide ; elle demande que le dossier des artifacts existe.'
+  quiz/questions/c16-q07/prompt:
+    h: f358309d19
+    t: Un script de CI exécute ces commandes l'une après l'autre. Quelle ligne arrête le script avec une erreur d'usage, avant que quoi que ce soit s'exécute ?
+  quiz/questions/c16-q08/explanation:
+    h: 94916b8a82
+    t: Les objets sont créés avec 0 ligne. Les seeds se chargent entièrement (`INSERT 6`). Seuls `ref` et `source` sont limités, donc une table écrite en dur est lue en entier. Les data tests habituels passent sur des tables vides (aucune ligne en échec) ; seul un test qui attend des lignes échouerait. Les unit tests s'exécutent toujours avec leurs fausses lignes.
+  quiz/questions/c16-q08/options/0:
+    h: c6228ac4d3
+    t: Il crée dans le warehouse les models sélectionnés, avec leurs colonnes et zéro ligne.
+  quiz/questions/c16-q08/options/1:
+    h: 7d568777cd
+    t: Il charge les seeds avec zéro ligne.
+  quiz/questions/c16-q08/options/2:
+    h: 76f78764dd
+    t: Un nom de table écrit en dur dans un model (pas `ref` ni `source`) est lu en entier.
+  quiz/questions/c16-q08/options/3:
+    h: 10cad19c4d
+    t: Les data tests échouent, parce que les tables sont vides.
+  quiz/questions/c16-q08/options/4:
+    h: 37c316a315
+    t: Les unit tests sont sautés.
+  quiz/questions/c16-q08/prompt:
+    h: 1229592c86
+    t: 'Affirmations sur `dbt build --empty` :'
+  quiz/questions/c16-q09/explanation:
+    h: 682c0861fd
+    t: '`--sample` a besoin d''`event_time` sur le node derrière le `ref`/`source`. B, C et D sont des configs sans rapport (microbatch a aussi besoin d''`event_time`, mais le filtre ne dépend pas du fait que le model soit incrémental).'
+  quiz/questions/c16-q09/options/0:
+    h: 11ca997094
+    t: le node référencé a une config `event_time`.
+  quiz/questions/c16-q09/options/1:
+    h: 56243c7167
+    t: le model qui contient le `ref()` est incrémental.
+  quiz/questions/c16-q09/options/2:
+    h: 5136b478af
+    t: le node référencé a une `unique_key`.
+  quiz/questions/c16-q09/options/3:
+    h: 196eaa9a1a
+    t: la source a un bloc `freshness`.
+  quiz/questions/c16-q09/prompt:
+    h: 6d1a1084b0
+    t: '`--sample` ne filtre l''entrée d''un `ref()` que quand…'
+  quiz/questions/c16-q10/explanation:
+    h: e293fad157
+    t: 'Unités autorisées : hour, day, month, year (singulier ou pluriel) : « Invalid grain size ''week'' ». A : il n''y a pas de semaine. C : dbt n''ignore pas une valeur invalide. D : `--sample` est une fenêtre de temps, jamais aléatoire.'
+  quiz/questions/c16-q10/options/0:
+    h: bccfdba629
+    t: Le model est construit sur les 14 derniers jours.
+  quiz/questions/c16-q10/options/1:
+    h: 56ac13cb94
+    t: 'dbt s''arrête avec une erreur : l''unité n''est pas autorisée.'
+  quiz/questions/c16-q10/options/2:
+    h: 2f207ecab0
+    t: Le flag est ignoré et le model est construit sur toutes les lignes.
+  quiz/questions/c16-q10/options/3:
+    h: 14c580043b
+    t: dbt garde 2 % des lignes au hasard.
+  quiz/questions/c16-q10/prompt:
+    h: 3723dcb45f
+    t: Que se passe-t-il avec `dbt run -s stg_jaffle_shop__orders --sample="2 weeks"` ?
+  quiz/questions/c16-q11/explanation:
+    h: d92bac2023
+    t: '`dbt show` ne lit pas la table : il exécute le `select` du model, y compris la branche `is_incremental()`. A : il prévisualise n''importe quel model SQL (et les ephemeral). C : la limite par défaut est toujours 5. D : aucun verrou n''est en jeu ; pour voir la table, utilise `--inline "select * from {{ ref(''fct_orders'') }}"`.'
+  quiz/questions/c16-q11/options/0:
+    h: 7b9d8efd05
+    t: '`dbt show` ne peut prévisualiser que des views.'
+  quiz/questions/c16-q11/options/1:
+    h: 4c00824f43
+    t: '`dbt show` exécute le SQL compilé du model ; la table existe, donc le filtre `is_incremental()` ne garde que les lignes plus récentes que celles déjà dans la table.'
+  quiz/questions/c16-q11/options/2:
+    h: 4aa9972bf9
+    t: Le `--limit` par défaut de `dbt show` est 0 pour les models incrémentaux.
+  quiz/questions/c16-q11/options/3:
+    h: c5e8207551
+    t: La table est verrouillée par le warehouse pendant l'aperçu.
+  quiz/questions/c16-q11/prompt:
+    h: e867ca6e1d
+    t: '`fct_orders` est une table incrémentale de 320 lignes. `dbt show -s fct_orders` affiche les noms de colonnes mais aucune ligne. Pourquoi ?'
+  quiz/questions/c16-q12/explanation:
+    h: ded9f54e2f
+    t: 'En 1.11, `--selector` l''emporte et `--select`/`--exclude` sont ignorés silencieusement (1.12 ajoute un warning). A demanderait la méthode `selector:` de 1.12. B est l''inverse. D : il n''y a pas d''erreur.'
+  quiz/questions/c16-q12/options/0:
+    h: 6f03eaec4c
+    t: La sélection `nightly` plus `dim_customers`.
+  quiz/questions/c16-q12/options/1:
+    h: 81781df2f9
+    t: Seulement `dim_customers`.
+  quiz/questions/c16-q12/options/2:
+    h: 015b1de5f8
+    t: 'Seulement la sélection `nightly` : `--select` est ignoré.'
+  quiz/questions/c16-q12/options/3:
+    h: 3c85502b9e
+    t: 'Rien : dbt s''arrête avec une erreur.'
+  quiz/questions/c16-q12/prompt:
+    h: b87e14fbd4
+    t: Avec dbt 1.11, que construit `dbt build --selector nightly --select dim_customers` ?
+  quiz/questions/c16-q13/explanation:
+    h: a075759ce4
+    t: '`dbt run` ne gère que les models. Utilise `dbt seed` ou `dbt build`. A, C et D décrivent des choses que `dbt run` ne fait jamais avec un seed.'
+  quiz/questions/c16-q13/options/0:
+    h: 8aeee41977
+    t: Le seed est rechargé avec les nouvelles lignes.
+  quiz/questions/c16-q13/options/1:
+    h: a0c7732876
+    t: 'dbt affiche « Nothing to do » : `dbt run` ne gère pas les seeds.'
+  quiz/questions/c16-q13/options/2:
+    h: 58c5185149
+    t: dbt échoue avec « node not found ».
+  quiz/questions/c16-q13/options/3:
+    h: 6401725c5f
+    t: Le seed et tous ses enfants sont reconstruits.
+  quiz/questions/c16-q13/prompt:
+    h: d3ec3d5e62
+    t: Quelqu'un a ajouté des lignes à `seeds/country_regions.csv` et lance `dbt run -s country_regions`. Que se passe-t-il ?
+  quiz/questions/c16-q14/explanation:
+    h: 398994cd55
+    t: '`--empty` existe sur `run`, `build`, `compile` et `snapshot`. `seed`, `test` et `show` répondent « No such option ».'
+  quiz/questions/c16-q14/options/0:
+    h: c12f8fb0b8
+    t: '`dbt run`'
+  quiz/questions/c16-q14/options/1:
+    h: 921e426ef9
+    t: '`dbt seed`'
+  quiz/questions/c16-q14/options/2:
+    h: 45356ed77d
+    t: '`dbt test`'
+  quiz/questions/c16-q14/options/3:
+    h: f6623da732
+    t: '`dbt build`'
+  quiz/questions/c16-q14/options/4:
+    h: 2a25453f18
+    t: '`dbt show`'
+  quiz/questions/c16-q14/prompt:
+    h: cc49d4f094
+    t: Quelles commandes acceptent le flag `--empty` ?
+  quiz/questions/c16-q15/explanation:
+    h: 63015db3f7
+    t: (`dbt build -x`). Elle arrête toute la commande au premier échec.
+  quiz/questions/c16-q15/prompt:
+    h: fe5e19af7f
+    t: La forme courte d'une lettre de `--fail-fast` est \_\_\_\_\_\_.
+  quiz/questions/c16-q16/explanation:
+    h: b52337439e
+    t: '`--resource-type model` est un filtre final. A ne retire même pas les tests : leurs fichiers YAML sont dans `models/staging`, donc `path:` les sélectionne *directement* (nous l''avons vérifié : toujours 20 lignes), et il garderait de toute façon les sources. C retire les sources mais garde les tests. D ne change que le format des lignes.'
+  quiz/questions/c16-q16/options/0:
+    h: afb1e06dd1
+    t: Ajouter `--indirect-selection empty`.
+  quiz/questions/c16-q16/options/1:
+    h: 7233bd0bc2
+    t: Ajouter `--resource-type model`.
+  quiz/questions/c16-q16/options/2:
+    h: 5af5df5aa9
+    t: Ajouter `--exclude-resource-type source`.
+  quiz/questions/c16-q16/options/3:
+    h: 7b5542e429
+    t: Ajouter `--output name`.
+  quiz/questions/c16-q16/prompt:
+    h: 003ea96e82
+    t: '`dbt ls -s path:models/staging` affiche 5 models, 10 tests et 5 lignes `source:`. Quel est le changement le plus simple pour ne lister que les models ?'
+  quiz/questions/c16-q17/explanation:
+    h: 41af838e9b
+    t: 'Nous l''avons mesuré : 100 lignes courantes sont devenues 0, et le snapshot normal suivant a ajouté 100 nouvelles versions. A est faux : `dbt build` inclut les snapshots. C : rien n''est supprimé, et `dbt snapshot` n''a pas d''option `--full-refresh` (les snapshots ignorent ce flag dans `dbt build`). D : `--empty` est accepté (`dbt snapshot --empty` existe aussi).'
+  quiz/questions/c16-q17/options/0:
+    h: ef78dcdaf3
+    t: 'Rien : dbt n''exécute jamais les snapshots avec `--empty`.'
+  quiz/questions/c16-q17/options/1:
+    h: 12c73b4c5d
+    t: La source a l'air vide, donc chaque ligne courante du snapshot est fermée ; exclus les snapshots des exécutions vides (`--exclude-resource-type snapshot`).
+  quiz/questions/c16-q17/options/2:
+    h: dd377a28a9
+    t: La table du snapshot est supprimée et recréée vide ; lance ensuite `dbt snapshot --full-refresh`.
+  quiz/questions/c16-q17/options/3:
+    h: 761c313877
+    t: dbt s'arrête avec une erreur, parce que `--empty` n'est pas autorisé sur les snapshots.
+  quiz/questions/c16-q17/prompt:
+    h: 5dd5cda111
+    t: 'Un snapshot utilise `hard_deletes: invalidate`. Un job de CI lance `dbt build --empty` dans le schema où ce snapshot a déjà de l''historique. Que se passe-t-il, et quelle est la bonne pratique ?'
+  quiz/questions/c16-q18/explanation:
+    h: cdb2990257
+    t: La freshness est une commande séparée. Les unit tests s'exécutent avant leur model. Un test `warn` signale un warning et rien n'est sauté. Les seeds font partie de `dbt build`.
+  quiz/questions/c16-q18/options/0:
+    h: 062b8946eb
+    t: Il exécute `dbt source freshness` avant les models.
+  quiz/questions/c16-q18/options/1:
+    h: 0813aa52e4
+    t: Il exécute les unit tests d'un model avant de construire ce model.
+  quiz/questions/c16-q18/options/2:
+    h: 7aae8d605d
+    t: 'Un test en échec avec `severity: warn` saute les enfants du model testé.'
+  quiz/questions/c16-q18/options/3:
+    h: 16530d78b6
+    t: Il charge les seeds.
+  quiz/questions/c16-q18/prompt:
+    h: 8ec327dfe4
+    t: 'Affirmations sur `dbt build` :'
+  quiz/questions/c16-q19/explanation:
+    h: 6afd2c9277
+    t: '`dbt ls` n''écrit que les fichiers du manifest, jamais `run_results.json`.'
+  quiz/questions/c16-q19/extra/right/0:
+    h: 3b5e1b89a4
+    t: '`dbt docs generate`'
+  quiz/questions/c16-q19/extra/right/1:
+    h: 8a220befdf
+    t: '`dbt source freshness`'
+  quiz/questions/c16-q19/extra/right/2:
+    h: 441d630adb
+    t: '`dbt parse`'
+  quiz/questions/c16-q19/extra/right/3:
+    h: f6623da732
+    t: '`dbt build`'
+  quiz/questions/c16-q19/options/0:
+    h: 22ce76c61c
+    t: '`sources.json`'
+  quiz/questions/c16-q19/options/1:
+    h: 6555cf5c6c
+    t: '`catalog.json`'
+  quiz/questions/c16-q19/options/2:
+    h: be37142b18
+    t: '`perf_info.json`'
+  quiz/questions/c16-q19/options/3:
+    h: a9c667cf52
+    t: '`run_results.json` (mais pas par `dbt ls`)'
+  quiz/questions/c16-q19/prompt:
+    h: 8bda1154cc
+    t: Dans un dossier `target/` neuf, quelle commande crée chaque fichier ?
+  quiz/questions/c16-q20/explanation:
+    h: 76a4d34cfa
+    t: 'D''abord les virgules à l''intérieur de chaque élément : (finance *et* table) = `fct_monthly_revenue`, `fct_order_items` ; (staging *et* `stg_stripe__payments`) = `stg_stripe__payments` ; puis l''union. B ignore les virgules. C : chaque intersection est non vide. D oublie le deuxième élément.'
+  quiz/questions/c16-q20/options/0:
+    h: 609db524f5
+    t: '`fct_monthly_revenue`, `fct_order_items`, `stg_stripe__payments`'
+  quiz/questions/c16-q20/options/1:
+    h: 8485581ae9
+    t: Chaque table finance et chaque model de staging.
+  quiz/questions/c16-q20/options/2:
+    h: ef4970ba7b
+    t: 'Aucun : l''intersection est vide.'
+  quiz/questions/c16-q20/options/3:
+    h: c57a01fb20
+    t: '`fct_monthly_revenue` et `fct_order_items` seulement.'
+  quiz/questions/c16-q20/prompt:
+    h: 3763637f02
+    t: Quels models `dbt ls -s "tag:finance,config.materialized:table tag:staging,stg_stripe__payments" --resource-type model` liste-t-il ?
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: 810203e4c5
+    t: 'Une commande dbt est un verbe (`build`, `run`, `test`, `show`…) et la sélection de nodes en est l''objet : les models, tests, seeds et snapshots auxquels le verbe s''applique.'
+  title:
+    h: b75cce1338
+    t: Commandes et sélection de nodes

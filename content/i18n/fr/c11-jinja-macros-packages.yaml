@@ -1,0 +1,564 @@
+# Translation of c11-jinja-macros-packages (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c11-jinja-macros-packages
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: efdcdda488
+    t: 'Écrire du code DRY avec des macros : une définition, appelée par de nombreux models.'
+  intro/objectives/1:
+    h: 3af05a2860
+    t: 'Installer et utiliser des packages : `packages.yml` ou `dependencies.yml`, sources et versions des packages, `dbt deps`, `package-lock.yml`, espaces de noms comme `dbt_utils.`'
+  intro/objectives/2:
+    h: 9ca0528ba7
+    t: 'Jinja dans dbt : les passes d''analyse et d''exécution, `execute`, `this`, `run_query`, `log`, `return`, l''objet `adapter` et `dispatch`.'
+  intro/objectives/3:
+    h: c7d32a3125
+    t: Exécuter une macro seule avec `dbt run-operation` et `--args`.
+  intro/objectives/4:
+    h: 5ab51dff44
+    t: Vérifier ce qu'une macro a produit en lisant le SQL compilé.
+  labs/lab-macros/context:
+    h: 18b9f420a7
+    t: La conversion de devise est copiée-collée dans plusieurs models. Factorise-la dans une macro.
+  labs/lab-macros/objective:
+    h: c622586d65
+    t: Crée une macro avec un argument par défaut et utilise-la dans un staging model.
+  labs/lab-macros/steps/s1/checks/0/label:
+    h: 9b394a318f
+    t: signature de la macro avec precision par défaut
+  labs/lab-macros/steps/s1/hints/0:
+    h: c22b837409
+    t: '{% macro name(args) %} ... {% endmacro %}'
+  labs/lab-macros/steps/s1/hints/1:
+    h: 08780028ba
+    t: 'Argument par défaut : precision=2'
+  labs/lab-macros/steps/s1/hints/2:
+    h: f6177276fc
+    t: 'Corps : round({{ column_name }} / 100.0, {{ precision }})'
+  labs/lab-macros/steps/s1/hints/3:
+    h: 8cde532f3e
+    t: "{% macro cents_to_euros(column_name, precision=2) %}\n  round({{ column_name }} / 100.0, {{ precision }})\n{% endmacro %}\n"
+  labs/lab-macros/steps/s1/instructions:
+    h: c0ddb6bf22
+    t: 'Crée `macros/cents_to_euros.sql` qui définit `cents_to_euros(column_name, precision=2)`
+
+      et renvoie `round(<column> / 100.0, <precision>)`.'
+  labs/lab-macros/steps/s1/title:
+    h: a2e0d4f685
+    t: Crée la macro
+  labs/lab-macros/steps/s2/checks/0/label:
+    h: 607ed8db95
+    t: stg_payments utilise la macro
+  labs/lab-macros/steps/s2/checks/1/label:
+    h: cd6756cd2e
+    t: stg_products utilise la macro
+  labs/lab-macros/steps/s2/checks/2/label:
+    h: d8a55248db
+    t: prix convertis en euros
+  labs/lab-macros/steps/s2/hints/0:
+    h: fdb4e692f6
+    t: Appelle-la dans {{ }} et passe le nom de la colonne sous forme de chaîne.
+  labs/lab-macros/steps/s2/hints/1:
+    h: 86d155f8ed
+    t: '{{ cents_to_euros(''price_cents'') }} as price'
+  labs/lab-macros/steps/s2/hints/2:
+    h: 3a535541fb
+    t: Lance dbt run -s stg_payments stg_products
+  labs/lab-macros/steps/s2/hints/3:
+    h: 9a1932526f
+    t: select id as product_id, name, category, {{ cents_to_euros('price_cents') }} as price from {{ source('raw', 'products') }}
+  labs/lab-macros/steps/s2/instructions:
+    h: b1076cfefd
+    t: 'Crée `stg_payments` (amount à partir de `amount_cents`) et `stg_products` (price à partir de `price_cents`)
+
+      en utilisant la macro, puis `dbt run`.'
+  labs/lab-macros/steps/s2/title:
+    h: 632c094d1b
+    t: Utilise-la dans deux models
+  labs/lab-macros/title:
+    h: f2f12ba5b0
+    t: Écris et utilise ta première macro
+  lessons/c11-s00/body:
+    h: 8a401f3cec
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.3** Écrire du code DRY avec des macros : une définition, appelée par de nombreux models.
+
+      >
+
+      > - **EXAM 1.7** Installer et utiliser des packages : `packages.yml` ou `dependencies.yml`, sources et versions des packages, `dbt deps`, `package-lock.yml`, espaces de noms comme `dbt_utils.`
+
+      >
+
+      > - **EXAM CP0-JINJA** Jinja dans dbt : les passes d''analyse et d''exécution, `execute`, `this`, `run_query`, `log`, `return`, l''objet `adapter` et `dispatch`.
+
+      >
+
+      > - **EXAM 1.4** Exécuter une macro seule avec `dbt run-operation` et `--args`.
+
+      >
+
+      > - **EXAM 3.2** Vérifier ce qu''une macro a produit en lisant le SQL compilé.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Regarde tes deux staging models `stg_stripe__payments` et `stg_jaffle_shop__products`. Les deux contiennent la même expression : `cast(... / 100 as decimal(16, 2))`, pour transformer des centimes en dollars. Deux copies aujourd''hui. Le mois prochain, une table `refunds` arrive, et il y en aura trois. Le jour où la finance demande quatre décimales, tu devras trouver chaque copie, et tu en oublieras une. Une *macro* résout cela : tu écris la règle une fois et tu l''appelles partout.
+
+      >
+
+      > Les packages vont un cran plus loin. Des milliers d''analytics engineers ont déjà écrit des macros pour les mêmes problèmes quotidiens : clés de substitution, pivots, date spines, comparaison de deux tables, génération de YAML. Tu installes leur travail avec une commande au lieu de le réécrire.
+
+      >
+
+      > À l''examen, l''objectif 1.7 (packages) et l''objectif 1.3 (code DRY) produisent beaucoup de questions : où vivent les macros, comment appeler une macro de package, ce que fait `dbt deps` et quand tu dois le lancer, `packages.yml` contre `dependencies.yml`, pourquoi `package-lock.yml` existe, et pourquoi le code qui lit la base de données a besoin de `{% if execute %}`. Ce chapitre les couvre tous, et ton projet gagne deux macros, deux packages et deux nouveaux models.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Une macro est un morceau de Jinja réutilisable, stocké dans `macros/`, qui écrit du texte SQL (ou renvoie une vraie valeur avec `return()`) et s''appelle avec `{{ }}` depuis n''importe quel model. dbt rend le Jinja deux fois, une fois pendant qu''il analyse le projet (`execute` est faux et aucune requête n''est envoyée) et une fois pendant qu''il exécute les nodes sélectionnés (`execute` est vrai), donc le code qui lit la base de données doit être protégé. Un package est un autre projet dbt que tu déclares dans `packages.yml`, installes avec `dbt deps` (versions exactes figées dans `package-lock.yml`) et appelles avec son espace de noms, comme dans `dbt_utils.generate_surrogate_key`.
+
+      >'
+  lessons/c11-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c11-s01/body:
+    h: be36c81d26
+    t: "Au chapitre 5, tu as appris la règle la plus importante sur Jinja dans dbt : **dbt rend le Jinja d'abord, sur ta machine, et le warehouse ne reçoit que le SQL simple qui en sort**. Tu as vu le SQL compilé dans `target/compiled/`, et tu as vu que `dbt compile` s'arrête après le rendu alors que `dbt run` envoie aussi le SQL au warehouse.\n\nCe chapitre ajoute deux faits :\n\n1.  dbt donne à ton code Jinja un **contexte** (context) : un ensemble de variables et de fonctions que le Jinja simple n'a pas, comme `ref`, `this` ou `run_query`.\n\n2.  dbt rend ton Jinja **plus d'une fois**. Cela explique plusieurs comportements étranges, et une question d'examen classique.\n\n## Ce que dbt met dans le contexte Jinja\n\n| **Nom**             | **Ce qu'il te donne**                                                          | **Chapitre** |\n|:---------------------|:-------------------------------------------------------------------------------|:------------|\n| `ref()`, `source()` | Le nom complet d'un model, seed, snapshot ou d'une table brute, et une arête dans le DAG. | 7           |\n| `config()`            | La configuration écrite à l'intérieur d'un model.                                          | 10          |\n| `var()`, `env_var()` | Les variables de projet et les variables d'environnement.                                   | 10          |\n| `target`            | La connexion courante : `target.name`, `target.schema`, `target.type`…                       | 10          |\n| `this`            | Le nom complet du model (ou seed, snapshot) en cours de construction.  | 11, 14      |\n| `execute`            | `False` pendant que dbt analyse le projet, `True` pendant qu'il exécute des nodes.     | 11          |\n| `run_query(sql)`            | Envoie une requête pendant la compilation et renvoie le résultat sous forme de table.         | 11          |\n| `log(msg, info=true)`            | Affiche un message (dans le terminal et dans `logs/dbt.log`).                           | 11, 22      |\n| `return(value)`            | Termine une macro et renvoie une vraie valeur (liste, dictionnaire, nombre).           | 11          |\n| `adapter`            | Fonctions d'aide pour le warehouse : `get_relation`, `get_columns_in_relation`, `dispatch`…           | 11          |\n| `graph`            | Un dictionnaire avec chaque node du projet (models, tests, seeds…).           | 11          |\n| `flags`            | Les flags de la commande courante, par exemple `flags.WHICH` = le nom de la commande.    | 11, 23      |\n| `exceptions`            | `exceptions.raise_compiler_error('msg')` arrête dbt avec ton propre message.                                     | 11          |\n| `run_started_at`, `invocation_id` | Quand cette commande dbt a démarré, et son id unique.                              | 11          |\n| `modules`            | Quelques modules Python : `modules.datetime`, `modules.re`…                                    | 11          |\n\nTu peux tester la plupart d'entre eux avec `dbt compile --inline`, qui compile un morceau de SQL non sauvegardé dans un fichier :\n\n```bash\n$ dbt compile --inline \"select '{{ run_started_at.strftime('%Y-%m-%d') }}' as run_day, '{{ flags.WHICH }}' as command, '{{ project_name }}' as project, '{{ modules.datetime.date(2026, 1, 31) }}' as d\"\n```\n\n*Résultat*\n\n```text\n...\nCompiled inline node is:\nselect '2026-10-21' as run_day, 'compile' as command, 'jaffle_dbt' as project, '2026-01-31' as d\n```\n\n## `this` : le model en cours de construction\n\n`this` est la *relation* (la table ou view, chapitre 8) que dbt construit en ce moment : database, schema et nom. Pense à un colis : `ref('x')` est l'adresse d'une *autre* maison, `this` est l'adresse écrite sur le colis que tu emballes maintenant. Nous avons écrit un petit model jetable pour la voir (ne le garde pas) :\n\n**models/marts/tmp_this_demo.sql (test jetable)**\n\n```sql\nselect\n    '{{ this }}' as full_name,\n    '{{ this.database }}' as database_name,\n    '{{ this.schema }}' as schema_name,\n    '{{ this.identifier }}' as table_name\n```\n\n```bash\n$ dbt compile -s tmp_this_demo\n$ dbt compile -s tmp_this_demo --target prod\n```\n\n**Résultat (fin de chaque sortie)**\n\n```text\nCompiled node 'tmp_this_demo' is:\nselect\n    '\"practice\".\"dbt_adnane\".\"tmp_this_demo\"' as full_name,\n    'practice' as database_name,\n    'dbt_adnane' as schema_name,\n    'tmp_this_demo' as table_name\n...\nCompiled node 'tmp_this_demo' is:\nselect\n    '\"practice\".\"marts\".\"tmp_this_demo\"' as full_name,\n    'practice' as database_name,\n    'marts' as schema_name,\n    'tmp_this_demo' as table_name\n```\n\nLe même fichier donne un `this` différent pour chaque target : en dev, le mart va dans `dbt_adnane`, en prod dans `marts` (c'est ta macro `generate_schema_name` du chapitre 10 qui décide). Tu utilises déjà `this` dans le post-hook des marts `analyze {{ this }}`. Au chapitre 14 (models incrémentaux), tu écriras `select max(loaded_at) from {{ this }}` pour lire les lignes déjà présentes dans la table.\n\n## Deux rendus : l'analyse, puis l'exécution\n\nQuand tu tapes n'importe quelle commande dbt, dbt fait d'abord l'**analyse** (parsing) du projet : il lit chaque fichier et rend le Jinja de chaque model, test, snapshot et analysis. Pourquoi tout rendre ? Parce que dbt doit découvrir chaque appel `ref()`, `source()` et `config()` pour construire le manifest et le DAG. À ce moment, dbt ne veut pas interroger le warehouse (ce serait lent, et les tables peuvent ne pas exister encore). Donc pendant l'analyse, la variable spéciale `execute` est `False`.\n\nEnsuite, dbt prend les nodes *sélectionnés*, dans l'ordre du DAG, et rend leur Jinja **de nouveau**, cette fois avec `execute = True`. Maintenant les requêtes sont autorisées, et le résultat est envoyé au warehouse.\n\n![Diagram](/book/figs/ch11-jinja-macros-packages-1.svg)\n\n> [!ANALOGY]\n>\n> Un théâtre. D'abord le metteur en scène lit tout le script pour savoir de quels acteurs et de quels accessoires chaque scène a besoin (l'analyse). Personne ne joue pendant cette lecture. Plus tard, les acteurs jouent les scènes du programme de ce soir (l'exécution). `execute` dit à ton code lequel des deux moments c'est.\n>\n\nTu peux voir les deux rendus avec `log()`, qui affiche un message pendant le rendu du Jinja :\n\n```bash\n$ dbt compile --inline \"select 1 as x {{ log('execute is ' ~ execute, info=true) }}\"\n```\n\n*Résultat*\n\n```text\n22:13:33  Running with dbt=1.11.16\n22:13:34  Registered adapter: duckdb=1.11.0\n22:13:35  execute is False\n22:13:35  Found 12 models, 1 analysis, 10 data tests, 1 sql operation, 5 sources, 669 macros\n22:13:35\n22:13:35  Concurrency: 4 threads (target='dev')\n22:13:35\n22:13:35  execute is True\nCompiled inline node is:\nselect 1 as x\n```\n\nLe message est affiché deux fois : `False` avant la ligne `Found 12 models` (cette ligne est affichée à la fin de l'analyse), puis `True` pendant l'exécution. Trois conséquences en découlent, et l'examen les aime toutes les trois :\n\n- un message de `log()` apparaît souvent deux fois (une fois par rendu) ;\n\n- `run_query` ne renvoie rien pendant l'analyse, donc le code qui utilise son résultat doit être protégé par `{% if execute %}` ([section 11.3](/app/lessons/c11-s03)) ;\n\n- un `ref()` est détecté au moment de l'analyse où qu'il soit dans le texte, *même dans un commentaire SQL*.\n\nLe dernier point surprend beaucoup de monde. Nous avons écrit ce model jetable :\n\n**models/marts/tmp_comment_demo.sql (test jetable)**\n\n```sql\n-- old version: select * from {{ ref('dim_customers') }}\n{# also old: select * from {{ ref('fct_orders') }} #}\nselect 1 as x\n```\n\n```bash\n$ dbt ls -s 1+tmp_comment_demo --resource-type model\n```\n\n*Résultat*\n\n```text\n...\njaffle_dbt.marts.dim_customers\njaffle_dbt.marts.tmp_comment_demo\n```\n\n`dim_customers` est un parent, parce que le `ref` dans le commentaire SQL `--` a été rendu. `fct_orders` n'est pas un parent : le commentaire Jinja `{# #}` est retiré avant que quoi que ce soit se passe. Le SQL compilé contient même le nom complet de la table dans le commentaire SQL : `-- old version: select * from \"practice\".\"dbt_adnane\".\"dim_customers\"`.\n\n> [!TRAP]\n>\n> **Un commentaire SQL ne cache pas le Jinja** (piège T23 au chapitre 27). Le Jinja est rendu avant que le SQL existe, donc `-- {{ ref('dim_customers') }}` crée quand même une dépendance, et un appel de macro cassé dans `--` casse quand même la compilation. Un appel de macro *qui fonctionne* dans `--` est exécuté aussi, et si sa sortie commence par un saut de ligne, le SQL qu'il écrit atterrit sur la ligne suivante, *en dehors* du commentaire. Nous avons testé une macro dont le corps commence sur une nouvelle ligne : `-- old rule: {{ tip_rule() }} as tip` a compilé vers `-- old rule:`, puis une nouvelle ligne avec `round(amount * 0.1, 2)` et `as tip` : une colonne en plus que personne ne voulait. Pour désactiver une ligne qui contient du Jinja, utilise un commentaire Jinja : `{# ... #}`.\n>"
+  lessons/c11-s01/title:
+    h: 207b151696
+    t: '11.1 Jinja dans dbt : le contexte de rendu'
+  lessons/c11-s02/body:
+    h: 3c3880b901
+    t: "## Où vivent les macros\n\nUne macro se définit entre `{% macro name(arguments) %}` et `{% endmacro %}` (chapitre 5). Dans un projet dbt :\n\n- Les macros vivent dans des fichiers `.sql` à l'intérieur des dossiers listés dans `macro-paths` dans `dbt_project.yml` (par défaut : `[\"macros\"]`). dbt lit chaque fichier `.sql` qui s'y trouve.\n\n- Un fichier peut contenir plusieurs macros. Le nom du fichier n'a pas besoin de correspondre au nom de la macro, mais la convention « une macro principale par fichier, même nom » les rend faciles à trouver.\n\n- Une macro n'est **pas un node** : elle n'est pas construite, elle n'apparaît pas dans le DAG, et tu ne peux pas la sélectionner avec `--select`. Mais si un model appelle une macro qui appelle `ref('x')`, le model dépend de `x`.\n\n- Une fois définie, une macro peut être appelée depuis chaque model, test, snapshot, analysis, hook et depuis d'autres macros.\n\n- Les noms de macros doivent être uniques dans un projet. Deux macros du même nom arrêtent l'analyse :\n\n**Résultat (nous avons ajouté un second `cents_to_dollars` dans `macros/money.sql`)**\n\n```text\nCompilation Error\n  dbt found multiple macros named \"cents_to_dollars\" in the project\n  \"jaffle_dbt\".\n   All macros require unique names, to fix this error rename or remove any\n  duplicates. They can be found in these files:\n      - macros/money.sql\n      - macros/cents_to_dollars.sql\n```\n\n## Anatomie d'une macro : `cents_to_dollars`\n\nVoici la macro du projet de référence. C'est un classique du monde dbt, écrit à notre façon (décimal exact, échelle configurable) :\n\n**macros/cents_to_dollars.sql**\n\n```sql\n{#\n    Convert an integer amount in cents into dollars, as an exact decimal.\n    Example: {{ cents_to_dollars('amount') }}  ->  cast(amount / 100 as decimal(16, 2))\n#}\n{% macro cents_to_dollars(column_name, scale=2) -%}\n    cast({{ column_name }} / 100 as decimal(16, {{ scale }}))\n{%- endmacro %}\n```\n\nLigne par ligne :\n\n- Le commentaire Jinja `{# #}` documente la macro. Il disparaît complètement, donc l'exemple qu'il contient n'est jamais rendu.\n\n- `cents_to_dollars` est le nom. `column_name` est un **argument** obligatoire ; `scale=2` est un argument avec une **valeur par défaut** (default value).\n\n- Le corps est le texte SQL que la macro écrit. `{{ column_name }}` affiche le texte que l'appelant a passé.\n\n- Les signes moins dans `-%}` et `{%-` retirent les sauts de ligne autour du corps (contrôle des espaces, chapitre 5), donc l'appel `{{ cents_to_dollars('amount') }} as amount` reste sur une seule ligne dans le SQL compilé.\n\nDans les deux staging models, la longue expression devient un appel :\n\n**models/staging/stripe/stg_stripe__payments.sql (la ligne modifiée)**\n\n```sql\n{{ cents_to_dollars('amount') }} as amount,\n```\n\n**models/staging/jaffle_shop/stg_jaffle_shop__products.sql (la ligne modifiée)**\n\n```sql\n{{ cents_to_dollars('price_cents') }} as price\n```\n\nRemarque les guillemets : `'amount'` est un *texte* Jinja qui contient le nom de la colonne. La macro écrit ce texte dans le SQL. Sans guillemets, `amount` serait le nom d'une variable Jinja qui n'existe pas, et une variable Jinja non définie n'affiche rien (chapitre 5) :\n\n```bash\n$ dbt compile --inline \"select {{ cents_to_dollars(amount) }} as amount from {{ ref('stg_stripe__payments') }}\"\n```\n\n*Résultat*\n\n```text\n...\nCompiled inline node is:\nselect cast( / 100 as decimal(16, 2)) as amount from \"practice\".\"dbt_adnane\".\"stg_stripe__payments\"\n```\n\ndbt ne se plaint pas. L'erreur n'apparaît que quand le warehouse lit le SQL (`dbt show` ou `dbt run`) : `Parser Error: syntax error at or near \"/\"`. C'est pourquoi tu lis toujours le SQL compilé quand une erreur de base de données n'a aucun sens.\n\nUn bon refactoring ne doit pas changer le résultat. Le projet de référence l'a prouvé : il a sauvegardé le SQL compilé des deux models *avant* la modification, compilé de nouveau *après*, et comparé les fichiers avec `diff` :\n\n**Résultat de diff (avant contre après, les deux staging models)**\n\n```text\n16d15\n<         -- cents -> dollars, stored as an exact decimal (not a float)\n15d14\n<         -- cents -> dollars, stored as an exact decimal (not a float)\n```\n\nLa seule différence est le commentaire SQL que nous avons supprimé des models. Le SQL lui-même est identique, caractère pour caractère. Tu peux aussi tester la macro seule, avec et sans l'argument facultatif :\n\n```bash\n$ dbt show --inline \"select {{ cents_to_dollars('1999') }} as a, {{ cents_to_dollars('1999', scale=1) }} as b\"\n```\n\n*Résultat*\n\n```text\n...\nPreviewing inline node:\n|     a |  b |\n| ----- | -- |\n| 19.99 | 20 |\n```\n\n`1999 / 100` vaut 19.99 ; avec une décimale, il est arrondi à 20.0 (et `dbt show` cache le zéro final).\n\n## Arguments : positionnels, nommés et par défaut\n\nTu peux passer des arguments par position (`cents_to_dollars('amount', 4)`) ou par nom (`cents_to_dollars(column_name='amount', scale=4)`). Deux cas limites, testés sur dbt 1.11 :\n\n- **Trop d'arguments** arrêtent dbt au moment de l'analyse :\n\n```bash\n$ dbt compile --inline \"select {{ cents_to_dollars('amount', 2, 'x') }} as a\"\n```\n\n*Résultat*\n\n```text\n22:07:12  Error while parsing node: inline_query\nmacro 'dbt_macro__cents_to_dollars' takes not more than 2 argument(s)\n22:07:12  Encountered an error:\nError parsing inline query\n```\n\n- **Un argument obligatoire manquant** n'est *pas* une erreur : `{{ cents_to_dollars() }}` compile silencieusement vers `cast( / 100 as decimal(16, 2))`, exactement comme le nom sans guillemets ci-dessus.\n\n## Appeler des macros : noms et espaces de noms\n\nChaque macro appartient à un **espace de noms** (namespace) : le nom du projet ou du package qui la définit.\n\n| **Où la macro est définie** | **Comment tu l'appelles**                         |\n|:-------------------------------|:--------------------------------------------|\n| Ton propre projet               | `{{ cents_to_dollars('amount') }}` ou, avec l'espace de noms, `{{ jaffle_dbt.cents_to_dollars('amount') }}` |\n| Un package installé           | **Toujours avec l'espace de noms** : `{{ dbt_utils.generate_surrogate_key([...]) }}`    |\n| dbt lui-même (macros globales)     | `{{ dbt.dateadd('day', 7, 'order_date') }}`, `{{ dbt.current_timestamp() }}`…                       |\n\nLes deux formes fonctionnent pour tes propres macros (nous avons compilé `jaffle_dbt.cents_to_dollars(column_name='amount', scale=4)` : cela donne `cast(amount / 100 as decimal(16, 4))`). Pour un package, la forme courte échoue. Et une faute de frappe dans un nom de macro donne le même message :\n\n```bash\n$ dbt compile --inline \"select {{ cent_to_dollars('amount') }} as a from {{ ref('stg_stripe__payments') }}\"\n```\n\n*Résultat*\n\n```text\n22:07:09  Encountered an error:\nRuntime Error\n  Compilation Error in sql_operation inline_query (from remote system.sql)\n    'cent_to_dollars' is undefined. This can happen when calling a macro that does not exist. Check for typos and/or install package dependencies with \"dbt deps\".\n```\n\nLes macros globales de dbt sont des **macros multi-entrepôts** (cross-database macros) : `dbt.dateadd` écrit le bon SQL pour chaque warehouse. Sur DuckDB, le log du projet de référence montre `{{ dbt.dateadd('day', 7, \"date '2026-01-01'\") }}` compilé vers `(date '2026-01-01' + cast(7 as bigint) * interval 1 day)`. Sur Snowflake, le même appel écrit `dateadd(day, 7, ...)`.\n\n## Renvoyer une valeur : `return()`\n\nUne macro *écrit* normalement du texte. Tout ce qu'elle affiche avec `{{ }}` fait partie du SQL. Parfois tu veux autre chose : une liste de valeurs sur laquelle boucler, un dictionnaire, un nombre. Pour cela, utilise `{{ return(value) }}` : la macro s'arrête et l'appelant reçoit le vrai objet. Nous avons comparé les deux dans un fichier de macros jetable :\n\n**macros/zz_demo.sql (test jetable)**\n\n```sql\n{% macro printed_list() %}{{ ['coupon', 'gift_card'] }}{% endmacro %}\n{% macro returned_list() %}{{ return(['coupon', 'gift_card']) }}{% endmacro %}\n```\n\n```bash\n$ dbt compile --inline \"-- printed: {{ printed_list() | length }} items / returned: {{ returned_list() | length }} items\n{% for m in returned_list() %}select '{{ m }}' as method{% if not loop.last %} union all {% endif %}{% endfor %}\"\n```\n\n*Résultat*\n\n```text\n...\nCompiled inline node is:\n-- printed: 23 items / returned: 2 items\nselect 'coupon' as method union all select 'gift_card' as method\n```\n\nLa macro « affichée » a renvoyé un *texte* de 23 caractères, `['coupon', 'gift_card']`. Une boucle `for` dessus bouclerait sur les caractères `[`, `'`, `c`, `o`… La macro « renvoyée » a renvoyé une vraie liste de 2 éléments.\n\n> [!TRAP]\n>\n> **Afficher n'est pas renvoyer** (piège T26). Une macro qui doit donner une liste, un dictionnaire ou un booléen à son appelant utilise `{{ return(...) }}` (ou `{% do return(...) %}`). Afficher avec `{{ }}` produit toujours du texte. Les macros de packages comme `dbt_utils.get_column_values` utilisent `return()` pour cette raison.\n>\n\n> [!TIP]\n>\n> Tu peux documenter les macros comme les models, dans un fichier YAML du dossier `macros/`. dbt 1.11 a analysé cet exemple sans problème, et la description apparaît dans le site de documentation (chapitre 20). C'est facultatif et cela ne fait pas partie du projet de référence.\n>\n> **macros/_macros.yml (facultatif)**\n>\n> ```yaml\n> version: 2\n>\n> macros:\n>   - name: cents_to_dollars\n>     description: Converts an integer amount in cents into dollars, as an exact decimal.\n>     arguments:\n>       - name: column_name\n>         type: string\n>         description: Name of the column (or SQL expression) that holds cents.\n>       - name: scale\n>         type: integer\n>         description: Number of decimals to keep (default 2).\n> ```\n>\n\n> [!LAB|Lab pratique : la macro cents_to_dollars]\n>\n> **Objectifs de l'examen :** 1.3, CP0-JINJA, 3.2\n>\n> **Objectif :** remplacer les deux copies de la conversion des centimes par une macro, et prouver que le SQL n'a pas changé. Ton projet est dans l'état de la fin du chapitre 10 (tag `ch10`).\n>\n> **Étape 1.** Ouvre un terminal, va dans le projet et active l'environnement. Vérifie que tout se construit :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ source ../.venv/bin/activate\n> $ git status --short          # should print nothing\n> $ dbt build                   # Done. PASS=19 ... at the end of Chapter 10\n> ```\n>\n> **Étape 2.** Sauvegarde le SQL compilé des deux models *avant* la modification, en dehors du projet :\n>\n> ```bash\n> $ dbt compile --select stg_stripe__payments stg_jaffle_shop__products\n> $ mkdir -p ../before_macro\n> $ cp target/compiled/jaffle_dbt/models/staging/stripe/stg_stripe__payments.sql ../before_macro/\n> $ cp target/compiled/jaffle_dbt/models/staging/jaffle_shop/stg_jaffle_shop__products.sql ../before_macro/\n> ```\n>\n> **Étape 3.** Crée `macros/cents_to_dollars.sql` avec exactement le contenu montré dans cette section.\n>\n> **Étape 4.** Dans `stg_stripe__payments.sql`, supprime la ligne de commentaire SQL `-- cents -> dollars ...` et remplace `cast(amount / 100 as decimal(16, 2)) as amount,` par `{{ cents_to_dollars('amount') }} as amount,`. Fais de même dans `stg_jaffle_shop__products.sql` avec `{{ cents_to_dollars('price_cents') }} as price`.\n>\n> **Étape 5.** Compile de nouveau et compare :\n>\n> ```bash\n> $ dbt compile --select stg_stripe__payments stg_jaffle_shop__products\n> $ diff ../before_macro/stg_stripe__payments.sql target/compiled/jaffle_dbt/models/staging/stripe/stg_stripe__payments.sql\n> $ diff ../before_macro/stg_jaffle_shop__products.sql target/compiled/jaffle_dbt/models/staging/jaffle_shop/stg_jaffle_shop__products.sql\n> ```\n>\n> **Étape 6.** Teste la macro seule avec `dbt show --inline` (la commande de cette section), puis essaie une erreur exprès : retire les guillemets (`cents_to_dollars(amount)`) et lance `dbt compile --inline` pour voir l'argument vide.\n>\n> **Résultat attendu.** Chaque `diff` affiche une ligne, le commentaire SQL supprimé (`16d15` et `15d14`) ; rien d'autre ne diffère. `dbt show` affiche `19.99` et `20`. `git status --short` montre maintenant les deux models modifiés et `?? macros/cents_to_dollars.sql`. Ne commite pas encore : nous commitons à la fin du chapitre.\n>"
+  lessons/c11-s02/title:
+    h: b0dac114d7
+    t: '11.2 Les macros : écrire une fois, appeler partout'
+  lessons/c11-s03/body:
+    h: 740a02555f
+    t: "## `run_query` : une requête dans ton Jinja\n\nLa plupart des macros ne font qu'écrire du texte. Certaines macros ont besoin de *lire* d'abord le warehouse : « quels moyens de paiement existent ? », « quelles colonnes cette table a-t-elle ? ». `run_query(sql)` envoie une requête pendant la compilation et renvoie le résultat sous forme d'un petit objet table (une table *agate*). Deux façons de le lire :\n\n- `result.columns[0].values()` : toutes les valeurs de la première colonne ;\n\n- `result.rows` : les lignes, une par une (`row[0]`, `row['payment_method']`).\n\nVoici un premier essai d'une macro qui lit la liste des moyens de paiement dans les données, et un model qui l'utilise (les deux sont des tests jetables, qui ne font pas partie du projet) :\n\n**macros/get_payment_methods.sql (premier essai, FAUX)**\n\n```sql\n{% macro get_payment_methods() %}\n    {% set query %}\n        select distinct payment_method\n        from {{ ref('stg_stripe__payments') }}\n        order by payment_method\n    {% endset %}\n    {% set result = run_query(query) %}\n    {% set methods = result.columns[0].values() %}\n    {{ return(methods) }}\n{% endmacro %}\n```\n\n**models/tmp_methods.sql (test jetable)**\n\n```sql\n{% set methods = get_payment_methods() %}\nselect\n    order_id,\n    {% for m in methods %}\n    sum(case when payment_method = '{{ m }}' then amount else 0 end) as {{ m }}_amount\n    {%- if not loop.last %},{% endif %}\n    {% endfor %}\nfrom {{ ref('stg_stripe__payments') }}\ngroup by order_id\n```\n\n(Le bloc `{% set query %} ... {% endset %}` stocke un texte sur plusieurs lignes dans une variable.)\n\n```bash\n$ dbt compile -s tmp_methods\n```\n\n*Résultat*\n\n```text\n22:07:28  Running with dbt=1.11.16\n22:07:28  Registered adapter: duckdb=1.11.0\n22:07:28  Encountered an error:\nCompilation Error in model tmp_methods (models/tmp_methods.sql)\n  'None' has no attribute 'table'\n```\n\nRemarque *quand* cela a échoué : avant la ligne `Found ... models`, donc pendant l'**analyse**. Pendant l'analyse, `execute` est `False`, `run_query` n'envoie rien et son résultat interne est `None` ; demander sa table à `None` échoue.\n\n## La protection `execute`\n\nLa correction est d'exécuter la requête seulement quand `execute` est vrai, et de renvoyer une valeur inoffensive sinon :\n\n**macros/get_payment_methods.sql (correct)**\n\n```sql\n{% macro get_payment_methods() %}\n    {% set query %}\n        select distinct payment_method\n        from {{ ref('stg_stripe__payments') }}\n        order by payment_method\n    {% endset %}\n    {% if execute %}\n        {% set methods = run_query(query).columns[0].values() %}\n    {% else %}\n        {% set methods = [] %}\n    {% endif %}\n    {{ return(methods) }}\n{% endmacro %}\n```\n\n```bash\n$ dbt compile -s tmp_methods\n```\n\n*Résultat*\n\n```text\n...\nCompiled node 'tmp_methods' is:\n\nselect\n    order_id,\n\n    sum(case when payment_method = 'bank_transfer' then amount else 0 end) as bank_transfer_amount,\n...\n    sum(case when payment_method = 'gift_card' then amount else 0 end) as gift_card_amount\n\nfrom \"practice\".\"dbt_adnane\".\"stg_stripe__payments\"\ngroup by order_id\n```\n\nPendant l'analyse, la boucle tourne sur une liste vide (rien n'est écrit, mais le `ref` est quand même détecté, donc le DAG est correct). Pendant l'exécution, la vraie liste arrive et quatre colonnes sont générées.\n\n> [!TRAP]\n>\n> **`run_query` sans `{% if execute %}`** (piège T25). L'erreur `'None' has no attribute 'table'` pendant l'analyse veut dire : du code utilise un résultat de requête qui n'existe pas encore. Entoure avec `{% if execute %}` le code qui *utilise* le résultat. Les macros de packages comme `dbt_utils.get_column_values` contiennent déjà cette protection (leur code source a le commentaire « Prevent querying of db in parsing mode »), donc tu peux les appeler sans.\n>\n\n## `log()`, `print()` et tes propres erreurs\n\n- `{{ log('message', info=true) }}` affiche le message dans le terminal et dans `logs/dbt.log`. Avec `info=false` (la valeur par défaut), le message ne va que dans les lignes debug de `logs/dbt.log`.\n\n- `{% do log('message', info=true) %}` fait la même chose ; `do` exécute une expression et n'affiche rien, ce qui est plus propre dans une macro.\n\n- `print('message')` écrit aussi dans le terminal (le flag `--no-print` cache ces messages).\n\n- `{{ exceptions.raise_compiler_error('...') }}` arrête dbt avec ton message. Utile pour vérifier les arguments d'une macro.\n\n```bash\n$ dbt compile --inline \"{{ exceptions.raise_compiler_error('Stop: the variable start_date is missing') }}\"\n```\n\n*Résultat*\n\n```text\n22:19:03  Error while parsing node: inline_query\nStop: the variable start_date is missing\n22:19:03  Encountered an error:\nError parsing inline query\n```\n\n## L'objet `adapter`\n\n`adapter` est le pont entre Jinja et ton warehouse. Les méthodes que tu dois reconnaître :\n\n| **Méthode** | **Ce qu'elle fait**                                                                                         |\n|:-----------|:---------------------------------------------------------------------------------------------------------|\n| `adapter.get_relation(database, schema, identifier)`  | Regarde dans le warehouse. Renvoie la relation si elle existe, `None` sinon.                       |\n| `adapter.get_columns_in_relation(relation)`  | Renvoie la liste des colonnes (chacune a `.name` et `.data_type`).                                   |\n| `adapter.quote('name')`  | Met un identifiant entre guillemets comme le veut le warehouse (`\"name\"` sur DuckDB, `` `name` `` sur BigQuery).           |\n| `adapter.dispatch('macro', 'package')`  | Choisit la version d'une macro écrite pour le warehouse courant ([section 11.8](/app/lessons/c11-s08)). |\n\nNous avons testé les deux premières avec une macro jetable, appelée avec `dbt run-operation` (section suivante) :\n\n**macros/zz_demo.sql (test jetable)**\n\n```sql\n{% macro describe_relation(model_name) %}\n    {% set relation = ref(model_name) %}\n    {% for col in adapter.get_columns_in_relation(relation) %}\n        {{ log(col.name ~ ' ' ~ col.data_type, info=true) }}\n    {% endfor %}\n    {% set missing = adapter.get_relation(database=relation.database,\n                                          schema=relation.schema,\n                                          identifier='no_such_table') %}\n    {{ log('no_such_table -> ' ~ missing, info=true) }}\n{% endmacro %}\n```\n\n```bash\n$ dbt run-operation describe_relation --args '{model_name: stg_stripe__payments}'\n```\n\n*Résultat*\n\n```text\n...\n22:08:12  payment_id INTEGER\n22:08:12  order_id INTEGER\n22:08:12  payment_method character varying(256)\n22:08:12  status character varying(256)\n22:08:12  amount DECIMAL(16,2)\n22:08:12  created_at DATE\n22:08:12  loaded_at TIMESTAMP\n22:08:12  no_such_table -> None\n```\n\n(dbt-duckdb signale les colonnes de texte comme `character varying(256)` ; DuckDB lui-même les appelle `VARCHAR`.) Remarque que ces méthodes *interrogent* le warehouse, donc elles n'ont de sens qu'au moment de l'exécution : dans un model, protège-les aussi avec `{% if execute %}`. `dbt run-operation` s'exécute toujours, donc aucune protection n'était nécessaire ici."
+  lessons/c11-s03/title:
+    h: '4470910672'
+    t: 11.3 Parler à la base de données pendant la compilation
+  lessons/c11-s04/body:
+    h: c355ed5524
+    t: "Certains travaux ne sont pas des models : afficher la taille de chaque table, accorder des accès, supprimer d'anciens schemas de développement, générer du YAML. `dbt run-operation <macro>` rend et exécute **une macro**, en dehors de tout model. Le projet de référence en a une :\n\n**macros/print_row_counts.sql**\n\n```sql\n{#\n    Print the number of rows of every model built as one of the given\n    materializations. Run it with:\n        dbt run-operation print_row_counts\n        dbt run-operation print_row_counts --args '{materializations: [view]}'\n#}\n{% macro print_row_counts(materializations=['table', 'incremental']) %}\n\n    {% if execute %}\n        {% for node in graph.nodes.values()\n              | selectattr('resource_type', 'equalto', 'model')\n              | sort(attribute='name') %}\n            {% if node.config.materialized in materializations %}\n                {% set relation = adapter.get_relation(\n                    database=node.database,\n                    schema=node.schema,\n                    identifier=node.alias) %}\n                {% if relation is none %}\n                    {{ log(node.name ~ ': not built yet', info=true) }}\n                {% else %}\n                    {% set result = run_query('select count(*) from ' ~ relation) %}\n                    {{ log(node.name ~ ': ' ~ result.columns[0].values()[0] ~ ' rows', info=true) }}\n                {% endif %}\n            {% endif %}\n        {% endfor %}\n    {% endif %}\n\n{% endmacro %}\n```\n\nComment ça marche : `graph.nodes.values()` est chaque node du projet ; le filtre `selectattr('resource_type', 'equalto', 'model')` garde les models ; `sort(attribute='name')` les trie. Pour chaque model avec une materialization choisie, `adapter.get_relation` vérifie que la table existe, `run_query` compte ses lignes, et `log` affiche le nombre.\n\n```bash\n$ dbt run-operation print_row_counts\n```\n\n*Résultat*\n\n```text\n20:50:59  Running with dbt=1.11.16\n20:50:59  Registered adapter: duckdb=1.11.0\n20:50:59  Found 12 models, 10 data tests, 5 sources, 669 macros\n20:51:00  dim_customers: 100 rows\n20:51:00  fct_monthly_revenue: 65 rows\n20:51:00  fct_order_items: 606 rows\n20:51:00  fct_orders: 300 rows\n```\n\nPour passer des arguments, utilise `--args` avec un dictionnaire YAML écrit comme une seule chaîne :\n\n```bash\n$ dbt run-operation print_row_counts --args '{materializations: [view]}'\n```\n\n*Résultat*\n\n```text\n...\n20:51:02  int_orders__enriched: 300 rows\n20:51:02  int_orders__payment_methods_pivoted: 290 rows\n20:51:02  stg_jaffle_shop__customers: 100 rows\n20:51:02  stg_jaffle_shop__order_items: 606 rows\n20:51:02  stg_jaffle_shop__orders: 300 rows\n20:51:02  stg_jaffle_shop__products: 12 rows\n20:51:02  stg_stripe__payments: 341 rows\n```\n\nLes clés de `--args` sont les noms des arguments de la macro. Utilise des apostrophes autour de toute la chaîne dans zsh/bash, pour que le shell ne touche pas aux accolades. Plusieurs arguments : `--args '{model_name: fct_orders, limit: 5}'`.\n\n> [!TRAP]\n>\n> **`run-operation` exécute une macro, pas un model.** `dbt run-operation fct_orders` échoue avec `dbt could not find a macro with the name 'fct_orders' in any package`. Un nom de macro mal orthographié donne le même message. Une opération n'est pas un node : `dbt build` ne la lance jamais, `--select` ne s'y applique pas, et elle n'apparaît pas dans le DAG.\n>\n\n> [!DBT]\n>\n> **Sur la dbt platform.** Tu peux taper `dbt run-operation ...` dans la barre de commande de dbt Studio, et tu peux l'ajouter comme commande d'un job, par exemple une étape `dbt run-operation grant_select` après `dbt build`. Les hooks (`on-run-end`, chapitre 10) sont l'autre façon d'appeler une macro automatiquement.\n>"
+  lessons/c11-s04/title:
+    h: 52584c6bd2
+    t: '11.4 Exécuter une macro seule : `dbt run-operation`'
+  lessons/c11-s05/body:
+    h: 8c5a73a240
+    t: "## Ce qu'est un package\n\nUn **package** est simplement un projet dbt (un dossier avec un `dbt_project.yml`, des macros, parfois des models et des tests) que tu installes *à l'intérieur* de ton projet. Après l'installation, ses macros, generic tests et models sont disponibles comme si tu les avais écrits.\n\n> [!ANALOGY]\n>\n> Un livre de cuisine d'un autre chef. Tu ne recopies pas les recettes à la main dans ton carnet : tu poses le livre sur ton étagère (tu l'installes), et quand tu as besoin de la sauce, tu dis « page 42 du livre de Bocuse » (`dbt_utils.pivot`). Si une meilleure édition sort, tu décides quand changer de livre (figer la version).\n>\n\nLes packages sont publiés sur le **dbt Package hub** (catalogue de packages dbt) (`hub.getdbt.com`) ou simplement dans un dépôt Git. Quelques-uns bien connus :\n\n| **Package**     | **Ce qu'il apporte**                                                                           |\n|:----------------|:---------------------------------------------------------------------------------------------|\n| `dbt-labs/dbt_utils`       | Macros générales (surrogate key, pivot, star, union, date spine…) et generic tests supplémentaires.     |\n| `dbt-labs/audit_helper`       | Macros pour comparer deux requêtes ou deux tables (refactoring, migrations).                       |\n| `dbt-labs/codegen`       | Macros qui *génèrent* du code : YAML de sources, staging models, YAML de models.                       |\n| `dbt_expectations`       | Beaucoup de data tests supplémentaires, dans le style de l'outil Python Great Expectations.                   |\n| `dbt-labs/dbt_project_evaluator`       | Models et tests qui vérifient ton projet par rapport aux bonnes pratiques (règles du DAG, documentation…). |\n| Packages de sources | Des staging models prêts à l'emploi pour les données brutes d'un outil courant (publicité, CRM, paiements…).   |\n\nUn package qui contient des *models* les ajoute à ton DAG : `dbt run` les construit aussi. Tu les configures dans ton `dbt_project.yml` sous le nom du package, exactement comme tes propres dossiers (`models: some_package: +schema: ...`) ; `+enabled: false` là désactive les models du package, alors que ses macros restent disponibles. Nos deux packages ne contiennent que des macros et des tests.\n\n## `packages.yml` ou `dependencies.yml` ?\n\nTu déclares les packages dans un fichier YAML à la racine du projet, à côté de `dbt_project.yml`. Deux noms de fichier sont possibles :\n\n|                                                              | `packages.yml`                                                                 | `dependencies.yml`                                      |\n|:-------------------------------------------------------------|:--------------------------------------------------------------------------|:-----------------------------------------------|\n| Liste des packages (`packages:`)                                   | Oui                                                                       | Oui                                            |\n| Liste d'autres *projets* dbt (`projects:`, dbt Mesh, chapitre 17) | Non                                                                        | Oui                                            |\n| Jinja est rendu (`env_var()`…)                               | **Oui**                                                                   | **Non** (dbt Core 1.x)                          |\n| Usage typique                                                  | Packages, y compris des packages Git privés qui ont besoin d'un token venant de `env_var` | Références entre projets, plus des packages simples |\n\nLes deux fichiers peuvent exister dans le même projet (les packages dans l'un, les projets dans l'autre), mais la clé `packages:` ne doit être que dans l'un d'eux. Nous l'avons testé :\n\n**Résultat de dbt deps avec une clé packages: dans les deux fichiers**\n\n```text\nRuntime Error\n  The 'packages' key cannot be specified in both packages.yml and dependencies.yml\n```\n\nEt nous avons testé la différence de Jinja avec `version: \"{{ env_var('DBT_UTILS_VERSION', '1.4.1') }}\"`. Dans `packages.yml`, dbt a rendu le texte et installé la version 1.4.1. Dans `dependencies.yml`, le texte est resté tel quel :\n\n**Résultat de dbt deps (Jinja dans dependencies.yml)**\n\n```text\n22:13:12  Encountered an error:\n\"{{ env_var('DBT_UTILS_VERSION', '1.4.1') }}\" is not a valid semantic version.\n```\n\n> [!TRAP]\n>\n> **`packages.yml` et `dependencies.yml` ne sont pas seulement deux noms pour un même fichier** (piège T35). `dependencies.yml` peut aussi lister d'autres projets dbt (`ref` entre projets, dbt Mesh) mais ne rend pas le Jinja. `packages.yml` rend le Jinja, donc un package dont l'URL Git a besoin d'un secret comme `{{ env_var('DBT_ENV_SECRET_GIT_CREDENTIAL') }}` doit être dans `packages.yml`. Les variables d'environnement dont le nom commence par `DBT_ENV_SECRET_` ne sont autorisées que dans `profiles.yml` et `packages.yml`.\n>\n\n## D'où peut venir un package\n\nChaque élément de la liste `packages:` utilise l'une de cinq formes. La première clé dit à dbt où trouver le code.\n\n| **Source**         | **Clés**             | **Notes**                                                                                                                                                             |\n|:-------------------|:---------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| dbt Package hub    | `package`, `version` | `version` est obligatoire : une version ou une plage. `install_prerelease: true` autorise les pré-versions.                                                                                         |\n| Dépôt Git     | `git`, `revision` | `revision` = un tag, une branche ou un hash de commit complet. `subdirectory` et `warn-unpinned` facultatifs.                                                                                     |\n| Dépôt privé | `private`, `provider` | Conçu pour la dbt platform : utilise l'intégration Git de la platform, aucun token à écrire (`provider` : `github`, `gitlab` ou `ado`). dbt Core seul s'arrête avec `Cannot resolve private package ... Please use a \"git\" package instead.` |\n| Dossier local       | `local`            | Un chemin sur la même machine, de préférence relatif au projet (un dossier partagé dans un monorepo).                                                                             |\n| Tarball (archive)  | `tarball`, `name` | Une URL vers un fichier `.tar.gz` ; `name` est le nom du dossier dans `dbt_packages/`.                                                                                                 |\n\n**packages.yml (exemples de chaque forme, pas notre projet)**\n\n```yaml\npackages:\n  - package: dbt-labs/dbt_utils          # hub: owner/name\n    version: [\">=1.3.0\", \"<2.0.0\"]       # a range\n  - git: \"https://github.com/dbt-labs/dbt-codegen.git\"\n    revision: 0.13.1                     # a tag (or a branch, or a commit hash)\n  - private: my-company/dbt-shared-macros\n    provider: github\n    revision: v2.1.0\n  - local: ../shared_macros              # a folder next to this project\n  - tarball: https://codeload.github.com/dbt-labs/dbt-utils/tar.gz/1.3.0\n    name: dbt_utils\n```\n\n**Versions.** Les packages suivent le **versionnement sémantique** (semantic versioning) : `MAJOR.MINOR.PATCH`, par exemple `1.4.1`. Un nouveau PATCH corrige des bugs ; un nouveau MINOR ajoute des fonctionnalités ; un nouveau MAJOR peut casser ton code. C'est pourquoi la plage habituelle est « au moins la version que j'ai testée, mais en dessous du prochain majeur » : `[\">=1.3.0\", \"<2.0.0\"]`. dbt installe la version la plus récente dans la plage (1.4.1 dans notre exécution). Préfère les packages du hub quand ils existent : le hub connaît les versions, donc dbt peut résoudre les plages et supprimer les doublons quand deux packages ont besoin du même troisième package.\n\n**Fige les packages Git.** Un package Git sans `revision` prend ce qui est sur la branche par défaut aujourd'hui, et autre chose demain. dbt te prévient (nous l'avons essayé dans une copie jetable du projet) :\n\n*Résultat*\n\n```text\n22:18:27  WARNING: The git package \"https://github.com/dbt-labs/dbt-codegen.git\"\n        is not pinned, using HEAD (default branch).\n        This can introduce breaking changes into your project without warning!\n```\n\nLe fichier de verrouillage a ensuite enregistré le commit exact (`revision: ec19358e76edf09db8ab1a11d69fa3140c6c08d4`), donc ton équipe obtient le même code jusqu'au prochain `dbt deps --upgrade` ; mais la première installation dépendait déjà du jour où tu l'as lancée. Pour un package `local:`, dbt ne copie pas le dossier : dans un test jetable, `dbt_packages/shared_macros` était un lien vers le dossier `../shared_macros`.\n\n## `dbt deps` : installer les packages\n\nÉcrire `packages.yml` n'installe rien. `dbt deps` lit le fichier, résout les versions, télécharge le code dans le dossier `dbt_packages/` et écrit `package-lock.yml`. Voici le `packages.yml` du projet de référence :\n\n**packages.yml**\n\n```yaml\npackages:\n  - package: dbt-labs/dbt_utils\n    version: [\">=1.3.0\", \"<2.0.0\"]\n  - package: dbt-labs/audit_helper\n    version: [\">=0.12.0\", \"<1.0.0\"]\n```\n\n```bash\n$ dbt deps\n```\n\n*Résultat*\n\n```text\n20:50:02  Running with dbt=1.11.16\n20:50:02  Updating lock file in file path: /Users/mac/dbt-course/jaffle_dbt/package-lock.yml\n20:50:02  Installing dbt-labs/dbt_utils\n20:50:03  Installed from version 1.4.1\n20:50:03  Up to date!\n20:50:03  Installing dbt-labs/audit_helper\n20:50:03  Installed from version 0.14.0\n20:50:03  Up to date!\n```\n\nLigne par ligne : dbt écrit le fichier de verrouillage, puis installe chaque package. `Installed from version 1.4.1` est la version choisie dans la plage. `Up to date!` veut dire qu'aucune version plus récente n'existe sur le hub pour ce package.\n\nFaits à connaître sur le dossier d'installation :\n\n- Le dossier est `dbt_packages/` (réglage `packages-install-path` dans `dbt_project.yml`). Il contient un sous-dossier par package : `dbt_packages/dbt_utils`, `dbt_packages/audit_helper`.\n\n- Il est dans `.gitignore` (le fichier créé par `dbt init`) et dans `clean-targets` : c'est du code *téléchargé*, pas ton code.\n\n- Dans dbt 1.11, `dbt deps` supprime tout le dossier et réinstalle tout. Nous l'avons vérifié : un dossier parasite `dbt_packages/old_package` a disparu après `dbt deps`. Donc ne modifie jamais un fichier dans `dbt_packages/` : ta modification sera perdue (pour changer une macro de package, surcharge-la, [section 11.8](/app/lessons/c11-s08)). Cela veut aussi dire qu'un package que tu supprimes de `packages.yml` disparaît au prochain `dbt deps` (nous l'avons vérifié avec `audit_helper`). La documentation dbt est plus prudente : elle dit qu'un package retiré reste dans `dbt_packages/` jusqu'à ce que tu supprimes son dossier ou lances `dbt clean` puis `dbt deps`. Cette paire de commandes fonctionne dans toutes les versions : c'est la réponse sûre à l'examen.\n\n- Un package peut avoir besoin d'autres packages. Quand nous avons ajouté `codegen` depuis Git, `dbt deps` a aussi installé `dbt_utils`, que `codegen` déclare dans son propre `packages.yml`.\n\n## `package-lock.yml` : les versions exactes\n\n**package-lock.yml (écrit par dbt deps)**\n\n```yaml\npackages:\n  - name: dbt_utils\n    package: dbt-labs/dbt_utils\n    version: 1.4.1\n  - name: audit_helper\n    package: dbt-labs/audit_helper\n    version: 0.14.0\nsha1_hash: e1fbb1326c99028a0011c5306431f5830aa48098\n```\n\n`packages.yml` dit ce que tu *acceptes* (une plage) ; `package-lock.yml` dit ce qui a été *choisi* (une version exacte, ou un commit exact pour les packages Git). `sha1_hash` est une empreinte de ton `packages.yml`. La prochaine fois que tu lances `dbt deps` :\n\n- si `packages.yml` n'a pas changé (même empreinte), dbt installe exactement les versions du fichier de verrouillage. Notre deuxième exécution n'a affiché aucune ligne « Updating lock file » ;\n\n- si `packages.yml` a changé, dbt résout de nouveau les versions et réécrit le fichier de verrouillage.\n\n**Commite `package-lock.yml`.** Ton collègue, le job de CI et le job de production installent alors les mêmes versions que toi, même si dbt_utils 1.5.0 est publié demain. Trois flags changent le comportement normal :\n\n| **Commande** | **Effet**                                                                                                                                                                     |\n|:------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `dbt deps --upgrade`   | Ignore le fichier de verrouillage, prend les versions les plus récentes permises par les plages, réécrit le fichier de verrouillage.                                                                                   |\n| `dbt deps --lock`   | Met à jour `package-lock.yml` sans rien installer.                                                                                                                                  |\n| `dbt deps --add-package owner/name@version`   | Ajoute un package à `packages.yml` (ou met à jour son entrée s'il est déjà listé ; le fichier est créé s'il n'existe pas), puis installe. `--source git` ou `local` pour les packages hors hub. |\n\nNous avons essayé `--add-package` avec `codegen` (et l'avons retiré ensuite) :\n\n```bash\n$ dbt deps --add-package dbt-labs/codegen@0.13.1\n```\n\n*Résultat*\n\n```text\n22:10:19  Running with dbt=1.11.16\n22:10:19  Added new package dbt-labs/codegen@0.13.1 to /Users/mac/dbt-course/jaffle_dbt/packages.yml\n22:10:20  Updating lock file in file path: /Users/mac/dbt-course/jaffle_dbt/package-lock.yml\n...\n22:10:20  Installing dbt-labs/codegen\n22:10:21  Installed from version 0.13.1\n22:10:21  Updated version available: 0.14.1\n22:10:21\n22:10:21  Updates available for packages: ['dbt-labs/codegen']\nUpdate your versions in packages.yml, then run dbt deps\n```\n\nComme nous avons figé une version exacte (`0.13.1`), dbt nous dit que 0.14.1 existe. Attention : `--add-package` réécrit tout le `packages.yml` : nos plages ont été réécrites en style bloc (`version:` suivi de `- '>=1.3.0'` et `- <2.0.0`), et tout commentaire du fichier serait perdu.\n\n## Quand tu oublies `dbt deps`\n\nSi `packages.yml` liste des packages qui ne sont pas dans `dbt_packages/`, presque toutes les commandes dbt s'arrêtent immédiatement (`dbt deps`, `dbt clean` et `dbt debug` fonctionnent toujours) :\n\n```bash\n$ dbt build\n```\n\n*Résultat*\n\n```text\n22:08:45  Running with dbt=1.11.16\n22:08:45  Registered adapter: duckdb=1.11.0\n22:08:45  Encountered an error:\nCompilation Error\n  dbt found 2 package(s) specified in packages.yml, but only 0 package(s) installed in dbt_packages. Run \"dbt deps\" to install package dependencies.\n```\n\nCela arrive aussi après `dbt clean`, parce que `clean-targets` contient `dbt_packages` :\n\n```bash\n$ dbt clean\n```\n\n*Résultat*\n\n```text\n22:12:11  Running with dbt=1.11.16\n22:12:11  Checking /Users/mac/dbt-course/jaffle_dbt/target/*\n22:12:11  Cleaned /Users/mac/dbt-course/jaffle_dbt/target/*\n22:12:11  Checking /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:12:11  Cleaned /Users/mac/dbt-course/jaffle_dbt/dbt_packages/*\n22:12:11  Finished cleaning all paths.\n```\n\nAprès cela, `dbt ls` a affiché la même erreur « dbt found 2 package(s)... » jusqu'à ce que nous relancions `dbt deps`. `dbt clean` ne supprime des dossiers que sur ton disque : `package-lock.yml` reste, et aucune table du warehouse n'est touchée.\n\n> [!TRAP]\n>\n> **dbt n'installe pas les packages tout seul** (piège T34). Après avoir ajouté un package à `packages.yml`, après avoir changé une version, après avoir cloné un projet, et après `dbt clean` : lance `dbt deps`. Le message d'erreur le dit dans sa dernière phrase. Le nombre dans le message est le nombre de packages de ton fichier (`1 package(s)`, `2 package(s)`…).\n>\n\n> [!DBT]\n>\n> **Sur la dbt platform.** Chaque exécution de job lance `dbt deps` automatiquement avant tes commandes, donc tu ne l'ajoutes jamais à la liste des commandes du job (et le job échoue à cette étape si un package ne peut pas être installé). Dans dbt Studio, les packages sont installés au démarrage de l'environment ; après avoir modifié `packages.yml` pendant une session, lance toi-même `dbt deps` dans la barre de commande. Les packages natifs `private:` utilisent l'intégration Git de ton compte dbt platform, donc aucun token n'apparaît dans le fichier.\n>\n\n## `require-dbt-version`\n\nUn package déclare quelles versions de dbt il prend en charge dans son propre `dbt_project.yml`. Dans le dbt_utils installé :\n\n**dbt_packages/dbt_utils/dbt_project.yml (extrait)**\n\n```yaml\nname: 'dbt_utils'\nrequire-dbt-version: [\">=1.3.0\", \"<3.0.0\"]\n```\n\nSi ta version de dbt est en dehors de la plage, dbt refuse de s'exécuter. Tu peux utiliser la même clé dans ton propre projet, pour t'assurer que chaque développeur et chaque job utilise un dbt assez récent. Nous avons essayé une plage qui exclut notre version :\n\n```bash\n$ dbt ls -s fct_orders        # with require-dbt-version: [\">=1.12.0\", \"<2.0.0\"] in our dbt_project.yml\n```\n\n*Résultat*\n\n```text\n22:12:42  Running with dbt=1.11.16\n22:12:42  Encountered an error:\nRuntime Error\n  This version of dbt is not supported with the 'jaffle_dbt' package.\n    Installed version of dbt: =1.11.16\n    Required version of dbt for 'jaffle_dbt': ['>=1.12.0', '<2.0.0']\n  Check for a different version of the 'jaffle_dbt' package, or run dbt again with --no-version-check\n```\n\nLe flag `--no-version-check` saute la vérification (utile pour tester un vieux package, risqué en production). Remarque que dbt appelle ton propre projet un « package » ici : pour dbt, chaque projet est un package. Nous avons retiré la ligne ensuite.\n\n> [!LAB|Lab pratique : installe dbt_utils et audit_helper]\n>\n> **Objectifs de l'examen :** 1.7, CP0-GIT\n>\n> **Objectif :** déclarer deux packages, voir l'erreur quand ils manquent, les installer, et savoir ce qui va dans Git.\n>\n> **Étape 1.** Crée `packages.yml` à la racine de `~/dbt-course/jaffle_dbt` (à côté de `dbt_project.yml`) avec le contenu montré à la [section 11.5.4](/app/lessons/c11-s05).\n>\n> **Étape 2.** Lance `dbt build` *avant* d'installer quoi que ce soit. Lis l'erreur.\n>\n> **Étape 3.** Installe, puis regarde ce qui a été créé :\n>\n> ```bash\n> $ dbt deps\n> $ cat package-lock.yml\n> $ ls dbt_packages\n> $ git status --short\n> ```\n>\n> **Étape 4.** Lance `dbt deps` une deuxième fois. Compare sa sortie avec la première exécution (cherche la ligne « Updating lock file »).\n>\n> **Résultat attendu.** L'étape 2 s'arrête avec `dbt found 2 package(s) specified in packages.yml, but only 0 package(s) installed in\n> dbt_packages`. L'étape 3 installe dbt_utils 1.4.1 et audit_helper 0.14.0 (ou des versions plus récentes dans les plages si elles ont été publiées depuis : ton fichier de verrouillage les montre alors, c'est exactement son rôle). `ls dbt_packages` affiche `audit_helper` et `dbt_utils`. `git status --short` liste `?? package-lock.yml` et `?? packages.yml` (plus les fichiers du premier lab) mais *pas* `dbt_packages/` : il est ignoré. L'étape 4 n'affiche aucune ligne « Updating lock file ».\n>"
+  lessons/c11-s05/title:
+    h: ee97b56af9
+    t: '11.5 Les packages : les macros des autres'
+  lessons/c11-s06/body:
+    h: 3f0a23f6e0
+    t: "## Une boucle ou un package ? Le pivot des moyens de paiement\n\nLa finance veut voir, pour chaque commande, combien a été payé avec chaque moyen de paiement. Au chapitre 5, tu as écrit ce pivot avec une boucle `for` sur des données brutes. Voici la version du projet de référence, un nouveau model intermediate construit sur le `int_payments__successful` ephemeral :\n\n**models/intermediate/int_orders__payment_methods_pivoted.sql**\n\n```sql\n{%- set payment_methods = ['bank_transfer', 'coupon', 'credit_card', 'gift_card'] -%}\n\nwith\n\npayments as (\n\n    select * from {{ ref('int_payments__successful') }}\n\n),\n\npivoted as (\n\n    select\n        order_id,\n        {% for payment_method in payment_methods -%}\n        sum(case when payment_method = '{{ payment_method }}' then amount else 0 end)\n            as {{ payment_method }}_amount\n        {%- if not loop.last %},{% endif %}\n        {% endfor %}\n    from payments\n    group by order_id\n\n)\n\nselect * from pivoted\n```\n\n```bash\n$ dbt compile --select int_orders__payment_methods_pivoted\n```\n\n**Résultat (la fin : la boucle est déroulée)**\n\n```text\n...\npivoted as (\n\n    select\n        order_id,\n        sum(case when payment_method = 'bank_transfer' then amount else 0 end)\n            as bank_transfer_amount,\n        sum(case when payment_method = 'coupon' then amount else 0 end)\n            as coupon_amount,\n        sum(case when payment_method = 'credit_card' then amount else 0 end)\n            as credit_card_amount,\n        sum(case when payment_method = 'gift_card' then amount else 0 end)\n            as gift_card_amount\n\n    from payments\n    group by order_id\n\n)\n\nselect * from pivoted\n```\n\n(Le début du SQL compilé contient la CTE `__dbt__cte__int_payments__successful`, parce que le parent est ephemeral, chapitre 8.) Le model a 290 lignes : une par commande avec au moins un paiement réussi. `fct_orders` le joint maintenant et gagne quatre colonnes, `coalesce(payment_methods.bank_transfer_amount, 0) as bank_transfer_amount` et pareil pour les trois autres moyens.\n\n> [!TRAP]\n>\n> **Les guillemets autour d'une valeur de boucle.** `{{ payment_method }}` affiche le texte `coupon` *sans* guillemets. Dans `payment_method = '{{ payment_method }}'`, les guillemets SQL en font une valeur de texte. Sans eux, le warehouse cherche une *colonne* appelée `coupon`. Nous les avons retirés exprès : DuckDB a répondu `Binder Error: Referenced column \"credit_card\" not found in FROM clause!` (Snowflake dit `invalid identifier`). Dans `as {{ payment_method }}_amount`, au contraire, il ne doit y avoir *aucun* guillemet : c'est un nom de colonne. Lire le SQL compilé montre ce genre de bug tout de suite.\n>\n\n> [!TRAP]\n>\n> **La virgule finale est ton travail** (piège T27). Une boucle `for` qui écrit des colonnes ne sait pas que SQL interdit une virgule avant `from`. Écris `{%- if not loop.last %},{% endif %}` après chaque colonne générée, ou la forme courte `{{ ',' if not loop.last }}` (ou construis une liste et utilise `join`). Surveille le mot `not` : `{{ ',' if loop.last }}` n'écrit une virgule qu'après la *dernière* colonne, donc il n'y a aucune virgule entre les colonnes et le warehouse échoue avec une erreur de syntaxe près du `sum` suivant. DuckDB tolère une virgule finale dans une liste de select ; beaucoup d'autres warehouses (Postgres et Redshift, par exemple) ne le font pas : teste sur la logique, pas sur la gentillesse de DuckDB.\n>\n\nLa liste des moyens est écrite à la main. Deux macros de packages donnent une alternative pilotée par les données. `dbt_utils.get_column_values` exécute une requête à la compilation et renvoie les valeurs distinctes d'une colonne :\n\n```bash\n$ dbt compile --inline \"{% set methods = dbt_utils.get_column_values(table=ref('stg_stripe__payments'), column='payment_method') %}select '{{ methods | join(', ') }}' as methods_found\"\n```\n\n*Résultat*\n\n```text\n...\nCompiled inline node is:\nselect 'credit_card, bank_transfer, coupon, gift_card' as methods_found\n```\n\n(L'ordre par défaut est `count(*) desc` : la valeur la plus fréquente d'abord.) `dbt_utils.pivot` écrit pour toi les expressions `sum(case when ...)`. Combinés :\n\n```bash\n$ dbt show --inline \"select order_id, {{ dbt_utils.pivot('payment_method', dbt_utils.get_column_values(ref('stg_stripe__payments'), 'payment_method', order_by='payment_method'), agg='sum', then_value='amount', suffix='_amount') }} from {{ ref('stg_stripe__payments') }} where status = 'success' group by order_id order by order_id\" --limit 3\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| order_id | bank_transfer_amount | coupon_amount | credit_card_amount | gift_card_amount |\n| -------- | -------------------- | ------------- | ------------------ | ---------------- |\n|        1 |                    0 |             5 |               25.2 |                0 |\n|        2 |                    0 |             0 |               19.5 |                0 |\n|        3 |                    0 |             0 |               43.5 |                0 |\n```\n\nLaquelle est meilleure ? La liste écrite à la main est explicite et n'a pas besoin de requête ; quand un cinquième moyen apparaît, tu l'ajoutes exprès (et un test du chapitre 18 peut te prévenir). La version pilotée par les données s'adapte toute seule, mais elle interroge le warehouse à chaque compilation, a besoin que la table existe, et ajoute silencieusement une colonne quand une valeur étrange apparaît. Les deux sont acceptables ; le projet de référence garde la liste explicite.\n\n## Surrogate keys : `dbt_utils.generate_surrogate_key`\n\nUne *surrogate key* (chapitre 1) est une clé que tu calcules toi-même quand une table n'a pas de clé naturelle sur une seule colonne. Une ligne de commande est identifiée par la paire (commande, produit), donc le nouveau model `fct_order_items` construit une clé à partir des deux colonnes :\n\n**models/marts/fct_order_items.sql**\n\n```sql\nwith\n\norder_items as (\n\n    select * from {{ ref('stg_jaffle_shop__order_items') }}\n\n),\n\norders as (\n\n    select * from {{ ref('stg_jaffle_shop__orders') }}\n\n),\n\nproducts as (\n\n    select * from {{ ref('stg_jaffle_shop__products') }}\n\n),\n\nfinal as (\n\n    select\n        {{ dbt_utils.generate_surrogate_key(['order_items.order_id', 'order_items.product_id']) }}\n            as order_item_key,\n        order_items.order_item_id,\n        order_items.order_id,\n        orders.order_date,\n        order_items.product_id,\n        products.product_name,\n        products.category,\n        order_items.quantity,\n        products.price as unit_price,\n        order_items.quantity * products.price as line_amount\n\n    from order_items\n    inner join orders\n        on order_items.order_id = orders.order_id\n    left join products\n        on order_items.product_id = products.product_id\n\n)\n\nselect * from final\n```\n\nL'inner join sur `orders` apporte la date de commande ; le left join sur `products` garde une ligne même si un produit manquait. Sur DuckDB, la macro compile vers :\n\n*Résultat*\n\n```text\nmd5(cast(coalesce(cast(order_items.order_id as TEXT), '_dbt_utils_surrogate_key_null_') || '-' || coalesce(cast(order_items.product_id as TEXT), '_dbt_utils_surrogate_key_null_') as TEXT))\n```\n\nChaque colonne est castée en texte, un NULL est remplacé par un marqueur fixe (pour que `(1, NULL)` et `(NULL, 1)` donnent des clés différentes), les parties sont jointes avec `-`, et le résultat est haché avec `md5`. Tu n'écris jamais cela à la main, et sur un autre warehouse la macro écrit les bonnes fonctions. Les premières lignes de la table :\n\n*Résultat*\n\n```text\n| order_item_key       | order_item_id | order_id | order_date | product_id | product_name  | ... |\n| -------------------- | ------------- | -------- | ---------- | ---------- | ------------- | --- |\n| d04b95489bc4e2bc1... |             1 |        1 | 2025-01-05 |          8 | Avocado Toast | ... |\n| dd56b78777e207544... |             2 |        1 | 2025-01-05 |         10 | Bagel         | ... |\n| c5c24ffa1360c8802... |             3 |        1 | 2025-01-05 |         12 | Ceramic Mug   | ... |\n```\n\n> [!TRAP]\n>\n> **Les macros de packages ont besoin de leur espace de noms** (piège T57). `{{ generate_surrogate_key([...]) }}` sans `dbt_utils.` échoue avec `'generate_surrogate_key' is undefined. This can happen when calling a macro that does not exist. Check for typos\n> and/or install package dependencies with \"dbt deps\".` La même règle s'applique aux tests de packages en YAML : `dbt_utils.accepted_range`. Connais aussi l'historique : l'ancienne macro `dbt_utils.surrogate_key` a été remplacée par `generate_surrogate_key` dans dbt_utils 1.0.\n>\n\n## Un petit tour de dbt_utils\n\nTu n'as pas besoin de connaître chaque macro, mais tu dois reconnaître les courantes et leur but. Tous les exemples ci-dessous ont été exécutés sur le projet d'entraînement.\n\n**`star` : toutes les colonnes sauf certaines.**\n\n```bash\n$ dbt compile --inline \"select {{ dbt_utils.star(from=ref('stg_jaffle_shop__customers'), except=['email', 'signup_date']) }} from {{ ref('stg_jaffle_shop__customers') }}\"\n```\n\n*Résultat*\n\n```text\nCompiled inline node is:\nselect \"customer_id\",\n  \"first_name\",\n  \"last_name\",\n  \"country\" from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__customers\"\n```\n\n`star` lit les colonnes de la relation dans le warehouse (donc la relation doit exister) et écrit la liste sans celles qui sont exclues.\n\n**`union_relations` : empiler des tables avec des colonnes différentes.** Elle fait l'union de plusieurs relations, remplit les colonnes manquantes avec NULL et ajoute une colonne `_dbt_source_relation` qui dit d'où vient chaque ligne :\n\n```bash\n$ dbt show --inline \"{{ dbt_utils.union_relations(relations=[ref('stg_jaffle_shop__orders'), ref('stg_jaffle_shop__customers')], include=['customer_id']) }}\" --limit 3\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| _dbt_source_relation | customer_id |\n| -------------------- | ----------- |\n| \"practice\".\"dbt_a... |          51 |\n| \"practice\".\"dbt_a... |          85 |\n| \"practice\".\"dbt_a... |          42 |\n```\n\n**`date_spine` : une ligne par jour, semaine ou mois.**\n\n```bash\n$ dbt show --inline \"{{ dbt_utils.date_spine(datepart='month', start_date=\\\"cast('2025-01-01' as date)\\\", end_date=\\\"cast('2025-05-01' as date)\\\") }}\"\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n|          date_month |\n| ------------------- |\n| 2025-01-01 00:00:00 |\n| 2025-02-01 00:00:00 |\n| 2025-03-01 00:00:00 |\n| 2025-04-01 00:00:00 |\n```\n\nQuatre lignes, pas cinq : la date de fin est *exclue*. Un date spine est la base des rapports qui doivent montrer les mois sans commandes.\n\n| **Macro dbt_utils** | **But**                                                          |\n|:--------------------|:---------------------------------------------------------------------|\n| `generate_surrogate_key(cols)`           | Hash de plusieurs colonnes, sûr face aux NULL.                                  |\n| `get_column_values(table, column)`           | Valeurs distinctes d'une colonne, à la compilation (une liste).               |\n| `pivot(column, values, …)`           | Une colonne agrégée par valeur.                                     |\n| `unpivot(relation, …)`           | L'inverse : les colonnes deviennent des lignes.                                         |\n| `star(from, except=[...])`           | La liste de colonnes d'une relation, moins certaines colonnes.                   |\n| `union_relations(relations)`           | Union de relations avec des colonnes différentes, plus `_dbt_source_relation`.           |\n| `date_spine(datepart, start, end)`           | Une série continue de dates (fin exclue).                         |\n| `deduplicate(relation, partition_by, order_by)`           | Garde une ligne par clé.                                                |\n| `safe_divide(a, b)`           | Division qui renvoie NULL au lieu d'une erreur quand `b` vaut 0.  |\n| `get_relations_by_pattern(schema, table)`           | Trouve les tables dont les noms correspondent à un motif (souvent utilisé avec `union_relations`). |\n\n## Tests de packages (un aperçu du chapitre 18)\n\ndbt_utils contient aussi des generic tests que tu utilises en YAML, avec l'espace de noms : `accepted_range`, `unique_combination_of_columns`, `expression_is_true`, `not_empty_string`, `recency`, `equal_rowcount`… Nous en avons essayé deux sur `fct_order_items` (jetable ; le chapitre 18 ajoute de vrais tests) :\n\n**models/marts/_marts__models.yml (test jetable, sous l'entrée fct_order_items)**\n\n```yaml\ndata_tests:\n  - dbt_utils.unique_combination_of_columns:\n      arguments:\n        combination_of_columns: ['order_id', 'product_id']\ncolumns:\n  - name: line_amount\n    data_tests:\n      - dbt_utils.accepted_range:\n          arguments:\n            min_value: 0\n```\n\n*Résultat*\n\n```text\n22:17:43  1 of 2 PASS dbt_utils_accepted_range_fct_order_items_line_amount__0 ............ [PASS in 0.03s]\n22:17:43  2 of 2 PASS dbt_utils_unique_combination_of_columns_fct_order_items_order_id__product_id  [PASS in 0.03s]\n22:17:43  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n```\n\n> [!LAB|Lab pratique : le model pivot et fct_order_items]\n>\n> **Objectifs de l'examen :** 1.3, 1.7, 3.2\n>\n> **Objectif :** utiliser une boucle Jinja et une macro de package dans deux nouveaux models, et reconstruire tout le projet.\n>\n> **Étape 1.** Crée `models/intermediate/int_orders__payment_methods_pivoted.sql` (contenu ci-dessus).\n>\n> **Étape 2.** Dans `models/marts/fct_orders.sql`, ajoute une CTE `payment_methods` qui sélectionne depuis `{{ ref('int_orders__payment_methods_pivoted') }}`, et change la CTE `final` ainsi :\n>\n> **models/marts/fct_orders.sql (la CTE final)**\n>\n> ```sql\n> final as (\n>\n>     select\n>         orders.order_id,\n>         orders.customer_id,\n>         orders.order_date,\n>         orders.status,\n>         coalesce(payment_methods.bank_transfer_amount, 0) as bank_transfer_amount,\n>         coalesce(payment_methods.coupon_amount, 0) as coupon_amount,\n>         coalesce(payment_methods.credit_card_amount, 0) as credit_card_amount,\n>         coalesce(payment_methods.gift_card_amount, 0) as gift_card_amount,\n>         orders.paid_amount as amount\n>\n>     from orders\n>     left join payment_methods\n>         on orders.order_id = payment_methods.order_id\n>\n> )\n> ```\n>\n> Pourquoi `coalesce` ? Les 10 commandes `placed` n'ont aucun paiement réussi, donc le left join ne trouve aucune ligne de pivot pour elles.\n>\n> **Étape 3.** Crée `models/marts/fct_order_items.sql` avec tout le contenu montré ci-dessus.\n>\n> **Étape 4.** Décris-le à la fin de `models/marts/_marts__models.yml` :\n>\n> **models/marts/_marts__models.yml (ajouté à la fin)**\n>\n> ```yaml\n> - name: fct_order_items\n>   description: One row per order line (order x product), with the line amount in dollars.\n>   config:\n>     tags: ['finance']\n> ```\n>\n> **Étape 5.** Compile les deux nouveaux models et lis le SQL, puis construis tout et regarde les résultats :\n>\n> ```bash\n> $ dbt compile --select int_orders__payment_methods_pivoted fct_order_items\n> $ dbt build\n> $ dbt show --select fct_orders --limit 5\n> $ dbt show --select fct_order_items --limit 5\n> ```\n>\n> **Résultat attendu.** Le pivot compilé a quatre colonnes `sum(case when ...)` et aucune virgule avant `from` ; le `fct_order_items` compilé contient l'expression `md5(...)`. `dbt build` se termine par :\n>\n> *Résultat*\n>\n> ```text\n> 20:50:52  Finished running 4 table models, 10 data tests, 7 view models in 0 hours 0 minutes and 0.48 seconds (0.48s).\n> 20:50:52\n> 20:50:52  Completed successfully\n> 20:50:52\n> 20:50:52  Done. PASS=21 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=21\n> ```\n>\n> La première commande de `fct_orders` montre `coupon_amount` 5 (elle a été payée 5 dollars par coupon et 25.20 par carte). Le premier `order_item_key` commence par `d04b95489bc4e2bc1`. Tes durées et l'ordre des lignes peuvent différer ; les comptes ne le doivent pas.\n>"
+  lessons/c11-s06/title:
+    h: d004b2573b
+    t: 11.6 Utiliser les macros de packages
+  lessons/c11-s07/body:
+    h: e2b167d4af
+    t: "## audit_helper : prouver qu'un refactoring n'a rien changé\n\nAu chapitre 9, tu as remplacé une vilaine requête legacy par `fct_monthly_revenue` et prouvé l'égalité avec `except` dans les deux sens. `audit_helper` met cette preuve en package. Le projet de référence garde la comparaison sous forme d'**analysis** (analyse : requête compilée, jamais matérialisée) : un fichier SQL dans `analyses/` que dbt compile mais ne construit jamais (le chapitre 12 les explique en détail).\n\n**analyses/audit_fct_monthly_revenue.sql**\n\n```sql\n{#\n    Compare the refactored fct_monthly_revenue with the legacy SQL of Chapter 9,\n    using the audit_helper package. Run it with:\n        dbt show --select audit_fct_monthly_revenue\n#}\n\n{% set legacy_query %}\nSELECT DATE_TRUNC('month', X.ORDER_DATE) AS ORDER_MONTH, C.COUNTRY,\nCOUNT(*) AS NUMBER_OF_ORDERS, SUM(X.PAID_CENTS) / 100 AS REVENUE\nFROM (SELECT O.ID, O.USER_ID, O.ORDER_DATE,\n        COALESCE((SELECT SUM(P.AMOUNT) FROM PRACTICE.STRIPE.PAYMENTS P\n                  WHERE P.ORDERID = O.ID AND P.STATUS = 'success'), 0) AS PAID_CENTS\n      FROM PRACTICE.JAFFLE_SHOP.ORDERS O\n      WHERE O.STATUS NOT IN ('returned', 'return_pending')) X\nLEFT JOIN (SELECT ID, COUNTRY FROM PRACTICE.JAFFLE_SHOP.CUSTOMERS) C ON C.ID = X.USER_ID\nGROUP BY 1, 2\n{% endset %}\n\n{% set refactored_query %}\nselect order_month, country, number_of_orders, revenue\nfrom {{ ref('fct_monthly_revenue') }}\n{% endset %}\n\n{{ audit_helper.compare_queries(\n    a_query=legacy_query,\n    b_query=refactored_query,\n    summarize=true\n) }}\n```\n\n`compare_queries` écrit une longue requête (tu peux la lire après `dbt compile --select audit_fct_monthly_revenue`) : elle calcule `a intersect b`, `a except b` et `b except a`, étiquette chaque ligne avec `in_a` et `in_b`, et compte. `dbt show` exécute l'analysis compilée :\n\n```bash\n$ dbt show --select audit_fct_monthly_revenue\n```\n\n*Résultat*\n\n```text\n...\nPreviewing node 'audit_fct_monthly_revenue':\n| in_a | in_b | count | percent_of_total |\n| ---- | ---- | ----- | ---------------- |\n| True | True |    65 |              100 |\n```\n\nLes 65 lignes sont dans les deux résultats : le refactoring est parfait. Une ligne `True | False` compterait les lignes trouvées seulement dans le résultat legacy ; `False | True`, les lignes trouvées seulement dans le nouveau model. Avec `summarize=false`, tu obtiens les lignes qui diffèrent elles-mêmes.\n\nAutres macros audit_helper (noms du package installé) : `compare_relations(a_relation, b_relation, exclude_columns=[],\nprimary_key=None, summarize=true)`, annoncée au chapitre 9, fait la même chose pour deux *relations* au lieu de deux requêtes, par exemple la version dev et la version prod d'un model (`a_relation=ref('fct_orders')`, `b_relation=api.Relation.create(...)`) ; `compare_column_values` et `compare_all_columns` trouvent quelles colonnes diffèrent pour la même clé ; `compare_row_counts` et `quick_are_relations_identical` donnent une première réponse rapide.\n\n## codegen : laisse dbt écrire le YAML ennuyeux\n\nÉcrire à la main un fichier de sources pour 40 tables brutes est long et source d'erreurs. Le package `codegen` génère ce code, à copier dans tes fichiers. Tu appelles ses macros avec `dbt run-operation` :\n\n| **Macro codegen** | **Affiche**                                                                           |\n|:------------------|:-------------------------------------------------------------------------------------|\n| `generate_source`         | Un bloc YAML de sources pour les tables d'un schema (avec colonnes et types, en option). |\n| `generate_base_model`         | Un squelette de staging model (CTE `source` + CTE `renamed` avec chaque colonne).          |\n| `generate_model_yaml`         | Un bloc YAML de propriétés pour des models existants, avec leurs colonnes.                     |\n| `generate_model_import_ctes`         | Les CTEs `with x as (select * from {{ ref('x') }})` pour un model.                                                      |\n\nAvec `codegen` installé (depuis le test `--add-package` ci-dessus) :\n\n```bash\n$ dbt run-operation generate_base_model --args '{source_name: stripe, table_name: payments}'\n```\n\n*Résultat*\n\n```text\n...\nwith source as (\n\n    select * from {{ source('stripe', 'payments') }}\n\n),\n\nrenamed as (\n\n    select\n        id,\n        orderid,\n        paymentmethod,\n        status,\n        amount,\n        created,\n        _loaded_at\n\n    from source\n\n)\n\nselect * from renamed\n```\n\nLa sortie est du *texte* : dbt ne crée aucun fichier. Tu la copies dans `models/staging/...` et tu renommes les colonnes. `generate_source`, en revanche, a échoué sur DuckDB :\n\n```bash\n$ dbt run-operation generate_source --args '{schema_name: stripe}'\n```\n\n*Résultat*\n\n```text\n...\n22:10:43  Encountered an error while running operation: Runtime Error\n  Catalog Error: Table with name \"information_schema.tables\" does not exist because schema \"information_schema\" does not exist.\n\n  LINE 17:         from practice.information_schema.tables\n                        ^\n```\n\nLa macro demande à dbt_utils la liste des tables, et le SQL par défaut de dbt_utils lit `<database>.information_schema.tables`. Ce chemin existe sur Snowflake ou Postgres, mais DuckDB a un seul `information_schema` pour toutes ses databases attachées, donc `practice.information_schema` n'existe pas. C'est un exemple parfait pour la section suivante : nous allons corriger une macro de package pour un warehouse, sans toucher au package."
+  lessons/c11-s07/title:
+    h: 914ab2ac81
+    t: '11.7 Comparer et générer du code : audit_helper et codegen'
+  lessons/c11-s08/body:
+    h: 280a149ce0
+    t: "## Comment `adapter.dispatch` choisit une macro\n\nSQL diffère d'un warehouse à l'autre, donc beaucoup de macros de packages existent en plusieurs versions. La macro publique ne fait que *dispatcher* l'appel. Voici le début de `generate_surrogate_key` dans dbt_utils :\n\n**dbt_packages/dbt_utils/macros/sql/generate_surrogate_key.sql (extrait)**\n\n```sql\n{%- macro generate_surrogate_key(field_list) -%}\n    {{ return(adapter.dispatch('generate_surrogate_key', 'dbt_utils')(field_list)) }}\n{% endmacro %}\n\n{%- macro default__generate_surrogate_key(field_list) -%}\n...\n```\n\n`adapter.dispatch('generate_surrogate_key', 'dbt_utils')` cherche une implémentation dans l'espace de noms `dbt_utils`, dans cet ordre : d'abord une macro préfixée par le nom de l'adapter (`duckdb__generate_surrogate_key` sur DuckDB, `snowflake__...` sur Snowflake, `bigquery__...`), et s'il n'y en a pas, la version `default__`. Pour les adapters construits sur un autre, dbt essaie aussi le préfixe parent (Redshift : `redshift__`, puis `postgres__`, puis `default__`). C'est ainsi qu'un seul appel écrit `md5(...)` sur DuckDB et les bonnes fonctions ailleurs.\n\n## Surcharger une macro de package\n\nPour changer le comportement d'une macro de package dispatchée, tu ne modifies *pas* `dbt_packages/` (il est supprimé à chaque `dbt deps`). Tu écris ta propre implémentation dans ton projet. Pour le problème de codegen, la macro en échec est `dbt_utils.get_tables_by_pattern_sql`, qui dispatche dans l'espace de noms `dbt_utils`. Nous avons ajouté une version DuckDB (un test jetable) :\n\n**macros/duckdb__get_tables_by_pattern_sql.sql (test jetable)**\n\n```sql\n{# DuckDB has no <database>.information_schema: filter on table_catalog instead #}\n{% macro duckdb__get_tables_by_pattern_sql(schema_pattern, table_pattern, exclude='', database=target.database) %}\n        select distinct\n            table_schema as {{ adapter.quote('table_schema') }},\n            table_name as {{ adapter.quote('table_name') }},\n            {{ dbt_utils.get_table_types_sql() }}\n        from information_schema.tables\n        where table_catalog = '{{ database }}'\n        and table_schema ilike '{{ schema_pattern }}'\n        and table_name ilike '{{ table_pattern }}'\n        and table_name not ilike '{{ exclude }}'\n{% endmacro %}\n```\n\nLa façon documentée de faire chercher dbt dans ton projet est la config `dispatch`, dans ton `dbt_project.yml` **racine** :\n\n**dbt_project.yml (ajouté à la fin, test jetable)**\n\n```yaml\ndispatch:\n  - macro_namespace: dbt_utils\n    search_order: ['jaffle_dbt', 'dbt_utils']\n```\n\nPour un appel dispatché dans `dbt_utils` sur DuckDB, dbt essaie maintenant `jaffle_dbt.duckdb__...`, `jaffle_dbt.default__...`, `dbt_utils.duckdb__...`, puis `dbt_utils.default__...`. L'ordre des packages vient en premier, le préfixe d'adapter en second. Notre macro l'emporte :\n\n```bash\n$ dbt run-operation generate_source --args '{schema_name: stripe}'\n```\n\n*Résultat*\n\n```text\n...\nversion: 2\n\nsources:\n  - name: stripe\n    tables:\n      - name: payments\n```\n\nAvec `--args '{schema_name: jaffle_shop, generate_columns: true}'`, elle a aussi listé chaque colonne avec son type de données.\n\n> [!DEEP]\n>\n> **Ce que nous avons observé sans la config `dispatch`.** La surcharge a aussi fonctionné *avant* que nous ajoutions la config. Dans le code source de dbt-core 1.11, quand aucune entrée `dispatch` n'existe pour l'espace de noms d'un package installé, l'ordre de recherche est « le projet racine d'abord, puis le package ». La config `dispatch` reste l'outil documenté, et elle est *obligatoire* quand l'implémentation vit dans un troisième package (par exemple un package d'entreprise de surcharges, ou un package « shim » qui ajoute la prise en charge d'un nouveau warehouse) : `search_order: ['my_overrides_package', 'dbt_utils']`. La config n'est lue que dans le projet racine ; dbt ignore les blocs `dispatch` dans le `dbt_project.yml` des packages installés. Pour l'examen, retiens la config.\n>\n\n## Surcharger les propres macros de dbt\n\nLe comportement intégré de dbt est aussi écrit sous forme de macros, et tu peux en remplacer beaucoup :\n\n- Certaines se surchargent simplement en écrivant une macro du même nom dans ton projet. Tu l'as fait au chapitre 10 avec `generate_schema_name` ; `generate_alias_name` et `generate_database_name` fonctionnent de la même façon.\n\n- Les macros globales dispatchées (`dbt.dateadd`, `dbt.current_timestamp`, les generic tests…) se surchargent avec une macro `<adapter>__name` ou `default__name` dans ton projet ; pour les prendre d'un autre package, ajoute `- macro_namespace: dbt` avec un `search_order` dans la config `dispatch`.\n\n- `ref`, `source` et `config` sont des fonctions de contexte, pas des macros dispatchées : la config `dispatch` ne peut pas les remplacer.\n\n> [!TRAP]\n>\n> **Questions sur le dispatch.** (1) La config `dispatch` appartient au `dbt_project.yml` *racine* ; dans un package, elle est ignorée. (2) L'implémentation de repli s'appelle `default__<name>` ; celle propre à un adapter est `<adapter>__<name>`, avec deux underscores. (3) Ne corrige jamais un package en modifiant `dbt_packages/` : le prochain `dbt deps` supprime ta modification.\n>\n\n> [!LAB|Lab pratique : run-operation, l'audit, et la fin du chapitre]\n>\n> **Objectifs de l'examen :** 1.4, 1.7, CP0-GIT\n>\n> **Objectif :** ajouter les deux derniers fichiers du chapitre, les exécuter, tester éventuellement codegen et dispatch, puis commiter et comparer avec la référence.\n>\n> **Étape 1.** Crée `macros/print_row_counts.sql` (contenu à la [section 11.4](/app/lessons/c11-s04)) et lance-la deux fois :\n>\n> ```bash\n> $ dbt run-operation print_row_counts\n> $ dbt run-operation print_row_counts --args '{materializations: [view]}'\n> ```\n>\n> **Étape 2.** Crée `analyses/audit_fct_monthly_revenue.sql` (contenu à la [section 11.7](/app/lessons/c11-s07)) et lance `dbt show --select audit_fct_monthly_revenue`.\n>\n> **Étape 3.** Commite le chapitre :\n>\n> ```bash\n> $ git status --short\n> $ git add .\n> $ git commit -m \"Macros and packages: cents_to_dollars, dbt_utils, audit_helper, pivot, fct_order_items, print_row_counts\"\n> ```\n>\n> **Étape 4. Compare avec la référence.** Tu as ajouté le dépôt de référence comme remote au [chapitre 6](/app/modules/c06-first-project), donc saute la première commande (si tu la relances, Git dit `error: remote reference already exists.`). Télécharge de nouveau les tags sous le préfixe `ref-`, et compare :\n>\n> ```bash\n> $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6\n> $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> $ git diff ref-ch11 --stat\n> $ git diff ref-ch10 ref-ch11 --stat      # what the reference changed in this chapter\n> ```\n>\n> **Étape 5 (facultative, annulée à la fin).** Essaie codegen et dispatch :\n>\n> ```bash\n> $ dbt deps --add-package dbt-labs/codegen@0.13.1\n> $ dbt run-operation generate_base_model --args '{source_name: stripe, table_name: payments}'\n> $ dbt run-operation generate_source --args '{schema_name: stripe}'     # fails on DuckDB\n> ```\n>\n> Crée maintenant `macros/duckdb__get_tables_by_pattern_sql.sql` ([section 11.8](/app/lessons/c11-s08)) et relance `generate_source` (aucune config `dispatch` n'est nécessaire pour ce test : voir l'encadré approfondi de cette section). Puis annule tout (les deux fichiers de packages ont été commités à l'étape 3, donc Git peut les restaurer) :\n>\n> ```bash\n> $ rm macros/duckdb__get_tables_by_pattern_sql.sql\n> $ git checkout packages.yml package-lock.yml\n> $ dbt deps\n> $ git status --short          # should print nothing\n> ```\n>\n> **Résultat attendu.** L'étape 1 affiche les quatre tables (100, 65, 606, 300 lignes), puis les sept views (`stg_stripe__payments: 341 rows`, `int_orders__payment_methods_pivoted: 290 rows`…). L'étape 2 affiche une ligne `True | True | 65 | 100`. Avant le commit, `git status --short` liste :\n>\n> *Résultat*\n>\n> ```text\n>  M models/marts/_marts__models.yml\n>  M models/marts/fct_orders.sql\n>  M models/staging/jaffle_shop/stg_jaffle_shop__products.sql\n>  M models/staging/stripe/stg_stripe__payments.sql\n> ?? analyses/audit_fct_monthly_revenue.sql\n> ?? macros/cents_to_dollars.sql\n> ?? macros/print_row_counts.sql\n> ?? models/intermediate/int_orders__payment_methods_pivoted.sql\n> ?? models/marts/fct_order_items.sql\n> ?? package-lock.yml\n> ?? packages.yml\n> ```\n>\n> `git diff ref-ch11 --stat` n'affiche rien (ou seulement de petites différences de commentaires et de lignes vides) et `git diff ref-ch10 ref-ch11 --stat` liste les mêmes 11 fichiers (`11 files changed, 169 insertions(+), 9 deletions(-)`). À l'étape 5, `generate_source` échoue d'abord avec la `Catalog Error`, puis affiche le YAML de `payments` ; après l'annulation, `ls dbt_packages` ne montre que `audit_helper` et `dbt_utils`, et `git status --short` est vide. `dbt ls` rapporte maintenant `Found 12 models, 1 analysis, 10 data tests, 5 sources, 669 macros` : les 669 macros incluent celles des deux packages.\n>"
+  lessons/c11-s08/title:
+    h: 05e49b8e6e
+    t: '11.8 Dispatch : une macro, de nombreux warehouses'
+  lessons/c11-sum/body:
+    h: 48b3ebcb90
+    t: '- dbt ajoute un **contexte** à Jinja : `ref`, `source`, `config`, `var`, `target`, `this`, `execute`, `run_query`, `log`, `return`, `adapter`, `graph`, `flags`…
+
+
+      - Jinja est rendu deux fois : **analyse** (`execute = False`, trouve chaque `ref`, même dans les commentaires SQL) et **exécution** (`execute = True`). Protège avec `{% if execute %}` le code qui utilise des résultats de `run_query`.
+
+
+      - Les macros vivent dans `macros/` (`macro-paths`), ont des noms uniques, prennent des arguments positionnels/nommés/par défaut, et *écrivent du texte* ; `return()` renvoie de vrais objets. Trop d''arguments = erreur ; arguments manquants = texte vide silencieux.
+
+
+      - `dbt run-operation <macro> --args ''{key: value}''` exécute une macro seule ; ce n''est pas un node et cela ne fait pas partie de `dbt build`.
+
+
+      - Les packages sont déclarés dans `packages.yml` (rend le Jinja) ou `dependencies.yml` (pas de Jinja, peut aussi lister des projets), jamais `packages:` dans les deux. Sources : hub (`package` + `version`), `git` + `revision`, `private`, `local`, `tarball`.
+
+
+      - `dbt deps` installe dans `dbt_packages/` (ignoré par git, recréé à chaque fois) et écrit `package-lock.yml` (commite-le). `--upgrade` résout de nouveau, `--lock` ne fait que verrouiller, `--add-package` modifie `packages.yml`.
+
+
+      - Oublier `dbt deps` (ou lancer `dbt clean`) donne « dbt found N package(s) specified in packages.yml, but only 0 package(s) installed ». Les jobs de la dbt platform lancent `dbt deps` automatiquement.
+
+
+      - Appelle les macros de packages avec leur **espace de noms** : `dbt_utils.generate_surrogate_key`, `dbt_utils.star`, `dbt_utils.pivot`, `audit_helper.compare_queries` ; les tests de packages aussi : `dbt_utils.accepted_range`.
+
+
+      - `adapter.dispatch` choisit `<adapter>__name`, puis `default__name` ; surcharge les macros de packages dans ton projet et définis `dispatch: search_order` dans le `dbt_project.yml` **racine** ; ne modifie jamais `dbt_packages/`.
+
+
+      - `require-dbt-version` protège un projet ou un package contre des versions de dbt non prises en charge (`--no-version-check` la saute).'
+  lessons/c11-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 3bf4e96b97
+    t: Chapitre 11 — Jinja, macros et packages
+  quiz/questions/c11-q01/explanation:
+    h: 1c3d218440
+    t: 'dbt lit chaque fichier `.sql` de `macro-paths`. A : les macros dans `models/` ne sont pas la convention, et un fichier de ce dossier doit être un model. C : n''importe quel nom de fichier convient, et plusieurs fichiers sont permis. D : `dbt_project.yml` configure, il ne définit pas de macros.'
+  quiz/questions/c11-q01/options/0:
+    h: 2d6a168372
+    t: Dans n'importe quel fichier `.sql` du dossier `models/` qui commence par `{% macro`.
+  quiz/questions/c11-q01/options/1:
+    h: de17716fe7
+    t: Dans les fichiers `.sql` des dossiers listés dans `macro-paths` (par défaut `macros/`).
+  quiz/questions/c11-q01/options/2:
+    h: 58a4af21ec
+    t: Seulement dans un fichier appelé `macros.sql` à la racine du projet.
+  quiz/questions/c11-q01/options/3:
+    h: 79d11c91b4
+    t: Dans `dbt_project.yml`, sous la clé `macros:`.
+  quiz/questions/c11-q01/prompt:
+    h: 8e423de1be
+    t: Par défaut, où dbt cherche-t-il les définitions de macros ?
+  quiz/questions/c11-q02/explanation:
+    h: b3defd2245
+    t: ': les macros de packages s''appellent avec le nom du package (le `name:` du `dbt_project.yml` du package), pas avec le chemin du hub `dbt-labs/dbt_utils`.'
+  quiz/questions/c11-q02/prompt:
+    h: 74c0df8762
+    t: Le package `dbt-labs/dbt_utils` est installé. Pour appeler sa macro de surrogate key dans un model, tu écris `{{ ______.generate_surrogate_key(['order_id', 'product_id']) }}`.
+  quiz/questions/c11-q03/explanation:
+    h: e8f2018e8e
+    t: 'Chaque commande vérifie que les packages déclarés sont installés et s''arrête avec ce message (piège T34). A : dbt Core n''installe jamais de packages tout seul (seuls les jobs de la dbt platform et dbt Studio lancent `dbt deps` pour toi). B et D : la vérification a lieu avant que quoi que ce soit soit construit.'
+  quiz/questions/c11-q03/options/0:
+    h: cf031c587c
+    t: dbt télécharge le package automatiquement, puis construit.
+  quiz/questions/c11-q03/options/1:
+    h: 7efc0d2713
+    t: dbt construit chaque model qui n'utilise pas le package et saute les autres.
+  quiz/questions/c11-q03/options/2:
+    h: e0b51f12a0
+    t: dbt s'arrête avec « dbt found 1 package(s) specified in packages.yml, but only 0 package(s) installed in dbt_packages » (ou un décompte semblable).
+  quiz/questions/c11-q03/options/3:
+    h: c6f965edd4
+    t: dbt construit tout ; l'erreur n'apparaît que dans les models qui appellent `audit_helper`.
+  quiz/questions/c11-q03/prompt:
+    h: 91cf636623
+    t: Un collègue ajoute `audit_helper` à `packages.yml`, pousse, et tu fais un pull. Tu lances `dbt build`. Que se passe-t-il ?
+  quiz/questions/c11-q04/explanation:
+    h: 85e6b1040c
+    t: '`packages.yml` dit ce que tu acceptes, `package-lock.yml` ce qui a été installé ; les deux sont des décisions de ton projet. B, D, E sont générés ou téléchargés : ils sont dans `.gitignore`.'
+  quiz/questions/c11-q04/options/0:
+    h: dd568cb415
+    t: '`packages.yml`'
+  quiz/questions/c11-q04/options/1:
+    h: 0ab379b92c
+    t: Le dossier `dbt_packages/`
+  quiz/questions/c11-q04/options/2:
+    h: 1a090faebd
+    t: '`package-lock.yml`'
+  quiz/questions/c11-q04/options/3:
+    h: 4e354708a0
+    t: Le dossier `target/`
+  quiz/questions/c11-q04/options/4:
+    h: a42ebd4979
+    t: '`logs/dbt.log`'
+  quiz/questions/c11-q04/prompt:
+    h: 23ebb65f49
+    t: Quels fichiers du projet doivent être commités dans Git ?
+  quiz/questions/c11-q05/extra/right/0:
+    h: a179045370
+    t: Un dossier sur la même machine
+  quiz/questions/c11-q05/extra/right/1:
+    h: c300341c81
+    t: Une archive `.tar.gz` téléchargée depuis une URL
+  quiz/questions/c11-q05/extra/right/2:
+    h: bbfe3079bc
+    t: Le dbt Package hub
+  quiz/questions/c11-q05/extra/right/3:
+    h: a679b2fd44
+    t: N'importe quel dépôt Git, à un tag, une branche ou un commit
+  quiz/questions/c11-q05/extra/right/4:
+    h: 99a5ac47af
+    t: Un dépôt privé atteint via l'intégration Git de la dbt platform
+  quiz/questions/c11-q05/options/0:
+    h: a0383906cd
+    t: '`package:` + `version:`'
+  quiz/questions/c11-q05/options/1:
+    h: 3057d13604
+    t: '`git:` + `revision:`'
+  quiz/questions/c11-q05/options/2:
+    h: d683c8fe1f
+    t: '`local:`'
+  quiz/questions/c11-q05/options/3:
+    h: 0d651edf58
+    t: '`private:` + `provider:`'
+  quiz/questions/c11-q05/options/4:
+    h: 3023fd5033
+    t: '`tarball:` + `name:`'
+  quiz/questions/c11-q05/prompt:
+    h: 9b5af483a2
+    t: Associe chaque entrée de `packages.yml` à la source qu'elle utilise.
+  quiz/questions/c11-q06/explanation:
+    h: f8069ab1d1
+    t: 'dbt prend la version la plus récente qui satisfait chaque condition de la plage. A : dbt ne choisit pas la plus basse. C : 2.0.0 est exclue par `<2.0.0`. D : les plages sont la forme recommandée pour les packages du hub.'
+  quiz/questions/c11-q06/options/0:
+    h: 55659d0a17
+    t: 1.3.0, la version la plus basse permise.
+  quiz/questions/c11-q06/options/1:
+    h: b8c4e343d0
+    t: 1.4.1, la version la plus récente dans la plage.
+  quiz/questions/c11-q06/options/2:
+    h: c41565b2b2
+    t: 2.0.0, la version la plus récente.
+  quiz/questions/c11-q06/options/3:
+    h: 69bf593c73
+    t: 'Aucune : une plage n''est pas autorisée pour les packages du hub.'
+  quiz/questions/c11-q06/prompt:
+    h: 20fa049c92
+    t: '`packages.yml` contient `version: [">=1.3.0", "<2.0.0"]` pour dbt_utils. Le hub propose 1.2.0, 1.3.0, 1.4.1 et 2.0.0, et il n''y a pas de fichier de verrouillage. Quelle version `dbt deps` installe-t-il ?'
+  quiz/questions/c11-q07/explanation:
+    h: a9257100d0
+    t: 'Ignorer le fichier de verrouillage sacrifie les builds reproductibles : ta CI et ton collègue pourraient obtenir d''autres versions. Utilise `--upgrade` quand tu *décides* de mettre à jour.'
+  quiz/questions/c11-q07/options/0:
+    h: 23c36b3ba5
+    t: Il enregistre la version exacte (ou le commit) installé pour chaque package.
+  quiz/questions/c11-q07/options/1:
+    h: a2e357a65b
+    t: Il est écrit par `dbt deps`.
+  quiz/questions/c11-q07/options/2:
+    h: 0260d5cbf8
+    t: Il doit être listé dans `.gitignore`, pour que chaque développeur obtienne les versions les plus récentes.
+  quiz/questions/c11-q07/options/3:
+    h: ad311c5d17
+    t: '`dbt deps --upgrade` résout de nouveau les plages et le réécrit.'
+  quiz/questions/c11-q07/prompt:
+    h: f8af8b4110
+    t: 'Affirmations sur `package-lock.yml` :'
+  quiz/questions/c11-q08/explanation:
+    h: 3fc20c07f3
+    t: 'Pendant l''analyse, `run_query` n''a aucun résultat à donner, donc l''appel de la ligne 5 échoue avec `''None'' has no attribute ''table''`. Entoure les lignes 5 et 6 (ou au moins la ligne 5, avec un `else` qui définit une liste vide) avec la protection. La ligne 3 est correcte : le `ref` doit même être vu au moment de l''analyse. Les lignes 2, 4, 6 ne font que construire du texte ou renvoyer.'
+  quiz/questions/c11-q08/prompt:
+    h: 01a9e7068d
+    t: Cette macro est appelée depuis un model. `dbt compile` échoue pendant l'analyse avec `'None' has no attribute 'table'`. Quelle ligne doit être protégée par `{% if execute %}` ?
+  quiz/questions/c11-q09/explanation:
+    h: da65f045a9
+    t: Déclarer le package, l'installer (`dbt deps` écrit aussi le fichier de verrouillage), appeler la macro avec son espace de noms, construire et vérifier le SQL compilé, et commiter une fois que cela fonctionne. Appeler la macro avant `dbt deps` échoue (le package manque).
+  quiz/questions/c11-q09/options/0:
+    h: 65c0a4eb14
+    t: Appeler la macro avec l'espace de noms du package dans le model.
+  quiz/questions/c11-q09/options/1:
+    h: 4ce062a683
+    t: Ajouter le package et une plage de versions à `packages.yml`.
+  quiz/questions/c11-q09/options/2:
+    h: 35ac101e51
+    t: Lancer `dbt build` (ou `dbt run`) et vérifier le SQL compilé.
+  quiz/questions/c11-q09/options/3:
+    h: 86497e5fea
+    t: Lancer `dbt deps`.
+  quiz/questions/c11-q09/options/4:
+    h: 9fb8044460
+    t: Commiter `packages.yml` et `package-lock.yml`.
+  quiz/questions/c11-q09/prompt:
+    h: 6279caa2c8
+    t: 'Mets ces étapes dans l''ordre pour commencer à utiliser un nouveau package du hub dans un model :'
+  quiz/questions/c11-q10/explanation:
+    h: 6490e81ac7
+    t: 'Trop d''arguments est une erreur d''analyse (`takes not more than 2 argument(s)`). A et D : Jinja ne supprime ni ne réordonne les arguments. C : dbt s''arrête avant que du SQL existe. (Trop *peu* d''arguments, au contraire, est silencieux.)'
+  quiz/questions/c11-q10/options/0:
+    h: 2023f17f73
+    t: L'argument en trop est ignoré.
+  quiz/questions/c11-q10/options/1:
+    h: 4bb11ea568
+    t: 'dbt s''arrête : la macro « takes not more than 2 argument(s) ».'
+  quiz/questions/c11-q10/options/2:
+    h: 8e74a302c9
+    t: Le SQL est compilé avec `'x'` à la fin, et le warehouse échoue.
+  quiz/questions/c11-q10/options/3:
+    h: 8e511f2a03
+    t: dbt utilise `'x'` comme échelle.
+  quiz/questions/c11-q10/prompt:
+    h: e19cdb42c4
+    t: La macro est `{% macro cents_to_dollars(column_name, scale=2) %}`. Un model appelle `{{ cents_to_dollars('amount', 2, 'x') }}`. Que se passe-t-il ?
+  quiz/questions/c11-q11/explanation:
+    h: fbd75f0d0b
+    t: '`packages.yml` rend le Jinja ; `dependencies.yml` non (piège T35), et les variables `DBT_ENV_SECRET_` ne sont autorisées que dans `profiles.yml` et `packages.yml`. C : `dbt_project.yml` n''a pas de clé `packages:`. D : `profiles.yml` contient des connexions, pas des packages.'
+  quiz/questions/c11-q11/options/0:
+    h: 4b4c9dc9f1
+    t: '`dependencies.yml`, parce que c''est une dépendance.'
+  quiz/questions/c11-q11/options/1:
+    h: 89e3a2a364
+    t: '`packages.yml`, parce que seul ce fichier rend le Jinja.'
+  quiz/questions/c11-q11/options/2:
+    h: 45895c2375
+    t: '`dbt_project.yml`, sous `packages:`.'
+  quiz/questions/c11-q11/options/3:
+    h: 49179fce11
+    t: '`profiles.yml`, parce qu''il contient un secret.'
+  quiz/questions/c11-q11/prompt:
+    h: 9460426a23
+    t: 'Une équipe stocke l''URL d''un package Git privé avec un token : `git: "https://{{ env_var(''DBT_ENV_SECRET_GIT_CREDENTIAL'') }}@github.com/acme/dbt_macros.git"`. Dans quel fichier cette entrée doit-elle se trouver ?'
+  quiz/questions/c11-q12/explanation:
+    h: 03bc12185f
+    t: '`{{ }}` affiche la liste sous forme de texte (23 caractères) ; une boucle sur un texte boucle sur ses caractères. Utilise `return()` (piège T26). C : il n''y a pas d''erreur, c''est pourquoi le bug est difficile à voir.'
+  quiz/questions/c11-q12/options/0:
+    h: 95f98146c7
+    t: Les deux moyens de paiement.
+  quiz/questions/c11-q12/options/1:
+    h: d71ef43a30
+    t: Les caractères du texte `['coupon', 'gift_card']`.
+  quiz/questions/c11-q12/options/2:
+    h: 922537edc5
+    t: 'Rien : une erreur de compilation arrête dbt.'
+  quiz/questions/c11-q12/options/3:
+    h: 3ea9eccca1
+    t: Les lignes d'un résultat de requête.
+  quiz/questions/c11-q12/prompt:
+    h: adb5a3a89a
+    t: Une macro se termine par `{{ methods }}` où `methods` est la liste `['coupon', 'gift_card']`. Un model boucle `{% for m in my_macro() %}`. Sur quoi la boucle itère-t-elle ?
+  quiz/questions/c11-q13/explanation:
+    h: f177171e19
+    t: '. Exemple : `dbt run-operation print_row_counts --args ''{materializations: [view]}''`.'
+  quiz/questions/c11-q13/prompt:
+    h: 6d9d160a5f
+    t: La commande qui exécute la macro `print_row_counts` seule, en dehors de tout model, est `dbt ______ print_row_counts`.
+  quiz/questions/c11-q14/explanation:
+    h: 2357c2685b
+    t: '`this` est le nom complet de la relation : database, schema, identifier. A n''est que `this.identifier`. C : `this` n''est pas un `ref`. D serait le schema de prod avec le `generate_schema_name` de ce projet.'
+  quiz/questions/c11-q14/options/0:
+    h: 52c1a4183f
+    t: '`fct_orders`'
+  quiz/questions/c11-q14/options/1:
+    h: fe98d5e312
+    t: '`"practice"."dbt_adnane"."fct_orders"`'
+  quiz/questions/c11-q14/options/2:
+    h: 8ee02400fa
+    t: '`ref(''fct_orders'')`'
+  quiz/questions/c11-q14/options/3:
+    h: 45994351bc
+    t: '`"practice"."marts"."fct_orders"`'
+  quiz/questions/c11-q14/prompt:
+    h: 4f292ab2eb
+    t: Dans la target dev (schema `dbt_adnane`, database `practice`), que rend `{{ this }}` dans `fct_orders`, dont le `generate_schema_name` garde tout dans le schema cible en dev ?
+  quiz/questions/c11-q15/explanation:
+    h: 70bb38d881
+    t: dbt ignore `dispatch` dans les packages installés ; seul le projet racine compte. `ref`, `source` et `config` sont des fonctions de contexte, pas des macros dispatchées.
+  quiz/questions/c11-q15/options/0:
+    h: b70bfc5525
+    t: Un bloc `dispatch:` dans le `dbt_project.yml` d'un package installé change l'ordre de recherche de ton projet.
+  quiz/questions/c11-q15/options/1:
+    h: ee4125735c
+    t: '`default__<name>` est l''implémentation utilisée quand aucune version propre à l''adapter n''est trouvée.'
+  quiz/questions/c11-q15/options/2:
+    h: 4639fb440f
+    t: Sur DuckDB, `duckdb__<name>` est préféré à `default__<name>` dans le même package.
+  quiz/questions/c11-q15/options/3:
+    h: ebeb80f422
+    t: '`ref` peut être remplacé par une config `dispatch`.'
+  quiz/questions/c11-q15/prompt:
+    h: ff2f56c52d
+    t: 'Affirmations sur le dispatch :'
+  quiz/questions/c11-q16/explanation:
+    h: 929f27e103
+    t: 'Nous avons vu le warning `is not pinned, using HEAD (default branch)`. A : `revision` est facultatif (mais fortement recommandé). B et D : dbt ne devine jamais un tag et ne pose jamais de question.'
+  quiz/questions/c11-q16/options/0:
+    h: 9d8ccc0ddc
+    t: 'Il échoue : `revision` est obligatoire.'
+  quiz/questions/c11-q16/options/1:
+    h: 92d1009294
+    t: Il installe le dernier tag du dépôt.
+  quiz/questions/c11-q16/options/2:
+    h: 134b19ec70
+    t: Il installe la branche par défaut (HEAD) et prévient que le package n'est pas figé.
+  quiz/questions/c11-q16/options/3:
+    h: 0a3ef09783
+    t: Il te demande quelle branche utiliser.
+  quiz/questions/c11-q16/prompt:
+    h: 0c0001f0ad
+    t: '`packages.yml` contient un package Git sans `revision`. Que fait `dbt deps` ?'
+  quiz/questions/c11-q17/explanation:
+    h: 59b8574781
+    t: '`dbt_packages/` et `target/` sont supprimés. B : `dbt clean` ne touche jamais au warehouse. C : le fichier de verrouillage n''est pas dans `clean-targets`.'
+  quiz/questions/c11-q17/options/0:
+    h: afa297aa84
+    t: Tu dois lancer `dbt deps` avant le prochain `dbt build`.
+  quiz/questions/c11-q17/options/1:
+    h: ee8b2ac0c0
+    t: Les tables et views de ton schema de dev ont été supprimées.
+  quiz/questions/c11-q17/options/2:
+    h: e39f7b5175
+    t: '`package-lock.yml` a été supprimé.'
+  quiz/questions/c11-q17/options/3:
+    h: efb8c1625d
+    t: Le SQL compilé de la dernière exécution a disparu.
+  quiz/questions/c11-q17/prompt:
+    h: 605972ecef
+    t: '`clean-targets` vaut `["target", "dbt_packages"]`. Après `dbt clean`, quelles affirmations sont vraies ?'
+  quiz/questions/c11-q18/explanation:
+    h: f4c09cb037
+    t: 'Le Jinja est rendu avant que le SQL existe, donc le `ref` dans le commentaire `--` est résolu et le model manquant casse la compilation (piège T23). Utilise `{# #}` pour cacher du Jinja. A, C, D : le problème est dans dbt, avant le warehouse.'
+  quiz/questions/c11-q18/options/0:
+    h: e07e8c96fa
+    t: 'Rien : la ligne est un commentaire SQL.'
+  quiz/questions/c11-q18/options/1:
+    h: 39fca2a395
+    t: dbt échoue, parce que le `ref` est rendu même dans le commentaire SQL et pointe vers un model manquant.
+  quiz/questions/c11-q18/options/2:
+    h: e359f58a92
+    t: dbt construit, mais affiche un warning.
+  quiz/questions/c11-q18/options/3:
+    h: 5cb8ae57df
+    t: Le warehouse échoue sur le commentaire.
+  quiz/questions/c11-q18/prompt:
+    h: dae2da8119
+    t: Un model contient la ligne `-- select * from {{ ref('legacy_orders') }}`, et le model `legacy_orders` a été supprimé. Que se passe-t-il quand tu lances `dbt build` ?
+  quiz/questions/c11-q19/extra/right/0:
+    h: 8d33ad83c8
+    t: Chaque node du projet, sous forme de dictionnaire
+  quiz/questions/c11-q19/extra/right/1:
+    h: 659951d902
+    t: '`True` seulement quand dbt exécute des nodes, pas pendant l''analyse'
+  quiz/questions/c11-q19/extra/right/2:
+    h: f017bf5939
+    t: Des informations sur la connexion, comme son nom et son schema
+  quiz/questions/c11-q19/extra/right/3:
+    h: c379cdded1
+    t: La relation du node en cours de construction
+  quiz/questions/c11-q19/options/0:
+    h: 100cd80480
+    t: '`execute`'
+  quiz/questions/c11-q19/options/1:
+    h: 8cee0c593b
+    t: '`this`'
+  quiz/questions/c11-q19/options/2:
+    h: d27f4d12c4
+    t: '`graph`'
+  quiz/questions/c11-q19/options/3:
+    h: e714bcd154
+    t: '`target`'
+  quiz/questions/c11-q19/prompt:
+    h: 6c115c83ec
+    t: Associe chaque élément du contexte à ce qu'il te donne.
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: e36d92054e
+    t: Une macro est un morceau de Jinja réutilisable, stocké dans `macros/`, qui écrit du texte SQL (ou renvoie une vraie valeur avec `return()`) et s'appelle avec `{{ }}` depuis n'importe quel model.
+  title:
+    h: 84eb10c92d
+    t: Jinja, macros et packages

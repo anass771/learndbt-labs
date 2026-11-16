@@ -1,0 +1,1240 @@
+# Translation of c09-modularity-refactoring (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c09-modularity-refactoring
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 68c60b0715
+    t: 'Modularité et DRY : découper la logique en models réutilisables, garder chaque règle à un seul endroit, et refactoriser du SQL legacy en models dbt modulaires.'
+  intro/objectives/1:
+    h: 1c018ab3ac
+    t: 'Un flux logique de models et un DAG propre : les couches staging, intermediate et marts, les conventions de nommage, la structure des dossiers, les règles du DAG, et la lecture du lineage pour trouver des problèmes.'
+  intro/objectives/2:
+    h: 30cb7adac0
+    t: Remplacer les noms de tables écrits en dur par `source()` et `ref()`, pour que dbt connaisse chaque dépendance.
+  intro/objectives/3:
+    h: 4c441e37c7
+    t: Prouver qu'un refactoring n'a rien changé, avec des comptages de lignes et `EXCEPT` dans les deux sens.
+  labs/lab-refactor-legacy/context:
+    h: 2206ac4aad
+    t: '`legacy/customer_orders.sql` a été copié d''un vieil outil de BI. Il écrit en dur les tables brutes et
+
+      mélange nettoyage et logique métier. Transforme-le en pipeline dbt modulaire.'
+  labs/lab-refactor-legacy/objective:
+    h: 140db22c38
+    t: Produis `customer_orders` construit sur des staging models avec des résultats identiques.
+  labs/lab-refactor-legacy/steps/s1/checks/0/label:
+    h: f8a1425ccc
+    t: stg_customers utilise source()
+  labs/lab-refactor-legacy/steps/s1/checks/1/label:
+    h: e6e19b27e3
+    t: stg_orders utilise source()
+  labs/lab-refactor-legacy/steps/s1/hints/0:
+    h: f9b776686f
+    t: Le nettoyage (mettre l'e-mail en minuscules) appartient au staging.
+  labs/lab-refactor-legacy/steps/s1/hints/1:
+    h: 0151c8070d
+    t: select id as customer_id, lower(email) as email, ... from {{ source('raw','customers') }}
+  labs/lab-refactor-legacy/steps/s1/hints/2:
+    h: d8154c592b
+    t: 'Fais de même pour orders : id as order_id.'
+  labs/lab-refactor-legacy/steps/s1/hints/3:
+    h: 6c9f47c05d
+    t: select id as order_id, customer_id, order_date, status from {{ source('raw', 'orders') }}
+  labs/lab-refactor-legacy/steps/s1/instructions:
+    h: d71896960b
+    t: 'Crée `stg_customers` (id → `customer_id`, `lower(email) as email`) et `stg_orders`
+
+      (id → `order_id`) en utilisant `source()`.'
+  labs/lab-refactor-legacy/steps/s1/title:
+    h: 739673aedb
+    t: Staging models
+  labs/lab-refactor-legacy/steps/s2/checks/0/label:
+    h: f72a545aa2
+    t: customer_orders fait ref vers les staging models
+  labs/lab-refactor-legacy/steps/s2/checks/1/label:
+    h: 658a842769
+    t: aucune table brute écrite en dur
+  labs/lab-refactor-legacy/steps/s2/instructions:
+    h: 025a958f51
+    t: 'Crée `models/marts/customer_orders.sql` qui reproduit la sortie legacy (mêmes colonnes)
+
+      en utilisant seulement `ref()`. Lance `dbt run`.'
+  labs/lab-refactor-legacy/steps/s2/title:
+    h: 8f26d053cc
+    t: Le mart refactorisé
+  labs/lab-refactor-legacy/steps/s3/checks/0/label:
+    h: 38aab24735
+    t: les sorties legacy et refactorisée sont identiques
+  labs/lab-refactor-legacy/steps/s3/hints/0:
+    h: 0a8e90b3df
+    t: 'Garde exactement les mêmes colonnes et le même ordre : customer_id, email, orders, first_order_date, completed_orders.'
+  labs/lab-refactor-legacy/steps/s3/hints/1:
+    h: 41b4274b91
+    t: count(o.order_id) ne compte que les commandes qui correspondent (0 pour les clients sans commandes).
+  labs/lab-refactor-legacy/steps/s3/hints/2:
+    h: 5c42055882
+    t: Lance `sql -f legacy/customer_orders.sql` et compare avec `sql "select * from dev.customer_orders"`.
+  labs/lab-refactor-legacy/steps/s3/hints/3:
+    h: 03b0a51f5a
+    t: "with c as (select * from {{ ref('stg_customers') }}), o as (select * from {{ ref('stg_orders') }})\nselect c.customer_id, c.email, count(o.order_id) as orders, min(o.order_date) as first_order_date,\n  sum(case when o.status = 'completed' then 1 else 0 end) as completed_orders\nfrom c left join o on o.customer_id = c.customer_id group by 1, 2\n"
+  labs/lab-refactor-legacy/steps/s3/instructions:
+    h: 2cec0a68c2
+    t: 'Prouve l''équivalence : le résultat de la requête legacy et `dev.customer_orders` doivent être
+
+      identiques. La vérification exécute un `except` dans les deux sens.'
+  labs/lab-refactor-legacy/steps/s3/title:
+    h: f1953fc984
+    t: Audite le refactoring
+  labs/lab-refactor-legacy/title:
+    h: 18081c0a93
+    t: Refactorise une requête legacy
+  lessons/c09-s00/body:
+    h: eb75da2a5f
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 1.3** Modularité et DRY : découper la logique en models réutilisables, garder chaque règle à un seul endroit, et refactoriser du SQL legacy en models dbt modulaires.
+
+      >
+
+      > - **EXAM 1.5** Un flux logique de models et un DAG propre : les couches staging, intermediate et marts, les conventions de nommage, la structure des dossiers, les règles du DAG, et la lecture du lineage pour trouver des problèmes.
+
+      >
+
+      > - **EXAM 1.1** Remplacer les noms de tables écrits en dur par `source()` et `ref()`, pour que dbt connaisse chaque dépendance.
+
+      >
+
+      > - **EXAM CP0-SQL** Prouver qu''un refactoring n''a rien changé, avec des comptages de lignes et `EXCEPT` dans les deux sens.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Lundi matin, la revue mensuelle de l''activité. La finance montre un chiffre d''affaires de 4 496,90 dollars pour 2025. Le marketing montre 4 717,10. Le PDG demande : « lequel est juste ? » Personne ne sait. Chaque équipe a sa propre requête, écrite il y a deux ans, copiée et modifiée de nombreuses fois. Une équipe exclut les commandes retournées, l''autre oublie celles en `return_pending`. Chaque requête fait 200 lignes de sous-requêtes imbriquées que personne n''ose toucher.
+
+      >
+
+      > C''est le problème que résout un code modulaire et DRY : *une* définition de « une commande payée et non retournée », écrite une fois, testée une fois, et réutilisée par chaque rapport. Y arriver à partir de SQL legacy en désordre s''appelle le refactoring, et dbt Labs a tout un cours dessus. À l''examen, les objectifs 1.3 et 1.5 arrivent sous forme de scénarios : « où cette logique doit-elle vivre ? », « qu''est-ce qui ne va pas dans ce DAG ? », « quelle étape vient ensuite dans ce refactoring ? ». Dans ce chapitre, tu vas refactoriser une vraie requête legacy de ton projet, étape par étape, et prouver avec du SQL que les chiffres n''ont pas changé.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un projet modulaire est construit à partir de petits models qui font chacun un seul travail et passent leur résultat au suivant, des sources au staging, à l''intermediate et aux marts. DRY (Don''t Repeat Yourself) veut dire que chaque morceau de logique vit à un seul endroit et que chaque model qui en a besoin utilise `ref()` (ou une macro), donc une modification se fait une seule fois. Pour refactoriser du SQL legacy, tu le migres tel quel, tu remplaces les tables écrites en dur par `source()`, tu le réorganises en CTEs, tu déplaces la logique dans des models staging, intermediate et mart, et tu audites le résultat dans les deux sens avant de supprimer l''ancien model.
+
+      >'
+  lessons/c09-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c09-s01/body:
+    h: d017a7b970
+    t: '## Modularité
+
+
+      Un model est *modulaire* quand il fait **un seul travail clair** et que d''autres models peuvent s''appuyer dessus. Pense à une cuisine de restaurant. Avant le service, les cuisiniers préparent la *mise en place* : oignons coupés, sauces prêtes, légumes lavés. Chaque plat est ensuite assemblé à partir de ces morceaux préparés. Personne ne recoupe des oignons pour chaque assiette, et si la sauce tomate est trop salée, tu corriges une casserole, pas cinquante assiettes.
+
+
+      Dans dbt, les morceaux préparés sont des models, et `ref()` est la façon dont un model prend un morceau préparé par un autre. Tu l''as déjà fait : `dim_customers` ne recalcule pas les commandes, il référence `fct_orders` avec `ref`. La modularité te donne :
+
+
+      - **De la réutilisation** : un model construit une fois sert à de nombreux enfants.
+
+
+      - **De la lisibilité** : un model de 40 lignes avec un nom clair est plus facile à comprendre qu''une requête de 400 lignes.
+
+
+      - **Des tests** : chaque étape peut avoir ses propres tests, donc une erreur est trouvée là où elle naît (chapitre 18).
+
+
+      - **Du lineage** : le DAG montre d''où vient chaque chiffre.
+
+
+      - **De la vitesse** : dbt exécute les models indépendants en parallèle (threads), et un échec n''arrête que les models en dessous.
+
+
+      ## DRY : Don''t Repeat Yourself
+
+
+      DRY veut dire : **chaque morceau de logique a un seul foyer**. Quand la définition de « un paiement réussi » vit dans un seul model, c''est la **source unique de vérité** (single source of truth) pour cette règle. Chaque rapport qui en a besoin référence ce model avec `ref`, donc la définition ne peut pas dériver, et une modification se fait une seule fois.
+
+
+      dbt te donne plusieurs outils pour un code DRY. Tu les utiliseras tous dans ce livre :
+
+
+      | **Ce qui est répété**                                      | **Outil DRY**                                             |
+
+      |:----------------------------------------------------------|:---------------------------------------------------------|
+
+      | Une étape de transformation (un filtre, une jointure, une somme par commande) | Un model que d''autres référencent avec `ref` (staging ou intermediate). |
+
+      | Un morceau de syntaxe SQL (centimes en dollars, un `case when`)     | Une macro (chapitre 11).                                    |
+
+      | Des utilitaires courants écrits par d''autres                        | Un package comme `dbt_utils` (chapitre 11).                |
+
+      | La même config sur de nombreux models                            | Une config de dossier dans `dbt_project.yml` (chapitre 8).                |
+
+      | La même valeur dans de nombreux models (une date de début, un taux)      | Une variable de projet, lue avec `var()` (chapitre 10).    |
+
+      | La même description de colonne dans de nombreux fichiers YAML            | Un doc block (chapitre 20).                                |
+
+
+      > [!TRAP]
+
+      >
+
+      > **« DRY veut dire mettre toute la logique dans un seul gros model »** est faux (piège T56 au chapitre 27). Un seul gros model est le contraire du modulaire : rien ne peut être réutilisé ni testé seul. DRY veut dire *un endroit par règle*, pas *un endroit pour tout*. L''autre extrême est aussi un piège : un projet avec des centaines de minuscules models de trois lignes est difficile à lire. Découpe quand une étape est réutilisée, complexe, ou mérite d''être testée seule.
+
+      >
+
+
+      Tu as déjà appliqué DRY au [chapitre 8](/app/modules/c08-materializations) : le filtre `where status = ''success''` est passé de `fct_orders` au model ephemeral `int_payments__successful`. Dans ce chapitre, tu feras de même avec « le montant payé de chaque commande », dont un nouveau rapport de chiffre d''affaires a aussi besoin.'
+  lessons/c09-s01/title:
+    h: 940a8b55b6
+    t: 9.1 Modularité et DRY, en mots simples
+  lessons/c09-s02/body:
+    h: d190cea0ae
+    t: "dbt Labs recommande une structure en trois couches, et la plupart des projets (et l'examen) la suivent. Les données circulent de gauche à droite :\n\n![Diagram](/book/figs/ch09-modularity-refactoring-1.svg)\n\nC'est ton projet à la fin de ce chapitre. `stg_jaffle_shop__order_items` et `stg_jaffle_shop__products` n'ont pas encore d'enfants ; le chapitre 11 les utilise. À droite des marts viennent les consommateurs (tableaux de bord, notebooks). Au chapitre 21, tu les déclareras comme des *exposures* : une exposure dépend des marts, et rien ne peut dépendre d'une exposure, donc c'est toujours le dernier node du DAG.\n\n|                       | **Staging**                                                                            | **Intermediate**                                                    | **Marts**                                                            |\n|:----------------------|:---------------------------------------------------------------------------------------|:--------------------------------------------------------------------|:---------------------------------------------------------------------|\n| Rôle                   | Nettoyer *une* table source : la porte d'entrée des données brutes.                                 | Des étapes conçues dans un but précis entre le staging et les marts.                      | Des entités métier pour les gens et les outils.                              |\n| Autorisé               | Renommer, caster des types, calculs simples (centimes en dollars), catégoriser avec `case when`. | Jointures, agrégations vers un nouveau grain, pivots, logique complexe isolée. | Jointures de models staging/intermediate, tables larges, métriques métier. |\n| À éviter                 | Jointures, agrégations (elles changent le grain et perdent du détail).                           | Les exposer aux utilisateurs finaux.                                         | `source()` ; une version de la même entité par équipe.                  |\n| Lit                 | `source()` seulement (un model par table source).                                           | `ref()` vers du staging ou d'autres models intermediate.                  | `ref()` vers du staging, de l'intermediate, parfois d'autres marts.           |\n| Materialization habituelle | view                                                                                   | ephemeral ou view                                                   | table, puis incremental                                              |\n| Nommage (notre projet)  | `stg_<source>__`4395X                                                                         | `int_<entity>s__`4397X                                                      | `fct_<event>s`, `dim_<entity>s`                                                 |\n| Dossiers               | par système source                                                                       | par domaine métier                                                    | par domaine métier                                                     |\n\n## Staging : un model par table source\n\nUn model `staging` est la *seule* porte par laquelle les données brutes entrent dans le projet. Il a une relation 1-à-1 avec une table source : `source('stripe', 'payments')` est lu par `stg_stripe__payments` et par aucun autre model. Regarde ce que fait le nôtre : il renomme `orderid` en `order_id`, `paymentmethod` en `payment_method`, convertit les centimes en dollars, et renomme `created` en `created_at`. Rien d'autre. Chaque model suivant reçoit des noms propres et des dollars, sans répéter la conversion (DRY encore).\n\nLes jointures et les agrégations n'ont pas leur place ici : une jointure peut multiplier ou perdre des lignes, et une agrégation retire le détail dont un model suivant peut avoir besoin. Quand une source est si désordonnée qu'elle a besoin d'une jointure avant d'être utilisable (par exemple une table d'ID supprimés), dbt Labs suggère des models `base_` dans le dossier staging : chaque model base nettoie une table, et le staging model les joint.\n\n## Intermediate : des étapes avec un but\n\nUn model `intermediate` prépare les staging models pour les marts : il les joint, change le grain (une ligne par commande au lieu d'une ligne par paiement), fait des pivots, ou isole un morceau de logique difficile pour qu'il puisse être testé seul. Son nom dit ce qu'il fait, avec un *verbe* : `int_payments__successful` (filtré), `int_orders__enriched` (enrichi avec le montant payé et le pays).\n\nLes models intermediate ne sont *pas* pour les utilisateurs finaux. Garde-les ephemeral, ou construis-les comme views dans un schema séparé à accès limité. Un model avec beaucoup d'entrées est normal ici. Un model avec beaucoup de *sorties* mérite un second regard : le guide dbt appelle cela un signal d'alerte, parce qu'un model intermediate partagé peut devenir une dépendance cachée pour la moitié du projet. Notre `int_orders__enriched` alimente deux marts exprès : les deux ont besoin exactement de la même « ligne par commande avec son montant payé », et DRY l'emporte ici. C'est un jugement, pas une règle.\n\n## Marts : des entités métier\n\nUn model `mart` décrit une entité ou un événement métier à un grain clair : une ligne par commande, par client, par mois et par pays. Les marts sont larges (beaucoup de colonnes, déjà jointes), matérialisés en tables, et lus par des outils de BI.\n\nDeux styles de nommage existent. Notre projet utilise les préfixes de la modélisation dimensionnelle ([chapitre 1](/app/modules/c01-data-world)) : `fct_` pour les faits (événements ou transactions, généralement beaucoup de lignes : `fct_orders`) et `dim_` pour les dimensions (les personnes, lieux et choses qui décrivent les faits : `dim_customers`). Le guide actuel de dbt Labs utilise simplement des noms simples (`orders`, `customers`). Les deux conviennent ; sois cohérent dans un même projet. Une chose à éviter : `finance_orders` et `marketing_orders`, deux versions de la même entité, ce qui est exactement la façon dont deux équipes se retrouvent avec deux chiffres d'affaires.\n\n## Conventions de nommage\n\nUne **convention de nommage** (naming convention) permet à n'importe qui de deviner ce que fait un model et où il vit à partir de son seul nom.\n\n| **Motif**         | **Signification et exemple**                                                                                                                                                                           |\n|:--------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `stg_<source>__<entity>s`           | Staging. Le **double underscore** sépare le système source de l'entité, parce que les deux peuvent contenir des underscores simples : `stg_jaffle_shop__order_items` = source `jaffle_shop`, entité `order_items`. Les entités sont au pluriel. |\n| `base_<source>__<entity>s`           | Étape de nettoyage facultative avant un staging model qui a besoin d'une jointure.                                                                                                                                  |\n| `int_<entity>s__<verb>s`           | Intermediate dans **notre projet**, nommé avec un verbe : `int_orders__enriched`, `int_payments__successful`. Le guide de dbt Labs écrit ici un underscore **simple** (voir le piège ci-dessous).                                            |\n| `fct_<...>` `dim_<...>` | Marts dans le style dimensionnel (ou noms d'entités simples).                                                                                                                                           |\n| `_<source>__sources.yml` `_<source>__models.yml` | Fichiers YAML d'un dossier. L'underscore initial les garde en haut de la liste du dossier.                                                                                                       |\n\n> [!TRAP]\n>\n> **Noms intermediate : le guide et notre projet diffèrent, exprès.** En staging, le double underscore est la règle partout : `stg_<source>__<entity>s`. Dans la couche intermediate, le guide de dbt Labs le *supprime* et écrit `int_<entity>s_<verb>s`, avec un underscore simple : `int_order_items_summed_to_orders`, `int_orders_summed_to_customer`. La raison : les models intermediate sont organisés par domaine métier, pas par système source. Le guide ne garde un double underscore que pour un model intermediate qui travaille encore au niveau d'un seul système source (`int_shopify__orders_summed`), et dit que l'utiliser entre l'entité et le verbe est une question de préférence d'équipe. Le projet de ce livre utilise le double underscore (`int_orders__enriched`) pour ressembler aux noms du staging. Les deux sont du dbt valide : *dbt lui-même ne vérifie jamais les noms*. À l'examen, si une question demande la convention du guide de dbt Labs, réponds avec l'underscore simple dans la couche intermediate, et le double underscore en staging.\n>\n\n## Structure des dossiers, et pourquoi\n\nVoici le dossier `models/` à la fin de ce chapitre (le tag de référence `ch09`) :\n\n**models/ à la fin du chapitre 9**\n\n```text\nmodels/\n|-- intermediate/\n|   |-- int_orders__enriched.sql\n|   `-- int_payments__successful.sql\n|-- marts/\n|   |-- dim_customers.sql\n|   |-- fct_monthly_revenue.sql\n|   `-- fct_orders.sql\n`-- staging/\n    |-- jaffle_shop/\n    |   |-- _jaffle_shop__models.yml\n    |   |-- _jaffle_shop__sources.yml\n    |   |-- stg_jaffle_shop__customers.sql\n    |   |-- stg_jaffle_shop__order_items.sql\n    |   |-- stg_jaffle_shop__orders.sql\n    |   `-- stg_jaffle_shop__products.sql\n    `-- stripe/\n        |-- _stripe__models.yml\n        |-- _stripe__sources.yml\n        `-- stg_stripe__payments.sql\n```\n\nPourquoi les dossiers comptent dans dbt, au-delà du rangement :\n\n- **Des configs par dossier** ([chapitre 8](/app/modules/c08-materializations)) : une ligne dans `dbt_project.yml` fait de tous les staging models des views.\n\n- **La sélection par dossier** (chapitre 16) : `dbt build --select staging.stripe` ou `path:models/marts` construit un domaine.\n\n- **Le staging par système source** : tout ce qui touche à Stripe est au même endroit ; quand Stripe change une colonne, tu sais où regarder.\n\n- **L'intermediate et les marts par domaine métier** (`finance/`, `marketing/`) quand tu as beaucoup de models. Avec moins d'une dizaine de marts, comme nous, les sous-dossiers ne sont pas encore nécessaires.\n\nLes noms de dossiers ne changent pas les noms de models : le nom d'un model est son nom de fichier, et il doit être unique dans tout le projet (le chapitre 22 montre l'erreur quand deux fichiers ont le même nom dans des dossiers différents)."
+  lessons/c09-s02/title:
+    h: c044187204
+    t: 9.2 Les trois couches
+  lessons/c09-s03/body:
+    h: ef4f560af8
+    t: 'dbt n''impose qu''une seule règle : pas de cycles. Tout le reste est de la bonne pratique, et l''examen la teste avec des diagrammes et des scénarios. Voici les règles, avec la raison de chacune. Les noms en *italique* sont les noms utilisés par `dbt_project_evaluator`, un package de dbt Labs qui vérifie automatiquement un projet par rapport à ces règles.
+
+
+      1.  **Seuls les staging models appellent `source()`**, un staging model par table source. *Pourquoi :* les données brutes ont un seul point d''entrée, nettoyé une fois. *Signaux d''alerte :* un mart qui fait un select depuis une source (*downstream models dependent on source*), un model qui joint une source avec un model (*direct join to source*), une table source lue par plusieurs models (*source fanout*), un model qui joint plusieurs sources (*multiple sources joined*).
+
+
+      2.  **Les flèches vont dans un seul sens : sources → staging → intermediate → marts.** Un staging model ne fait jamais `ref` vers un model intermediate ou mart (*staging models dependent on downstream models*), et normalement pas non plus vers un autre staging model. *Pourquoi :* les couches en amont ne doivent pas dépendre d''une logique métier construite plus tard.
+
+
+      3.  **Pas de cycles.** Si A a besoin de B et que B a besoin de A, il n''y a aucun ordre pour les construire. C''est la seule règle que dbt impose : il refuse de s''exécuter.
+
+
+      4.  **Pas de logique dupliquée.** Si deux models calculent la même chose (le montant payé par commande), déplace-la en amont dans un seul model que les deux référencent avec `ref`. *Pourquoi :* deux copies finiront par diverger.
+
+
+      5.  **Pas de re-jointure de concepts en amont.** Si A alimente B, que B n''alimente que C, et que C lit aussi A directement, alors B est un détour inutile : fusionne B dans C, ou laisse C obtenir les colonnes de A via B (*rejoining of upstream concepts*).
+
+
+      6.  **Pas de longues chaînes de views.** Des views et des models ephemeral empilés sur plus de cinq niveaux rendent chaque lecture lente (*chained view dependencies*, seuil par défaut 5). Matérialise un model du milieu en table.
+
+
+      7.  **Pas de noms de tables écrits en dur.** `from practice.jaffle_shop.orders` est invisible pour dbt : pas d''arête dans le DAG, pas d''ordre de construction, pas de changement d''environment, pas de `--empty` (*hard coded references*). Un tel model apparaît souvent comme un *root model* : un model sans aucun parent.
+
+
+      8.  **Pas trop de jointures dans un model.** Quand un mart joint plus de quatre ou cinq concepts, ajoute des models intermediate (*models with too many joins*, seuil par défaut 7 parents directs).
+
+
+      ![Diagram](/book/figs/ch09-modularity-refactoring-2.svg)
+
+
+      Les flèches rouges sont les problèmes. Les corrections : (1) lire `stg_payments` au lieu de la source ; (2) ne jamais laisser le staging dépendre d''un mart ; (3) calculer la somme une fois dans un model intermediate et le référencer deux fois avec `ref` ; (4) fusionner B dans C, ou prendre les colonnes de A via B ; (5) remplacer les noms par `source()` ou `ref()`.
+
+
+      ## Ce que fait dbt quand tu enfreins les règles
+
+
+      Seul le cycle arrête dbt. Nous avons ajouté cette ligne à `stg_jaffle_shop__customers` pour un test (un `ref` compte même dans un commentaire SQL, parce que Jinja s''exécute avant SQL) :
+
+
+      ```sql
+
+      -- BAD: a staging model that reads a mart
+
+      -- depends_on: {{ ref(''dim_customers'') }}
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      22:14:26  Running with dbt=1.11.16
+
+      22:14:26  Registered adapter: duckdb=1.11.0
+
+      22:14:27  Encountered an error:
+
+      Found a cycle: model.jaffle_dbt.stg_jaffle_shop__customers --> model.jaffle_dbt.dim_customers
+
+      ```
+
+
+      Rien ne s''est exécuté. (Un long traceback Python suit le message ; le chapitre 22 montre comment le lire.) Nous avons retiré la ligne.
+
+
+      Les autres règles ne sont *pas* vérifiées par dbt. Dans le refactoring ci-dessous, tu construiras un mart qui lit directement trois sources (étape 2) et un model avec des noms écrits en dur (étape 1) : les deux s''exécutent avec `OK`. Le DAG est ta responsabilité.
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Faire un select depuis une source dans un mart est une erreur dbt »** est faux (piège T40) : dbt l''exécute. C''est un problème de structure, pas une erreur. De même, **« deux models qui se référencent mutuellement s''exécutent deux fois »** est faux (piège T41) : un cycle est la seule chose que dbt refuse, avec « Found a cycle » et les noms des nodes. Et souviens-toi du piège T37 : `source()` pointe vers des tables brutes déclarées en YAML, `ref()` vers des models, seeds et snapshots ; les deux créent des arêtes, un nom écrit en dur n''en crée aucune.
+
+      >'
+  lessons/c09-s03/title:
+    h: 463250d6af
+    t: 9.3 Les règles d'un DAG propre
+  lessons/c09-s04/body:
+    h: 0add0d701c
+    t: 'Le **lineage** d''un model ([chapitre 7](/app/modules/c07-models-sources-dag)) est la chaîne de nodes dont il vient et les nodes qui l''utilisent. Tu peux le lire à plusieurs endroits :
+
+
+      - **`dbt ls` avec des graph operators** (chapitre 16) : `+model` liste les ancêtres, `model+` les descendants.
+
+
+      - **Le site de documentation** (`dbt docs generate` puis `dbt docs serve`, chapitre 20) : le graphe de lineage de tout le projet.
+
+
+      - **L''IDE Studio** : l''onglet *Lineage* sous l''éditeur montre le model ouvert avec deux niveaux en amont et en aval (`2+model+2`) ; tu peux taper `+model+` pour tout voir, et double-cliquer sur un node pour ouvrir son fichier.
+
+
+      - **Catalog** : le lineage de tout le projet, avec des filtres (par exemple la materialization de chaque node).
+
+
+      Ce qu''il faut chercher quand tu lis un graphe de lineage :
+
+
+      | **Tu vois…**                                           | **Cela peut signifier…**                                                 |
+
+      |:-------------------------------------------------------|:-----------------------------------------------------------------|
+
+      | Un model sans parents                                | Des noms de tables écrits en dur (ou un model qui ne sélectionne que des constantes). |
+
+      | Une flèche d''une source vers un mart ou un model intermediate | `source()` en dehors du staging.                                       |
+
+      | Une flèche d''un mart vers un staging model           | Une dépendance à l''envers (et peut-être un futur cycle).                |
+
+      | Deux branches avec le même genre de logique               | Logique dupliquée : déplace-la en amont.                              |
+
+      | Un model avec sept parents ou plus                     | Trop de jointures : ajoute des models intermediate.                         |
+
+      | Une longue ligne de views                                   | Lectures lentes : matérialise l''une d''elles.                              |
+
+
+      Voici le premier signal d''alerte de ce chapitre. Le model legacy que tu ajouteras dans la section suivante lit trois tables brutes, mais dbt ne voit ni parent ni enfant :
+
+
+      ```bash
+
+      $ dbt ls --select +legacy_monthly_revenue+
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:42:07  Found 9 models, 10 data tests, 5 sources, 500 macros
+
+      jaffle_dbt.legacy.legacy_monthly_revenue
+
+      ```
+
+
+      Et voici le lineage du mart refactorisé à la fin du chapitre : chaque ancêtre est visible, jusqu''aux trois tables sources.
+
+
+      ```bash
+
+      $ dbt ls --select +fct_monthly_revenue --resource-type model --resource-type source
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      jaffle_dbt.marts.fct_monthly_revenue
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      source:jaffle_dbt.jaffle_shop.customers
+
+      source:jaffle_dbt.jaffle_shop.orders
+
+      source:jaffle_dbt.stripe.payments
+
+      ```
+
+
+      (Sans les deux options `--resource-type`, la liste contient aussi les six data tests de ces staging models : dbt sélectionne aussi les tests des models sélectionnés.)'
+  lessons/c09-s04/title:
+    h: ce5330be31
+    t: 9.4 Lire le lineage pour repérer les problèmes
+  lessons/c09-s05/body:
+    h: b819470ced
+    t: 'Tu as pratiqué le refactoring en SQL simple au [chapitre 4](/app/modules/c04-sql) ([section 4.17](/app/lessons/c04-s17)). Dans dbt, la méthode a six étapes. dbt Labs les enseigne dans son cours gratuit *Refactoring SQL for Modularity* et dans le guide « Refactoring legacy SQL to dbt ». Le tableau associe chaque étape à ce que tu feras sur ton projet.
+
+
+      | **Étape du cours**                         | **Ce que cela signifie**                                                                           | **Dans ce chapitre**                                          |
+
+      |:----------------------------------------|:--------------------------------------------------------------------------------------------|:-------------------------------------------------------------|
+
+      | 1\. Migrer le code legacy             | Copier la requête dans un model *telle quelle*, et la faire fonctionner.                                    | [Section 9.6](/app/lessons/c09-s06)                          |
+
+      | 2\. Implémenter les sources                   | Remplacer chaque nom de table écrit en dur par `source()` (ou `ref()`).                             | [Section 9.7](/app/lessons/c09-s07)                          |
+
+      | 3\. Choisir une stratégie                   | Refactoriser *sur place* (modifier le model legacy) ou *à côté* (construire un nouveau model à côté).  | à côté                                                    |
+
+      | 4\. Regroupement en CTEs et nettoyage cosmétique | CTEs d''import, CTEs logiques, une CTE finale, `select * from final` ; style.                                   | [Section 9.8](/app/lessons/c09-s08)                          |
+
+      | 5\. Centraliser la logique, découper les models      | Déplacer le nettoyage dans le staging, les étapes partagées dans des models intermediate, garder un model final mince. | [Section 9.9](/app/lessons/c09-s09)                          |
+
+      | 6\. Audit                               | Prouver que le nouveau résultat est égal à l''ancien.                                               | [Section 9.10](/app/lessons/c09-s10) (`audit_helper` : chapitre 11) |
+
+
+      **Sur place ou à côté ?** *Sur place* veut dire que tu modifies `legacy_monthly_revenue.sql` lui-même, étape après étape. C''est simple, mais l''ancien résultat disparaît, donc tu ne peux plus comparer avec lui. *À côté* veut dire que le model legacy reste intact pendant que tu construis les nouveaux models à côté, pour pouvoir comparer les deux résultats à chaque étape ; tu supprimes le model legacy à la fin. dbt Labs recommande à côté, et nous aussi. Comme nous l''avons choisi dès le départ, nous faisons le remplacement par `source()` (étape 2 du cours) dans la nouvelle copie, pas dans le fichier legacy.'
+  lessons/c09-s05/title:
+    h: 1f61b34f5e
+    t: 9.5 La méthode de refactoring
+  lessons/c09-s06/body:
+    h: d6553750df
+    t: "L'équipe finance te donne la requête ci-dessous. Elle vient d'un vieil outil de reporting. Elle compte les commandes et le chiffre d'affaires (paiements réussis) par mois de commande et pays du client, sans les commandes retournées. Tu ne dois pas encore l'« améliorer » : le premier but est de la faire tourner dans dbt, sans changement, pour obtenir une **référence de comparaison** (baseline).\n\n**models/legacy/legacy_monthly_revenue.sql**\n\n```sql\n-- copied as-is from the old reporting tool: monthly orders and revenue per country\nSELECT DATE_TRUNC('month', X.ORDER_DATE) AS ORDER_MONTH, C.COUNTRY,\nCOUNT(*) AS NUMBER_OF_ORDERS, SUM(X.PAID_CENTS) / 100 AS REVENUE\nFROM (SELECT O.ID, O.USER_ID, O.ORDER_DATE,\n        COALESCE((SELECT SUM(P.AMOUNT) FROM PRACTICE.STRIPE.PAYMENTS P\n                  WHERE P.ORDERID = O.ID AND P.STATUS = 'success'), 0) AS PAID_CENTS\n      FROM PRACTICE.JAFFLE_SHOP.ORDERS O\n      WHERE O.STATUS NOT IN ('returned', 'return_pending')) X\nLEFT JOIN (SELECT ID, COUNTRY FROM PRACTICE.JAFFLE_SHOP.CUSTOMERS) C ON C.ID = X.USER_ID\nGROUP BY 1, 2\n```\n\nLis-la comme un détective ([chapitre 4](/app/modules/c04-sql)) : majuscules et alias d'une lettre, une *sous-requête corrélée* (le `SELECT SUM(P.AMOUNT)` interne s'exécute une fois par commande), une table dérivée `X`, une sous-requête `C` qui ne sélectionne que deux colonnes, l'argent en centimes divisé à la fin, et trois noms `database.schema.table` écrits en dur. C'est du **code hérité** (legacy code) : du code qui marche, dont des gens dépendent, et que personne ne veut toucher.\n\nLe model s'exécute. Le dossier `legacy` n'a aucune config dans `dbt_project.yml`, donc il reçoit la valeur par défaut, une view :\n\n*Résultat*\n\n```text\n20:42:04  1 of 1 START sql view model dbt_adnane.legacy_monthly_revenue .................. [RUN]\n20:42:04  1 of 1 OK created sql view model dbt_adnane.legacy_monthly_revenue ............. [OK in 0.04s]\n```\n\nMais comme tu l'as vu à la [section 9.4](/app/lessons/c09-s04), `dbt ls --select +legacy_monthly_revenue+` ne liste que le model lui-même : pour dbt, c'est un root model, sans lien avec les sources. Note son résultat. Ces chiffres sont la cible de tout le refactoring :\n\n```bash\n$ dbt show --inline \"select count(*) as n_rows, sum(number_of_orders) as n_orders, sum(revenue) as revenue from {{ ref('legacy_monthly_revenue') }}\"\n```\n\n*Résultat*\n\n```text\n| n_rows | n_orders | revenue |\n| ------ | -------- | ------- |\n|     65 |      270 | 4,496.9 |\n```\n\n65 lignes (paires mois et pays), 270 commandes (300 moins 30 retournées ou en retour), 4 496,90 dollars.\n\n> [!TRAP]\n>\n> **Les noms écrits en dur font plus de mal que le DAG.** `PRACTICE.JAFFLE_SHOP.ORDERS` lit toujours exactement cette database et ce schema. Si les données brutes bougent (une autre database en CI, un schema renommé), le model lit silencieusement au mauvais endroit ou échoue. `--empty` ne peut pas non plus le limiter : seuls `ref()` et `source()` sont remplacés par des sous-requêtes vides (piège T84). Avec `source()`, un seul fichier YAML dit où est la table brute, pour tous les models.\n>"
+  lessons/c09-s06/title:
+    h: da08c1b638
+    t: '9.6 Étape 1 : migrer la requête legacy telle quelle'
+  lessons/c09-s07/body:
+    h: 0efaaef7c5
+    t: "Les sources `jaffle_shop` et `stripe` existent déjà dans tes fichiers YAML ([chapitre 7](/app/modules/c07-models-sources-dag)). Crée le nouveau mart `fct_monthly_revenue` comme une copie de la requête legacy, et remplace les trois noms, rien d'autre :\n\n**models/marts/fct_monthly_revenue.sql (étape 2, temporaire)**\n\n```sql\n-- step 2: same query, hard-coded tables replaced by source()\nSELECT DATE_TRUNC('month', X.ORDER_DATE) AS ORDER_MONTH, C.COUNTRY,\nCOUNT(*) AS NUMBER_OF_ORDERS, SUM(X.PAID_CENTS) / 100 AS REVENUE\nFROM (SELECT O.ID, O.USER_ID, O.ORDER_DATE,\n        COALESCE((SELECT SUM(P.AMOUNT) FROM {{ source('stripe', 'payments') }} P\n                  WHERE P.ORDERID = O.ID AND P.STATUS = 'success'), 0) AS PAID_CENTS\n      FROM {{ source('jaffle_shop', 'orders') }} O\n      WHERE O.STATUS NOT IN ('returned', 'return_pending')) X\nLEFT JOIN (SELECT ID, COUNTRY FROM {{ source('jaffle_shop', 'customers') }}) C ON C.ID = X.USER_ID\nGROUP BY 1, 2\n```\n\nIl est dans `marts/`, donc il devient une table. Exécute-le et regarde ses parents : maintenant dbt les voit.\n\n```bash\n$ dbt run --select fct_monthly_revenue\n$ dbt ls --select +fct_monthly_revenue\n```\n\n*Résultat*\n\n```text\n22:10:58  1 of 1 OK created sql table model dbt_adnane.fct_monthly_revenue ............... [OK in 0.06s]\n...\njaffle_dbt.marts.fct_monthly_revenue\nsource:jaffle_dbt.jaffle_shop.customers\nsource:jaffle_dbt.jaffle_shop.orders\nsource:jaffle_dbt.stripe.payments\n```\n\nCette version enfreint la règle 1 (un mart qui lit des sources), et dbt ne se plaint pas. C'est acceptable *pendant quelques minutes* : c'est une étape, pas une destination. Maintenant le premier audit. `EXCEPT` renvoie les lignes de la première requête qui ne sont pas dans la seconde ([chapitre 4](/app/modules/c04-sql)). Lance-le dans les deux sens avec `dbt show --inline`, qui accepte `ref()` :\n\n```bash\n$ dbt show --inline \"select * from {{ ref('legacy_monthly_revenue') }} except select * from {{ ref('fct_monthly_revenue') }}\"\n$ dbt show --inline \"select * from {{ ref('fct_monthly_revenue') }} except select * from {{ ref('legacy_monthly_revenue') }}\"\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| ORDER_MONTH | country | NUMBER_OF_ORDERS | REVENUE |\n| ----------- | ------- | ---------------- | ------- |\n\nPreviewing inline node:\n| ORDER_MONTH | country | NUMBER_OF_ORDERS | REVENUE |\n| ----------- | ------- | ---------------- | ------- |\n```\n\nSeulement les en-têtes, aucune ligne : dans les deux sens, rien ne diffère."
+  lessons/c09-s07/title:
+    h: 1ba830f911
+    t: '9.7 Étape 2 : remplacer les tables écrites en dur par des sources'
+  lessons/c09-s08/body:
+    h: 66838b2ff8
+    t: "Maintenant réécris `fct_monthly_revenue` avec le modèle CTE dbt du [chapitre 4](/app/modules/c04-sql) ([section 4.11.1](/app/lessons/c04-s11)) :\n\n- des **CTEs d'import**, une par entrée, chacune un simple `select *`, *toutes ensemble en haut* du fichier, pour que chaque dépendance du model soit visible d'un coup ;\n\n- des **CTEs logiques**, une étape chacune, avec un nom clair (la sous-requête corrélée devient une CTE agrégée plus un `left join`) ;\n\n- une **CTE finale**, et le model se termine par `select * from final` ; pour déboguer, remplace `final` dans cette dernière ligne par le nom de n'importe quelle CTE et prévisualise cette étape seule ;\n\n- nettoyage cosmétique : minuscules, noms explicites au lieu de `X`, `C`, `O`.\n\n**models/marts/fct_monthly_revenue.sql (étape 3, temporaire)**\n\n```sql\n-- step 3: CTE groupings (import, logical, final) - still reads the sources\nwith\n\n-- import CTEs: one per source table\norders as (\n\n    select * from {{ source('jaffle_shop', 'orders') }}\n\n),\n\ncustomers as (\n\n    select * from {{ source('jaffle_shop', 'customers') }}\n\n),\n\npayments as (\n\n    select * from {{ source('stripe', 'payments') }}\n\n),\n\n-- logical CTEs: one step each\norder_payments as (\n\n    select\n        orderid as order_id,\n        sum(amount) as paid_cents\n\n    from payments\n    where status = 'success'\n    group by orderid\n\n),\n\nvalid_orders as (\n\n    select\n        orders.id as order_id,\n        orders.user_id as customer_id,\n        orders.order_date,\n        coalesce(order_payments.paid_cents, 0) as paid_cents\n\n    from orders\n    left join order_payments\n        on orders.id = order_payments.order_id\n    where orders.status not in ('returned', 'return_pending')\n\n),\n\n-- final CTE\nfinal as (\n\n    select\n        date_trunc('month', valid_orders.order_date) as order_month,\n        customers.country,\n        count(*) as number_of_orders,\n        sum(valid_orders.paid_cents) / 100 as revenue\n\n    from valid_orders\n    left join customers\n        on valid_orders.customer_id = customers.id\n    group by 1, 2\n\n)\n\nselect * from final\n```\n\nExécute-le et audite à nouveau : les deux requêtes `EXCEPT` ne renvoient que des en-têtes, et les nombres de lignes sont égaux.\n\n```bash\n$ dbt run --select fct_monthly_revenue\n$ dbt show --inline \"select (select count(*) from {{ ref('legacy_monthly_revenue') }}) as legacy_rows, (select count(*) from {{ ref('fct_monthly_revenue') }}) as refactored_rows\"\n```\n\n*Résultat*\n\n```text\n| legacy_rows | refactored_rows |\n| ----------- | --------------- |\n|          65 |              65 |\n```\n\nRegarde les CTEs d'import : `orders`, `customers`, `payments`, chacune avec des renommages (`orderid as order_id`, `user_id as customer_id`) et une division des centimes plus bas. Tu as déjà tout écrit cela, une fois, dans tes staging models. C'est le signal pour l'étape 4.\n\n> [!LAB|Lab pratique : migre la requête legacy et audite les deux premières étapes]\n>\n> **Objectifs de l'examen :** 1.1, 1.3, 1.5, CP0-SQL\n>\n> **Objectif :** le model legacy s'exécute sans changement ; un nouveau `fct_monthly_revenue` donne exactement le même résultat avec des sources et des CTEs.\n>\n> **Étape 1.** Pars de la fin du [chapitre 8](/app/modules/c08-materializations) (`git status` propre). Crée le dossier et le fichier :\n>\n> ```bash\n> $ cd ~/dbt-course/jaffle_dbt\n> $ source ../.venv/bin/activate\n> $ mkdir models/legacy\n> $ code models/legacy/legacy_monthly_revenue.sql\n> ```\n>\n> Colle exactement la requête legacy de la [section 9.6](/app/lessons/c09-s06) (ligne de commentaire incluse). Sauvegarde.\n>\n> **Étape 2.** Exécute-la, liste son lineage et note les totaux :\n>\n> ```bash\n> $ dbt run --select legacy_monthly_revenue\n> $ dbt ls --select +legacy_monthly_revenue+\n> $ dbt show --inline \"select count(*) as n_rows, sum(number_of_orders) as n_orders, sum(revenue) as revenue from {{ ref('legacy_monthly_revenue') }}\"\n> ```\n>\n> **Attendu :** `OK created sql view model dbt_adnane.legacy_monthly_revenue` ; le `ls` ne montre que `jaffle_dbt.legacy.legacy_monthly_revenue` ; les totaux sont 65 lignes, 270 commandes, 4,496.9.\n>\n> **Étape 3.** Commite seul le model legacy, pour que l'historique montre le point de départ :\n>\n> ```bash\n> $ git add models/legacy\n> $ git commit -m \"Add legacy monthly revenue model (copied from the old tool)\"\n> ```\n>\n> **Étape 4.** Crée `models/marts/fct_monthly_revenue.sql` avec la version de l'étape 2 (trois appels `source()`). Exécute-la, puis `dbt ls --select +fct_monthly_revenue`. **Attendu :** le model et les trois sources. Lance les deux requêtes `EXCEPT` de la [section 9.7](/app/lessons/c09-s07). **Attendu :** des en-têtes seulement, deux fois.\n>\n> **Étape 5.** Remplace le contenu de `fct_monthly_revenue.sql` par la version de l'étape 3. Exécute-la, lance les deux requêtes `EXCEPT` et la requête de comptage de lignes. **Attendu :** des en-têtes seulement, deux fois ; `65 | 65`.\n>\n> **Résultat attendu du lab :** deux models avec les mêmes 65 lignes. Ne commite pas encore `fct_monthly_revenue` : le prochain lab lui donne sa forme finale.\n>"
+  lessons/c09-s08/title:
+    h: d03dcc70a9
+    t: '9.8 Étape 3 : regroupement en CTEs et nettoyage cosmétique'
+  lessons/c09-s09/body:
+    h: c06940d938
+    t: "Maintenant la vraie modularisation. Prends chaque CTE de la version de l'étape 3 et demande-toi : « où cette logique doit-elle vivre ? »\n\n| **CTE de l'étape 3**                                           | **Nouveau foyer**                                                                                                                                                   |\n|:------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `orders`, `customers`, `payments` (imports + renommages + centimes) | Les staging models existants : `stg_jaffle_shop__orders`, `stg_jaffle_shop__customers`, `stg_stripe__payments` (déjà en dollars).                                                                             |\n| `where status = 'success'`                                                   | Déjà dans `int_payments__successful` ([chapitre 8](/app/modules/c08-materializations)).                                                                                         |\n| `order_payments` + la jointure des commandes avec les paiements et les clients  | Un nouveau model intermediate, `int_orders__enriched` : une ligne par commande, avec son montant payé et le pays du client. Réutilisable par tout model qui a besoin de « commandes avec de l'argent ». |\n| Le filtre des commandes retournées + l'agrégation mensuelle        | Ce qui reste dans `fct_monthly_revenue` : la règle métier de *ce* rapport.                                                                                                   |\n\n**models/intermediate/int_orders__enriched.sql**\n\n```sql\nwith\n\norders as (\n\n    select * from {{ ref('stg_jaffle_shop__orders') }}\n\n),\n\ncustomers as (\n\n    select * from {{ ref('stg_jaffle_shop__customers') }}\n\n),\n\npayments as (\n\n    select * from {{ ref('int_payments__successful') }}\n\n),\n\norder_payments as (\n\n    select\n        order_id,\n        sum(amount) as paid_amount\n\n    from payments\n    group by order_id\n\n),\n\nfinal as (\n\n    select\n        orders.order_id,\n        orders.customer_id,\n        orders.order_date,\n        orders.status,\n        orders.loaded_at,\n        customers.country,\n        coalesce(order_payments.paid_amount, 0) as paid_amount\n\n    from orders\n    left join customers\n        on orders.customer_id = customers.customer_id\n    left join order_payments\n        on orders.order_id = order_payments.order_id\n\n)\n\nselect * from final\n```\n\nRemarque ce que ce model ne fait *pas* : il ne filtre pas les commandes retournées. Cette règle appartient au rapport de chiffre d'affaires ; un autre rapport peut vouloir toutes les commandes. Garder le model intermediate général est ce qui le rend réutilisable.\n\n**models/marts/fct_monthly_revenue.sql (version finale)**\n\n```sql\nwith\n\norders as (\n\n    select * from {{ ref('int_orders__enriched') }}\n\n),\n\nvalid_orders as (\n\n    select * from orders\n    where status not in ('returned', 'return_pending')\n\n),\n\nfinal as (\n\n    select\n        cast(date_trunc('month', order_date) as date) as order_month,\n        country,\n        count(*) as number_of_orders,\n        sum(paid_amount) as revenue\n\n    from valid_orders\n    group by 1, 2\n\n)\n\nselect * from final\n```\n\nLe mart est passé d'environ 70 lignes à environ 30, et se lit comme une phrase : « prends les commandes enrichies, garde les valides, groupe par mois et par pays ». Le `cast(… as date)` fait de `order_month` une date (le `date_trunc` de DuckDB sur une date renvoie un timestamp). La colonne s'appelle `order_month`, pas `month`, parce que `month` est le nom d'une fonction dans de nombreux dialectes SQL.\n\nConstruis le nouveau model et tout ce qui est au-dessus, avec les tests des staging models :\n\n```bash\n$ dbt build --select +fct_monthly_revenue\n```\n\n*Résultat*\n\n```text\n20:42:42  1 of 11 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]\n...\n20:42:42  10 of 11 START sql view model dbt_adnane.int_orders__enriched .................. [RUN]\n20:42:42  10 of 11 OK created sql view model dbt_adnane.int_orders__enriched ............. [OK in 0.02s]\n20:42:42  11 of 11 START sql table model dbt_adnane.fct_monthly_revenue .................. [RUN]\n20:42:42  11 of 11 OK created sql table model dbt_adnane.fct_monthly_revenue ............. [OK in 0.04s]\n20:42:42\n20:42:42  Finished running 1 table model, 6 data tests, 4 view models in 0 hours 0 minutes and 0.31 seconds (0.31s).\n20:42:42\n20:42:42  Completed successfully\n20:42:42\n20:42:42  Done. PASS=11 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=11\n```\n\nCompte les nodes : 3 views staging, 6 tests, `int_orders__enriched` (une view : la valeur par défaut du dossier) et la table. Le `int_payments__successful` ephemeral est aussi un ancêtre, mais il est injecté comme CTE, pas construit."
+  lessons/c09-s09/title:
+    h: eccefc6866
+    t: '9.9 Étape 4 : déplacer la logique dans des models staging et intermediate'
+  lessons/c09-s10/body:
+    h: ab6fb6fcff
+    t: '## Comptages et EXCEPT dans les deux sens
+
+
+      Les trois mêmes requêtes qu''avant, maintenant contre la version modulaire :
+
+
+      *Résultat*
+
+
+      ```text
+
+      | legacy_rows | refactored_rows |
+
+      | ----------- | --------------- |
+
+      |          65 |              65 |
+
+
+      Previewing inline node:
+
+      | ORDER_MONTH | country | NUMBER_OF_ORDERS | REVENUE |
+
+      | ----------- | ------- | ---------------- | ------- |
+
+
+      Previewing inline node:
+
+      | order_month | country | number_of_orders | revenue |
+
+      | ----------- | ------- | ---------------- | ------- |
+
+      ```
+
+
+      Même comptage, rien qui ne soit que dans le résultat legacy, rien qui ne soit que dans le résultat refactorisé. Le chiffre d''affaires legacy était `cents / 100` (un `DOUBLE` dans DuckDB) et le nouveau est une somme de dollars `DECIMAL(16,2)` ; le `ORDER_MONTH` legacy est un timestamp et le nouveau `order_month` une date. DuckDB convertit chaque paire vers un type commun avant de comparer, donc les valeurs égales correspondent. (Sur un autre warehouse, caste les deux côtés vers les mêmes types si `EXCEPT` se plaint.)
+
+
+      ## Pourquoi les deux sens, et pourquoi les comptages
+
+
+      `A except B` ne trouve que les lignes de A qui manquent dans B. Si le nouveau model renvoyait des lignes *en plus*, `A except B` serait quand même vide. Il te faut donc aussi `B except A`. Et `EXCEPT` est une opération *ensembliste* : elle supprime les lignes en double. Si le nouveau model renvoyait certaines lignes deux fois, les deux requêtes `EXCEPT` pourraient être vides. Comparer les nombres de lignes attrape ce cas (ou utilise `EXCEPT ALL`, qui garde les doublons, là où le warehouse le prend en charge).
+
+
+      Un détail de plus : une ligne a un `country` vide.
+
+
+      ```bash
+
+      $ dbt show --inline "select * from {{ ref(''fct_monthly_revenue'') }} where country is null order by order_month"
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      | order_month | country | number_of_orders | revenue |
+
+      | ----------- | ------- | ---------------- | ------- |
+
+      |  2025-08-01 |         |                1 |      16 |
+
+      ```
+
+
+      C''est la commande 159, dont le client 101 n''existe pas ([chapitre 4](/app/modules/c04-sql)) : le `left join` la garde avec un pays NULL, dans les deux versions. `EXCEPT` traite deux NULL comme égaux (contrairement à `=`), donc cette ligne n''apparaît pas comme une différence. Un refactoring garde le comportement, même les parties étranges ; corriger la commande orpheline est une décision séparée (le chapitre 18 la teste).
+
+
+      ## L''audit attrape-t-il vraiment les erreurs ?
+
+
+      Vérifions. Nous avons changé une ligne du model final exprès, en oubliant `''return_pending''` : `where status not in (''returned'')`. Puis :
+
+
+      ```bash
+
+      $ dbt show --inline "select (select count(*) from (select * from {{ ref(''legacy_monthly_revenue'') }} except select * from {{ ref(''fct_monthly_revenue'') }})) as only_in_legacy, (select count(*) from (select * from {{ ref(''fct_monthly_revenue'') }} except select * from {{ ref(''legacy_monthly_revenue'') }})) as only_in_refactored"
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      | only_in_legacy | only_in_refactored |
+
+      | -------------- | ------------------ |
+
+      |             11 |                 12 |
+
+      ```
+
+
+      11 lignes mois–pays ont changé leurs chiffres, et une nouvelle ligne est apparue (66 lignes au lieu de 65). Les premières lignes qui diffèrent du côté legacy :
+
+
+      *Résultat*
+
+
+      ```text
+
+      |         ORDER_MONTH | country       | NUMBER_OF_ORDERS | REVENUE |
+
+      | ------------------- | ------------- | ---------------- | ------- |
+
+      | 2025-04-01 00:00:00 | Morocco       |               10 |   206.5 |
+
+      | 2025-07-01 00:00:00 | Morocco       |                9 |   110.4 |
+
+      | 2025-01-01 00:00:00 | Spain         |                1 |     8.3 |
+
+      | 2025-05-01 00:00:00 | United States |                3 |    35.3 |
+
+      | 2025-08-01 00:00:00 | Spain         |                7 |    86.2 |
+
+      ```
+
+
+      (`dbt show` affiche 5 lignes par défaut, dans un ordre non fixé : tes cinq lignes peuvent être différentes.) Nous avons remis la ligne, reconstruit, et les comptages sont revenus à `0 | 0`. Un audit vide n''est une preuve que si tu sais que l''audit peut échouer.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Un `EXCEPT` à sens unique n''est pas un audit.** « `legacy except new` renvoie 0 ligne, donc les models sont identiques » est faux : le nouveau model peut avoir des lignes en plus ou dupliquées. Les réponses d''examen qui prouvent l''égalité utilisent *les deux* sens et les nombres de lignes (ou le package `audit_helper`, qui automatise cette comparaison : tu l''utiliseras au chapitre 11). De plus, les deux requêtes doivent renvoyer les mêmes colonnes dans le même ordre : `EXCEPT` compare par position, pas par nom.
+
+      >'
+  lessons/c09-s10/title:
+    h: 5ac8d1ab82
+    t: '9.10 Étape 5 : auditer le résultat'
+  lessons/c09-s11/body:
+    h: a00c9d8d07
+    t: "Regarde `fct_orders` : il additionne les paiements réussis par commande et les joint aux commandes. C'est exactement ce que fait maintenant `int_orders__enriched`. Deux models qui calculent la même chose, c'est la règle 4 d'un DAG propre. Donc `fct_orders` devient un model mince au-dessus de l'intermediate :\n\n**models/marts/fct_orders.sql (nouvelle version)**\n\n```sql\nwith\n\norders as (\n\n    select * from {{ ref('int_orders__enriched') }}\n\n),\n\nfinal as (\n\n    select\n        order_id,\n        customer_id,\n        order_date,\n        status,\n        paid_amount as amount\n\n    from orders\n\n)\n\nselect * from final\n```\n\nAvant de le reconstruire, compare l'*ancienne table* (toujours dans le warehouse) avec la nouvelle logique, c'est-à-dire exactement ce que renvoie `int_orders__enriched`. Ici l'ancienne table est nommée directement (`dbt_adnane.fct_orders`), pour rendre évident que nous lisons la table stockée. `{{ ref('fct_orders') }}` lirait la même ancienne table : `ref()` compile toujours vers le nom de la relation (`\"practice\".\"dbt_adnane\".\"fct_orders\"`), jamais vers le code du fichier. Modifier le fichier ne change rien dans le warehouse tant que tu n'exécutes pas le model. Écrire un nom en dur est acceptable dans une requête d'audit ponctuelle ; ce n'est jamais acceptable dans un model.\n\n```bash\n$ dbt show --inline \"select order_id, customer_id, order_date, status, amount from dbt_adnane.fct_orders except select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }}\"\n$ dbt show --inline \"select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }} except select order_id, customer_id, order_date, status, amount from dbt_adnane.fct_orders\"\n```\n\n*Résultat*\n\n```text\nPreviewing inline node:\n| order_id | customer_id | order_date | status | amount |\n| -------- | ----------- | ---------- | ------ | ------ |\n\nPreviewing inline node:\n| order_id | customer_id | order_date | status | paid_amount |\n| -------- | ----------- | ---------- | ------ | ----------- |\n```\n\nVide dans les deux sens. Reconstruis `fct_orders` et son enfant, puis regarde ses nouveaux parents :\n\n```bash\n$ dbt build --select fct_orders+\n$ dbt ls --select +fct_orders --resource-type model\n```\n\n*Résultat*\n\n```text\n20:43:10  1 of 2 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.06s]\n20:43:10  2 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]\n...\njaffle_dbt.marts.fct_orders\njaffle_dbt.intermediate.int_orders__enriched\njaffle_dbt.intermediate.int_payments__successful\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers\njaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders\njaffle_dbt.staging.stripe.stg_stripe__payments\n```\n\n`fct_orders` a maintenant `stg_jaffle_shop__customers` comme ancêtre (via `int_orders__enriched`). C'est le prix de la réutilisation : un changement dans le staging model des clients reconstruit maintenant aussi `fct_orders`. C'est peu coûteux ici et le gain (une seule définition du montant payé) en vaut la peine."
+  lessons/c09-s11/title:
+    h: 9e6d50bde5
+    t: '9.11 Étape 6 : DRY encore, `fct_orders` réutilise le nouveau model'
+  lessons/c09-s12/body:
+    h: 4206394f44
+    t: 'L''audit est vert, donc le model legacy peut partir. Supprime le fichier avec Git :
+
+
+      ```bash
+
+      $ git rm -r -q models/legacy
+
+      $ dbt build
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      20:43:23  Finished running 3 table models, 10 data tests, 6 view models in 0 hours 0 minutes and 0.43 seconds (0.43s).
+
+      20:43:23
+
+      20:43:23  Completed successfully
+
+      20:43:23
+
+      20:43:23  Done. PASS=19 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=19
+
+      ```
+
+
+      Vert. Mais regarde le warehouse :
+
+
+      ```bash
+
+      $ duckdb -readonly ../practice/practice.duckdb -c "select table_name, table_type from information_schema.tables where table_schema = ''dbt_adnane'' order by 1"
+
+      ```
+
+
+      *Résultat*
+
+
+      ```text
+
+      +------------------------------+------------+
+
+      | table_name                   | table_type |
+
+      +------------------------------+------------+
+
+      | dim_customers                | BASE TABLE |
+
+      | fct_monthly_revenue          | BASE TABLE |
+
+      | fct_orders                   | BASE TABLE |
+
+      | int_orders__enriched         | VIEW       |
+
+      | legacy_monthly_revenue       | VIEW       |
+
+      | stg_jaffle_shop__customers   | VIEW       |
+
+      | stg_jaffle_shop__order_items | VIEW       |
+
+      | stg_jaffle_shop__orders      | VIEW       |
+
+      | stg_jaffle_shop__products    | VIEW       |
+
+      | stg_stripe__payments         | VIEW       |
+
+      +------------------------------+------------+
+
+      ```
+
+
+      `legacy_monthly_revenue` est toujours là. dbt ne supprime jamais une relation dont tu as supprimé le model ([chapitre 8](/app/modules/c08-materializations), [section 8.6](/app/lessons/c08-s06)). Si tu la laisses, un collègue peut continuer à lire les anciens chiffres pendant des mois. Supprime-la toi-même, avec dbt à l''arrêt (le verrou DuckDB) :
+
+
+      ```bash
+
+      $ duckdb ../practice/practice.duckdb
+
+      D drop view if exists dbt_adnane.legacy_monthly_revenue;
+
+      D .quit
+
+      ```
+
+
+      En production, coordonne-toi d''abord : quelqu''un peut utiliser l''ancien objet. Préviens les utilisateurs, donne-leur le nom du nouveau model, puis supprime-le.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Supprimer un fichier de model ne supprime pas sa table ou sa view.** L''exécution est verte et l''orphelin reste dans le warehouse. Les scénarios d''examen comme « un rapport montre encore d''anciens chiffres après la suppression du model » renvoient à cela. La correction est une suppression manuelle (ou scriptée).
+
+      >
+
+
+      > [!LAB|Lab pratique : découpe en models intermediate et mart, audite, et supprime le model legacy]
+
+      >
+
+      > **Objectifs de l''examen :** 1.3, 1.5, 1.2, CP0-SQL, CP0-GIT
+
+      >
+
+      > **Objectif :** atteindre l''état de référence `ch09` : `int_orders__enriched`, un `fct_monthly_revenue` mince, `fct_orders` qui réutilise le model intermediate, et aucun model legacy.
+
+      >
+
+      > **Étape 1.** Crée `models/intermediate/int_orders__enriched.sql` et remplace `models/marts/fct_monthly_revenue.sql` par la version finale (les deux à la [section 9.9](/app/lessons/c09-s09)). Puis :
+
+      >
+
+      > ```bash
+
+      > $ dbt build --select +fct_monthly_revenue
+
+      > ```
+
+      >
+
+      > **Attendu :** `Done. PASS=11 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=11`.
+
+      >
+
+      > **Étape 2.** Audit : la requête de comptage de lignes (**attendu** `65 | 65`) et les deux requêtes `EXCEPT` (**attendu** des en-têtes seulement). Puis regarde la ligne avec un pays NULL (**attendu** `2025-08-01`, 1 commande, 16).
+
+      >
+
+      > **Étape 3 (facultative mais instructive).** Casse l''audit exprès : dans `fct_monthly_revenue.sql`, écris `where status not in (''returned'')`, lance `dbt run -s fct_monthly_revenue`, et lance la requête de comptage de la [section 9.10](/app/lessons/c09-s10). **Attendu :** `11 | 12`. Remets la ligne, relance, vérifie `0 | 0`.
+
+      >
+
+      > **Étape 4.** Remplace `models/marts/fct_orders.sql` par la nouvelle version ([section 9.11](/app/lessons/c09-s11)). *Avant* de le construire, lance les deux requêtes `EXCEPT` contre `dbt_adnane.fct_orders`. **Attendu :** des en-têtes seulement. Puis :
+
+      >
+
+      > ```bash
+
+      > $ dbt build --select fct_orders+
+
+      > ```
+
+      >
+
+      > **Attendu :** `PASS=2` (`fct_orders` et `dim_customers`).
+
+      >
+
+      > **Étape 5.** Supprime le model legacy et construis tout :
+
+      >
+
+      > ```bash
+
+      > $ git rm -r -q models/legacy
+
+      > $ dbt build
+
+      > ```
+
+      >
+
+      > **Attendu :** `Done. PASS=19 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=19`. Vérifie l''information schema (**attendu :** `legacy_monthly_revenue` toujours listée), supprime la view dans le CLI DuckDB, et revérifie (**attendu :** 9 relations).
+
+      >
+
+      > **Étape 6.** Vérifications finales :
+
+      >
+
+      > ```bash
+
+      > $ dbt ls --resource-type model
+
+      > $ dbt show --select fct_monthly_revenue --limit 3
+
+      > ```
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > jaffle_dbt.marts.dim_customers
+
+      > jaffle_dbt.marts.fct_monthly_revenue
+
+      > jaffle_dbt.marts.fct_orders
+
+      > jaffle_dbt.intermediate.int_orders__enriched
+
+      > jaffle_dbt.intermediate.int_payments__successful
+
+      > jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers
+
+      > jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__order_items
+
+      > jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders
+
+      > jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__products
+
+      > jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      >
+
+      > Previewing node ''fct_monthly_revenue'':
+
+      > | order_month | country | number_of_orders | revenue |
+
+      > | ----------- | ------- | ---------------- | ------- |
+
+      > |  2025-01-01 | Germany |                1 |    39.8 |
+
+      > |  2025-03-01 | France  |                3 |    99.6 |
+
+      > |  2025-05-01 | Morocco |                7 |   133.5 |
+
+      > ```
+
+      >
+
+      > (`dbt show --select` ne lit pas la table stockée : il réexécute le `select` compilé du model et affiche les premières lignes. Cette requête n''a pas d''`order by`, donc l''ordre des lignes n''est pas fixé : tes trois lignes peuvent être différentes.)
+
+      >
+
+      > **Étape 7.** Commite et compare :
+
+      >
+
+      > ```bash
+
+      > $ git status --short
+
+      > D  models/legacy/legacy_monthly_revenue.sql
+
+      >  M models/marts/fct_orders.sql
+
+      > ?? models/intermediate/int_orders__enriched.sql
+
+      > ?? models/marts/fct_monthly_revenue.sql
+
+      > $ git add .
+
+      > $ git commit -m "Refactor legacy revenue into int_orders__enriched and fct_monthly_revenue; fct_orders reuses int_orders__enriched"
+
+      > $ git log --oneline -3
+
+      > 4cc728f Refactor legacy revenue into int_orders__enriched and fct_monthly_revenue; fct_orders reuses int_orders__enriched
+
+      > 452cde6 Add legacy monthly revenue model (copied from the old tool)
+
+      > 186aac9 Configure materializations; add ephemeral int_payments__successful
+
+      > $ git diff ref-ch09 --stat
+
+      >  dbt_project.yml | 8 ++++----
+
+      >  1 file changed, 4 insertions(+), 4 deletions(-)
+
+      > ```
+
+      >
+
+      > **Attendu :** tes hashes diffèrent ; `git diff ref-ch09 --stat` ne liste que `dbt_project.yml`, pour les mêmes commentaires sans danger qu''au [chapitre 8](/app/modules/c08-materializations) (rien du tout si tu ne les as pas tapés). Aucun fichier de model n''est listé : tes models sont identiques à la référence. L''historique de la référence a les deux mêmes commits : `git log --oneline ref-ch08..ref-ch09` les liste, et `git show ref-ch09~1 --stat` montre le fichier legacy.
+
+      >'
+  lessons/c09-s12/title:
+    h: 22bacf36a9
+    t: '9.12 Étape 7 : supprimer le model legacy'
+  lessons/c09-s13/body:
+    h: 65157ab009
+    t: 'La méthode est la même dans la dbt platform ; quelques outils la rendent plus confortable.
+
+
+      - **IDE Studio.** Ouvre `fct_monthly_revenue.sql` et regarde l''onglet *Lineage* : le model avec deux niveaux de parents et d''enfants. Un model sans flèche entrante est ton model legacy écrit en dur. Le bouton **Build** peut construire le model *avec ses models en amont*, ce qui est `dbt build --select +fct_monthly_revenue`. Le bouton **Preview** exécute le SQL de l''onglet actif de l''éditeur, sauvegardé ou non, donc tu peux taper une requête d''audit `EXCEPT` avec `ref()` et la prévisualiser, comme `dbt show --inline`.
+
+
+      - **Catalog.** Le lineage du projet montre quels marts dépendent d''un model intermediate avant que tu le changes, et ses filtres (la materialization, par exemple) t''aident à repérer les longues chaînes de views.
+
+
+      - **Pull requests et CI.** Un refactoring est un candidat parfait pour une pull request : le relecteur lit le diff, et un job de CI (chapitre 25) construit les models modifiés et leurs enfants. Beaucoup d''équipes ajoutent la requête d''audit à la description de la pull request.'
+  lessons/c09-s13/title:
+    h: 003beff302
+    t: 9.13 Dans la dbt platform
+  lessons/c09-sum/body:
+    h: 0215359028
+    t: '- **Modularité** : de petits models avec un seul travail chacun, reliés avec `ref()`. **DRY** : un foyer par règle (models, macros, packages, configs de dossier, doc blocks), pas un seul model géant.
+
+
+      - Trois couches : **staging** (un model par table source, seul endroit pour `source()`, renommages/casts, views), **intermediate** (étapes conçues dans un but précis, nommées avec un verbe, pas pour les utilisateurs finaux, ephemeral ou views), **marts** (entités métier, larges, tables).
+
+
+      - Noms : `stg_<source>__<entity>s` (double underscore), `int_<entity>s__<verb>s` dans notre projet (le guide de dbt Labs : `int_<entity>s_<verb>s`, underscore simple), `fct_`/`dim_` ou noms d''entités simples. Dossiers staging par système source ; intermediate et marts par domaine métier.
+
+
+      - DAG propre : les flèches vont dans un seul sens ; pas de `source()` en dehors du staging ; pas de cycles (la seule règle que dbt impose : « Found a cycle ») ; pas de logique dupliquée ; pas de re-jointure ; pas de longues chaînes de views ; pas de noms écrits en dur ; pas trop de jointures.
+
+
+      - Les tables écrites en dur sont invisibles : le model devient un root model, `dbt ls -s +model+` ne montre rien autour de lui.
+
+
+      - Méthode de refactoring : migrer 1:1 → `source()` → (à côté) → regroupement en CTEs → découper en staging / intermediate / final → audit.
+
+
+      - Audite avec des comptages de lignes et `EXCEPT` dans les *deux* sens ; `EXCEPT` cache les doublons et compare par position. Prouve que ton audit peut échouer. `audit_helper` l''automatise (chapitre 11).
+
+
+      - Supprimer un model laisse sa relation dans le warehouse : supprime-la toi-même, après avoir prévenu ses utilisateurs.
+
+
+      - Lis le lineage avec les graph operators de `dbt ls`, le site de docs, l''onglet Lineage de l''IDE Studio et Catalog.'
+  lessons/c09-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 34957b22a3
+    t: Chapitre 9 — Modularité, DRY et refactoring
+  quiz/questions/c09-q01/explanation:
+    h: 61c29c790b
+    t: Un endroit par règle, réutilisé partout. A est la croyance erronée classique (piège T56). C et D confondent DRY avec l'évitement de mots répétés ; les tests sont attachés à de nombreux models et c'est très bien.
+  quiz/questions/c09-q01/options/0:
+    h: cc3d2fde93
+    t: Toute la logique métier est écrite dans un seul grand model, donc elle est à un seul endroit.
+  quiz/questions/c09-q01/options/1:
+    h: 1ad01cacba
+    t: Chaque morceau de logique est défini une fois (un model, une macro) et réutilisé avec `ref()` ou un appel de macro.
+  quiz/questions/c09-q01/options/2:
+    h: e45a62dc2f
+    t: Les models ne doivent pas utiliser de CTEs, pour éviter de répéter le mot `with`.
+  quiz/questions/c09-q01/options/3:
+    h: ec8d329b70
+    t: Chaque test n'est écrit qu'une seule fois dans tout le projet.
+  quiz/questions/c09-q01/prompt:
+    h: fab782eeb2
+    t: Que veut dire DRY dans un projet dbt ?
+  quiz/questions/c09-q02/explanation:
+    h: c1dc38b0fc
+    t: 'Le staging est le seul point d''entrée des données brutes. B et C fonctionnent techniquement mais cassent la structure (piège T40). D : les models intermediate lisent les staging models avec `ref()`.'
+  quiz/questions/c09-q02/options/0:
+    h: 13740e24da
+    t: Les staging models seulement, un par table source.
+  quiz/questions/c09-q02/options/1:
+    h: da3894114e
+    t: Les models mart, parce qu'ils sont les plus proches du métier.
+  quiz/questions/c09-q02/options/2:
+    h: ef1f8499aa
+    t: N'importe quel model qui a besoin de données brutes.
+  quiz/questions/c09-q02/options/3:
+    h: ab5d64df08
+    t: Les models intermediate, pour que le staging reste simple.
+  quiz/questions/c09-q02/prompt:
+    h: a08a27222e
+    t: Dans la structure recommandée, quels models doivent appeler `source()` ?
+  quiz/questions/c09-q03/explanation:
+    h: 72fd64140e
+    t: (source et entité séparées par un double underscore).
+  quiz/questions/c09-q03/prompt:
+    h: 6136f47509
+    t: Selon la convention de ce livre, le staging model de la table `payments` de la source `stripe` s'appelle \_\_\_\_\_\_.
+  quiz/questions/c09-q04/extra/right/0:
+    h: 4f9a1cba3d
+    t: Des entités métier à un grain clair, généralement des tables, lues par des outils de BI.
+  quiz/questions/c09-q04/extra/right/1:
+    h: 7429f2c8ef
+    t: Des tables brutes chargées par un autre outil, déclarées en YAML.
+  quiz/questions/c09-q04/extra/right/2:
+    h: d9cd3fda94
+    t: 'Un model par table brute : renommages, casts, calculs simples ; généralement des views.'
+  quiz/questions/c09-q04/extra/right/3:
+    h: 892ac2aaa1
+    t: Des étapes conçues dans un but précis (jointures, nouveau grain, logique isolée), non exposées aux utilisateurs finaux.
+  quiz/questions/c09-q04/options/0:
+    h: d9390b2c40
+    t: staging
+  quiz/questions/c09-q04/options/1:
+    h: ce03a80127
+    t: intermediate
+  quiz/questions/c09-q04/options/2:
+    h: 4d73baef51
+    t: marts
+  quiz/questions/c09-q04/options/3:
+    h: bce16dd026
+    t: sources
+  quiz/questions/c09-q04/prompt:
+    h: a547c40253
+    t: Associe chaque couche à sa description.
+  quiz/questions/c09-q05/explanation:
+    h: 45829977c0
+    t: 'Un mart lit directement une source : il devrait faire `ref(''stg_stripe__payments'')` (qui renomme aussi `orderid` et convertit les centimes). La ligne 3 est correcte (`ref` vers le staging). Les lignes 9–10 n''utilisent que les CTEs.'
+  quiz/questions/c09-q05/prompt:
+    h: 2577174db8
+    t: Ce model mart s'exécute sans erreur. Quelle ligne enfreint les règles recommandées du DAG ?
+  quiz/questions/c09-q06/explanation:
+    h: 4e1af08741
+    t: A est un root model avec des dépendances cachées (écrites en dur) ; B est une dépendance à l'envers. C et E sont normaux (les marts et les models intermediate combinent plusieurs entrées). D est la structure recommandée.
+  quiz/questions/c09-q06/options/0:
+    h: 597eb7a5ae
+    t: Un model sans parents qui lit des tables brutes.
+  quiz/questions/c09-q06/options/1:
+    h: ad00db8c5a
+    t: Un staging model avec une flèche qui vient d'un model mart.
+  quiz/questions/c09-q06/options/2:
+    h: 41e6a256f0
+    t: Un mart qui fait ref vers deux models intermediate.
+  quiz/questions/c09-q06/options/3:
+    h: 1cb962a578
+    t: Un staging model pour chaque table source.
+  quiz/questions/c09-q06/options/4:
+    h: 4c9edfdd80
+    t: Un model intermediate avec deux parents.
+  quiz/questions/c09-q06/prompt:
+    h: 953b1e90f7
+    t: Quelles deux observations dans un graphe de lineage sont des signaux d'alerte ?
+  quiz/questions/c09-q07/explanation:
+    h: f616a7ff57
+    t: Migrer, sources, regroupement en CTEs, découpage en models, audit. (En pratique, tu audites aussi après chaque étape, comme nous l'avons fait.)
+  quiz/questions/c09-q07/options/0:
+    h: 635966c782
+    t: Auditer le nouveau résultat contre le legacy, dans les deux sens.
+  quiz/questions/c09-q07/options/1:
+    h: 195e2b43fb
+    t: Réorganiser la requête en CTEs d'import, logiques et finale.
+  quiz/questions/c09-q07/options/2:
+    h: f55b21b3a7
+    t: Copier la requête legacy dans un model sans changement et la faire fonctionner.
+  quiz/questions/c09-q07/options/3:
+    h: 03b0948043
+    t: Remplacer les noms de tables écrits en dur par `source()`.
+  quiz/questions/c09-q07/options/4:
+    h: c2721c3f9d
+    t: Déplacer le nettoyage dans le staging et la logique partagée dans des models intermediate ; garder un model final mince.
+  quiz/questions/c09-q07/prompt:
+    h: c7492f5030
+    t: 'Mets ces étapes de refactoring dans l''ordre de la méthode dbt :'
+  quiz/questions/c09-q08/explanation:
+    h: cc67c4ab70
+    t: 'Un seul sens rate les lignes en plus. `EXCEPT` supprime les doublons (`EXCEPT ALL` les garde), donc les doublons peuvent se cacher : compare aussi les comptages. `EXCEPT` compare les colonnes par position.'
+  quiz/questions/c09-q08/options/0:
+    h: 8db5621682
+    t: Si `legacy except new` ne renvoie aucune ligne, les deux models sont identiques.
+  quiz/questions/c09-q08/options/1:
+    h: 0e3556ec21
+    t: Des résultats `EXCEPT` vides dans les deux sens plus des nombres de lignes égaux sont une forte preuve d'égalité.
+  quiz/questions/c09-q08/options/2:
+    h: 0728dcd0b4
+    t: '`EXCEPT` garde les lignes en double, donc les doublons apparaissent toujours comme des différences.'
+  quiz/questions/c09-q08/options/3:
+    h: 652005d62e
+    t: Les deux requêtes doivent renvoyer les mêmes colonnes dans le même ordre.
+  quiz/questions/c09-q08/prompt:
+    h: 475f05e3d5
+    t: 'Affirmations sur l''audit d''un refactoring avec SQL :'
+  quiz/questions/c09-q09/explanation:
+    h: 120d422818
+    t: 'dbt ne supprime jamais les relations qu''il ne gère plus. A est la croyance erronée courante. C : les sauvegardes n''existent que pendant un swap. D : rien ne change la view.'
+  quiz/questions/c09-q09/options/0:
+    h: d80a44a452
+    t: dbt l'a supprimée à la fin du build.
+  quiz/questions/c09-q09/options/1:
+    h: 49d7ffbced
+    t: Elle existe toujours, avec sa dernière définition ; tu dois la supprimer toi-même.
+  quiz/questions/c09-q09/options/2:
+    h: 2270f4dfe1
+    t: dbt l'a renommée en `legacy_x__dbt_backup`.
+  quiz/questions/c09-q09/options/3:
+    h: 1c093a1639
+    t: Elle est maintenant vide.
+  quiz/questions/c09-q09/prompt:
+    h: 5fd3dbcc38
+    t: Tu supprimes `models/legacy/legacy_x.sql` et `dbt build` est vert. Qu'en est-il de la view `legacy_x` dans ton schema de développement ?
+  quiz/questions/c09-q10/explanation:
+    h: 6ebaaa4176
+    t: 'Seuls `source()` et `ref()` créent des arêtes. A : les views ont des parents comme n''importe quel model. C : les graph operators fonctionnent sur chaque node. D : les tests n''ont rien à voir avec les arêtes.'
+  quiz/questions/c09-q10/options/0:
+    h: 8711e50af1
+    t: Le model est une view, et les views n'ont pas de parents.
+  quiz/questions/c09-q10/options/1:
+    h: 591a63586d
+    t: Les tables sont écrites en dur, donc dbt ne sait pas que ce sont des dépendances.
+  quiz/questions/c09-q10/options/2:
+    h: 9725639ade
+    t: L'opérateur `+` ne fonctionne que sur les models mart.
+  quiz/questions/c09-q10/options/3:
+    h: a321c8546b
+    t: Les sources ne sont pas testées.
+  quiz/questions/c09-q10/prompt:
+    h: '009e085461'
+    t: '`dbt ls --select +legacy_monthly_revenue+` n''affiche que le model lui-même, alors que le model lit trois tables brutes. Pourquoi ?'
+  quiz/questions/c09-q11/explanation:
+    h: daace20f3c
+    t: 'dbt n''impose pas les règles de couches (seulement les cycles). A et C décrivent des vérifications que dbt ne fait pas. D : dbt ne réécrit jamais ton SQL.'
+  quiz/questions/c09-q11/options/0:
+    h: d8fce0b164
+    t: Il échoue avec « sources can only be used in staging models ».
+  quiz/questions/c09-q11/options/1:
+    h: 8b8ee91920
+    t: Il exécute le model normalement ; le problème est la structure du projet, pas une erreur.
+  quiz/questions/c09-q11/options/2:
+    h: 182c0460a9
+    t: Il affiche un warning et saute le model.
+  quiz/questions/c09-q11/options/3:
+    h: 7787af7828
+    t: Il remplace automatiquement la source par le staging model.
+  quiz/questions/c09-q11/prompt:
+    h: '5416802434'
+    t: Un model mart fait un select depuis `{{ source('stripe', 'payments') }}`. Que fait `dbt run` ?
+  quiz/questions/c09-q12/explanation:
+    h: 75a727b696
+    t: 'DRY : une définition, deux `ref`. A garde deux copies qui finiront par diverger. C détruit la modularité. D change la materialization, pas la duplication.'
+  quiz/questions/c09-q12/options/0:
+    h: 2d3280220e
+    t: Garder les deux CTEs mais ajouter un commentaire qui pointe vers l'autre model.
+  quiz/questions/c09-q12/options/1:
+    h: 8ee59e189e
+    t: Mettre la somme dans un seul model (par exemple un model intermediate) et le référencer avec `ref` depuis les deux marts.
+  quiz/questions/c09-q12/options/2:
+    h: 929e86bebb
+    t: Fusionner les deux marts en un seul gros model.
+  quiz/questions/c09-q12/options/3:
+    h: 1d7b9cc145
+    t: Transformer les deux marts en views.
+  quiz/questions/c09-q12/prompt:
+    h: 6ed143f19d
+    t: Deux marts contiennent chacun une CTE qui additionne les paiements réussis par commande. Quel est le meilleur refactoring ?
+  quiz/questions/c09-q13/explanation:
+    h: 31f34faeb2
+    t: Un cycle n'a aucun ordre de construction ; dbt refuse de s'exécuter (piège T41). A, B et D décrivent des comportements qui n'existent pas.
+  quiz/questions/c09-q13/options/0:
+    h: c039035983
+    t: dbt construit `stg_customers` d'abord, puis `dim_customers`.
+  quiz/questions/c09-q13/options/1:
+    h: 7639b80ad3
+    t: dbt construit chaque model deux fois jusqu'à ce que les résultats soient stables.
+  quiz/questions/c09-q13/options/2:
+    h: cf113a697c
+    t: 'dbt s''arrête avant de rien exécuter : « Found a cycle ».'
+  quiz/questions/c09-q13/options/3:
+    h: eb5661c6b8
+    t: dbt les construit, mais le graphe de lineage des docs montre une erreur.
+  quiz/questions/c09-q13/prompt:
+    h: 82007a91b7
+    t: '`stg_customers` contient `{{ ref(''dim_customers'') }}` et `dim_customers` fait ref vers `stg_customers`. Que se passe-t-il quand tu lances `dbt build` ?'
+  quiz/questions/c09-q14/explanation:
+    h: e6f5129a38
+    t: (par exemple `enriched`, `pivoted`, `joined`, `summed_to_customer`).
+  quiz/questions/c09-q14/prompt:
+    h: 121bdc713c
+    t: Nos models intermediate suivent le motif `int_<entity>s__<…>s`, comme dans `int_orders__enriched`. La dernière partie du nom est un \_\_\_\_\_\_ qui dit ce que fait le model.
+  quiz/questions/c09-q15/explanation:
+    h: 3836c352f3
+    t: 'Le résultat legacy est ta référence d''audit jusqu''à la fin. A n''est pas une raison. C est faux. D : rien n''est automatique ; tu fais pointer toi-même l''outil de BI vers le nouveau model.'
+  quiz/questions/c09-q15/options/0:
+    h: 55cbb5aac5
+    t: C'est plus rapide à taper.
+  quiz/questions/c09-q15/options/1:
+    h: 9fe1e38cb6
+    t: Le model legacy reste intact, donc tu peux comparer son résultat avec les nouveaux models à chaque étape.
+  quiz/questions/c09-q15/options/2:
+    h: 657f3cedf9
+    t: dbt ne peut pas modifier un model existant.
+  quiz/questions/c09-q15/options/3:
+    h: a0a7f00517
+    t: Le nouveau model remplace automatiquement l'ancien dans l'outil de BI.
+  quiz/questions/c09-q15/prompt:
+    h: b961c55b8c
+    t: Pourquoi dbt Labs recommande-t-il de refactoriser *à côté* plutôt que *sur place* ?
+  quiz/questions/c09-q16/explanation:
+    h: 59ee86fb2b
+    t: 'Nettoyer une fois, au point d''entrée, pour que chaque model en aval reçoive les mêmes noms et les mêmes unités. A répète la logique. C la cache à dbt. D : les seeds servent à de petites données statiques.'
+  quiz/questions/c09-q16/options/0:
+    h: cdae534c8b
+    t: Dans chaque mart qui utilise les paiements.
+  quiz/questions/c09-q16/options/1:
+    h: 3861ce4199
+    t: Dans le staging model de la table payments.
+  quiz/questions/c09-q16/options/2:
+    h: adcd191322
+    t: Dans l'outil de BI.
+  quiz/questions/c09-q16/options/3:
+    h: 689352731f
+    t: Dans un seed.
+  quiz/questions/c09-q16/prompt:
+    h: 0d396b42ab
+    t: Où doivent vivre le renommage de `orderid` en `order_id` et la conversion des centimes en dollars ?
+  quiz/questions/c09-q17/explanation:
+    h: 8948a11485
+    t: 'Le staging renomme, caste et fait des calculs simples. Les jointures et les agrégations changent le grain : elles ont leur place dans des models intermediate ou mart.'
+  quiz/questions/c09-q17/options/0:
+    h: 91f4be6789
+    t: Renommer une colonne.
+  quiz/questions/c09-q17/options/1:
+    h: 4a7b1194da
+    t: Joindre orders avec customers.
+  quiz/questions/c09-q17/options/2:
+    h: ac705bd086
+    t: Caster une colonne de texte en date.
+  quiz/questions/c09-q17/options/3:
+    h: f9f5b7d1bf
+    t: Agréger les commandes par mois.
+  quiz/questions/c09-q17/prompt:
+    h: 81207bd996
+    t: Cela a-t-il sa place dans un staging model ?
+  quiz/questions/c09-q18/explanation:
+    h: 68ed046275
+    t: Les models intermediate sont des briques internes ; les tableaux de bord lisent les marts. C rendrait le model impossible à interroger. D duplique la logique en dehors de dbt.
+  quiz/questions/c09-q18/options/0:
+    h: 88b04fc57a
+    t: 'Très bien : les models intermediate sont conçus pour les tableaux de bord.'
+  quiz/questions/c09-q18/options/1:
+    h: ace2323643
+    t: Les models intermediate ne sont pas destinés aux utilisateurs finaux ; construis ou utilise un mart qui expose ces données.
+  quiz/questions/c09-q18/options/2:
+    h: 01fa64bb8d
+    t: Rends le model intermediate ephemeral pour que le tableau de bord soit plus rapide.
+  quiz/questions/c09-q18/options/3:
+    h: 9623827d5f
+    t: Copie son SQL dans l'outil de BI.
+  quiz/questions/c09-q18/prompt:
+    h: 3bdcc127fc
+    t: Un développeur BI veut construire un tableau de bord directement sur `int_orders__enriched`. Quelle est la meilleure réponse ?
+  quiz/questions/c09-q19/explanation:
+    h: 99c860c6a3
+    t: 'Le motif intermediate du guide est `int_<entity>s_<verb>s`, avec un underscore simple (le double underscore de notre projet est un choix d''équipe, aussi valide). B est un nom de staging, et le staging n''agrège pas. C n''a ni préfixe `int_` ni verbe. D : `dim_` est un préfixe de mart, pour une entité, pas pour une étape intermediate.'
+  quiz/questions/c09-q19/options/0:
+    h: 719689da25
+    t: '`int_orders_summed_to_customer.sql`'
+  quiz/questions/c09-q19/options/1:
+    h: 9ff73fbdd4
+    t: '`stg_jaffle_shop__orders_summed.sql`'
+  quiz/questions/c09-q19/options/2:
+    h: 66c3362350
+    t: '`intermediate__orders__customer.sql`'
+  quiz/questions/c09-q19/options/3:
+    h: 8863c4367c
+    t: '`dim_orders_summed.sql`'
+  quiz/questions/c09-q19/prompt:
+    h: b4bdd88e3f
+    t: Une équipe suit à la lettre le guide de structure de dbt Labs. Quel nom de fichier correspond à la convention du guide pour un model intermediate à l'échelle de l'entreprise qui additionne les commandes par client ?
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: 691086bdba
+    t: Un projet modulaire est construit à partir de petits models qui font chacun un seul travail et passent leur résultat au suivant, des sources au staging, à l'intermediate et aux marts.
+  title:
+    h: 8676b1bf32
+    t: Modularité, DRY et refactoring

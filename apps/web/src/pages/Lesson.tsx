@@ -118,6 +118,7 @@ export default function LessonPage() {
       </nav>
 
       <article style={{ minWidth: 0 }}>
+        {d.translated === false && <div className="translate-note" role="note"><Icon name="lang" size={16} /><span>{d.written_in === 'en' ? t('This lesson is not translated into French yet: it is shown in English. The terms you point at are still explained in French.') : t('This lesson is not translated into English yet: it is shown in French.')}</span></div>}
         <div className="stack" style={{ gap: 8, marginBottom: 28, maxWidth: 'var(--reading-max)' }}>
           <Eyebrow tone="primary">{tx('{0} · {1} min', d.lesson.kind === 'demo' ? t('Demonstration') : t('Lesson'), d.lesson.minutes)}</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>

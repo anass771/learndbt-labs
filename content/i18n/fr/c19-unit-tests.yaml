@@ -1,0 +1,832 @@
+# Translation of c19-unit-tests (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c19-unit-tests
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 088b1fc4ea
+    t: 'Les unit tests : le YAML `unit_tests:` (`model`, `given`, `expect`, `overrides`, `versions`), les formats d''entrée `dict`, `csv` et `sql`, les fichiers de fixtures, et la différence avec les data tests.'
+  intro/objectives/1:
+    h: 7ddf82ce7c
+    t: 'Tester unitairement un model incrémental : `overrides: macros: is_incremental`, et l''entrée `this`.'
+  intro/objectives/2:
+    h: 2f5497d798
+    t: 'Où s''exécutent les unit tests : `dbt test`, `dbt build` (avant le model), développement et CI, et comment les exclure de la production (`--exclude-resource-type unit_test`, `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES`).'
+  intro/objectives/3:
+    h: ee2c23db30
+    t: Ce que fait un unit test en échec dans `dbt build`, et l'échec « brand-new schema » d'un test qui simule `this`.
+  intro/objectives/4:
+    h: b55d32af8b
+    t: Construire des parents vides avec `--empty` pour que les unit tests puissent s'exécuter.
+  intro/objectives/5:
+    h: d3047d82eb
+    t: 'Les unit tests sur un model versionné (un test par version, `versions: include/exclude`).'
+  lessons/c19-s00/body:
+    h: 854a0d2800
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 5.1** Les unit tests : le YAML `unit_tests:` (`model`, `given`, `expect`, `overrides`, `versions`), les formats d''entrée `dict`, `csv` et `sql`, les fichiers de fixtures, et la différence avec les data tests.
+
+      >
+
+      > - **EXAM 5.1** Tester unitairement un model incrémental : `overrides: macros: is_incremental`, et l''entrée `this`.
+
+      >
+
+      > - **EXAM 5.3** Où s''exécutent les unit tests : `dbt test`, `dbt build` (avant le model), développement et CI, et comment les exclure de la production (`--exclude-resource-type unit_test`, `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES`).
+
+      >
+
+      > - **EXAM 4.1** Ce que fait un unit test en échec dans `dbt build`, et l''échec « brand-new schema » d''un test qui simule `this`.
+
+      >
+
+      > - **EXAM 1.12** Construire des parents vides avec `--empty` pour que les unit tests puissent s''exécuter.
+
+      >
+
+      > - **EXAM 2.2** Les unit tests sur un model versionné (un test par version, `versions: include/exclude`).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Tous tes data tests du [chapitre 18](/app/modules/c18-data-tests) passent. Cela veut-il dire que tes models sont corrects ? Pas vraiment. Un data test regarde les données que tu as *aujourd''hui*. Si aujourd''hui il n''y a aucune commande remboursée, aucun client sans commande, aucun paiement de 1 centime, ta logique pour ces cas n''est jamais vérifiée. Un jour une telle ligne arrive, et le bug va droit au dashboard.
+
+      >
+
+      > Un *unit test* vérifie la logique elle-même. Tu inventes quelques lignes d''entrée (y compris les cas étranges), tu écris les lignes que le model devrait produire, et dbt compare. C''est comme une cuisine d''essai : avant de changer la recette pour 300 clients, tu cuisines une petite portion avec des ingrédients connus et tu goûtes.
+
+      >
+
+      > Les unit tests sont arrivés dans dbt 1.8 et font partie de l''objectif d''examen 5.1. Attends-toi à des questions sur les clés YAML, les trois formats d''entrée, le cas incrémental (`is_incremental` et `this`), l''ordre d''exécution dans `dbt build`, et la règle « en développement et en CI, pas en production ». Dans ce chapitre tu écris cinq unit tests pour le projet d''entraînement et tu rencontres chaque message d''erreur que rencontre un débutant.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > Un unit test vérifie la logique SQL d''un model : tu donnes de fausses lignes pour chaque `ref()` et `source()` qu''il lit (`given`), tu écris les lignes que tu attends (`expect`), et dbt compare la sortie du model avec elles. dbt exécute les unit tests avec `dbt test` et `dbt build` (juste avant le model qu''ils testent), mais il a quand même besoin que les parents directs existent dans le warehouse, parce qu''il y lit leurs types de colonnes. Teste unitairement la logique complexe et les cas limites, exécute les tests en développement et en CI, et exclus-les des exécutions de production avec `--exclude-resource-type unit_test`.
+
+      >'
+  lessons/c19-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c19-s01/body:
+    h: 975e866f28
+    t: '> [!ANALOGY]
+
+      >
+
+      > Une usine automobile vérifie ses voitures de deux façons. Sur le banc d''essai, un ingénieur pose *un* moteur sur un support, lui envoie une quantité précise de carburant et d''air, et mesure la puissance : cela vérifie la conception (un unit test). En bout de chaîne de production, un inspecteur vérifie *chaque vraie voiture* qui sort de l''usine : cela vérifie la production (un data test). Il te faut les deux. Une conception parfaite construite avec de mauvaises pièces donne une mauvaise voiture ; des pièces parfaites assemblées avec une mauvaise conception donnent aussi une mauvaise voiture.
+
+      >
+
+
+      Un **unit test** teste la logique d''un model en isolation. Les fausses lignes d''entrée s''appellent des **fixtures** : elles remplacent (*mock*) les vraies tables que le model lit.
+
+
+      |                   | **Data test** ([chapitre 18](/app/modules/c18-data-tests)) | **Unit test** (ce chapitre)                            |
+
+      |:------------------|:----------------------------------------------------------|:--------------------------------------------------------|
+
+      | Vérifie            | les vraies données dans le warehouse                            | la logique SQL d''un model                              |
+
+      | Entrée             | les vraies tables                                           | de petites fausses lignes que tu écris (`given`)             |
+
+      | Passe quand         | la requête renvoie 0 ligne en échec                          | la sortie du model égale les lignes attendues (`expect`)  |
+
+      | Défini dans        | YAML (`data_tests:`) ou `tests/*.sql`                           | YAML, sous la clé de premier niveau `unit_tests:`, dans `models/` |
+
+      | Dans `dbt build`     | s''exécute *après* le model                                    | s''exécute *avant* le model                                 |
+
+      | Le résultat peut changer | chaque jour, quand les données changent                          | seulement quand le code (ou le test) change                |
+
+      | Où l''exécuter      | développement, CI, production                               | développement et CI seulement                                 |
+
+
+      Les deux dernières lignes sont liées. Un unit test a des entrées fixes, donc son résultat en production serait toujours le même qu''en CI. Le relancer dans chaque job de production ne fait que coûter de l''argent. Un data test, au contraire, doit s''exécuter en production, parce que les données changent chaque jour.
+
+
+      > [!TRAP]
+
+      >
+
+      > **Les unit tests ne regardent pas tes données** (piège T126). Ils ne lisent jamais les vraies lignes des tables d''entrée, et ils ne peuvent pas trouver la commande 159 ni un id dupliqué dans le warehouse. Leur travail est de prouver que la *transformation* est juste pour les cas auxquels tu as pensé. Une réponse d''examen comme « ajoute un unit test pour détecter les doublons dans la table brute des commandes » est fausse : c''est un data test.
+
+      >'
+  lessons/c19-s01/title:
+    h: 106e92cc3e
+    t: 19.1 Data tests et unit tests
+  lessons/c19-s02/body:
+    h: 3118b90f57
+    t: "Les unit tests vivent dans un fichier YAML à l'intérieur de `models/` (n'importe quel nom ; nous utilisons `_<folder>__unit_tests.yml`), sous la clé de premier niveau `unit_tests:`. Pas dans `tests/` : ce dossier est pour les data tests. Voici la liste complète des clés :\n\n**la spécification unit_tests (toutes les clés)**\n\n```yaml\nunit_tests:\n  - name: <unique name of the test>\n    description: <optional text>\n    model: <the model to test>\n    versions:                    # optional, for versioned models\n      include: [<versions>]      # or exclude: [<versions>]\n    config:                      # optional\n      tags: <string or list>\n      meta: {...}\n      enabled: true | false      # default true\n    given:                       # one entry per ref() / source() of the model\n      - input: ref('<model or seed>') | source('<source>', '<table>') | this\n        format: dict | csv | sql # default dict\n        rows: <the rows>         # or fixture: <file name in tests/fixtures/>\n    expect:\n      format: dict | csv | sql   # default dict\n      rows: <the expected rows>  # or fixture: <file name>\n    overrides:                   # optional\n      macros: {is_incremental: true, ...}\n      vars: {...}\n      env_vars: {...}\n```\n\nLe cœur est court : **`model`**, **`given`** (les entrées) et **`expect`** (la sortie). Écrivons le premier unit test du projet.\n\n## Un premier unit test : des centimes aux dollars\n\nStripe envoie les montants en centimes. `stg_stripe__payments` les convertit avec la macro `cents_to_dollars` du [chapitre 11](/app/modules/c11-jinja-macros-packages) : `cast(amount / 100 as decimal(16, 2))`. Division entière, arrondis, décimales… c'est exactement le genre de petite logique qui casse silencieusement. Le test donne trois paiements bruts, dont un montant de 1 centime :\n\n**models/staging/stripe/_stripe__unit_tests.yml**\n\n```yaml\nunit_tests:\n  - name: test_stg_stripe__payments_cents_to_dollars\n    description: Amounts arrive in cents and must leave staging in dollars, as exact decimals.\n    model: stg_stripe__payments\n    given:\n      - input: source('stripe', 'payments')\n        rows:\n          - {id: 1, orderid: 10, paymentmethod: credit_card, status: success, amount: 1250}\n          - {id: 2, orderid: 10, paymentmethod: coupon, status: success, amount: 1}\n          - {id: 3, orderid: 11, paymentmethod: credit_card, status: fail, amount: 1999}\n    expect:\n      rows:\n        - {payment_id: 1, payment_method: credit_card, amount: 12.50}\n        - {payment_id: 2, payment_method: coupon, amount: 0.01}\n        - {payment_id: 3, payment_method: credit_card, amount: 19.99}\n```\n\nLis-le attentivement :\n\n- `input: source('stripe', 'payments')` est écrit exactement comme dans le model. Chaque `ref()` et `source()` du model a besoin d'une entrée (ce model n'en a qu'une).\n\n- Les lignes d'entrée utilisent les noms de colonnes **bruts** (`orderid`, `paymentmethod`), parce qu'elles remplacent la table brute. La source a aussi `created` et `_loaded_at` : nous ne les avons pas données, donc dbt les remplit avec NULL.\n\n- Les lignes attendues utilisent les noms de **sortie** du model. Nous n'avons listé que trois colonnes : dbt compare *seulement les colonnes que tu listes* dans `expect`. L'ordre des lignes n'a pas d'importance (nous les avons échangées : le test a quand même passé).\n\n## Ce que dbt en fait\n\ndbt compile le model, mais remplace chaque entrée par une CTE construite à partir de tes lignes. Voici le début du SQL compilé (dans `target/compiled/`, lignes vides retirées) :\n\n**target/compiled/.../test_stg_stripe__payments_cents_to_dollars.sql (extrait)**\n\n```sql\nwith\n __dbt__cte__stripe__payments as (\n-- Fixture for payments\nselect\n    cast(1 as INTEGER)\n as \"id\",\n    cast(10 as INTEGER)\n as \"orderid\",\n    cast('credit_card' as character varying)\n as \"paymentmethod\",\n    cast('success' as character varying)\n as \"status\",\n    cast(1250 as INTEGER)\n as \"amount\", cast(null as DATE) as \"created\", cast(null as TIMESTAMP) as \"_loaded_at\"\nunion all\nselect\n...\n), source as (\n\n    select * from __dbt__cte__stripe__payments\n\n),\n```\n\nDeux choses à remarquer. D'abord, `source('stripe', 'payments')` est devenu `__dbt__cte__stripe__payments` : la vraie table n'est pas lue. Ensuite, chaque valeur est **convertie vers le type de la vraie colonne** (`INTEGER`, `DATE`, `TIMESTAMP`…), et les colonnes manquantes sont `cast(null as ...)`. Pour connaître ces types, dbt demande au warehouse les colonnes de la vraie relation d'entrée. Retiens cela : c'est la raison de la plupart des erreurs de unit tests ([section 19.7](/app/lessons/c19-s07)).\n\ndbt exécute ensuite le model compilé, exécute tes lignes attendues, et compare les deux ensembles. S'ils sont égaux, le test passe.\n\n## Lire un unit test en échec\n\nPour voir un échec, nous avons introduit un bug dans la macro : `/ 10` au lieu de `/ 100`. Le unit test l'a attrapé :\n\n**dbt test –select test_stg_stripe__payments_cents_to_dollars (la flèche de dbt s'écrit -> ici)**\n\n```text\n22:17:21  1 of 1 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]\n22:17:21  1 of 1 FAIL 1 stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars . [FAIL 1 in 0.13s]\n...\n22:17:21  Failure in unit_test test_stg_stripe__payments_cents_to_dollars (models/staging/stripe/_stripe__unit_tests.yml)\n22:17:21\n\nactual differs from expected:\n\n@@,payment_id,payment_method,amount\n-> ,1         ,credit_card   ,12.50->125.00\n-> ,2         ,coupon        ,0.01->0.10\n-> ,3         ,credit_card   ,19.99->199.90\n```\n\nComment lire le diff :\n\n- La première ligne liste les colonnes comparées (les colonnes de `expect`).\n\n- Une ligne qui commence par une flèche est une ligne où certaines valeurs diffèrent. Dans une cellule, `expected->actual` : nous attendions `12.50`, le model a renvoyé `125.00`. (dbt affiche un vrai caractère flèche ; nous écrivons `->` dans ce livre.)\n\n- Le compte `FAIL 1` vaut toujours 1 pour un unit test : un unit test passe ou échoue en bloc, il ne compte pas de lignes.\n\nQuand des lignes entières manquent ou sont en trop, le diff les marque différemment. Nous avons changé la troisième ligne attendue en un paiement 4 qui n'existe pas :\n\n*Résultat*\n\n```text\nactual differs from expected:\n\n@@ ,payment_id,payment_method,amount\n...,...       ,...           ,...\n   ,2         ,coupon        ,0.01\n+++,3         ,credit_card   ,Decimal('19.99')\n---,4         ,gift_card     ,Decimal('5.00')\n```\n\n`+++` est une ligne que le model a renvoyée mais que tu n'attendais pas ; `---` est une ligne que tu attendais mais que le model n'a pas renvoyée. La ligne `...` veut dire « lignes inchangées non affichées ».\n\n> [!LAB|Lab pratique : ton premier unit test]\n>\n> **Objectifs de l'examen :** 5.1, 5.3\n>\n> **Étape 1.** Ouvre ton projet à la fin du [chapitre 18](/app/modules/c18-data-tests) (`git status` propre, venv actif). Crée le fichier `models/staging/stripe/_stripe__unit_tests.yml` avec le contenu montré à la [section 19.2](/app/lessons/c19-s02).\n>\n> **Étape 2.** Lance seulement les unit tests du projet :\n>\n> ```bash\n> $ dbt test --select test_type:unit\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 22:17:09  Found 15 models, 2 analyses, 45 data tests, 1 seed, 2 snapshots, 5 sources, 670 macros, 2 groups, 1 unit test\n> 22:17:09\n> 22:17:09  Concurrency: 4 threads (target='dev')\n> 22:17:09\n> 22:17:10  1 of 1 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]\n> 22:17:10  1 of 1 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars ... [PASS in 0.08s]\n> 22:17:10\n> 22:17:10  Finished running 1 unit test in 0 hours 0 minutes and 0.14 seconds (0.14s).\n> 22:17:10\n> 22:17:10  Completed successfully\n> 22:17:10\n> 22:17:10  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n> La ligne `Found` se termine maintenant par `1 unit test`. Le log montre le test sous la forme `model::test_name`.\n>\n> **Étape 3.** Trouve le SQL compilé du test et cherche `__dbt__cte__stripe__payments` :\n>\n> ```bash\n> $ find target/compiled -path '*unit_tests*' -name '*.sql'\n> ```\n>\n> Deux fichiers sont listés : `payments.sql` (la fixture seule) et `test_stg_stripe__payments_cents_to_dollars.sql` (tout le test). Ouvre le second.\n>\n> **Étape 4.** Casse la macro exprès : dans `macros/cents_to_dollars.sql`, dans la ligne de code `cast({{ column_name }} / 100 …)` (pas dans le commentaire au-dessus), remplace `/ 100` par `/ 10`. Lance `dbt test --select test_stg_stripe__payments_cents_to_dollars`. **Résultat attendu :** `FAIL 1` et le diff montré plus haut (`12.50->125.00`…).\n>\n> **Étape 5.** Annule le bug (`git restore macros/cents_to_dollars.sql`) et relance le test. **Résultat attendu :** `Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1`.\n>"
+  lessons/c19-s02/title:
+    h: 20de77715c
+    t: 19.2 Anatomie d'un unit test
+  lessons/c19-s03/body:
+    h: d763991874
+    t: "Les lignes de `given` et `expect` peuvent s'écrire dans trois formats. Choisis-en un par entrée avec `format:`.\n\n| **Format**           | **Comment tu écris les lignes**                                   | **Règles**                                                                   |\n|:---------------------|:-------------------------------------------------------------|:----------------------------------------------------------------------------|\n| `dict` (défaut) | une liste YAML de dictionnaires : `- {id: 1, status: success}`                      | Donne seulement les colonnes dont tu as besoin ; les autres sont NULL.                        |\n| `csv`           | du texte CSV après `rows: |` (ligne d'en-tête d'abord), ou un fichier CSV | Pareil : seulement les colonnes dont tu as besoin.                                            |\n| `sql`           | un `select` après `rows: |`, ou un fichier SQL                 | Tu dois donner **toutes** les colonnes. Pas de Jinja. Obligatoire pour les entrées ephemeral. |\n\nLe unit test de `dim_customers` utilise les trois formats, un par entrée, pour que tu puisses les comparer :\n\n**models/marts/_marts__unit_tests.yml (premier test)**\n\n```yaml\nunit_tests:\n  - name: test_dim_customers_lifetime_value\n    description: >\n      number_of_orders and lifetime_value come from fct_orders; a customer without\n      orders keeps 0 orders, 0 value and NULL dates.\n    model: dim_customers\n    given:\n      # format dict (the default): one YAML dictionary per row; missing columns are NULL\n      - input: ref('stg_jaffle_shop__customers')\n        rows:\n          - {customer_id: 1, first_name: Ana, last_name: Lopez, country: France}\n          - {customer_id: 2, first_name: Omar, last_name: Alami, country: Morocco}\n      # format csv: the rows as CSV text\n      - input: ref('fct_orders')\n        format: csv\n        rows: |\n          order_id,customer_id,order_date,status,amount\n          10,1,2025-03-01,completed,12.50\n          11,1,2025-04-15,returned,7.50\n          12,1,2025-05-01,placed,0\n      # format sql: a SELECT that returns ALL the columns of the input\n      - input: ref('country_regions')\n        format: sql\n        rows: |\n          select 'France' as country, 'Europe' as region, 'EUR' as currency\n          union all\n          select 'Morocco', 'Africa', 'MAD'\n    expect:\n      rows:\n        - {customer_id: 1, region: Europe, first_order_date: 2025-03-01, most_recent_order_date: 2025-05-01, number_of_orders: 3, lifetime_value: 20.00}\n        - {customer_id: 2, region: Africa, first_order_date: null, most_recent_order_date: null, number_of_orders: 0, lifetime_value: 0}\n```\n\nLe test est construit autour de **cas limites** (edge cases) : le client 1 a trois commandes de trois statuts différents, dont une commande placed de 0 dollar ; le client 2 n'a aucune commande. La ligne attendue du client 2 est la plus intéressante : `number_of_orders` doit valoir 0 (pas NULL), `lifetime_value` 0, et les dates NULL. C'est la logique `coalesce()` du model ; si quelqu'un retire un `coalesce` un jour, ce test échoue.\n\n## Chaque entrée est obligatoire, sauf les seeds\n\nQue se passe-t-il si tu oublies une entrée ? Nous avons retiré l'entrée `country_regions` :\n\n*Résultat*\n\n```text\n22:18:27  Failure in unit_test test_dim_customers_lifetime_value (models/marts/_marts__unit_tests.yml)\n22:18:27    Compilation Error in unit_test test_dim_customers_lifetime_value_v2 (models/marts/_marts__unit_tests.yml)\n  Unit_Test 'unit_test.jaffle_dbt.dim_customers.test_dim_customers_lifetime_value_v2' (models/marts/_marts__unit_tests.yml) depends on a node named 'country_regions' which was not found\n```\n\nLe message est déroutant (« node … not found » alors que le seed existe) : il veut dire « ce `ref()` n'a pas d'entrée dans le test ». Chaque `ref()` et `source()` du model a besoin d'une entrée dans `given`. Une entrée `source()` oubliée donne le même genre de message ; nous avons retiré l'entrée du test des paiements et obtenu 11974X. La source est déclarée correctement : le message veut seulement dire « aucune entrée n'a été donnée pour elle ». dbt ne se rabat jamais sur la vraie table.\n\n**Les seeds sont un cas particulier.** Pour un seed tu peux écrire l'entrée *sans lignes* : `- input: ref('country_regions')`. dbt utilise alors le contenu du fichier CSV du seed comme fixture. Nous l'avons essayé : le test a passé, et le SQL compilé contenait les six pays de `seeds/country_regions.csv`.\n\n## Fichiers de fixtures\n\nDes entrées longues rendent le YAML difficile à lire. Avec `fixture:` au lieu de `rows:`, dbt lit les lignes depuis un fichier dans `tests/fixtures/` (dans tes chemins de tests). Nous l'avons essayé avec deux fichiers CSV :\n\n**tests/fixtures/raw_payments_fixture.csv (expérience, non gardée)**\n\n```text\nid,orderid,paymentmethod,status,amount\n1,10,credit_card,success,1250\n2,10,coupon,success,1\n```\n\n**tests/fixtures/expected_payments_fixture.csv (expérience, non gardée)**\n\n```text\npayment_id,amount\n1,12.50\n2,0.01\n```\n\n**le unit test (expérience, non gardée)**\n\n```yaml\n- name: test_payments_from_fixture_files\n  model: stg_stripe__payments\n  given:\n    - input: source('stripe', 'payments')\n      format: csv\n      fixture: raw_payments_fixture\n  expect:\n    format: csv\n    fixture: expected_payments_fixture\n```\n\nLe test a passé. Tu écris le nom du fichier sans son extension, et `format` doit correspondre au fichier (`csv` ou `sql`).\n\n## Les entrées ephemeral demandent le format sql\n\nPour les lignes `dict` et `csv`, dbt lit les types de colonnes depuis la relation d'entrée dans le warehouse. Un model **ephemeral** n'a pas de relation, donc c'est impossible. Nous avons essayé un unit test sur `int_orders__payment_methods_pivoted`, dont l'entrée `int_payments__successful` est ephemeral ([chapitre 8](/app/modules/c08-materializations)), avec des lignes dict :\n\n*Résultat*\n\n```text\n22:19:28  1 of 1 ERROR int_orders__payment_methods_pivoted::test_pivot_one_column_per_method  [ERROR in 0.03s]\n...\n22:19:28    Compilation Error in model int_payments__successful (models/intermediate/_tmp_unit_tests.yml)\n  Not able to get columns for unit test 'int_payments__successful' from relation \"practice\".\"dbt_adnane\".\"int_payments__successful\" because the relation doesn't exist\n```\n\nAvec `format: sql` et un `select` qui donne *toutes* les colonnes du model ephemeral, le même test a passé :\n\n**models/intermediate/_tmp_unit_tests.yml (expérience, non gardée)**\n\n```yaml\nunit_tests:\n  - name: test_pivot_one_column_per_method\n    model: int_orders__payment_methods_pivoted\n    given:\n      # int_payments__successful is EPHEMERAL: no relation exists, so use format sql (all columns)\n      - input: ref('int_payments__successful')\n        format: sql\n        rows: |\n          select 1 as payment_id, 10 as order_id, 'coupon' as payment_method,\n                 5.00 as amount, null::timestamp as created_at\n          union all\n          select 2, 10, 'credit_card', 20.00, null\n    expect:\n      rows:\n        - {order_id: 10, bank_transfer_amount: 0, coupon_amount: 5.00, credit_card_amount: 20.00, gift_card_amount: 0}\n```\n\n> [!TRAP]\n>\n> **Quel format quand ?** `dict` est le défaut et le plus lisible. `csv` est compact pour beaucoup de lignes et fonctionne avec des fichiers de fixtures. `sql` est le seul choix pour une entrée ephemeral, et il est aussi utile pour les types difficiles à écrire en YAML (dates avec fuseaux horaires, tableaux, structs). Mais avec `sql` tu dois lister **toutes** les colonnes de l'entrée, et tu ne peux pas utiliser de Jinja dedans. Une fixture `csv` ne résout *pas* le problème ephemeral : comme `dict`, elle a besoin des types de colonnes d'une vraie relation (nous avons essayé : même erreur).\n>\n\n## Models versionnés\n\n`dim_customers` a deux versions ([chapitre 17](/app/modules/c17-governance)). Par défaut, un unit test s'exécute sur **chaque** version de son model, donc notre unique test est devenu deux tests :\n\n**dbt ls –resource-type unit_test (après le lab ci-dessous)**\n\n```text\nunit_test:jaffle_dbt.test_dim_customers_lifetime_value_v1\nunit_test:jaffle_dbt.test_dim_customers_lifetime_value_v2\nunit_test:jaffle_dbt.test_stg_stripe__payments_cents_to_dollars\n```\n\nPour limiter un test à certaines versions, ajoute `versions:` avec `include` ou `exclude`. Avec `include: [2]` sous le test, seul `test_dim_customers_lifetime_value_v2` est resté dans la liste. Notre test ne lit que des colonnes que les deux versions ont, donc nous le gardons sur les deux.\n\n> [!LAB|Lab pratique : un unit test avec trois formats d'entrée]\n>\n> **Objectifs de l'examen :** 5.1, 2.2\n>\n> **Étape 1.** Crée `models/marts/_marts__unit_tests.yml` avec le test `test_dim_customers_lifetime_value` montré à la [section 19.3](/app/lessons/c19-s03). Vérifie les valeurs attendues à la main : le client 1 a 3 commandes, la première le 2025-03-01, la dernière le 2025-05-01, et une valeur de 12.50 + 7.50 + 0 = 20.00.\n>\n> **Étape 2.** Lance-le :\n>\n> ```bash\n> $ dbt test --select test_dim_customers_lifetime_value\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 22:18:07  Found 15 models, 1 seed, 2 snapshots, 45 data tests, 2 analyses, 5 sources, 670 macros, 2 groups, 3 unit tests\n> ...\n> 22:18:07  1 of 2 START unit_test dim_customers::test_dim_customers_lifetime_value_v1 ..... [RUN]\n> 22:18:07  2 of 2 START unit_test dim_customers::test_dim_customers_lifetime_value_v2 ..... [RUN]\n> 22:18:07  2 of 2 PASS dim_customers::test_dim_customers_lifetime_value_v2 ................ [PASS in 0.18s]\n> 22:18:07  1 of 2 PASS dim_customers::test_dim_customers_lifetime_value_v1 ................ [PASS in 0.18s]\n> ...\n> 22:18:07  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2\n> ```\n>\n> Tu as sélectionné un test par son nom et dbt en a exécuté deux : un par version de `dim_customers`. Le projet a 3 unit tests.\n>\n> **Étape 3.** Supprime les sept lignes de l'entrée `country_regions` (du commentaire `# format sql` jusqu'au deuxième `select`) et relance le test. **Résultat attendu :** deux lignes `ERROR` et le message `depends on a node named 'country_regions' which was not found`. Remets les lignes (`git restore` ne fonctionne pas encore : le fichier est nouveau ; utilise l'annulation de ton éditeur) et vérifie que le test passe de nouveau.\n>\n> **Étape 4 (facultative).** Ajoute `versions:` / `include: [2]` sous `model: dim_customers` et lance `dbt ls --resource-type unit_test` : seul le test `_v2` est listé. Retire de nouveau les deux lignes.\n>"
+  lessons/c19-s03/title:
+    h: ac1c44dbf6
+    t: 19.3 Formats d'entrée et fixtures
+  lessons/c19-s04/body:
+    h: e596b98e93
+    t: "Certains models ne dépendent pas seulement de leurs entrées : ils lisent une variable, une variable d'environnement, ou le résultat d'une macro comme `is_incremental()`. Un unit test doit fixer ces valeurs aussi, sinon le résultat dépendrait du moment et de l'endroit où tu l'exécutes. C'est le rôle de `overrides` :\n\n**overrides (syntaxe)**\n\n```yaml\noverrides:\n  macros:\n    is_incremental: true                  # the result of the macro, for this test\n  vars:\n    dev_start_date: '2025-06-01'          # replaces var('dev_start_date')\n  env_vars:\n    DBT_MY_SETTING: some_value            # replaces env_var('DBT_MY_SETTING')\n```\n\n**Un override de var, testé.** `stg_jaffle_shop__orders` garde, dans la target `dev` seulement, les commandes après `var('dev_start_date')` ([chapitre 10](/app/modules/c10-configuration)). Nous avons écrit ce unit test (non gardé dans le projet) :\n\n**expérience, non gardée**\n\n```yaml\n- name: test_orders_dev_start_date\n  description: In dev, orders before var('dev_start_date') are filtered out.\n  model: stg_jaffle_shop__orders\n  overrides:\n    vars:\n      dev_start_date: '2025-06-01'\n  given:\n    - input: source('jaffle_shop', 'orders')\n      rows:\n        - {id: 1, user_id: 1, order_date: 2025-05-31, status: completed}\n        - {id: 2, user_id: 1, order_date: 2025-06-01, status: shipped}\n  expect:\n    rows:\n      - {order_id: 2, order_date: 2025-06-01}\n```\n\nIl a passé avec la target `dev`. Avec `--target prod` le même test a *échoué* : en prod le bloc `if target.name == 'dev'` n'est pas rendu, donc les deux commandes sont sorties. Les overrides fixent les vars, env vars et macros, mais **la target est la vraie** : un model dont la logique dépend de `target.name` donne des résultats de unit test différents en dev et en CI si les targets ont des noms différents.\n\nDeux autres règles de la documentation :\n\n- Les overrides ne s'appliquent qu'aux macros, vars et env vars que le model référence *directement*. Une variable lue à l'intérieur d'une macro que le model appelle n'est pas remplacée.\n\n- Un model qui utilise `dbt_utils.star()` a besoin d'un override pour elle, par exemple `dbt_utils.star: col_a,col_b`, parce que `star` a besoin d'une vraie relation, et dans un unit test les entrées sont des CTE."
+  lessons/c19-s04/title:
+    h: 05f032e865
+    t: '19.4 Overrides : macros, variables et variables d''environnement'
+  lessons/c19-s05/body:
+    h: 866726c1c7
+    t: "`fct_orders` est incrémental ([chapitre 14](/app/modules/c14-incremental-microbatch)). Son SQL a deux comportements :\n\n**models/marts/fct_orders.sql (extrait)**\n\n```sql\norders as (\n\n    select * from {{ ref('int_orders__enriched') }}\n\n    {% if is_incremental() %}\n    -- only the orders loaded after the newest row already in this table\n    -- (coalesce: if the table is empty, for example after --empty, max() is NULL -> take every row)\n    where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from {{ this }})\n    {% endif %}\n\n),\n```\n\nLe filtre est la partie la plus dangereuse d'un model incrémental : une mauvaise comparaison (`>=` au lieu de `>`, la mauvaise colonne) perd ou duplique des lignes silencieusement. Il mérite un unit test. Pour le tester, tu as besoin de deux choses :\n\n1.  forcer la branche : `overrides: macros: is_incremental: true` (ou `false` pour la branche full-refresh) ;\n\n2.  donner le contenu de la table existante : une entrée nommée **`this`** (pas de `ref()`, pas de guillemets).\n\n**models/marts/_marts__unit_tests.yml (deuxième et troisième tests)**\n\n```yaml\n- name: test_fct_orders_incremental_keeps_only_new_rows\n  description: In an incremental run, only orders loaded after the newest loaded_at already in the table are processed.\n  model: fct_orders\n  overrides:\n    macros:\n      is_incremental: true\n  given:\n    - input: ref('int_orders__enriched')\n      rows:\n        - {order_id: 1, customer_id: 1, order_date: 2025-12-30, status: shipped, loaded_at: \"2025-12-30 10:00:00\", paid_amount: 10.00}\n        - {order_id: 2, customer_id: 2, order_date: 2025-12-31, status: placed, loaded_at: \"2026-01-02 07:00:00\", paid_amount: 25.00}\n        - {order_id: 3, customer_id: 1, order_date: 2026-01-01, status: completed, loaded_at: \"2026-01-01 08:00:00\", paid_amount: 6.00}\n    - input: ref('int_orders__payment_methods_pivoted')\n      rows:\n        - {order_id: 2, bank_transfer_amount: 0, coupon_amount: 5.00, credit_card_amount: 20.00, gift_card_amount: 0}\n        - {order_id: 3, bank_transfer_amount: 0, coupon_amount: 0, credit_card_amount: 6.00, gift_card_amount: 0}\n    # 'this' = the current content of the incremental table\n    - input: this\n      rows:\n        - {order_id: 1, loaded_at: \"2025-12-31 00:00:00\"}\n  expect:\n    rows:\n      - {order_id: 2, status: placed, coupon_amount: 5.00, credit_card_amount: 20.00, amount: 25.00}\n      - {order_id: 3, status: completed, coupon_amount: 0, credit_card_amount: 6.00, amount: 6.00}\n\n- name: test_fct_orders_full_refresh_keeps_all_rows\n  description: In a full refresh (is_incremental false), every order is processed.\n  model: fct_orders\n  overrides:\n    macros:\n      is_incremental: false\n  given:\n    - input: ref('int_orders__enriched')\n      rows:\n        - {order_id: 1, loaded_at: \"2025-12-30 10:00:00\", paid_amount: 10.00}\n        - {order_id: 2, loaded_at: \"2026-01-02 07:00:00\", paid_amount: 25.00}\n    - input: ref('int_orders__payment_methods_pivoted')\n      rows: []\n  expect:\n    rows:\n      - {order_id: 1, amount: 10.00, credit_card_amount: 0}\n      - {order_id: 2, amount: 25.00, credit_card_amount: 0}\n```\n\nSuis le premier test : la table existante (`this`) a un `loaded_at` le plus récent au 2025-12-31 00:00. La commande 1 a été chargée avant (2025-12-30), donc le filtre incrémental doit la retirer ; les commandes 2 et 3 ont été chargées après, donc elles sortent. Dans le SQL compilé, `{{ this }}` est devenu une CTE construite à partir de tes lignes `this` :\n\n**target/compiled/.../test_fct_orders_incremental_keeps_only_new_rows.sql (une ligne)**\n\n```sql\nwhere loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from __dbt__cte__fct_orders)\n```\n\nLe deuxième test vérifie l'autre branche : sans le filtre, chaque commande sort, et `rows: []` donne une entrée *vide* (aucun paiement du tout, donc chaque montant par méthode de paiement vaut 0 grâce au `coalesce`).\n\n> [!TRAP]\n>\n> **Les lignes attendues d'un unit test incrémental sont ce que le `select` du model renvoie**, c'est-à-dire les lignes que dbt va insérer ou fusionner, pas le contenu final de la table. La commande 1 n'est pas dans `expect`, bien qu'elle reste dans la vraie table. Un unit test ne peut pas vérifier le `merge` lui-même (piège T129 : pour tester la branche incrémentale, fais un override de `is_incremental` ; `--full-refresh` ne teste que l'autre branche).\n>\n\n## Deux erreurs de parsing que tu rencontreras\n\ndbt 1.11 est strict avec les models incrémentaux. Nous avons retiré le bloc `overrides` du premier test :\n\n*Résultat*\n\n```text\n22:18:53  Encountered an error:\nParsing Error\n  Boolean override for 'is_incremental' must be provided for unit test 'test_fct_orders_incremental_keeps_only_new_rows' in model 'fct_orders'\n```\n\nPuis nous l'avons remis mais retiré l'entrée `this` :\n\n*Résultat*\n\n```text\n22:19:02  Encountered an error:\nParsing Error\n  Unit test 'test_fct_orders_incremental_keeps_only_new_rows' for incremental model 'fct_orders' must have a 'this' input\n```\n\nCe sont des erreurs de *parsing* : toute la commande s'arrête avant d'exécuter quoi que ce soit, pas seulement ce test. Donc pour un unit test d'un model qui utilise `is_incremental()` : l'override est **obligatoire** (`true` ou `false`), et avec `true` une `input: this` est **obligatoire** aussi.\n\n> [!LAB|Lab pratique : teste unitairement la logique incrémentale, et regarde l'ordre du build]\n>\n> **Objectifs de l'examen :** 5.1, 5.3, 1.11\n>\n> **Étape 1.** Ajoute les deux tests de `fct_orders` montrés plus haut à la fin de `models/marts/_marts__unit_tests.yml` (même indentation que le premier test).\n>\n> **Étape 2.** Retire les trois lignes `overrides` du premier et lance `dbt test --select test_type:unit`. **Résultat attendu :** `Parsing Error` `Boolean override for 'is_incremental' must be provided …`. Remets les lignes.\n>\n> **Étape 3.** Retire les quatre lignes de l'entrée `this` (commentaire compris) et relance. **Résultat attendu :** `Parsing Error` `… must have a 'this' input`. Remets les lignes.\n>\n> **Étape 4.** Lance tous les unit tests et liste-les :\n>\n> ```bash\n> $ dbt test --select test_type:unit\n> $ dbt ls --resource-type unit_test\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 22:19:10  1 of 5 START unit_test dim_customers::test_dim_customers_lifetime_value_v1 ..... [RUN]\n> 22:19:10  2 of 5 START unit_test dim_customers::test_dim_customers_lifetime_value_v2 ..... [RUN]\n> 22:19:10  3 of 5 START unit_test fct_orders::test_fct_orders_full_refresh_keeps_all_rows . [RUN]\n> 22:19:10  4 of 5 START unit_test fct_orders::test_fct_orders_incremental_keeps_only_new_rows  [RUN]\n> 22:19:10  3 of 5 PASS fct_orders::test_fct_orders_full_refresh_keeps_all_rows ............ [PASS in 0.18s]\n> 22:19:10  5 of 5 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]\n> 22:19:10  1 of 5 PASS dim_customers::test_dim_customers_lifetime_value_v1 ................ [PASS in 0.21s]\n> 22:19:10  4 of 5 PASS fct_orders::test_fct_orders_incremental_keeps_only_new_rows ........ [PASS in 0.19s]\n> 22:19:10  2 of 5 PASS dim_customers::test_dim_customers_lifetime_value_v2 ................ [PASS in 0.21s]\n> 22:19:10  5 of 5 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars ... [PASS in 0.04s]\n> ...\n> 22:19:10  Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=5\n> ...\n> unit_test:jaffle_dbt.test_dim_customers_lifetime_value_v1\n> unit_test:jaffle_dbt.test_dim_customers_lifetime_value_v2\n> unit_test:jaffle_dbt.test_fct_orders_full_refresh_keeps_all_rows\n> unit_test:jaffle_dbt.test_fct_orders_incremental_keeps_only_new_rows\n> unit_test:jaffle_dbt.test_stg_stripe__payments_cents_to_dollars\n> ```\n>\n> **Étape 5.** Regarde où les unit tests s'exécutent dans `dbt build` (nous excluons seulement les data tests pour garder le log court) :\n>\n> ```bash\n> $ dbt build --select +dim_customers --exclude-resource-type test\n> ```\n>\n> **Résultat attendu** (lignes START retirées) :\n>\n> *Résultat*\n>\n> ```text\n> 22:20:40  3 of 14 OK loaded seed file dbt_adnane.country_regions ......................... [INSERT 6 in 0.16s]\n> 22:20:40  2 of 14 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ........... [OK in 0.17s]\n> 22:20:40  1 of 14 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ........ [OK in 0.17s]\n> 22:20:40  4 of 14 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars .. [PASS in 0.17s]\n> 22:20:40  5 of 14 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.02s]\n> 22:20:40  7 of 14 OK created sql view model dbt_adnane.int_orders__payment_methods_pivoted  [OK in 0.04s]\n> 22:20:40  6 of 14 OK created sql view model dbt_adnane.int_orders__enriched .............. [OK in 0.04s]\n> 22:20:40  8 of 14 PASS fct_orders::test_fct_orders_full_refresh_keeps_all_rows ........... [PASS in 0.04s]\n> 22:20:40  9 of 14 PASS fct_orders::test_fct_orders_incremental_keeps_only_new_rows ....... [PASS in 0.05s]\n> 22:20:40  10 of 14 OK created sql incremental model dbt_adnane.fct_orders ................ [OK in 0.10s]\n> 22:20:40  11 of 14 PASS dim_customers::test_dim_customers_lifetime_value_v1 .............. [PASS in 0.08s]\n> 22:20:40  12 of 14 PASS dim_customers::test_dim_customers_lifetime_value_v2 .............. [PASS in 0.10s]\n> 22:20:41  13 of 14 OK created sql table model dbt_adnane.dim_customers_v1 ................ [OK in 0.15s]\n> 22:20:41  14 of 14 OK created sql table model dbt_adnane.dim_customers_v2 ................ [OK in 0.12s]\n> ...\n> 22:20:41  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=14\n> ```\n>\n> Chaque unit test passe *juste avant* la construction de son model : le test des paiements (4) avant `stg_stripe__payments` (5), les deux tests de `fct_orders` (8, 9) avant `fct_orders` (10), les deux tests de `dim_customers` (11, 12) avant les deux versions (13, 14). Ne commite pas encore ; le dernier lab le fait.\n>"
+  lessons/c19-s05/title:
+    h: ae2f621ad3
+    t: 19.5 Tester unitairement un model incrémental
+  lessons/c19-s06/body:
+    h: c037d099d1
+    t: 'Les unit tests sont des nodes de type `unit_test`. Ils s''exécutent avec :
+
+
+      | **Commande** | **Ce qui s''exécute**                                                                                 |
+
+      |:------------|:----------------------------------------------------------------------------------------------|
+
+      | `dbt test`  | tous les data tests *et* tous les unit tests                                                           |
+
+      | `dbt test --select test_type:unit`  | seulement les unit tests                                                                           |
+
+      | `dbt test --select test_type:data`  | seulement les data tests                                                                           |
+
+      | `dbt test --select dim_customers`  | les data tests et les unit tests de `dim_customers`                                               |
+
+      | `dbt test --select "fct_orders,test_type:unit"`  | seulement les unit tests de `fct_orders` (intersection)                                              |
+
+      | `dbt test --select fct_orders --resource-type unit_test`  | pareil, avec un filtre de type de ressource                                                         |
+
+      | `dbt test --select <unit test name>`  | un unit test, par le nom écrit en YAML (pour un model versionné : les tests de toutes les versions) |
+
+      | `dbt test --select "dim_customers.v1,test_type:unit"`  | le unit test d''une seule version                                                             |
+
+      | `dbt build`  | les unit tests, chacun juste avant son model                                                    |
+
+      | `dbt ls --resource-type unit_test`  | la liste des unit tests                                                                        |
+
+      | `dbt run`  | aucun test                                                                                |
+
+
+      **dbt test –select dim_customers : data tests et unit tests ensemble**
+
+
+      ```text
+
+      22:20:49  1 of 4 START test dbt_utils_accepted_range_dim_customers_v1_lifetime_value__0 .. [RUN]
+
+      22:20:49  2 of 4 START test dbt_utils_accepted_range_dim_customers_v2_lifetime_value__0 .. [RUN]
+
+      22:20:49  3 of 4 START unit_test dim_customers::test_dim_customers_lifetime_value_v1 ..... [RUN]
+
+      22:20:49  4 of 4 START unit_test dim_customers::test_dim_customers_lifetime_value_v2 ..... [RUN]
+
+      ...
+
+      22:20:50  Finished running 2 data tests, 2 unit tests in 0 hours 0 minutes and 0.44 seconds (0.44s).
+
+      ```
+
+
+      ## Un unit test en échec dans dbt build
+
+
+      Dans `dbt build`, un unit test est une barrière *devant* son model. S''il échoue, dbt ne construit pas le model, et tout ce qui en dépend est sauté, data tests compris. Nous avons de nouveau cassé la macro et lancé `dbt build --select stg_stripe__payments` :
+
+
+      *Résultat*
+
+
+      ```text
+
+      22:20:59  1 of 9 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]
+
+      22:21:00  1 of 9 FAIL 1 stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars . [FAIL 1 in 0.13s]
+
+      22:21:00  2 of 9 SKIP relation dbt_adnane.stg_stripe__payments ........................... [SKIP]
+
+      22:21:00  3 of 9 SKIP test accepted_values_stg_stripe__payments_payment_method__credit_card__coupon__bank_transfer__gift_card  [SKIP]
+
+      22:21:00  4 of 9 SKIP test accepted_values_stg_stripe__payments_status__success__fail .... [SKIP]
+
+      22:21:00  5 of 9 SKIP test is_positive_stg_stripe__payments_amount ....................... [SKIP]
+
+      22:21:00  6 of 9 SKIP test not_null_stg_stripe__payments_payment_id ...................... [SKIP]
+
+      22:21:00  7 of 9 SKIP test unique_stg_stripe__payments_payment_id ........................ [SKIP]
+
+      22:21:00  8 of 9 SKIP test assert_payments_match_order_totals ............................ [SKIP]
+
+      ...
+
+      22:21:00  Done. PASS=0 WARN=0 ERROR=1 SKIP=7 NO-OP=0 TOTAL=8
+
+      ```
+
+
+      (Les lignes disent « of 9 » mais le résumé compte 8 nodes. Nous avons vu cette petite différence de comptage de dbt 1.11 dans certaines sélections qui contiennent un unit test, même quand tout passe : fais confiance à la ligne `Done.`)
+
+
+      C''est le principal bénéfice des unit tests dans `dbt build` : une mauvaise logique est attrapée *avant* d''écrire de mauvaises données, et avant que le warehouse dépense de l''argent à la construire. La view `stg_stripe__payments` existante n''a pas été touchée ; elle a toujours la définition correcte d''hier.
+
+
+      > [!TIP]
+
+      >
+
+      > `--empty` ne saute pas les unit tests. `dbt build --empty` construit chaque model avec zéro ligne et exécute quand même les unit tests avec leurs fixtures (nous les avons vus PASS et FAIL dans de telles exécutions). C''est une façon peu coûteuse d''exécuter tous les unit tests d''un job de CI : voir la section suivante.
+
+      >'
+  lessons/c19-s06/title:
+    h: c4f7d418b2
+    t: 19.6 Exécuter les unit tests
+  lessons/c19-s07/body:
+    h: 97db792e8d
+    t: "Rappelle-toi le SQL compilé : chaque valeur de fixture est convertie vers le type de la vraie colonne. dbt obtient ces types en demandant au warehouse les colonnes de chaque relation d'entrée. Donc **les parents directs du model testé doivent exister** dans ton schema cible, même si leurs données ne sont jamais lues (piège T127). Sur une nouvelle base, voici ce que tu obtiens :\n\n**dbt test –select test_type:unit sur une base où aucun model n'a été construit**\n\n```text\n22:22:13  1 of 5 ERROR dim_customers::test_dim_customers_lifetime_value_v1 ............... [ERROR in 0.10s]\n22:22:13  3 of 5 ERROR fct_orders::test_fct_orders_full_refresh_keeps_all_rows ........... [ERROR in 0.10s]\n22:22:13  2 of 5 ERROR dim_customers::test_dim_customers_lifetime_value_v2 ............... [ERROR in 0.10s]\n22:22:13  4 of 5 ERROR fct_orders::test_fct_orders_incremental_keeps_only_new_rows ....... [ERROR in 0.10s]\n22:22:13  5 of 5 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]\n22:22:13  5 of 5 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars ... [PASS in 0.08s]\n...\n22:22:13  Failure in unit_test test_dim_customers_lifetime_value (models/marts/_marts__unit_tests.yml)\n22:22:13    Compilation Error in model stg_jaffle_shop__customers (models/marts/_marts__unit_tests.yml)\n  Not able to get columns for unit test 'stg_jaffle_shop__customers' from relation \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__customers\" because the relation doesn't exist\n\n  > in macro get_fixture_sql (macros/unit_test_sql/get_fixture_sql.sql)\n  > called by model stg_jaffle_shop__customers (models/marts/_marts__unit_tests.yml)\n...\n22:22:13  Done. PASS=1 WARN=0 ERROR=4 SKIP=0 NO-OP=0 TOTAL=5\n```\n\nSeul le test des paiements a passé : son entrée est une *source*, et la table brute existe. Les quatre autres lisent des models qui n'ont jamais été construits. La correction est de créer d'abord les parents. Ils n'ont pas besoin de données, donc la façon la moins chère est `--empty` ([chapitre 16](/app/modules/c16-commands-selection)) : le constructeur du projet de référence l'a lancé sur une nouvelle base (le seed d'abord, parce que `dbt run` ne charge pas les seeds) :\n\n**dbt seed -q, puis dbt run –empty -q, puis dbt test –select test_type:unit**\n\n```text\n21:18:37  1 of 5 START unit_test dim_customers::test_dim_customers_lifetime_value_v1 ..... [RUN]\n...\n21:18:37  Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=5\n```\n\nAutres solutions : dans un job de CI qui se reporte sur la production (`--defer --state`, [chapitre 24](/app/modules/c24-state-defer-retry)), dbt peut lire les types de colonnes depuis les relations de production (nous l'avons essayé avec une target dont le schema était encore vide : `dbt test --select test_type:unit` a donné `ERROR=4`, et avec `--defer --state` pointant vers les artifacts de production les cinq tests ont passé) ; ou construire normalement les parents avec `dbt build`, ce qui est ce qui se passe dans ton développement quotidien.\n\n## Le piège du schema tout neuf : `input: this`\n\n`dbt build` exécute les unit tests d'un model après la construction de ses parents, donc les parents existent… sauf un : le test incrémental simule `this`, qui est le model *lui-même*. Et dans `dbt build` le unit test s'exécute *avant* le model. Sur un schema tout neuf, `fct_orders` n'existe pas encore quand son unit test demande ses colonnes :\n\n**premier dbt build sur une nouvelle base (lignes PASS et START retirées)**\n\n```text\n22:22:24  29 of 67 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.04s]\n22:22:24  52 of 67 ERROR fct_orders::test_fct_orders_incremental_keeps_only_new_rows ..... [ERROR in 0.06s]\n22:22:24  53 of 67 SKIP relation dbt_adnane.fct_orders ................................... [SKIP]\n22:22:25  54 of 67 SKIP test assert_paid_orders_match_items .............................. [SKIP]\n...\n22:22:25  61 of 67 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]\n22:22:25  62 of 67 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]\n...\n22:22:25  67 of 67 SKIP test unique_customer_segments_customer_id ........................ [SKIP]\n...\n22:22:25  Failure in unit_test test_fct_orders_incremental_keeps_only_new_rows (models/marts/_marts__unit_tests.yml)\n22:22:25    Compilation Error in model fct_orders (models/marts/_marts__unit_tests.yml)\n  Not able to get columns for unit test 'fct_orders' from relation \"practice\".\"dbt_adnane\".\"fct_orders\" because the relation doesn't exist\n...\n22:22:25  Done. PASS=50 WARN=1 ERROR=1 SKIP=15 NO-OP=0 TOTAL=67\n```\n\nLe unit test est en erreur, donc `fct_orders` est sauté, et aussi `dim_customers`, `customer_segments`, 9 data tests et les 2 unit tests de `dim_customers` (15 SKIP). Voici maintenant le point important : **relancer `dbt build` n'aide pas**. `fct_orders` a été sauté, donc il n'existe toujours pas, et la deuxième exécution a échoué sur le même unit test avec la même erreur. Un simple `dbt build` sur un nouveau schema échoue *à chaque fois*. (Le résumé n'est pas toujours identique : `fct_orders` a deux unit tests, et quand l'incrémental se trouve s'exécuter en premier, dbt saute l'autre, puisque le model ne peut de toute façon pas être construit. Nous avons vu à la fois `PASS=50 … SKIP=15` et `PASS=49 … SKIP=16`.)\n\nLa correction : lancer le tout premier build sans unit tests, pour que chaque relation soit créée, puis construire normalement.\n\n**dbt build –exclude-resource-type unit_test (fin), puis dbt build (filtré)**\n\n```text\n22:22:43  Done. PASS=61 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=62\n\n22:22:53  49 of 67 PASS fct_orders::test_fct_orders_incremental_keeps_only_new_rows ...... [PASS in 0.14s]\n22:22:53  52 of 67 PASS fct_orders::test_fct_orders_full_refresh_keeps_all_rows .......... [PASS in 0.06s]\n22:22:54  53 of 67 OK created sql incremental model dbt_adnane.fct_orders ................ [OK in 0.08s]\n...\n22:22:55  Done. PASS=66 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=67\n```\n\nUne autre correction est de créer d'abord toutes les relations vides (`dbt run --empty`) ; grâce au `coalesce` dans le filtre ([chapitre 14](/app/modules/c14-incremental-microbatch)), le build normal suivant charge chaque ligne dans `fct_orders`.\n\n> [!TRAP]\n>\n> **Un unit test avec `input: this` a besoin de la propre table du model.** Sur un nouveau schema (un nouveau développeur, un nouveau schema de CI, un nouvel environment), `dbt build` y échoue et saute le model, *à chaque exécution*, parce que le model n'est jamais créé. Construis une fois avec `--exclude-resource-type unit_test` (ou `dbt run --empty`), puis utilise `dbt build` normalement. Plus généralement : les unit tests ont besoin que tous leurs parents directs existent (piège T127), et `--empty` est la façon peu coûteuse de les créer.\n>\n\n> [!LAB|Lab pratique : les unit tests sur une base toute neuve]\n>\n> **Objectifs de l'examen :** 5.3, 4.1, 1.12\n>\n> **Objectif :** voir de tes propres yeux pourquoi un nouveau schema demande un premier build sans unit tests. Tu utilises un second fichier de base, donc ta base de dev normale n'est pas touchée.\n>\n> **Étape 1.** Construis une nouvelle base brute dans son propre dossier. Son nom de fichier doit rester `practice.duckdb`, parce que le nom de base `practice` est écrit dans le SQL compilé :\n>\n> ```bash\n> $ cd ~/dbt-course/practice\n> $ mkdir fresh\n> $ duckdb fresh/practice.duckdb < setup.sql\n> $ cd ~/dbt-course/jaffle_dbt\n> $ export DBT_DUCKDB_PATH=../practice/fresh/practice.duckdb\n> ```\n>\n> La variable `DBT_DUCKDB_PATH` est lue par ton profil ([chapitre 10](/app/modules/c10-configuration)) : tant que tu ne fermes pas le terminal ou ne lances pas `unset DBT_DUCKDB_PATH`, dbt travaille sur le nouveau fichier.\n>\n> **Étape 2.** Lance les unit tests : `dbt test --select test_type:unit`. **Résultat attendu :** `PASS=1 ERROR=4` et `Not able to get columns for unit test … because the relation doesn't exist` (la sortie de la [section 19.7](/app/lessons/c19-s07)). Les premières lignes disent aussi `Unable to do partial parsing because profile has changed` : normal, le chemin a changé.\n>\n> **Étape 3.** Lance `dbt build`. **Résultat attendu :** `Done. PASS=50 WARN=1 ERROR=1 SKIP=15 NO-OP=0 TOTAL=67` (ou `PASS=49` et `SKIP=16`, voir plus haut), avec l'erreur sur `test_fct_orders_incremental_keeps_only_new_rows`.\n>\n> **Étape 4.** Lance `dbt build` une deuxième fois. **Résultat attendu :** la même erreur sur le même unit test, et de nouveau `SKIP relation dbt_adnane.fct_orders`. Rien ne s'est amélioré.\n>\n> **Étape 5.** Lance `dbt build --exclude-resource-type unit_test`, puis `dbt build`. **Résultat attendu :** `Done. PASS=61 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=62`, puis `Done. PASS=66 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=67`. Le seul warning est la commande orpheline connue du [chapitre 18](/app/modules/c18-data-tests).\n>\n> **Étape 6.** Reviens à ta base normale et supprime le dossier de test :\n>\n> ```bash\n> $ unset DBT_DUCKDB_PATH\n> $ rm -r ../practice/fresh\n> ```\n>"
+  lessons/c19-s07/title:
+    h: e90a4b65c6
+    t: 19.7 Les unit tests ont besoin de leurs parents dans le warehouse
+  lessons/c19-s08/body:
+    h: '9459451347'
+    t: '- **Développement.** Écris le unit test *avec* la logique (voire avant), lance `dbt build --select my_model+` : les unit tests s''exécutent d''abord. Quand tu corriges un bug, écris d''abord un unit test qui le reproduit : il te protège de la même **régression** plus tard.
+
+
+      - **CI.** Chaque pull request exécute les unit tests des models modifiés (`dbt build --select state:modified+`, [chapitre 25](/app/modules/c25-environments-ci)). Un unit test en échec bloque la fusion. Rappelle-toi les parents : construis-les avec `--empty` ou reporte-toi sur la production.
+
+
+      - **Production.** N''exécute **pas** les unit tests. Leurs entrées sont fixes, donc le résultat ne peut pas changer entre la CI et la production ; les relancer ne fait que coûter de l''argent (piège T130).
+
+
+      Il y a deux façons de les exclure d''une commande de production. Le flag :
+
+
+      ```bash
+
+      $ dbt build --exclude-resource-type unit_test
+
+      ```
+
+
+      ou une variable d''environnement, définie une fois dans l''environment de production pour que personne n''oublie le flag. dbt 1.11 documente `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES` ; l''ancien nom `DBT_EXCLUDE_RESOURCE_TYPES` a aussi fonctionné dans nos tests (dbt 1.11.16), avec le même résultat :
+
+
+      ```bash
+
+      $ dbt -q ls --select +fct_orders --resource-type unit_test model      # without the variable (10 lines)
+
+      ...
+
+      unit_test:jaffle_dbt.test_fct_orders_full_refresh_keeps_all_rows
+
+      unit_test:jaffle_dbt.test_fct_orders_incremental_keeps_only_new_rows
+
+      unit_test:jaffle_dbt.test_stg_stripe__payments_cents_to_dollars
+
+      $ DBT_ENGINE_EXCLUDE_RESOURCE_TYPES=unit_test dbt -q ls --select +fct_orders --resource-type unit_test model
+
+      jaffle_dbt.marts.fct_orders
+
+      jaffle_dbt.intermediate.int_orders__enriched
+
+      jaffle_dbt.intermediate.int_orders__payment_methods_pivoted
+
+      jaffle_dbt.intermediate.int_payments__successful
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__customers
+
+      jaffle_dbt.staging.jaffle_shop.stg_jaffle_shop__orders
+
+      jaffle_dbt.staging.stripe.stg_stripe__payments
+
+      ```
+
+
+      > [!DBT]
+
+      >
+
+      > **Dans la dbt platform**, le *deploy job* de production exécute généralement `dbt build --exclude-resource-type unit_test` (ou l''environment du job définit `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES`), alors que le *job de CI* déclenché par les pull requests exécute tout, unit tests compris. Dans l''IDE Studio tu exécutes les unit tests comme n''importe quel test (`dbt test --select test_type:unit`), et le panneau de résultats montre le diff d''un test en échec.
+
+      >
+
+
+      > [!LAB|Lab pratique : un build de production sans unit tests, puis commit]
+
+      >
+
+      > **Objectifs de l''examen :** 5.3, 3.4
+
+      >
+
+      > **Étape 1.** Construis `dim_customers` et ses parents en production, sans unit tests. Ici nous excluons aussi les data tests, seulement pour garder le log court ; un vrai job de production les garde.
+
+      >
+
+      > ```bash
+
+      > $ dbt build --select +dim_customers --exclude-resource-type unit_test --exclude-resource-type test --target prod
+
+      > ```
+
+      >
+
+      > **Résultat attendu** (filtré) :
+
+      >
+
+      > *Résultat*
+
+      >
+
+      > ```text
+
+      > 22:21:40  Concurrency: 4 threads (target=''prod'')
+
+      > ...
+
+      > 22:21:40  1 of 9 OK created sql view model prod.stg_jaffle_shop__customers ............... [OK in 0.09s]
+
+      > 22:21:40  4 of 9 OK loaded seed file prod.country_regions ................................ [INSERT 6 in 0.09s]
+
+      > ...
+
+      > 22:21:40  DuckDB adapter: Grants for relations are not supported by DuckDB
+
+      > 22:21:40  7 of 9 OK created sql incremental model marts.fct_orders ....................... [OK in 0.05s]
+
+      > ...
+
+      > 22:21:40  Finished running 1 incremental model, 1 seed, 2 table models, 5 view models in 0 hours 0 minutes and 0.38 seconds (0.38s).
+
+      > ...
+
+      > 22:21:40  Done. PASS=9 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=9
+
+      > ```
+
+      >
+
+      > Aucune ligne `unit_test`. (Le message sur les grants vient des grants propres à la prod du [chapitre 10](/app/modules/c10-configuration) ; DuckDB les ignore.)
+
+      >
+
+      > **Étape 2.** Vérifie la variable d''environnement : lance les deux commandes `dbt -q ls` de cette section. **Résultat attendu :** 10 lignes sans la variable, 7 lignes (pas de `unit_test:`) avec elle.
+
+      >
+
+      > **Étape 3.** Commite et compare avec la référence :
+
+      >
+
+      > ```bash
+
+      > $ git add .
+
+      > $ git commit -m "Unit tests: cents to dollars, dim_customers lifetime value, incremental fct_orders"
+
+      > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
+
+      > $ git diff ref-ch19 --stat
+
+      > ```
+
+      >
+
+      > **Attendu :** `git diff ref-ch19 --stat` n''affiche rien. Le chapitre a ajouté exactement deux fichiers : `models/staging/stripe/_stripe__unit_tests.yml` et `models/marts/_marts__unit_tests.yml`.
+
+      >'
+  lessons/c19-s08/title:
+    h: 4464c0734a
+    t: 19.8 Les unit tests dans le workflow
+  lessons/c19-s09/body:
+    h: 16c9c468f4
+    t: 'Les unit tests coûtent du temps à écrire et à maintenir. Écris-les là où un bug est probable et coûteux :
+
+
+      - **Logique complexe** : expressions régulières, calculs de dates, window functions, longs `case when`, conversions (nos centimes en dollars).
+
+
+      - **Cas limites** qui ne sont pas encore dans les données : valeurs NULL, zéro, entrées vides, un client sans commande, un remboursement, une nouvelle devise.
+
+
+      - **Logique incrémentale** : le filtre `is_incremental()`, dans les deux modes.
+
+
+      - **Bugs que tu as déjà eus** : un test qui reproduit le bug, pour qu''il ne revienne jamais.
+
+
+      - **Avant un refactoring** : le test prouve que le nouveau SQL donne le même résultat que l''ancien.
+
+
+      - **Models critiques** : models publics ou sous contrat, et models juste avant une exposure (un dashboard).
+
+
+      Ne teste **pas** unitairement un simple `select` avec des colonnes renommées, ni une fonction intégrée du warehouse (`min`, `upper`) : tu ne testerais que le warehouse.
+
+
+      ## Limites à retenir
+
+
+      | **Règle**                           | **Détail**                                                                                                                    |
+
+      |:-----------------------------------|:------------------------------------------------------------------------------------------------------------------------------|
+
+      | Models SQL seulement                    | Pas les models Python. Nous avons essayé : dbt a collé le code Python dans du SQL et a échoué avec `Parser Error: syntax error at or near "as"` sur `import pandas as pd`.                    |
+
+      | Models du projet courant seulement | Pas les models d''un paquet installé.                                                                                       |
+
+      | Non supporté                      | models matérialisés en `materialized_view`, SQL récursif, requêtes introspectives (requêtes qui lisent le warehouse pendant la compilation). |
+
+      | Les parents doivent exister                 | Les parents directs (et le model lui-même pour `input: this`) doivent exister dans la target ; les entrées ephemeral ont besoin de `format: sql`.              |
+
+      | Chaque ref/source a besoin d''une entrée    | Sauf les seeds, dont le CSV peut servir de fixture.                                                                               |
+
+      | Jointures                              | Donne un alias aux tables dans le SQL du model, pour que dbt puisse les remplacer.                                                    |
+
+      | Défini dans                         | Fichiers YAML sous `models/`, jamais dans `tests/`.                                                                             |
+
+
+      > [!TRAP]
+
+      >
+
+      > **« Les unit tests marchent pour tous les models »** (piège T128). Seulement les models SQL du projet courant. Et rappelle-toi le « où » de chaque type de test : les data tests peuvent être des propriétés YAML ou des fichiers SQL dans `tests/` ; les unit tests sont en YAML seulement, sous `unit_tests:` dans `models/` ; les *fichiers* de fixtures pour les unit tests vont dans `tests/fixtures/`.
+
+      >'
+  lessons/c19-s09/title:
+    h: 2d1721dd7a
+    t: 19.9 Quoi tester unitairement, et quoi ne pas tester
+  lessons/c19-sum/body:
+    h: d238cf9b47
+    t: '- Un unit test vérifie la **logique** d''un model SQL avec de fausses entrées (`given`) et des lignes attendues (`expect`) ; un data test vérifie les vraies données. Les unit tests se définissent en YAML sous `unit_tests:` dans `models/`.
+
+
+      - Chaque `ref()`/`source()` a besoin d''une entrée (un seed peut omettre ses lignes : son CSV est utilisé). Formats : `dict` (défaut), `csv`, `sql` (toutes les colonnes, pas de Jinja, obligatoire pour les entrées ephemeral) ; les fichiers de fixtures vont dans `tests/fixtures/`.
+
+
+      - Les colonnes d''entrée manquantes sont NULL ; seules les colonnes de `expect` sont comparées ; l''ordre des lignes n''a pas d''importance. Dans un diff, `expected->actual`, `+++` = ligne inattendue, `---` = ligne manquante.
+
+
+      - `overrides` fixe les `macros`, `vars` et `env_vars` référencées directement par le model. Pour un model qui utilise `is_incremental()`, l''override est obligatoire, et `true` demande aussi `input: this` ; `expect` est ce qui sera inséré ou fusionné.
+
+
+      - Un model versionné reçoit un unit test par version (`_v1`, `_v2`) ; limite avec `versions: include/exclude`.
+
+
+      - `dbt test` exécute les data tests et les unit tests ; `--select test_type:unit` seulement les unit tests. Dans `dbt build`, les unit tests d''un model s''exécutent *avant* lui ; un échec saute le model et tout ce qui est en aval.
+
+
+      - dbt lit les types de colonnes des entrées dans le warehouse : les parents directs doivent exister (`--empty` les crée à peu de frais). Un test avec `input: this` fait échouer un simple `dbt build` sur un schema tout neuf *à chaque fois* : construis une fois avec `--exclude-resource-type unit_test`, puis normalement.
+
+
+      - Exécute les unit tests en développement et en CI ; exclus-les en production avec `--exclude-resource-type unit_test` ou `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES=unit_test`.
+
+
+      - Teste unitairement la logique complexe, les cas limites, les filtres incrémentaux et les bugs passés ; pas les simples renommages. Non supportés : models Python, models d''autres projets, materialized views, SQL récursif, requêtes introspectives.'
+  lessons/c19-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: 930e5a0ce1
+    t: Chapitre 19 — Unit tests
+  quiz/questions/c19-q01/explanation:
+    h: df0f26afc1
+    t: Un unit test vérifie une logique avec des entrées fixes. A est un data test. C est la source freshness ([chapitre 21](/app/modules/c21-freshness-exposures)). D est un contrat de model ([chapitre 17](/app/modules/c17-governance)).
+  quiz/questions/c19-q01/options/0:
+    h: aca85e489f
+    t: Que les lignes stockées dans le warehouse respectent une règle, chaque jour.
+  quiz/questions/c19-q01/options/1:
+    h: 63e6e88d07
+    t: Que la logique SQL d'un model transforme des lignes d'entrée données en les lignes de sortie attendues.
+  quiz/questions/c19-q01/options/2:
+    h: 4db277af7d
+    t: Qu'une source a été chargée récemment.
+  quiz/questions/c19-q01/options/3:
+    h: c0311af2e3
+    t: Que les colonnes d'un model correspondent à son contrat.
+  quiz/questions/c19-q01/prompt:
+    h: 76932aad75
+    t: Que vérifie un unit test ?
+  quiz/questions/c19-q02/explanation:
+    h: 40f92e0fa7
+    t: ', **`given`**, **`expect`**. Chaque entrée de `given` a un `input` et ses `rows` (ou une `fixture`).'
+  quiz/questions/c19-q02/prompt:
+    h: 95afa5316f
+    t: En YAML, les unit tests sont listés sous la clé de premier niveau \_\_\_\_\_\_. Les fausses lignes d'entrée vont sous \_\_\_\_\_\_ et les lignes attendues sous \_\_\_\_\_\_.
+  quiz/questions/c19-q03/explanation:
+    h: 30944f2cf3
+    t: 'Avec `format: dict`, dbt doit lire les types de colonnes de la relation d''entrée, et un model ephemeral n''en a pas. Change en `format: sql`, puis réécris les lignes (lignes 7–8) comme un `select` qui renvoie toutes les colonnes (`payment_id`, `order_id`, `payment_method`, `amount`, `created_at`). La ligne 5 est correcte : l''entrée s''écrit comme le `ref()` dans le model. Les lignes 10–11 sont correctes : `expect` peut ne lister que certaines colonnes.'
+  quiz/questions/c19-q03/prompt:
+    h: f9646ec7dc
+    t: 'Ce unit test échoue avec `Not able to get columns for unit test ''int_payments__successful'' … because the
+
+      relation doesn''t exist`. `int_payments__successful` est un model ephemeral. Quelle ligne est la cause de l''erreur ?'
+  quiz/questions/c19-q04/extra/right/0:
+    h: 8afebefefd
+    t: Un `select` qui doit renvoyer chaque colonne de l'entrée
+  quiz/questions/c19-q04/extra/right/1:
+    h: 7c46710f9c
+    t: 'Le défaut : un dictionnaire YAML par ligne'
+  quiz/questions/c19-q04/extra/right/2:
+    h: 0a7e14bd24
+    t: Des lignes lues depuis un fichier dans `tests/fixtures/`
+  quiz/questions/c19-q04/extra/right/3:
+    h: 1a34b1fd4c
+    t: 'Une ligne d''en-tête et des valeurs séparées par des virgules après `rows: |`'
+  quiz/questions/c19-q04/options/0:
+    h: 336d361c05
+    t: '`format: dict`'
+  quiz/questions/c19-q04/options/1:
+    h: 1e4a93b443
+    t: '`format: csv`'
+  quiz/questions/c19-q04/options/2:
+    h: f70c78aeb6
+    t: '`format: sql`'
+  quiz/questions/c19-q04/options/3:
+    h: 364974fe9f
+    t: '`fixture:`'
+  quiz/questions/c19-q04/prompt:
+    h: df673f57b2
+    t: Associe chaque façon de donner des lignes à sa description.
+  quiz/questions/c19-q05/explanation:
+    h: b2fd3247a9
+    t: Un model s'exécute après ses parents et leurs tests ; un unit test s'exécute juste *avant* son model ; les data tests s'exécutent *après* le model.
+  quiz/questions/c19-q05/options/0:
+    h: 57fe89d350
+    t: les data tests de `dim_customers`
+  quiz/questions/c19-q05/options/1:
+    h: 1da2d47eae
+    t: le unit test de `dim_customers`
+  quiz/questions/c19-q05/options/2:
+    h: 89bebdf440
+    t: le model `fct_orders`
+  quiz/questions/c19-q05/options/3:
+    h: cb1c4f04d7
+    t: le model `dim_customers`
+  quiz/questions/c19-q05/options/4:
+    h: 4d93724e02
+    t: les data tests de `fct_orders`
+  quiz/questions/c19-q05/prompt:
+    h: 69f72f4b5f
+    t: '`dbt build --select +dim_customers` exécute ces nodes. Mets-les dans l''ordre où dbt les exécute :'
+  quiz/questions/c19-q06/explanation:
+    h: 1ad0d93738
+    t: Seulement les models SQL. `dbt test` exécute les data tests et les unit tests. dbt lit les types de colonnes des parents dans le warehouse. Les unit tests sont définis en YAML sous `models/` (`tests/` est pour les data tests et les fichiers de fixtures). Un unit test en échec saute son model et tout ce qui est en aval.
+  quiz/questions/c19-q06/options/0:
+    h: eae7c878dc
+    t: Ils peuvent tester un model Python.
+  quiz/questions/c19-q06/options/1:
+    h: 0e63ed1591
+    t: '`dbt test` les exécute, avec les data tests.'
+  quiz/questions/c19-q06/options/2:
+    h: 970f4ac7f9
+    t: Les parents directs du model testé doivent exister dans le warehouse.
+  quiz/questions/c19-q06/options/3:
+    h: 1f0a85f152
+    t: Ils doivent être définis dans un fichier YAML du dossier `tests/`.
+  quiz/questions/c19-q06/options/4:
+    h: 3d9ca165a6
+    t: Dans `dbt build`, un unit test en échec empêche son model d'être construit.
+  quiz/questions/c19-q06/prompt:
+    h: dffbf437d1
+    t: 'À propos des unit tests dans dbt 1.11 :'
+  quiz/questions/c19-q07/explanation:
+    h: 9c169adae2
+    t: 'Dans une cellule, la valeur de gauche est l''attendue et la valeur de droite est ce que le model a renvoyé. A lit la flèche à l''envers. C : une ligne manquante s''affiche avec `---`. D : les problèmes d''entrée donnent des erreurs, pas des diffs.'
+  quiz/questions/c19-q07/options/0:
+    h: 4afd7bff36
+    t: Le model a renvoyé 12.50, mais le test attendait 125.00.
+  quiz/questions/c19-q07/options/1:
+    h: 8aa9ed74a2
+    t: Le test attendait 12.50, mais le model a renvoyé 125.00.
+  quiz/questions/c19-q07/options/2:
+    h: c19ee37d50
+    t: Le paiement 1 manque dans la sortie.
+  quiz/questions/c19-q07/options/3:
+    h: 92b55a4443
+    t: La ligne d'entrée du paiement 1 est invalide.
+  quiz/questions/c19-q07/prompt:
+    h: e7d68ab575
+    t: 'Un unit test échoue avec ce diff. Que veut-il dire ?
+
+
+      ```text
+
+      @@,payment_id,amount
+
+      -> ,1         ,12.50->125.00
+
+      ```'
+  quiz/questions/c19-q08/explanation:
+    h: b776c69642
+    t: Pour un model qui utilise `is_incremental()`, l'override est obligatoire dans dbt 1.11. A ne change rien (les unit tests ne construisent pas de tables). C est un flag d'exécution, pas un réglage de unit test. D n'est nécessaire que quand l'override vaut `true`, et il ne remplace pas l'override.
+  quiz/questions/c19-q08/options/0:
+    h: 238f65db49
+    t: '`config: materialized: table` dans le unit test.'
+  quiz/questions/c19-q08/options/1:
+    h: 175fc43771
+    t: '`overrides: macros: is_incremental: true` (ou `false`) dans le unit test.'
+  quiz/questions/c19-q08/options/2:
+    h: 6bcfd38eb5
+    t: '`--full-refresh` à la commande.'
+  quiz/questions/c19-q08/options/3:
+    h: 43571a4fce
+    t: '`input: this` sans lignes.'
+  quiz/questions/c19-q08/prompt:
+    h: d180280671
+    t: 'dbt s''arrête avec `Parsing Error: Boolean override for ''is_incremental'' must be provided for unit test …`. Qu''ajoutes-tu ?'
+  quiz/questions/c19-q09/explanation:
+    h: 83171d77d2
+    t: '`this` simule la table existante, lue par le filtre incrémental (`max(loaded_at)` ici). A, C et D sont d''autres parties du test ou du model.'
+  quiz/questions/c19-q09/options/0:
+    h: c6a6303794
+    t: La table source du model.
+  quiz/questions/c19-q09/options/1:
+    h: 609e85ae08
+    t: Les lignes déjà présentes dans la table incrémentale avant l'exécution.
+  quiz/questions/c19-q09/options/2:
+    h: 1585ff3c46
+    t: Les lignes que le test attend en sortie.
+  quiz/questions/c19-q09/options/3:
+    h: d23936c578
+    t: Le SQL compilé du model.
+  quiz/questions/c19-q09/prompt:
+    h: 6f992ea1e3
+    t: 'Un unit test définit `is_incremental: true` et dbt dit qu''il « must have a ''this'' input ». Que représente `this` ici ?'
+  quiz/questions/c19-q10/explanation:
+    h: '5463651e16'
+    t: 'Les lignes attendues sont la sortie du SQL du model. A : les unit tests ne peuvent pas vérifier le merge lui-même. C et D : les lignes existantes sont une entrée, et les lignes ignorées n''apparaissent simplement pas dans la sortie.'
+  quiz/questions/c19-q10/options/0:
+    h: 068a1b4949
+    t: Le contenu final de la table après le merge.
+  quiz/questions/c19-q10/options/1:
+    h: 543a819531
+    t: Les lignes renvoyées par le `select` du model, c'est-à-dire les lignes que dbt va insérer ou fusionner.
+  quiz/questions/c19-q10/options/2:
+    h: b8b3a55664
+    t: Seulement les lignes de `this` qui ont été mises à jour.
+  quiz/questions/c19-q10/options/3:
+    h: 91e7b513d4
+    t: Les lignes de la source qui ont été ignorées.
+  quiz/questions/c19-q10/prompt:
+    h: 0f7b8a5f66
+    t: 'Dans un unit test d''un model incrémental (`is_incremental: true`), que décrivent les lignes `expect` ?'
+  quiz/questions/c19-q11/explanation:
+    h: b614a01d24
+    t: 'Les deux retirent les unit tests et gardent tout le reste. B fait l''inverse (seulement les unit tests). D construit avec des entrées vides mais exécute quand même les unit tests. E : `severity` est une config de data test ; elle n''empêche pas les unit tests de s''exécuter.'
+  quiz/questions/c19-q11/options/0:
+    h: 551b100efe
+    t: '`dbt build --exclude-resource-type unit_test`'
+  quiz/questions/c19-q11/options/1:
+    h: 73723f6e6a
+    t: '`dbt build --resource-type unit_test`'
+  quiz/questions/c19-q11/options/2:
+    h: 3edb0b2b83
+    t: Définir `DBT_ENGINE_EXCLUDE_RESOURCE_TYPES=unit_test` dans l'environment de production
+  quiz/questions/c19-q11/options/3:
+    h: f3f9a37396
+    t: '`dbt build --empty`'
+  quiz/questions/c19-q11/options/4:
+    h: ca9201616d
+    t: 'Ajouter `severity: warn` à chaque unit test'
+  quiz/questions/c19-q11/prompt:
+    h: 1d10a56d0f
+    t: Quelles deux façons excluent les unit tests d'une exécution de production de `dbt build` ?
+  quiz/questions/c19-q12/explanation:
+    h: 8f74caa8f6
+    t: 'Le model a été sauté, donc la table n''existe toujours pas et chaque nouveau `dbt build` échoue de la même façon. Crée d''abord les relations (build sans unit tests, ou `--empty`). C est trop radical. D : `--fail-fast` ne fait que s''arrêter plus tôt.'
+  quiz/questions/c19-q12/options/0:
+    h: 2cbc3838fb
+    t: La deuxième exécution passe, parce que la première a créé la table.
+  quiz/questions/c19-q12/options/1:
+    h: 1fab418224
+    t: La deuxième exécution échoue de la même façon ; construis une fois avec `--exclude-resource-type unit_test` (ou `dbt run --empty`), puis `dbt build`.
+  quiz/questions/c19-q12/options/2:
+    h: 1845c912e9
+    t: La deuxième exécution échoue ; la seule correction est de supprimer le unit test.
+  quiz/questions/c19-q12/options/3:
+    h: 0f5dcacf72
+    t: La deuxième exécution passe si tu ajoutes `--fail-fast`.
+  quiz/questions/c19-q12/prompt:
+    h: 43f9f86ee3
+    t: 'Sur un schema tout neuf, `dbt build` échoue sur le unit test de `fct_orders` qui utilise `input: this`, et `fct_orders` est sauté. Que se passe-t-il si tu relances simplement `dbt build`, et quelle est la correction ?'
+  quiz/questions/c19-q13/explanation:
+    h: e1676d636d
+    t: 'Les parents n''ont qu''à exister ; vides suffit. B ne fonctionnerait que si tu réécrivais chaque entrée avec toutes les colonnes, et ce n''est pas nécessaire pour des models normaux. C est lent et coûteux. D : chaque `ref()` a besoin d''une entrée.'
+  quiz/questions/c19-q13/options/0:
+    h: e5fd1c3722
+    t: Lancer `dbt run --select +dim_customers --empty` (après `dbt seed`) avant les unit tests.
+  quiz/questions/c19-q13/options/1:
+    h: 8a5cc7f045
+    t: 'Changer le test en `format: sql` pour chaque entrée.'
+  quiz/questions/c19-q13/options/2:
+    h: 544614b872
+    t: Charger toutes les données de production dans le schema de CI.
+  quiz/questions/c19-q13/options/3:
+    h: ad0e5b1fca
+    t: Retirer `stg_jaffle_shop__customers` de `given`.
+  quiz/questions/c19-q13/prompt:
+    h: bd1eda13ba
+    t: 'En CI, un unit test de `dim_customers` est en erreur : `Not able to get columns for unit test ''stg_jaffle_shop__customers''
+
+      … because the relation doesn''t exist`. Quelle est la correction la moins chère ?'
+  quiz/questions/c19-q14/explanation:
+    h: b325f0fe55
+    t: . Les models ephemeral n'ont pas de relation, donc `dict` et `csv` ne peuvent pas obtenir leurs types de colonnes.
+  quiz/questions/c19-q14/prompt:
+    h: 3cac4af6de
+    t: 'Un model lit un model ephemeral. Dans son unit test, l''entrée pour le model ephemeral doit utiliser `format: ______`.'
+  quiz/questions/c19-q15/explanation:
+    h: cccf8f8e15
+    t: 'Par défaut un unit test s''exécute sur toutes les versions ; utilise `versions: include: [2]` (ou `exclude`) pour le limiter. A, C et D ne sont pas le comportement de dbt.'
+  quiz/questions/c19-q15/options/0:
+    h: ff052bc0e5
+    t: Il ne s'exécute que sur la dernière version.
+  quiz/questions/c19-q15/options/1:
+    h: 0ba4049f63
+    t: 'Il s''exécute sur chaque version : dbt crée un unit test par version (`_v1`, `_v2`).'
+  quiz/questions/c19-q15/options/2:
+    h: a18d63c910
+    t: 'dbt lève une erreur : la version est obligatoire.'
+  quiz/questions/c19-q15/options/3:
+    h: c334aedf18
+    t: Il ne s'exécute que sur la version 1.
+  quiz/questions/c19-q15/prompt:
+    h: f070e5b870
+    t: '`dim_customers` a les versions 1 et 2. Un unit test sur `model: dim_customers` n''a pas de clé `versions:`. Que se passe-t-il ?'
+  quiz/questions/c19-q16/explanation:
+    h: b464be5e11
+    t: 'Les colonnes dict/csv manquantes sont NULL ; seules les colonnes de `expect` sont comparées ; l''ordre des lignes n''a pas d''importance (nous les avons échangées et le test a passé) ; `format: sql` a besoin de toutes les colonnes.'
+  quiz/questions/c19-q16/options/0:
+    h: 8e184f02ba
+    t: 'Avec `format: dict`, les colonnes d''entrée que tu ne donnes pas sont NULL.'
+  quiz/questions/c19-q16/options/1:
+    h: caf4e4ae14
+    t: dbt ne compare que les colonnes listées dans `expect`.
+  quiz/questions/c19-q16/options/2:
+    h: 8567247d48
+    t: L'ordre des lignes attendues doit correspondre à l'ordre de la sortie.
+  quiz/questions/c19-q16/options/3:
+    h: 1b025d0254
+    t: 'Avec `format: sql`, tu peux ne donner que les colonnes dont tu as besoin.'
+  quiz/questions/c19-q16/prompt:
+    h: 39f983dafa
+    t: 'À propos des lignes d''un unit test :'
+  quiz/questions/c19-q17/explanation:
+    h: 858542a34f
+    t: Les expressions régulières et les cas limites NULL/majuscules sont la matière typique d'un unit test. A, C et D sont triviaux ou ne testent qu'une fonction intégrée du warehouse.
+  quiz/questions/c19-q17/options/0:
+    h: f12375a4e6
+    t: Un model de staging qui ne fait que renommer cinq colonnes.
+  quiz/questions/c19-q17/options/1:
+    h: 3d27be3f11
+    t: Un model qui extrait le domaine d'un email avec une expression régulière et gère les valeurs NULL et en majuscules.
+  quiz/questions/c19-q17/options/2:
+    h: 16be0a68f1
+    t: Une view qui fait `select * from` un seed.
+  quiz/questions/c19-q17/options/3:
+    h: 8418a71d9d
+    t: Un model qui calcule `min(order_date)`.
+  quiz/questions/c19-q17/prompt:
+    h: 835d03c0a9
+    t: Quel model d'un projet mérite le plus un unit test ?
+  quiz/questions/c19-q18/explanation:
+    h: 1d9b05a888
+    t: dbt Labs recommande le développement et la CI. En production les entrées sont les mêmes lignes fixes, donc le résultat ne peut pas changer. A gaspille du calcul. C rate les bugs avant qu'ils soient fusionnés. D perd le filet de sécurité de la CI.
+  quiz/questions/c19-q18/options/0:
+    h: adf0567f17
+    t: Partout, surtout en production, où les données sont réelles.
+  quiz/questions/c19-q18/options/1:
+    h: c637b46af8
+    t: En développement et en CI seulement.
+  quiz/questions/c19-q18/options/2:
+    h: 95e0c30681
+    t: Seulement en production.
+  quiz/questions/c19-q18/options/3:
+    h: e8dd7167a7
+    t: Nulle part automatiquement ; seulement à la main.
+  quiz/questions/c19-q18/prompt:
+    h: 7012f32b30
+    t: Ton équipe exécute `dbt build` en développement, en CI et en production. Où les unit tests doivent-ils s'exécuter ?
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: c6aec32b4c
+    t: 'Un unit test vérifie la logique SQL d''un model : tu donnes de fausses lignes pour chaque `ref()` et `source()` qu''il lit (`given`), tu écris les lignes que tu attends (`expect`), et dbt compare la sortie du model avec elles.'
+  title:
+    h: 55319d93de
+    t: Unit tests

@@ -1,0 +1,666 @@
+# Translation of c17-governance (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c17-governance
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 87eb8aa468
+    t: 'Les contrats de model : `contract: {enforced: true}`, un `data_type` pour chaque colonne, la vérification préalable, les vrais messages d''erreur, `alias_types`, quelles matérialisations supportent un contrat, et les changements cassants.'
+  intro/objectives/1:
+    h: 71903d0332
+    t: 'Les contraintes en YAML : au niveau colonne et au niveau model, les six types (`not_null`, `unique`, `primary_key`, `foreign_key`, `check`, `custom`), quelle plateforme applique quoi, `warn_unenforced` / `warn_unsupported`, et pourquoi tu as encore besoin de data tests.'
+  intro/objectives/2:
+    h: f56a761941
+    t: 'Les versions de model : `versions`, `v`, `latest_version`, `defined_in`, `include`/`exclude`, noms de fichiers et de relations, `ref(…, v=1)`, `deprecation_date` et ses warnings, et comment migrer les consommateurs.'
+  intro/objectives/3:
+    h: 96b9d64e84
+    t: 'Le contexte de gouvernance (cours officiel dbt Mesh) : groupes et propriétaires, accès aux models `private` / `protected` / `public`, l''erreur d''accès, `ref` entre projets avec `dependencies.yml`.'
+  intro/objectives/4:
+    h: 4fd322c8ed
+    t: 'Un premier regard sur la comparaison d''état : `state:modified` détecte les changements cassants de contrat (warning ou erreur).'
+  intro/objectives/5:
+    h: dbf8d6e998
+    t: 'Lire les erreurs de gouvernance : erreurs de parsing (accès, versions), erreurs de compilation (contrat), erreurs d''exécution (contraintes).'
+  labs/lab-governance/context:
+    h: 1591de67cd
+    t: dim_customers est consommée par trois équipes. Les changements ne doivent jamais les casser silencieusement.
+  labs/lab-governance/objective:
+    h: 4c440ea2e7
+    t: Applique un contrat, restreins un model intermediate et crée une deuxième version.
+  labs/lab-governance/steps/s1/checks/0/label:
+    h: 6f9b6e0036
+    t: contrat appliqué
+  labs/lab-governance/steps/s1/checks/1/label:
+    h: a83f5213bf
+    t: le model se construit avec le contrat
+  labs/lab-governance/steps/s1/hints/0:
+    h: 25b4a9d2be
+    t: 'Le contrat va sous config: du model.'
+  labs/lab-governance/steps/s1/hints/1:
+    h: 2bd51c90b9
+    t: Chaque colonne a besoin d'un data_type.
+  labs/lab-governance/steps/s1/hints/2:
+    h: 59143df58e
+    t: 'constraints: [{type: not_null}] sous customer_id.'
+  labs/lab-governance/steps/s1/hints/3:
+    h: 6bc35c25f3
+    t: "version: 2\nmodels:\n  - name: dim_customers\n    config: { contract: { enforced: true } }\n    columns:\n      - name: customer_id\n        data_type: bigint\n        constraints: [{ type: not_null }]\n      - { name: full_name, data_type: varchar }\n      - { name: email, data_type: varchar }\n"
+  labs/lab-governance/steps/s1/instructions:
+    h: 413fc5a04f
+    t: 'Dans `models/_models.yml`, applique un contrat sur `dim_customers` avec
+
+      `customer_id bigint` (not_null), `full_name varchar`, `email varchar`. Lance `dbt run`.
+
+
+      > [!TIP]
+
+      > Les contrats comparent les types de données exacts. Vérifie le vrai type avec
+
+      > `sql "describe dev.int_customers_clean"` — DuckDB lit les colonnes CSV entières comme `BIGINT`.'
+  labs/lab-governance/steps/s1/title:
+    h: 650251ee24
+    t: Applique un contrat
+  labs/lab-governance/steps/s2/checks/0/label:
+    h: 66f8b7cd3a
+    t: int_customers_clean est private dans customer_team
+  labs/lab-governance/steps/s2/checks/1/label:
+    h: 30da336288
+    t: le projet se parse
+  labs/lab-governance/steps/s2/hints/0:
+    h: 6326da718c
+    t: 'groups: est une clé de premier niveau dans un fichier YAML.'
+  labs/lab-governance/steps/s2/hints/1:
+    h: a11341ddbe
+    t: Définis group et access dans la config de chaque model.
+  labs/lab-governance/steps/s2/hints/2:
+    h: 906947744c
+    t: 'Les deux models ont besoin de group: customer_team.'
+  labs/lab-governance/steps/s2/hints/3:
+    h: 74b31659a2
+    t: "groups:\n  - name: customer_team\n    owner: { name: Customer team }\n# then, on each model: config: { group: customer_team, access: private }\n"
+  labs/lab-governance/steps/s2/instructions:
+    h: ef105251b0
+    t: 'Déclare un groupe `customer_team` (avec un nom de propriétaire) et rends `int_customers_clean`
+
+      **private** dans ce groupe. `dim_customers` doit aussi être dans le groupe, sinon il ne peut
+
+      plus faire ref vers le model privé.'
+  labs/lab-governance/steps/s2/title:
+    h: 6680e9ac7e
+    t: Groupe et accès privé
+  labs/lab-governance/title:
+    h: 56ff07f1ea
+    t: Publie une dimension client gouvernée
+  lessons/c17-s00/body:
+    h: beb434c9c2
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM 2.1** Les contrats de model : `contract: {enforced: true}`, un `data_type` pour chaque colonne, la vérification préalable, les vrais messages d''erreur, `alias_types`, quelles matérialisations supportent un contrat, et les changements cassants.
+
+      >
+
+      > - **EXAM 2.3** Les contraintes en YAML : au niveau colonne et au niveau model, les six types (`not_null`, `unique`, `primary_key`, `foreign_key`, `check`, `custom`), quelle plateforme applique quoi, `warn_unenforced` / `warn_unsupported`, et pourquoi tu as encore besoin de data tests.
+
+      >
+
+      > - **EXAM 2.2** Les versions de model : `versions`, `v`, `latest_version`, `defined_in`, `include`/`exclude`, noms de fichiers et de relations, `ref(…, v=1)`, `deprecation_date` et ses warnings, et comment migrer les consommateurs.
+
+      >
+
+      > - **EXAM 2.1** Le contexte de gouvernance (cours officiel dbt Mesh) : groupes et propriétaires, accès aux models `private` / `protected` / `public`, l''erreur d''accès, `ref` entre projets avec `dependencies.yml`.
+
+      >
+
+      > - **EXAM 7.1** Un premier regard sur la comparaison d''état : `state:modified` détecte les changements cassants de contrat (warning ou erreur).
+
+      >
+
+      > - **EXAM 3.1** Lire les erreurs de gouvernance : erreurs de parsing (accès, versions), erreurs de compilation (contrat), erreurs d''exécution (contraintes).
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Imagine un lundi matin à la Jaffle Shop. Le dashboard marketing est vide. Quelqu''un de l''équipe data a renommé une colonne de `dim_customers` vendredi : le SQL était correct, les tests passaient, mais le dashboard (et un model Python d''une autre équipe) demandait encore l''ancien nom. Personne n''avait *promis* quoi que ce soit sur la forme de ce model, donc personne n''a vu le problème.
+
+      >
+
+      > Quand un projet grandit, les models cessent d''être un travail privé. Ils deviennent des *produits* dont dépendent d''autres personnes, outils et équipes. dbt te donne quatre outils pour gérer cela, et l''examen a un sujet entier à leur propos (sujet 2, « Managing dbt model governance ») :
+
+      >
+
+      > - l''**accès** et les **groupes** disent *qui* peut utiliser un model ;
+
+      >
+
+      > - un **contrat** promet la *forme* d''un model (noms de colonnes et types de données) ;
+
+      >
+
+      > - les **contraintes** demandent à la plateforme de données de *refuser les mauvaises données* pendant l''écriture de la table ;
+
+      >
+
+      > - les **versions** te permettent de *changer* la promesse sans casser ceux qui en dépendent.
+
+      >
+
+      > Les questions sont précises : quelle clé, quel défaut, quelle erreur, quelle plateforme. Ce chapitre te les donne toutes, avec de vraies sorties.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > L''accès et les groupes décident qui peut faire `ref` vers un model, et dbt les vérifie quand il parse le projet. Un contrat fait comparer à dbt les colonnes et types de la requête avec le YAML avant de construire la table, et les contraintes sont ensuite écrites dans le DDL de la table pour que la plateforme de données (pas dbt) les applique. Quand la forme d''un model sous contrat doit changer de façon cassante, tu crées une nouvelle version, tu fais passer les consommateurs dessus, et tu retires l''ancienne version avec une `deprecation_date`.
+
+      >'
+  lessons/c17-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c17-s01/body:
+    h: aee3cf6618
+    t: '## Producteurs et consommateurs
+
+
+      La **gouvernance** désigne les règles qui gardent un projet partagé sûr et compréhensible quand beaucoup de gens y travaillent. Dans dbt, l''idée principale est simple : certains models sont un **produit de données** (data product). Un produit de données a un **producteur** (l''équipe qui le construit et en est propriétaire) et des **consommateurs** (les personnes, dashboards, notebooks, models Python et autres projets dbt qui le lisent).
+
+
+      Un producteur veut de la liberté : refactorer le SQL, renommer des models internes, changer la logique. Un consommateur veut de la stabilité : les colonnes qu''il utilise aujourd''hui doivent toujours être là demain, avec le même type. La gouvernance est l''accord entre les deux.
+
+
+      > [!ANALOGY]
+
+      >
+
+      > Pense à un restaurant. La cuisine (le producteur) peut réorganiser ses étagères, changer de fournisseurs et former de nouveaux cuisiniers chaque semaine : c''est *privé*. Le menu (l''interface publique) est une promesse aux clients : si le menu dit « soupe du jour, 250 ml, chaude », les clients doivent recevoir exactement cela. Quand le restaurant veut changer le menu en profondeur, il imprime un *nouveau* menu, garde les anciens plats quelques semaines, et met une note : « ce plat disparaît le 30 juin ». L''accès est la porte de la cuisine, le contrat est le menu, les contraintes sont les règles d''hygiène alimentaire vérifiées par l''inspecteur (la plateforme de données), et les versions sont le nouveau menu avec sa date de fin.
+
+      >
+
+
+      ## Les quatre outils dans un tableau
+
+
+      | **Outil**        | **Question à laquelle il répond**                  | **Qui le vérifie, et quand**                             | **Objectif d''examen** |
+
+      |:----------------|:-----------------------------------------|:--------------------------------------------------------|:-------------------|
+
+      | Accès + groupes | Qui peut faire `ref` vers ce model ?           | dbt, quand il *parse* le projet                       | sujet 2 (Mesh)     |
+
+      | Contrat        | Quelles colonnes et quels types promet-il ? | dbt, juste *avant* de construire le model                  | 2.1                |
+
+      | Contraintes     | Quelles règles chaque ligne doit-elle suivre ?       | la *plateforme de données*, pendant l''écriture de la table         | 2.3                |
+
+      | Versions        | Comment changer la promesse en sécurité ?      | dbt (résolution des `ref`, warnings, comparaison d''état) | 2.2                |
+
+
+      L''image ci-dessous montre à quoi ressemblera notre projet d''entraînement à la fin du chapitre. L''équipe finance possède les models intermediate (des briques privées) et les marts finance. Deux d''entre eux sont `public` : ce sont l''interface. L''équipe marketing possède `dim_customers`, qui reçoit un contrat, des contraintes et deux versions.
+
+
+      ![Diagram](/book/figs/ch17-governance-1.svg)
+
+
+      > [!DBT]
+
+      >
+
+      > Le [chapitre 18](/app/modules/c18-data-tests) ajoute des data tests à `dim_customers.yml` (dbt crée un test par version) ; le [chapitre 19](/app/modules/c19-unit-tests) écrit un unit test par version ; le [chapitre 21](/app/modules/c21-freshness-exposures) déclare une exposure qui dépend de `dim_customers` (elle reçoit la dernière version) ; le [chapitre 24](/app/modules/c24-state-defer-retry) utilise `state:modified.contract` ; le [chapitre 25](/app/modules/c25-environments-ci) exécute la comparaison d''état dans un job de CI, où un changement cassant de contrat arrête la pull request.
+
+      >'
+  lessons/c17-s01/title:
+    h: 82563398c5
+    t: '17.1 Pourquoi la gouvernance : les models comme produits de données'
+  lessons/c17-s02/body:
+    h: cb2d3b2930
+    t: "## Groupes : une équipe avec un propriétaire\n\nUn **groupe** est un ensemble nommé de ressources avec un **propriétaire** (owner). Tu déclares les groupes dans n'importe quel fichier `.yml` de propriétés, sous la clé `groups:`. La convention est un fichier `models/_groups.yml`.\n\n**models/_groups.yml**\n\n```yaml\nversion: 2\n\ngroups:\n  - name: finance\n    owner:\n      name: Finance analytics team\n      email: finance-data@jaffle.example\n\n  - name: marketing\n    owner:\n      name: Marketing analytics team\n      email: marketing-data@jaffle.example\n```\n\nRègles à retenir :\n\n- `name` est obligatoire et doit être unique dans le projet.\n\n- `owner` est obligatoire et doit contenir au moins `name` *ou* `email` (ou les deux). Depuis dbt 1.10, un groupe peut aussi avoir une `description` et `config: meta:`.\n\n- Une ressource appartient à **au plus un groupe**, et les groupes ne peuvent pas être imbriqués.\n\n- Les models, seeds, snapshots, tests, analyses (et metrics) peuvent être dans un groupe. Les sources et les exposures non.\n\n- Un groupe n'est *pas* juste un autre tag : un node peut avoir beaucoup de tags mais un seul groupe, un groupe a un propriétaire, et l'accès `private` est vérifié par rapport à lui (piège T104 au [chapitre 27](/app/modules/c27-exam-strategy)).\n\nUn propriétaire avec seulement une clé inconnue échoue au parsing. Nous avons essayé `owner: {slack: '#ops'}` dans une copie jetable :\n\n*Résultat*\n\n```text\nParsing Error\n  Invalid groups config given in FilePath(searched_path='models', relative_path='zz/_zz.yml', ...) @ groups: {'name': 'ops', 'owner': {'slack': '#ops'}} - at path []: Group owner must have at least one of 'name' or 'email'.\n```\n\nUne ressource rejoint un groupe avec la config `group`. Comme toute config, tu peux la définir à trois endroits ([chapitre 10](/app/modules/c10-configuration)) :\n\n| **Où**                          | **Exemple**                |\n|:-----------------------------------|:---------------------------|\n| `dbt_project.yml` (tout un dossier)        | `models: jaffle_dbt: intermediate: +group: finance`                 |\n| fichier de propriétés (un model)        | `- name: fct_orders` puis `config: group: finance` |\n| bloc `config()` (dans le fichier SQL) | `{{ config(group='finance') }}`                 |\n\n## Les trois niveaux d'accès\n\nLa config `access` décide qui peut faire `ref` vers un model. C'est un **modificateur d'accès**, comme dans les langages de programmation.\n\n| **access**               | **Qui peut faire `ref` vers le model**                                                                       | **Usage typique**                                  |\n|:-------------------------|:-------------------------------------------------------------------------------------------------------|:-------------------------------------------------|\n| `private`               | Seulement les ressources du **même groupe**.                                                                  | Briques intermédiaires d'une équipe.        |\n| `protected` (**défaut**) | Toute ressource du **même projet** (et, par défaut, un projet qui installe celui-ci comme paquet). | La plupart des models.                                     |\n| `public`               | N'importe quel groupe, n'importe quel paquet, **n'importe quel projet** (dbt Mesh).                                                    | L'interface stable : marts utilisés par d'autres équipes. |\n\nDétails importants :\n\n- Le défaut est `protected`. Un model sans aucune config `access` est protected, même s'il est dans un groupe.\n\n- `access` est une config de model seulement (les seeds, snapshots et sources n'ont pas de niveau d'accès).\n\n- Depuis dbt 1.10, `access` vit sous `config:` comme `group` (l'ancienne propriété de premier niveau fonctionne encore mais est dépréciée).\n\n- Un model ephemeral ne peut pas être `public`. Nous l'avons essayé :\n\n*Résultat*\n\n```text\nParsing Error\n  Node model.jaffle_dbt.zz_items with 'ephemeral' materialization has an invalid value (public) for the access field\n```\n\n- L'accès ne concerne que `ref` à l'intérieur de dbt. Il n'accorde ni ne retire aucune permission dans le warehouse : les permissions de base de données sont le rôle de `grants` ([chapitre 10](/app/modules/c10-configuration)).\n\n## Quand l'accès est-il vérifié ?\n\ndbt vérifie chaque `ref` par rapport aux règles d'accès pendant qu'il *parse* le projet, donc l'erreur apparaît avec toute commande qui parse (`dbt parse`, `run`, `build`, `ls`…), avant que quoi que ce soit s'exécute dans le warehouse. L'erreur est une *Parsing Error* et le code de sortie est 2. (Une exception : une requête inline comme `dbt show --inline` n'est pas vérifiée ; nous avons prévisualisé de cette façon le `int_orders__enriched` privé sans aucune erreur.) Tu produiras l'erreur toi-même au Lab 1 :\n\n*Résultat*\n\n```text\nParsing Error\n  Node model.jaffle_dbt.demo_marketing_orders attempted to reference node model.jaffle_dbt.int_orders__enriched, which is not allowed because the referenced node is private to the 'finance' group.\n```\n\nLis-la ainsi : *Node* = le model qui appelle `ref` (ici `demo_marketing_orders`) ; *referenced node* = le model privé ; *'finance'* = le groupe du model privé. Il y a trois façons de corriger, et l'examen aime demander laquelle convient à une situation donnée :\n\n1.  mettre le model appelant dans le même groupe (quand il appartient vraiment à cette équipe) ;\n\n2.  rendre le model référencé `protected` ou `public` (quand le producteur accepte de le partager) ;\n\n3.  faire `ref` vers un model public du producteur à la place (généralement le meilleur design : utiliser l'interface, pas les entrailles).\n\n> [!TRAP]\n>\n> **Les tests sont des nodes aussi.** La règle d'accès s'applique à tout node qui appelle `ref`, pas seulement aux models. Nous avons testé un singular test `tests/demo_enriched_orders_fail.sql` qui lit `int_orders__enriched` : `dbt parse` a échoué avec le même message (`Node test.jaffle_dbt.demo_enriched_orders_fail attempted to reference node …`). Correction : mettre le test dans le groupe avec `{{ config(group='finance') }}`. Les tests génériques déclarés dans le YAML du model privé lui-même (par exemple un `not_null` sur une de ses colonnes) sont corrects : ils se parsent sans aucun changement.\n>\n\n> [!TRAP]\n>\n> **`private` sans groupe.** `private` veut dire « même groupe seulement ». Si le model privé n'a *aucun* groupe, alors personne ne peut lui faire `ref`, pas même un model sans groupe. Nous l'avons testé : l'erreur dit que le node est `private to the '' group` (un nom de groupe vide). Un model privé devrait toujours avoir un groupe. Voir aussi les pièges T103 et T104 au [chapitre 27](/app/modules/c27-exam-strategy).\n>\n\n## Sélectionner par groupe et par accès\n\nDeux méthodes de sélection de nodes ([chapitre 16](/app/modules/c16-commands-selection)) utilisent ces configs : `group:` et `access:`.\n\n```bash\n$ dbt ls --select group:finance        # every node of the finance group\n$ dbt ls --select access:public        # the interface of the project\n```\n\n## Accès et paquets\n\nQuand un autre projet installe le tien comme *paquet* ([chapitre 11](/app/modules/c11-jinja-macros-packages)), les restrictions d'accès sont assouplies par défaut : le projet qui installe peut faire `ref` vers tes models `protected` comme s'ils étaient les siens, et vers tes models `private` si son model a le même `group`. Le mainteneur du paquet peut désactiver cela dans le `dbt_project.yml` du paquet :\n\n**dbt_project.yml du paquet**\n\n```yaml\nrestrict-access: true    # default false; true = only public models can be ref'd from outside\n```\n\n> [!LAB|Lab pratique : groupes et accès]\n>\n> **Objectifs de l'examen :** 2.1, 1.6, 3.1\n>\n> **Objectif :** créer deux groupes, donner à chaque mart et model intermediate un propriétaire et un niveau d'accès, et voir l'erreur d'accès. Travaille dans `~/dbt-course/jaffle_dbt`, avec l'environnement virtuel actif, et ferme toute session du CLI DuckDB.\n>\n> **Étape 1.** Crée `models/_groups.yml` avec exactement le contenu montré au début de cette section (groupes `finance` et `marketing`).\n>\n> **Étape 2.** Dans `dbt_project.yml`, fais de tout le dossier `intermediate` une partie privée du groupe finance (trois nouvelles lignes) :\n>\n> **dbt_project.yml (le bloc intermediate)**\n>\n> ```yaml\n> intermediate:\n>   +materialized: view\n>   +tags: ['intermediate']\n>   # building blocks of the finance team: nobody outside the group may ref them\n>   +group: finance\n>   +access: private\n>   +docs:\n>     node_color: \"#F9A825\"   # yellow\n> ```\n>\n> **Étape 3.** Dans `models/marts/_marts__models.yml`, ajoute deux lignes en haut du `config:` de cinq marts, et *retire* tout le bloc `dim_customers` (il passe dans son propre fichier à l'étape 4) :\n>\n> | **Model**  | **group** | **access** |\n> |:-----------|:----------|:-----------|\n> | `fct_orders` | finance   | public     |\n> | `fct_monthly_revenue` | finance   | public     |\n> | `fct_order_items` | finance   | protected  |\n> | `fct_order_items_daily` | finance   | protected  |\n> | `customer_segments` | marketing | protected  |\n>\n> Par exemple, le premier bloc devient :\n>\n> **models/marts/_marts__models.yml (premier bloc)**\n>\n> ```yaml\n> - name: fct_orders\n>   description: One row per order, with the amount paid (successful payments only).\n>   config:\n>     group: finance\n>     access: public\n>     event_time: order_date\n>     tags: ['finance']\n>     meta:\n>       owner: finance-team\n>       contains_pii: false\n> ```\n>\n> Écrire `access: protected` n'est pas nécessaire (c'est le défaut), mais cela documente une décision.\n>\n> **Étape 4.** Crée `models/marts/dim_customers.yml` (le Lab 2 le rendra beaucoup plus long) :\n>\n> **models/marts/dim_customers.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: dim_customers\n>     description: One row per customer, with order history and lifetime value.\n>     config:\n>       tags: ['marketing']\n>       meta:\n>         contains_pii: true\n>       group: marketing\n>       access: public\n> ```\n>\n> **Étape 5.** Liste le groupe et l'accès de chaque model :\n>\n> ```bash\n> $ dbt ls --resource-type model --output json --output-keys name config.group config.access\n> ```\n>\n> **Résultat attendu** (la ligne `Found` compte maintenant `2 groups` ; les models de staging n'ont pas de groupe et ont l'accès par défaut) :\n>\n> *Résultat*\n>\n> ```text\n> 21:10:20  Found 14 models, 2 analyses, 1 seed, 14 data tests, 2 snapshots, 5 sources, 669 macros, 2 groups\n> {\"name\": \"customer_segments\", \"config.group\": \"marketing\", \"config.access\": \"protected\"}\n> {\"name\": \"dim_customers\", \"config.group\": \"marketing\", \"config.access\": \"public\"}\n> {\"name\": \"fct_monthly_revenue\", \"config.group\": \"finance\", \"config.access\": \"public\"}\n> {\"name\": \"fct_order_items\", \"config.group\": \"finance\", \"config.access\": \"protected\"}\n> {\"name\": \"fct_order_items_daily\", \"config.group\": \"finance\", \"config.access\": \"protected\"}\n> {\"name\": \"fct_orders\", \"config.group\": \"finance\", \"config.access\": \"public\"}\n> {\"name\": \"int_orders__enriched\", \"config.group\": \"finance\", \"config.access\": \"private\"}\n> {\"name\": \"int_orders__payment_methods_pivoted\", \"config.group\": \"finance\", \"config.access\": \"private\"}\n> {\"name\": \"int_payments__successful\", \"config.group\": \"finance\", \"config.access\": \"private\"}\n> {\"name\": \"stg_jaffle_shop__customers\", \"config.access\": \"protected\"}\n> ...\n> {\"name\": \"stg_stripe__payments\", \"config.access\": \"protected\"}\n> ```\n>\n> **Étape 6.** Essaie les deux méthodes de sélection :\n>\n> ```bash\n> $ dbt ls --select group:finance\n> $ dbt ls --select access:private\n> ```\n>\n> **Résultat attendu :** 7 nodes pour `group:finance` (4 marts et 3 models intermediate), 3 pour `access:private` :\n>\n> *Résultat*\n>\n> ```text\n> jaffle_dbt.intermediate.int_orders__enriched\n> jaffle_dbt.intermediate.int_orders__payment_methods_pivoted\n> jaffle_dbt.intermediate.int_payments__successful\n> ```\n>\n> **Étape 7 (démo, supprimée après).** Crée un model marketing qui lit un model finance privé :\n>\n> **models/marts/demo_marketing_orders.sql (temporaire)**\n>\n> ```sql\n> -- DEMO (deleted right after): a marketing model that reads a PRIVATE finance model\n> {{ config(group='marketing') }}\n>\n> select country, count(*) as number_of_orders\n> from {{ ref('int_orders__enriched') }}\n> group by country\n> ```\n>\n> ```bash\n> $ dbt parse\n> ```\n>\n> **Résultat attendu** (code de sortie 2, rien n'est construit) :\n>\n> *Résultat*\n>\n> ```text\n> 21:10:36  Running with dbt=1.11.16\n> 21:10:36  Registered adapter: duckdb=1.11.0\n> 21:10:36  Encountered an error:\n> Parsing Error\n>   Node model.jaffle_dbt.demo_marketing_orders attempted to reference node model.jaffle_dbt.int_orders__enriched, which is not allowed because the referenced node is private to the 'finance' group.\n> ```\n>\n> **Étape 8.** Change `group='marketing'` en `group='finance'` et relance `dbt parse` : il réussit (seule la ligne `Performance info` s'affiche). Maintenant supprime toute la ligne `config()` : l'erreur revient, parce qu'un model sans *aucun* groupe n'est pas non plus dans le groupe finance. Enfin supprime le fichier de démo et relance `dbt parse` une fois de plus (succès).\n>"
+  lessons/c17-s02/title:
+    h: 26bf92d9ba
+    t: 17.2 Groupes et accès aux models
+  lessons/c17-s03/body:
+    h: a214a17b79
+    t: "## Ce qu'est un contrat\n\nUn **contrat de model** est une promesse sur la *forme* d'un model : la liste exacte des colonnes, et le type de données de chacune. Tu écris la promesse en YAML, et tu l'actives avec une config :\n\n**le contrat minimal**\n\n```yaml\nmodels:\n  - name: dim_customers\n    config:\n      contract:\n        enforced: true        # also written: contract: {enforced: true}\n    columns:\n      - name: customer_id\n        data_type: integer\n      - name: email\n        data_type: varchar\n```\n\nDeux règles rendent un contrat valide :\n\n1.  `contract: {enforced: true}` est défini : dans le `config:` YAML, avec `+contract` dans `dbt_project.yml`, ou dans le fichier SQL avec `config(contract={'enforced': true})` ;\n\n2.  **chaque** colonne du model est listée avec un `name` **et** un `data_type`. Pas seulement les importantes : toutes.\n\n> [!ANALOGY]\n>\n> Un contrat ressemble à la forme d'une prise électrique. La fiche (la requête) doit avoir exactement les bonnes broches (colonnes) avec la bonne forme (types). dbt vérifie la fiche *avant* de l'enfoncer. Une fiche avec une broche en trop ou une broche manquante est refusée, même si elle « marcherait à peu près ».\n>\n\n## La vérification préalable, étape par étape\n\nAvec un contrat appliqué, dbt change sa façon de construire une table. Sans contrat, un model en table est une seule instruction : `create table … as (select …)`. Avec un contrat, dbt exécute d'abord une **vérification préalable** (pre-flight check), puis construit la table en deux étapes.\n\n![Diagram](/book/figs/ch17-governance-2.svg)\n\nTu peux voir les étapes 1 et 2 dans `logs/dbt.log`. Sur DuckDB, dbt enveloppe les deux requêtes dans `DESCRIBE` ; aucune ligne n'est lue grâce à `where false limit 0` :\n\n**logs/dbt.log (extrait, raccourci)**\n\n```text\nDESCRIBE (select * from (\n        with\ncustomers as (\n    select * from \"practice\".\"dbt_adnane\".\"stg_jaffle_shop__customers\"\n...\nselect * from final\n    ) as __dbt_sbq\n    where false\n    limit 0\n)\n...\nDESCRIBE (select * from (\n...\n    cast(null as varchar)\n as email,\n...\n    cast(null as decimal(38, 2))\n as lifetime_value\n    ) as __dbt_sbq\n    where false\n    limit 0\n)\n```\n\nL'étape 2 est astucieuse : au lieu de comparer le texte que tu as écrit (`integer`, `int`, `int4`…), dbt demande à la plateforme comment *elle* nomme chaque type déclaré. L'étape 4 est visible dans `target/run/` après un build réussi (tu la verras au Lab 2) : une table vide avec les types et contraintes déclarés, puis un `insert` qui sélectionne les colonnes *par nom*, dans l'ordre du YAML :\n\n**target/run/jaffle_dbt/models/marts/dim_customers.sql (extrait)**\n\n```text\n   create  table\n     \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\"\n (\n   customer_id integer not null primary key,\n   first_name varchar,\n   ...\n   lifetime_value decimal(38, 2) not null,\n   constraint lifetime_value_not_negative check (lifetime_value >= 0)\n   )\n;\n   insert into \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\"\n (\n     customer_id ,\n     ...\n     lifetime_value\n )\n(\n   select customer_id, first_name, last_name, email, country, region, first_order_date, most_recent_order_date, number_of_orders, lifetime_value\n   from (\n       ...your model SQL...\n   ) as model_subq\n   );\n```\n\nPuis dbt renomme `dim_customers__dbt_tmp` en `dim_customers`. Si quelque chose échoue avant le renommage, la table précédente reste intacte.\n\n**L'ordre des colonnes n'a pas d'importance.** Nous avons déplacé `email` et `last_name` en haut du `select` dans une copie jetable : le build a réussi, et la table avait toujours `customer_id` en position 1, `first_name` en 2, `last_name` en 3, `email` en 4 : l'ordre du YAML l'emporte, à cause du `select … by name` ci-dessus.\n\n> [!TRAP]\n>\n> Deux favoris de l'examen (pièges T93 et T94 au [chapitre 27](/app/modules/c27-exam-strategy)) :\n>\n> - « Un contrat n'a besoin que des colonnes importantes. » **Faux** : chaque colonne a besoin de `name` et `data_type`. Une colonne en plus dans le SQL échoue avec `missing in contract`.\n>\n> - « Le SQL doit lister les colonnes dans le même ordre que le YAML. » **Faux** : la vérification préalable ignore l'ordre, et la table reçoit l'ordre du YAML.\n>\n\n## Lire les erreurs de contrat\n\nUne vérification préalable en échec est une *Compilation Error* pendant l'exécution du model. dbt affiche un petit tableau avec une ligne par problème. Voici l'incompatibilité de type que tu créeras au Lab 3 (`lifetime_value` converti en `double`) :\n\n*Résultat*\n\n```text\nCompilation Error in model dim_customers (models/marts/dim_customers.sql)\nThis model has an enforced contract that failed.\nPlease ensure the name, data_type, and number of columns in your contract match the columns in your model's definition.\n\n| column_name    | definition_type | contract_type | mismatch_reason    |\n| -------------- | --------------- | ------------- | ------------------ |\n| lifetime_value | DOUBLE          | DECIMAL(38,2) | data type mismatch |\n```\n\n`definition_type` est ce que le SQL renvoie ; `contract_type` est ce que le YAML promet. Les trois raisons possibles sont :\n\n| **mismatch_reason** | **Signification et correction habituelle**                                                                                         |\n|:--------------------|:------------------------------------------------------------------------------------------------------------------|\n| `data type mismatch`          | Même nom, type différent. Convertis dans le SQL, ou change le `data_type` (un changement cassant si des consommateurs s'y fient). |\n| `missing in definition`          | Le YAML a la colonne, le SQL non (`definition_type` est vide). Souvent une colonne renommée.                          |\n| `missing in contract`          | Le SQL renvoie une colonne que le YAML ne liste pas (`contract_type` est vide).                                       |\n\nUne colonne renommée donne les deux dernières raisons ensemble (Lab 3 : `region` renommée `sales_region`) :\n\n*Résultat*\n\n```text\n| column_name  | definition_type | contract_type | mismatch_reason       |\n| ------------ | --------------- | ------------- | --------------------- |\n| region       |                 | VARCHAR       | missing in definition |\n| sales_region | VARCHAR         |               | missing in contract   |\n```\n\nUne colonne listée *sans* `data_type` donne un message différent. Nous avons retiré `data_type: varchar` de `country` :\n\n*Résultat*\n\n```text\n22:16:39  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.05s]\n...\n  Compilation Error in model dim_customers (models/marts/dim_customers.sql)\n  Contracted models require data_type to be defined for each column. Please ensure that the column name and data_type are defined within the YAML configuration for the ['country'] column(s).\n```\n\n> [!TRAP]\n>\n> **Quand le contrat est-il vérifié ?** Pendant l'*exécution* du model (`dbt run`, `dbt build`, aussi avec `--empty`), juste avant la création de la table. Il n'est **pas** vérifié par `dbt parse` ni `dbt compile` : dans nos tests, `dbt parse` est passé avec un `data_type` manquant, et `dbt compile` a affiché le SQL d'un model avec une incompatibilité de type sans aucune erreur. Le type d'erreur est « Compilation Error » même s'il apparaît à l'exécution, parce qu'il est levé par une macro (`assert_columns_equivalent`), avant que la table soit créée : seules les deux requêtes « de forme » vides de la vérification préalable ont atteint le warehouse.\n>\n\n## Types de données : alias, précision et noms propres au warehouse\n\n**Alias de types (`alias_types`).** Tu peux écrire un nom de type générique dans le contrat, par exemple `string`, et dbt le traduit dans le nom de la plateforme. Cet **alias de types** est activé par défaut ; tu peux le désactiver :\n\n```yaml\nconfig:\n  contract:\n    enforced: true\n    alias_types: false   # default true\n```\n\nNous avons essayé `data_type: string` pour `country` sur DuckDB. Avec le défaut, dbt a écrit `country TEXT` dans le DDL. Avec `alias_types: false`, dbt a passé le mot tel quel : `country string`. DuckDB accepte les deux (ils deviennent `VARCHAR`) ; Postgres, par exemple, n'a pas de type appelé `string`, donc l'alias y compte. Si dbt ne connaît pas un nom, il le passe sans changement.\n\n**Les types exacts comptent toujours.** Dans DuckDB, `count(…)` renvoie un `BIGINT`. Quand nous avons déclaré `number_of_orders` comme `int`, la vérification préalable a échoué :\n\n*Résultat*\n\n```text\n| column_name      | definition_type | contract_type | mismatch_reason    |\n| ---------------- | --------------- | ------------- | ------------------ |\n| number_of_orders | BIGINT          | INTEGER       | data type mismatch |\n```\n\nC'est pourquoi notre contrat dit `bigint` pour `number_of_orders`. Avant d'écrire un contrat, regarde les vrais types : `dbt show`, `describe` dans DuckDB, ou le catalog de `dbt docs generate` ([chapitre 20](/app/modules/c20-documentation)).\n\n**Taille, précision et échelle.** La documentation de dbt dit que la vérification préalable ne compare *pas* les détails fins comme la taille, la précision ou l'échelle : `varchar(256)` et `varchar(257)` sont traités comme le même type. C'est la réponse attendue à l'examen. Deux détails pratiques :\n\n- Si tu écris un type numérique *sans* précision ni échelle, dbt te prévient, parce que le défaut de la plateforme peut arrondir tes valeurs. Nous avons écrit `data_type: decimal` :\n\n*Résultat*\n\n```text\n22:09:48  Detected columns with numeric type and unspecified precision/scale, this can lead to unintended rounding: ['lifetime_value']`\n```\n\n  Écris toujours le type complet, comme `decimal(38, 2)` ou `numeric(38, 6)`.\n\n- **DuckDB est plus strict ici.** DuckDB rapporte le type complet `DECIMAL(38,2)`, donc un contrat disant `decimal(10, 2)` a échoué dans notre test (définition `DECIMAL(38,2)`, contrat `DECIMAL(10,2)`, `data type mismatch`), et `decimal` seul a échoué face à `DECIMAL(18,3)` (le défaut de DuckDB). La raison : l'adapter DuckDB lit le type complet (avec précision) depuis la requête, alors que des adapters comme Snowflake ou BigQuery ne lisent que le type de base, donc là le même contrat passerait la vérification et la valeur serait convertie à l'insertion. Dans tes labs, copie simplement le type exact que DuckDB rapporte.\n\n## Quels models peuvent avoir un contrat ?\n\n| **Model**                 | **Comportement du contrat (dbt 1.11, vérifié sur DuckDB sauf mention « docs »)**                                                                 |\n|:--------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------|\n| `table`                | Supporté : vérification préalable + DDL typé + contraintes.                                                                                     |\n| `incremental`                | Supporté, mais `on_schema_change` doit être `append_new_columns` ou `fail`. Le défaut `ignore` (et `sync_all_columns`) est refusé quand le projet est parsé. |\n| `view`                | En partie : les noms et types de colonnes sont vérifiés ; les contraintes ne sont *pas* appliquées (un warning au parsing).                                          |\n| `ephemeral`                | Non supporté. En 1.11.16 le contrat est ignoré silencieusement (un mauvais `data_type` n'a donné ni erreur ni warning).                                 |\n| `materialized_view`                | Non supporté (docs).                                                                                                                      |\n| Models Python             | Non supporté : erreur de parsing (voir ci-dessous).                                                                                                  |\n| seeds, snapshots, sources | Impossible : les fonctionnalités de gouvernance sont pour les models seulement (docs).                                                                              |\n\nLa règle de l'incrémental, dans un model jetable avec un contrat et le `on_schema_change` par défaut (les lignes de traceback sont retirées) :\n\n*Résultat*\n\n```text\n21:47:30  Encountered an error:\nInvalid value for on_schema_change: ignore. Models materialized as incremental with contracts enabled must set on_schema_change to 'append_new_columns' or 'fail'\n```\n\nPourquoi ? Avec `ignore`, une nouvelle colonne ajoutée au SQL et au YAML n'atteindrait jamais la table existante, donc la table différerait silencieusement du contrat. `sync_all_columns` est refusé parce qu'il peut *retirer* des colonnes, ce qu'un contrat interdit (c'est un travail pour une nouvelle version). Notre `fct_orders` utilise déjà `append_new_columns` ([chapitre 14](/app/modules/c14-incremental-microbatch)), donc il pourrait recevoir un contrat plus tard sans aucun changement.\n\nUn model Python avec un contrat appliqué arrête tout le projet au parsing :\n\n*Résultat*\n\n```text\nParsing Error\n  Contract enforcement failed for: (models/zz/zz_py.py)\n  Language Error: Expected 'sql' but found 'python'\n```\n\nUne view avec des contraintes affiche ce warning quand le projet est entièrement parsé (et construit la view sans elles) :\n\n*Résultat*\n\n```text\n[WARNING]: Constraint types are not supported for view materializations and will\nbe ignored.  Set 'warn_unsupported: false' on this constraint to ignore this\nwarning.\n```\n\n> [!TRAP]\n>\n> Piège T95 (« Les contrats marchent sur tous les models ») et piège T96 (« Un model incrémental sous contrat peut garder le `on_schema_change` par défaut ») au [chapitre 27](/app/modules/c27-exam-strategy). Retiens la liste courte : **table, incremental (append_new_columns ou fail), view (sans contraintes)**. Pas ephemeral, pas les materialized views, pas Python.\n>"
+  lessons/c17-s03/title:
+    h: 140badcc5c
+    t: 17.3 Les contrats de model
+  lessons/c17-s04/body:
+    h: ca4ef015c1
+    t: "## Ce qu'est une contrainte\n\nUne **contrainte** est une règle que la *plateforme de données* vérifie chaque fois que des lignes sont écrites dans une table : « cette colonne n'est jamais NULL », « cette valeur est unique », « cette expression est toujours vraie ». Tu as rencontré les clés primaires et étrangères au [chapitre 4](/app/modules/c04-sql) ; les contraintes sont la façon dont une base de données les protège. Dans dbt, tu déclares les contraintes en YAML, et dbt les écrit dans l'instruction `create table`. Une **contrainte appliquée** (enforced constraint) est une contrainte que la plateforme vérifie vraiment : une ligne qui la viole fait échouer l'instruction, donc les mauvaises données n'atterrissent jamais dans la table.\n\n## Niveau colonne et niveau model\n\nUne contrainte sur une colonne va sous cette colonne. Une contrainte sur plusieurs colonnes (ou un `check` nommé qui ne concerne pas une seule colonne) va au niveau du *model*, à côté de `columns:`, avec une liste `columns:`. Remarque que `constraints` est une *propriété* : elle n'est pas sous `config:`.\n\n**contraintes au niveau colonne et au niveau model**\n\n```yaml\nmodels:\n  - name: fct_order_lines\n    config:\n      materialized: table\n      contract: {enforced: true}       # constraints need an enforced contract\n    constraints:                       # model level\n      - type: primary_key\n        columns: [order_id, product_id]\n        name: pk_order_product\n      - type: check\n        columns: [quantity]\n        expression: \"quantity > 0\"\n    columns:\n      - name: order_id\n        data_type: integer\n        constraints:                   # column level\n          - type: not_null\n      - name: product_id\n        data_type: integer\n      - name: quantity\n        data_type: integer\n```\n\nLes clés d'une contrainte :\n\n| **Clé**                | **Signification**                                                                                                           |\n|:-----------------------|:----------------------------------------------------------------------------------------------------------------------|\n| `type`             | Obligatoire : `not_null`, `unique`, `primary_key`, `foreign_key`, `check` ou `custom`.                                   |\n| `expression`             | Texte libre ajouté à la contrainte : obligatoire pour `check` et `custom`.                                            |\n| `name`             | Nom facultatif de la contrainte (`constraint <name> …`), sur les plateformes qui le supportent.                                           |\n| `columns`             | Niveau model seulement : les colonnes concernées par la contrainte.                                                                |\n| `to`, `to_columns` | `foreign_key` seulement : le parent (`ref()` ou `source()`) et ses colonnes de clé.                                           |\n| `warn_unenforced`             | Défaut `true`. Mets `false` pour faire taire le warning d'une contrainte que la plateforme accepte mais n'applique pas. |\n| `warn_unsupported`             | Défaut `true`. Mets `false` pour faire taire le warning d'une contrainte que la plateforme ne supporte pas du tout.      |\n\nSi un model a plusieurs colonnes de clé primaire, la clé primaire *doit* être déclarée au niveau du model (une contrainte avec une liste de colonnes), pas comme `primary_key` sur deux colonnes séparées. Nous avons essayé les deux contraintes au niveau colonne ; `dbt parse` les a refusées :\n\n*Résultat*\n\n```text\nParsing Error\n  Primary key constraint error: (models/zz/zz_pk.sql)\n  Found 2 columns (['order_id', 'product_id']) with primary key constraints defined. Primary keys for multiple columns must be defined as a model level constraint.\n```\n\n## Les six types de contraintes\n\n## Les contraintes ont besoin d'un contrat appliqué\n\ndbt n'écrit les contraintes que dans l'instruction `create table` typée de l'étape 4 de la vérification préalable. Pas de contrat, pas de DDL typé, pas de contraintes. Nous avons passé le contrat de `dim_customers` à `enforced: false` dans une copie jetable, gardé toutes les contraintes, et lancé : dbt a construit la table avec un simple `create table … as (…)`, n'a affiché **aucun warning**, et DuckDB a listé 0 contrainte sur la table. Les contraintes ne s'appliquent qu'aux models `table` et `incremental`. Sur une `view` sous contrat, elles sont ignorées avec le warning montré à la [section 17.3.5](/app/lessons/c17-s03) ; sur un model `ephemeral` sous contrat nous avons obtenu le même warning (« …not supported for ephemeral materializations and will be ignored »), parce qu'il n'y a pas de table du tout.\n\n> [!TRAP]\n>\n> Piège T97 : « Les contraintes marchent sans contrat. » **Faux.** Sans `contract: {enforced: true}`, les contraintes sont ignorées silencieusement, et le YAML a toujours l'air correct. Si une question montre des contraintes mais pas de contrat appliqué, aucune contrainte n'existe dans le warehouse.\n>\n\n## Qui applique quoi ? Cela dépend de la plateforme\n\ndbt ne vérifie pas les contraintes. Il ne fait que les écrire dans le DDL. La plateforme fait alors l'une de ces trois choses :\n\n- **appliquée** : la plateforme rejette les mauvaises lignes (le build échoue) ;\n\n- **non appliquée** (métadonnées seulement) : la plateforme accepte la contrainte dans le DDL et la stocke (utile pour la documentation, les outils de BI et l'optimiseur de requêtes) mais ne vérifie pas les données. dbt affiche un warning ;\n\n- **non supportée** : la plateforme ne connaît pas la contrainte ; dbt la laisse en dehors du DDL et affiche un warning.\n\n| **Contrainte** | **Snowflake** | **BigQuery** | **Redshift** | **Postgres** | **Databricks** | **DuckDB (labs)** |\n|:---------------|:--------------|:-------------|:-------------|:-------------|:---------------|:------------------|\n| `not_null`     | appliquée      | appliquée     | appliquée     | appliquée     | appliquée       | appliquée          |\n| `primary_key`     | métadonnées      | métadonnées     | métadonnées     | appliquée     | métadonnées       | appliquée          |\n| `foreign_key`     | métadonnées      | métadonnées     | métadonnées     | appliquée     | métadonnées       | appliquée          |\n| `unique`     | métadonnées      | *non supp.*  | métadonnées     | appliquée     | *non supp.*    | appliquée          |\n| `check`     | *non supp.*   | *non supp.*  | *non supp.*  | appliquée     | appliquée       | appliquée          |\n\nSources : documentation dbt (page des contraintes) pour les cinq warehouses ; la colonne DuckDB vient de l'adapter dbt-duckdb et a été vérifiée dans nos labs. « métadonnées » = définissable mais non appliquée. Le même tableau est dans l'annexe A.\n\nLis le tableau par lignes, comme l'examen le demande : `not_null` est la seule contrainte appliquée partout ; `primary_key` et `foreign_key` ne sont appliquées que sur Postgres (et DuckDB) ; `check` est appliquée sur Postgres et Databricks (et DuckDB).\n\nLes deux warnings, tels qu'écrits dans le code de l'adapter dbt (`<type>` et `<adapter>` sont remplis à l'affichage) :\n\n**modèles de messages (dbt-adapters)**\n\n```text\n[WARNING]: The constraint type <type> is not enforced by <adapter>. The constraint\nwill be included in this model's DDL statement, but it will not guarantee anything\nabout the underlying data. Set 'warn_unenforced: false' on this constraint to ignore\nthis warning.\n\n[WARNING]: The constraint type <type> is not supported by <adapter>, and will be\nignored. Set 'warn_unsupported: false' on this constraint to ignore this warning.\n```\n\nLes contraintes `custom` ne produisent jamais ces warnings : dbt ne les vérifie pas.\n\n> [!TRAP]\n>\n> Piège T98 : « dbt applique les contraintes. » **Faux.** C'est la plateforme de données qui le fait, et sur Snowflake, BigQuery, Redshift et Databricks une `primary_key` n'est que de la métadonnée : les doublons sont acceptés sans aucune erreur. Si une question demande comment *garantir* l'unicité sur Snowflake, la réponse est un data test `unique` (ou à la fois une contrainte et un test), pas la contrainte seule.\n>\n\n> [!DEEP]\n>\n> **DuckDB et les clés étrangères.** DuckDB applique les clés étrangères, mais une table parent qui a des enfants ne peut pas être remplacée. Dans un projet jetable, un enfant avec `to: ref('mx_parent')` a fonctionné, une clé parent manquante a échoué avec `Constraint Error: Violates foreign key constraint because key \"id: 3\" does not exist in the referenced table`, puis reconstruire le parent a échoué avec `Dependency Error: Cannot alter entry \"mx_parent\" because there are entries that depend on it.` dbt reconstruit les tables en les remplaçant, donc évite les contraintes de clé étrangère entre models dbt sur DuckDB ; utilise un data test `relationships` ([chapitre 18](/app/modules/c18-data-tests)). Une clé étrangère vers un parent sans clé primaire ni contrainte unique échoue aussi (`Binder Error: Failed to create foreign key: there is no primary key or unique constraint for referenced table …`).\n>\n\n## Contraintes ou data tests ?\n\nLes contraintes et les data tests ([chapitre 18](/app/modules/c18-data-tests)) peuvent exprimer la même règle (« `customer_id` n'est pas nul »), mais ils agissent à des moments différents :\n\n|             | **Contrainte**                                             | **Data test**                                                                                       |\n|:------------|:-----------------------------------------------------------|:----------------------------------------------------------------------------------------------------|\n| Quand        | *Pendant* l'écriture de la table (DDL + insert).               | *Après* la construction du model (un `select` qui renvoie les lignes en échec).                                |\n| Qui vérifie  | La plateforme de données (si elle applique ce type).              | dbt exécute une requête ; fonctionne sur toutes les plateformes.                                                          |\n| En cas d'échec  | Le build échoue ; les mauvaises lignes n'atterrissent pas ; l'ancienne table reste. | Le test échoue (ou avertit) ; le model est déjà construit ; dans `dbt build`, les nodes en aval sont sautés. |\n| Demande       | Un contrat appliqué ; `table` ou `incremental`.            | Rien de spécial ; n'importe quel model, seed, snapshot ou source (même un model ephemeral).                     |\n| Flexibilité | Une règle, pas de sévérité.                                     | `severity`, `warn_if`/`error_if`, `where`, `store_failures`.                                          |\n| Valeur en plus | Métadonnées pour les outils de BI et les optimiseurs (clés).               | Logique personnalisée (relationships, accepted values, singular tests).                                      |\n\n**Quand as-tu encore besoin de tests ?** Presque toujours :\n\n- quand la plateforme n'applique pas la contrainte (par exemple `unique` sur Snowflake, ou `primary_key` sur BigQuery) ;\n\n- pour les views et les models ephemeral, qui ne peuvent pas avoir de contraintes ;\n\n- pour les règles qu'une contrainte ne sait pas exprimer (relations entre models, valeurs acceptées, nombres de lignes, logique métier) ;\n\n- quand tu veux un warning au lieu d'un échec, un seuil, ou les lignes en échec stockées pour analyse.\n\nUne bonne habitude : mets des contraintes appliquées sur les clés de tes models publics sous contrat (les mauvaises données sont arrêtées à la porte), et garde des data tests partout ailleurs.\n\n> [!TRAP]\n>\n> Piège T99 : « Une contrainte `not_null` et un test `not_null` sont la même chose. » Ils vérifient la même règle, mais la contrainte bloque l'écriture (sur les plateformes qui l'appliquent), alors que le test rapporte après la construction. Sur DuckDB au Lab 3, un `customer_id` NULL a fait échouer le *model* ; avec un test seulement, le model aurait été construit et le *test* aurait échoué.\n>\n\n> [!LAB|Lab pratique : un contrat et des contraintes sur dim_customers]\n>\n> **Objectifs de l'examen :** 2.1, 2.3\n>\n> **Objectif :** transformer `dim_customers` en produit de données sous contrat et contraint, et voir ce que dbt envoie à DuckDB.\n>\n> **Étape 1.** Remplace le contenu de `models/marts/dim_customers.yml` par :\n>\n> **models/marts/dim_customers.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: dim_customers\n>     description: One row per customer, with order history and lifetime value.\n>     config:\n>       tags: ['marketing']\n>       meta:\n>         contains_pii: true\n>       group: marketing\n>       access: public\n>       contract:\n>         enforced: true\n>     constraints:\n>       - type: check\n>         expression: \"lifetime_value >= 0\"\n>         name: lifetime_value_not_negative\n>     columns:\n>       - name: customer_id\n>         description: Primary key of the customer.\n>         data_type: integer\n>         constraints:\n>           - type: not_null\n>           - type: primary_key\n>       - name: first_name\n>         data_type: varchar\n>       - name: last_name\n>         data_type: varchar\n>       - name: email\n>         description: Email in lower case (NULL when unknown).\n>         data_type: varchar\n>         constraints:\n>           - type: unique\n>       - name: country\n>         data_type: varchar\n>       - name: region\n>         description: Sales region, from the country_regions seed.\n>         data_type: varchar\n>       - name: first_order_date\n>         data_type: date\n>       - name: most_recent_order_date\n>         data_type: date\n>       - name: number_of_orders\n>         data_type: bigint\n>         constraints:\n>           - type: not_null\n>       - name: lifetime_value\n>         description: Total of the successful payments, in dollars.\n>         data_type: decimal(38, 2)\n>         constraints:\n>           - type: not_null\n> ```\n>\n> Les dix colonnes sont toutes les colonnes de `dim_customers.sql`. Le `check` est au niveau du model parce qu'il a un nom et qu'il est une règle sur la ligne.\n>\n> **Étape 2.** Construis le model :\n>\n> ```bash\n> $ dbt build --select dim_customers\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 21:10:53  1 of 1 START sql table model dbt_adnane.dim_customers .......................... [RUN]\n> 21:10:54  1 of 1 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.13s]\n> ...\n> 21:10:54  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n> Aucun warning sur les contraintes : DuckDB applique les cinq types.\n>\n> **Étape 3.** Regarde ce que dbt a vraiment exécuté :\n>\n> ```bash\n> $ head -60 target/run/jaffle_dbt/models/marts/dim_customers.sql\n> ```\n>\n> **Résultat attendu :** d'abord une table vide avec types et contraintes, puis un `insert` (lignes vides retirées ici) :\n>\n> *Résultat*\n>\n> ```text\n>     create  table\n>       \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\"\n>   (\n>     customer_id integer not null primary key,\n>     first_name varchar,\n>     last_name varchar,\n>     email varchar unique,\n>     country varchar,\n>     region varchar,\n>     first_order_date date,\n>     most_recent_order_date date,\n>     number_of_orders bigint not null,\n>     lifetime_value decimal(38, 2) not null,\n>     constraint lifetime_value_not_negative check (lifetime_value >= 0)\n>     )\n>  ;\n>     insert into \"practice\".\"dbt_adnane\".\"dim_customers__dbt_tmp\"\n>   (\n>       customer_id ,\n>       first_name ,\n> ...\n> ```\n>\n> **Étape 4.** Demande à DuckDB quelles contraintes existent sur la table (l'outil auxiliaire de la bible ; tu peux aussi utiliser `duckdb -readonly`, mais ferme-le avant la prochaine commande dbt) :\n>\n> ```bash\n> $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb \"select constraint_type, constraint_text from duckdb_constraints() where schema_name = 'dbt_adnane' and table_name = 'dim_customers' order by 1, 2\"\n> ```\n>\n> **Résultat attendu** (trois NOT NULL : `customer_id`, `number_of_orders`, `lifetime_value`) :\n>\n> *Résultat*\n>\n> ```text\n> +-----------------+------------------------------+\n> | constraint_type | constraint_text              |\n> +-----------------+------------------------------+\n> | CHECK           | CHECK((lifetime_value >= 0)) |\n> | NOT NULL        | NOT NULL                     |\n> | NOT NULL        | NOT NULL                     |\n> | NOT NULL        | NOT NULL                     |\n> | PRIMARY KEY     | PRIMARY KEY(customer_id)     |\n> | UNIQUE          | UNIQUE(email)                |\n> +-----------------+------------------------------+\n> (6 rows)\n> ```\n>\n\n> [!LAB|Lab pratique : casse le contrat et les contraintes exprès]\n>\n> **Objectifs de l'examen :** 2.1, 2.3, 3.1\n>\n> **Objectif :** reconnaître chaque erreur de gouvernance au premier coup d'œil. Chaque étape modifie `models/marts/dim_customers.sql` (un fichier déjà commité), exécute le model, puis **restaure** le fichier avec `git restore models/marts/dim_customers.sql`.\n>\n> **Étape 1 (incompatibilité de type).** Change la dernière colonne de la CTE `final` en `cast(coalesce(customer_orders.lifetime_value, 0) as double) as lifetime_value` et lance :\n>\n> ```bash\n> $ dbt run --select dim_customers\n> ```\n>\n> **Résultat attendu** (code de sortie 1 ; la pile d'appels des macros est raccourcie) :\n>\n> *Résultat*\n>\n> ```text\n> 21:11:11  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.05s]\n> ...\n> 21:11:11  Failure in model dim_customers (models/marts/dim_customers.sql)\n> 21:11:11    Compilation Error in model dim_customers (models/marts/dim_customers.sql)\n>   This model has an enforced contract that failed.\n>   Please ensure the name, data_type, and number of columns in your contract match the columns in your model's definition.\n>\n>   | column_name    | definition_type | contract_type | mismatch_reason    |\n>   | -------------- | --------------- | ------------- | ------------------ |\n>   | lifetime_value | DOUBLE          | DECIMAL(38,2) | data type mismatch |\n>\n>\n>   > in macro assert_columns_equivalent (macros/relations/column/columns_spec_ddl.sql)\n>   > called by macro default__get_assert_columns_equivalent (macros/relations/column/columns_spec_ddl.sql)\n>   ...\n>   > called by model dim_customers (models/marts/dim_customers.sql)\n> ...\n> 21:11:11  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1\n> ```\n>\n> Restaure le fichier.\n>\n> **Étape 2 (colonne renommée).** Change `country_regions.region,` en `country_regions.region as sales_region,` et relance le model. **Résultat attendu :** la table avec `region | | VARCHAR | missing in definition` et `sales_region | VARCHAR | | missing in contract` montrée à la [section 17.3.3](/app/lessons/c17-s03). Restaure le fichier.\n>\n> **Étape 3 (contrainte check).** Change la dernière colonne en `coalesce(customer_orders.lifetime_value, 0) - 50 as lifetime_value` (certains clients ont maintenant une valeur négative). Les types sont toujours bons, donc la vérification préalable passe, et DuckDB refuse les lignes :\n>\n> *Résultat*\n>\n> ```text\n> 21:11:17  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.07s]\n> ...\n> 21:11:17    Runtime Error in model dim_customers (models/marts/dim_customers.sql)\n>   Constraint Error: CHECK constraint failed on table dim_customers__dbt_tmp with expression CHECK((lifetime_value >= 0))\n> ```\n>\n> Remarque le type d'erreur : *Runtime Error*, parce que l'erreur vient de la base de données pendant l'`insert`, et le nom de la table se termine par `__dbt_tmp` : la vraie table `dim_customers` n'est pas touchée. (Sur Snowflake, une contrainte check n'est pas supportée : dbt la laisserait en dehors du DDL avec un warning, et cette étape réussirait.) Restaure le fichier.\n>\n> **Étape 4 (not null).** Change la première colonne en `case when customers.customer_id = 1 then null else customers.customer_id end as customer_id`. **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> Constraint Error: NOT NULL constraint failed: dim_customers__dbt_tmp.customer_id\n> ```\n>\n> Restaure le fichier.\n>\n> **Étape 5 (unique).** Change `customers.email,` en `'same@example.com' as email,`. **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> Constraint Error: PRIMARY KEY or UNIQUE constraint violation: duplicate key \"same@example.com\"\n> ```\n>\n> Restaure le fichier.\n>\n> **Étape 6.** Vérifie que tout est revenu à la normale :\n>\n> ```bash\n> $ git status --short models/marts/dim_customers.sql; dbt run --select dim_customers\n> ```\n>\n> **Résultat attendu :** `git status` n'affiche rien pour ce fichier, et l'exécution se termine par `Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1`.\n>\n\n> [!TIP]\n>\n> Apprends par cœur les trois types d'erreur, ils te disent *qui* a trouvé le problème : **Parsing Error** = dbt, en lisant le projet (accès, versions, config invalide) ; **Compilation Error** = dbt, en préparant le SQL (la vérification préalable du contrat) ; **Runtime Error** = la plateforme de données, à l'exécution (contraintes appliquées). DuckDB écrit « Constraint Error » ; les autres plateformes le montrent généralement comme une « Database Error ».\n>"
+  lessons/c17-s04/title:
+    h: e575cca05d
+    t: 17.4 Les contraintes
+  lessons/c17-s05/body:
+    h: a98266307a
+    t: "## Changements cassants et non cassants\n\nUn contrat fait une promesse. Certains changements gardent la promesse, d'autres la cassent. Un **changement cassant** (breaking change) est un changement qui peut faire échouer la requête d'un consommateur ou donner un autre sens à une colonne.\n\n| **Cassant (demande une nouvelle version)**                                      | **Non cassant (pas de nouvelle version nécessaire)**                               |\n|:------------------------------------------------------------------------|:-----------------------------------------------------------------------|\n| Retirer une colonne, ou la renommer (= retirer + ajouter).                     | Ajouter une nouvelle colonne.                                                   |\n| Changer le `data_type` de base d'une colonne (`decimal` vers `double`).    | Changer seulement la taille, la précision ou l'échelle (`varchar(10)` vers `varchar(20)`). |\n| Retirer ou changer une contrainte *appliquée*.                          | Ajouter une contrainte, une description, un test.                            |\n| Désactiver le contrat, ou transformer une table contrainte en view. | Corriger un bug dans le calcul d'une colonne.                           |\n| Supprimer, renommer ou désactiver un model sous contrat.                     | Refactorer le SQL avec la même sortie.                              |\n\nTu devrais préférer les changements non cassants. Quand un changement cassant est vraiment nécessaire (notre équipe marketing veut une seule colonne `full_name` au lieu de `first_name` et `last_name`), tu crées une nouvelle **version de model**. Les versions valent l'effort quand des personnes ou systèmes en dehors de ton équipe dépendent du model ; pour un model que seule ton équipe utilise, change-le simplement et mets à jour les consommateurs dans la même pull request.\n\n> [!ANALOGY]\n>\n> Une version ressemble à une nouvelle édition d'un manuel. La deuxième édition change les numéros de chapitres, donc le professeur annonce : « À partir de septembre nous utilisons l'édition 2. L'édition 1 reste acceptée jusqu'en juin. » Les élèves qui ont déjà acheté l'édition 1 ont le temps de changer, et personne ne se réveille avec de mauvais numéros de pages.\n>\n\n## Déclarer des versions en YAML\n\nLes versions se déclarent sur le model, dans son fichier de propriétés. Voici le `dim_customers.yml` final de ce chapitre (la partie du haut est la même qu'au Lab 2) :\n\n**models/marts/dim_customers.yml (les clés de version)**\n\n```yaml\nmodels:\n  - name: dim_customers\n    description: One row per customer, with order history and lifetime value.\n    latest_version: 2\n    config:\n      ...\n      contract:\n        enforced: true\n    constraints:\n      ...\n    columns:\n      ...the 10 columns of Lab 2...\n\n    versions:\n      - v: 1\n        defined_in: dim_customers      # the original file dim_customers.sql\n        deprecation_date: 2027-06-30   # consumers must move to v2 before this date\n      - v: 2                           # file dim_customers_v2.sql (default name)\n        columns:\n          - include: all\n            exclude: [first_name, last_name]\n          - name: full_name\n            description: First name and last name.\n            data_type: varchar\n```\n\n| **Clé**                   | **Signification**                                                                                                                                                                                                |\n|:--------------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| `versions`                | La liste des versions du model. Chaque élément a besoin de `v`.                                                                                                                                             |\n| `v`                | L'identifiant de version : un nombre (recommandé : 1, 2, 3) ou une chaîne. Écris `2`, pas `v2` : dbt ajoute le « v ». Les versions sont ordonnées par cette valeur (les nombres numériquement, les chaînes alphabétiquement). |\n| `latest_version`                | Au niveau du model : quelle version un `ref` non épinglé reçoit. Si non défini, le `v` le plus élevé est la dernière.                                                                                           |\n| `defined_in`                | Le nom de fichier, sans `.sql` ni `.py`, s'il n'est pas le `<model>_v<v>` par défaut.                                                                                                                      |\n| `columns` (dans une version) | Changements de la liste de colonnes de premier niveau pour cette version : au plus un élément `include`/`exclude`, plus des colonnes à ajouter ou remplacer. Sans `columns`, la version utilise toutes les colonnes de premier niveau.                |\n| `include`                | `all` (ou `'*'`, le défaut) ou une liste de noms de colonnes de premier niveau.                                                                                                                               |\n| `exclude`                | Une liste de colonnes de premier niveau à retirer ; permis seulement quand `include` est `all` / `'*'`.                                                                                                              |\n| `config` (dans une version) | Configs pour cette version seulement, par exemple `alias` ou `materialized`.                                                                                                                                       |\n| `deprecation_date`                | La date après laquelle la version (ou tout model) ne devrait plus être utilisée ([section 17.5.6](/app/lessons/c17-s05)).                                                                                      |\n\nTout ce qui est au premier niveau (description, config, contract, constraints, columns, data tests) est partagé par toutes les versions. Dans notre exemple, les deux versions sont sous contrat, publiques, dans le groupe marketing, et ont la contrainte `check`. La version 2 garde toutes les colonnes sauf `first_name` et `last_name`, et ajoute `full_name`. La table v2 générée a donc `full_name` comme *dernière* colonne (les colonnes incluses d'abord, dans l'ordre du premier niveau, puis les nouvelles) :\n\n**target/run/jaffle_dbt/models/marts/dim_customers_v2.sql (extrait)**\n\n```text\ncustomer_id integer not null primary key,\nemail varchar unique,\n...\nlifetime_value decimal(38, 2) not null,\nfull_name varchar,\nconstraint lifetime_value_not_negative check (lifetime_value >= 0)\n```\n\n## Fichiers, nodes et relations\n\nChaque version est un node séparé dans le DAG, avec son propre fichier SQL et sa propre relation dans le warehouse :\n\n| **Version** | **Node**   | **Fichier SQL (défaut)** | **Relation (alias par défaut)** |\n|:------------|:-----------|:-----------------------|:-----------------------------|\n| 1           | `dim_customers.v1` | `dim_customers_v1.sql`             | `dim_customers_v1`                   |\n| 2           | `dim_customers.v2` | `dim_customers_v2.sql`             | `dim_customers_v2`                   |\n\nNotre v1 existait déjà comme `dim_customers.sql`, donc nous gardons ce fichier et le disons avec `defined_in: dim_customers`. Une exception : la *dernière* version peut vivre dans le fichier sans suffixe (`dim_customers.sql`) même sans `defined_in`. Dans notre projet, v1 n'est *pas* la dernière une fois v2 promue. Sans `defined_in`, dbt cherche `dim_customers_v1.sql`, ne le trouve pas, et voit `dim_customers.sql` comme un deuxième model, sans versions, qui a le même nom :\n\n*Résultat*\n\n```text\n[WARNING]: Did not find matching node for patch with name 'dim_customers_v1' in the 'models' section of file 'models/marts/dim_customers.yml'\nEncountered an error:\nParsing Error\n  dbt found versioned and unversioned models with the name \"dim_customers\".\n  Since these resources have the same name, dbt will be unable to find the correct resource\n  when looking for ref('dim_customers').\n  To fix this, change the name of the unversioned resource\n  model.jaffle_dbt.dim_customers (models/marts/dim_customers.sql)\n  or add the unversioned model to the versions in jaffle_dbt://models/marts/dim_customers.yml\n```\n\nLe nom de la relation vient de la macro `generate_alias_name` : `<model>_v<v>`. Tu peux le changer par version avec `config: alias:`. Un schéma courant garde l'ancien nom de relation pour l'ancienne version, pour que les dashboards qui lisent `dim_customers` directement dans le warehouse continuent de fonctionner. Nous l'avons testé :\n\n```yaml\n- v: 1\n  defined_in: dim_customers\n  config:\n    alias: dim_customers         # keep the old relation name\n```\n\n*Résultat*\n\n```text\n22:14:33  2 of 2 OK created sql table model dbt_adnane.dim_customers_v2 .................. [OK in 0.12s]\n22:14:33  1 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.12s]\n```\n\n(Nous ne l'avons pas gardé dans le projet : nos seuls consommateurs sont des nodes dbt, qui utilisent `ref`.)\n\n> [!TRAP]\n>\n> **dbt ne supprime jamais les anciennes relations.** Quand tu versionnes un model existant, l'ancienne table `dim_customers` reste dans le warehouse, et plus rien ne la met à jour : un dashboard qui la lit montre silencieusement d'anciennes données. Supprime-la toi-même (Lab 4), ou garde son nom avec un `alias`. C'est pareil quand tu supprimes un model ou une version.\n>\n\n## Comment `ref` choisit une version\n\n| **Appel**   | **Se résout vers**                                                                                                                     |\n|:-----------|:------------------------------------------------------------------------------------------------------------------------------------|\n| `ref('dim_customers')` | La `latest_version` ; si `latest_version` n'est pas définie, le `v` le plus élevé. C'est une **référence non épinglée** (unpinned reference). |\n| `ref('dim_customers', v=1)` | Toujours la version 1 (une **référence épinglée**, pinned reference). `version=1` fonctionne aussi.                                         |\n| `ref('jaffle_dbt', 'dim_customers', v=2)` | Pareil, avec le nom du projet d'abord (nécessaire entre projets).                                                                     |\n\nUne version au-dessus de `latest_version` est une **préversion** (prerelease) : elle est construite et peut être testée avec un `ref` épinglé, mais les refs non épinglés ne l'obtiennent pas encore. Une version en dessous de la dernière est *old*. Tant que v2 est une préversion, chaque `ref` non épinglé affiche un message amical (pas un warning) quand le consommateur est compilé :\n\n*Résultat*\n\n```text\n21:12:04  While compiling 'inline_query':\nFound an unpinned reference to versioned model 'dim_customers' in project 'jaffle_dbt'.\nResolving to latest version: dim_customers.v1\nA prerelease version 2 is available. It has not yet been marked 'latest' by its maintainer.\nWhen that happens, this reference will resolve to dim_customers.v2 instead.\n\n  Try out v2: {{ ref('jaffle_dbt', 'dim_customers', v='2') }}\n  Pin to  v1: {{ ref('jaffle_dbt', 'dim_customers', v='1') }}\n\nCompiled inline node is:\nselect * from \"practice\".\"dbt_adnane\".\"dim_customers_v1\"\n```\n\n> [!TRAP]\n>\n> Piège T100 : « `ref('dim_customers')` pointe toujours vers la version la plus élevée. » Seulement quand `latest_version` n'est pas définie. Avec `latest_version: 1` et les versions 1, 2 et 3, un `ref` non épinglé obtient v1, et v2 et v3 sont des préversions. Nous avons aussi vérifié l'autre cas : après avoir retiré `latest_version`, `dbt ls` a rapporté `\"latest_version\": 2` et le `ref` non épinglé a compilé vers `dim_customers_v2`.\n>\n\n## Sélectionner des versions\n\n| **Sélecteur**             | **Sélectionne**                                     |\n|:-------------------------|:------------------------------------------------|\n| `--select dim_customers`               | **Toutes** les versions du model.                  |\n| `--select dim_customers.v2` ou `dim_customers_v2` | Une version.                                    |\n| `version:latest`               | La dernière version de chaque model versionné.    |\n| `version:prerelease`               | Les versions au-dessus de la dernière.                      |\n| `version:old`               | Les versions en dessous de la dernière.                      |\n| `version:none`               | Les models sans versions.                        |\n| `dim_customers,version:latest`               | Intersection : la dernière version de `dim_customers`. |\n\n## Dépréciation\n\n`deprecation_date` dit quand un model (versionné ou non) devrait cesser d'être utilisé. Elle accepte une date YAML (`2027-06-30`) ou un date-time avec un décalage facultatif (`2027-06-30 00:00:00+00:00`). Sans décalage, dbt utilise le fuseau horaire de la machine qui exécute dbt : dans nos logs (une machine dans le fuseau `Africa/Casablanca`) `2027-06-30` est devenu `+00:00` et `2026-01-31` est devenu `+01:00`. La **dépréciation** produit trois sortes de warnings :\n\n| **Warning (nom de l'événement)** | **Quand**                                                            | **Vu par**            |\n|:-------------------------|:--------------------------------------------------------------------|:-----------------------|\n| `UpcomingReferenceDeprecation`               | Un node fait `ref` vers un model dont la date de dépréciation est dans le futur. | producteur et consommateurs |\n| `DeprecatedModel`               | Le projet définit un model dont la date est passée.                  | producteur               |\n| `DeprecatedReference`               | Un node fait `ref` vers un model dont la date est passée.                   | producteur et consommateurs |\n\nVraies sorties du Lab 4 (un model temporaire `demo_uses_v1` épinglé à v1). Date dans le futur :\n\n*Résultat*\n\n```text\n21:12:51  [WARNING]: While compiling 'demo_uses_v1': Found a reference to dim_customers.v1, which is slated for deprecation on '2027-06-30T00:00:00+00:00'. A new version of 'dim_customers' is available. Try it out: {{ ref('jaffle_dbt', 'dim_customers', v='2') }}.\n```\n\nDate dans le passé (nous avons mis `2026-01-31` ; « aujourd'hui » dans les logs est 2026-10-21) :\n\n*Résultat*\n\n```text\n21:12:57  [WARNING]: Model dim_customers.v1 has passed its deprecation date of 2026-01-31T00:00:00+01:00. This model should be disabled or removed.\n21:12:57  [WARNING]: While compiling 'demo_uses_v1': Found a reference to dim_customers.v1, which was deprecated on '2026-01-31T00:00:00+01:00'. A new version of 'dim_customers' is available. Migrate now: {{ ref('jaffle_dbt', 'dim_customers', v='2') }}.\n```\n\nEt ensuite, avec la date dans le passé, `dbt run --select demo_uses_v1 dim_customers.v1` a quand même construit les deux models et s'est terminé par `Done. PASS=2 WARN=0 ERROR=0` : les warnings sont affichés pendant le parsing du projet, ils ne sont pas comptés dans `WARN=`, et **rien ne s'arrête**. dbt ne désactive, ne saute ni ne supprime un model déprécié ; le retirer est ton travail.\n\nSi ton équipe veut une dépréciation stricte, promeus le warning en erreur avec le flag `--warn-error-options` ([chapitre 22](/app/modules/c22-debugging)) :\n\n```bash\n$ dbt parse --no-partial-parse --warn-error-options '{\"error\": [\"DeprecatedReference\"]}'\n```\n\n*Résultat*\n\n```text\n22:14:11  [WARNING]: Model dim_customers.v1 has passed its deprecation date of 2026-01-31T00:00:00+01:00. This model should be disabled or removed.\n22:14:11  Encountered an error:\nCompilation Error\n  [WARNING]: While compiling 'demo_uses_v1': Found a reference to dim_customers.v1, which was deprecated on '2026-01-31T00:00:00+01:00'. ...\n```\n\n> [!TRAP]\n>\n> Piège T101 : « Une fois la `deprecation_date` passée, le model cesse de se construire. » **Faux** : seulement des warnings. Et piège T102 : « Chaque version doit vivre dans `dim_customers.sql`. » **Faux** : par défaut la version N vit dans `dim_customers_vN.sql` et construit `dim_customers_vN` ; utilise `defined_in` pour un autre fichier (seule la dernière version peut utiliser le fichier sans suffixe sans lui).\n>\n\n## Migrer les consommateurs : le mode d'emploi\n\n1.  **Préversion.** Ajoute v2 et garde `latest_version` sur v1. Les consommateurs essaient v2 avec un `ref('dim_customers', v=2)` épinglé.\n\n2.  **Annonce.** Préviens les consommateurs (le propriétaire du groupe et la description du model aident), avec la date prévue.\n\n3.  **Promotion.** Définis `latest_version: 2` et une `deprecation_date` sur v1. Les refs non épinglés passent à v2 à la prochaine exécution (donc ils doivent être prêts) ; les consommateurs qui ont besoin de plus de temps épinglent `v=1`, et reçoivent un warning à chaque parsing.\n\n4.  **Attente.** Les warnings le rappellent à tout le monde jusqu'à la date. Dans la dbt platform, Catalog montre quelle version est old.\n\n5.  **Retrait.** Après la date, supprime v1 (son entrée YAML et son fichier SQL). Avec un contrat, supprimer une version *avant* sa date de dépréciation est rapporté comme un changement cassant ([section 17.6](/app/lessons/c17-s06)).\n\n6.  **Nettoyage.** Supprime les relations que dbt ne gère plus (`dim_customers`, plus tard `dim_customers_v1`).\n\n> [!DEEP]\n>\n> Les versions plus récentes de dbt (1.12 et suivantes) ajoutent une config `latest_version_pointer` qui crée une view avec le nom de base (`dim_customers`) pointant vers la dernière version. Elle ne fait pas partie de dbt Core 1.11, donc elle n'est pas à ton examen ; en 1.11 tu utilises un `alias` ou ta propre view.\n>\n\n> [!LAB|Lab pratique : versionne dim_customers]\n>\n> **Objectifs de l'examen :** 2.2, 2.1, 1.4\n>\n> **Objectif :** créer la v2 de `dim_customers` (une colonne `full_name`), la publier d'abord comme préversion, puis la promouvoir, déprécier v1, et voir chaque warning.\n>\n> **Étape 1.** Crée le SQL de la version 2 à partir de la version 1 :\n>\n> ```bash\n> $ cp models/marts/dim_customers.sql models/marts/dim_customers_v2.sql\n> ```\n>\n> Dans `dim_customers_v2.sql`, ajoute un commentaire à la première ligne et remplace les deux lignes de noms de la CTE `final` par une seule. Vérifie avec `diff` :\n>\n> ```bash\n> $ diff models/marts/dim_customers.sql models/marts/dim_customers_v2.sql\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> 0a1\n> > -- Version 2 of dim_customers: first_name and last_name are replaced by full_name (breaking change)\n> 39,40c40\n> <         customers.first_name,\n> <         customers.last_name,\n> ---\n> >         customers.first_name || ' ' || customers.last_name as full_name,\n> ```\n>\n> **Étape 2.** Dans `models/marts/dim_customers.yml`, ajoute `latest_version: 1` juste sous la `description` du model, et ajoute ce bloc à la fin du fichier, après une ligne vide (indenté au niveau de `columns:`) :\n>\n> **models/marts/dim_customers.yml (fin du fichier)**\n>\n> ```yaml\n> versions:\n>   - v: 1\n>     defined_in: dim_customers      # the original file dim_customers.sql\n>   - v: 2                           # file dim_customers_v2.sql (default name)\n>     columns:\n>       - include: all\n>         exclude: [first_name, last_name]\n>       - name: full_name\n>         description: First name and last name.\n>         data_type: varchar\n> ```\n>\n> **Étape 3.** Regarde les deux nodes :\n>\n> ```bash\n> $ dbt ls --select dim_customers --resource-type model --output json --output-keys name version latest_version alias\n> ```\n>\n> **Résultat attendu** (15 models maintenant) :\n>\n> *Résultat*\n>\n> ```text\n> 21:11:54  Found 15 models, 2 analyses, 1 seed, 14 data tests, 2 snapshots, 5 sources, 669 macros, 2 groups\n> {\"name\": \"dim_customers\", \"version\": 1, \"latest_version\": 1, \"alias\": \"dim_customers_v1\"}\n> {\"name\": \"dim_customers\", \"version\": 2, \"latest_version\": 1, \"alias\": \"dim_customers_v2\"}\n> ```\n>\n> **Étape 4.** Construis les deux versions, puis teste les sélecteurs :\n>\n> ```bash\n> $ dbt run --select dim_customers\n> $ dbt ls --select version:latest version:prerelease --resource-type model\n> $ dbt ls --select dim_customers.v2\n> ```\n>\n> **Résultat attendu :** l'exécution construit deux relations, le premier `ls` affiche les deux versions (v1 est la dernière, v2 est une préversion), le second seulement v2 :\n>\n> *Résultat*\n>\n> ```text\n> 21:11:57  1 of 2 START sql table model dbt_adnane.dim_customers_v1 ....................... [RUN]\n> 21:11:57  2 of 2 START sql table model dbt_adnane.dim_customers_v2 ....................... [RUN]\n> 21:11:57  1 of 2 OK created sql table model dbt_adnane.dim_customers_v1 .................. [OK in 0.14s]\n> 21:11:57  2 of 2 OK created sql table model dbt_adnane.dim_customers_v2 .................. [OK in 0.15s]\n> ...\n> jaffle_dbt.marts.dim_customers.v1\n> jaffle_dbt.marts.dim_customers.v2\n> ...\n> jaffle_dbt.marts.dim_customers.v2\n> ```\n>\n> **Étape 5.** Regarde comment `ref` se résout :\n>\n> ```bash\n> $ dbt compile --inline \"select * from {{ ref('dim_customers') }}\"\n> $ dbt compile --inline \"select * from {{ ref('dim_customers', v=2) }}\"\n> $ dbt show --inline \"select customer_id, full_name, lifetime_value from {{ ref('dim_customers', v=2) }} order by customer_id\" --limit 3\n> ```\n>\n> **Résultat attendu :** la première commande affiche le message de « référence non épinglée » montré plus haut et compile vers `dim_customers_v1` ; la deuxième compile vers `\"practice\".\"dbt_adnane\".\"dim_customers_v2\"` ; la troisième montre :\n>\n> *Résultat*\n>\n> ```text\n> | customer_id | full_name       | lifetime_value |\n> | ----------- | --------------- | -------------- |\n> |           1 | Lina Brown      |           46.7 |\n> |           2 | Yasmine Bernard |           75.1 |\n> |           3 | Ali Fischer     |           29.3 |\n> ```\n>\n> **Étape 6 (promouvoir v2).** Dans `dim_customers.yml`, change `latest_version: 1` en `latest_version: 2`, et donne à v1 une date de dépréciation (une nouvelle ligne sous `defined_in`) :\n>\n> ```yaml\n> - v: 1\n>   defined_in: dim_customers      # the original file dim_customers.sql\n>   deprecation_date: 2027-06-30   # consumers must move to v2 before this date\n> ```\n>\n> ```bash\n> $ dbt ls --select dim_customers --resource-type model --output json --output-keys name version latest_version deprecation_date\n> $ dbt ls --select version:old\n> $ dbt compile --inline \"select * from {{ ref('dim_customers') }}\"\n> ```\n>\n> **Résultat attendu :**\n>\n> *Résultat*\n>\n> ```text\n> {\"name\": \"dim_customers\", \"version\": 1, \"latest_version\": 2, \"deprecation_date\": \"2027-06-30T00:00:00+00:00\"}\n> {\"name\": \"dim_customers\", \"version\": 2, \"latest_version\": 2, \"deprecation_date\": null}\n> ...\n> jaffle_dbt.marts.dim_customers.v1\n> ...\n> Compiled inline node is:\n> select * from \"practice\".\"dbt_adnane\".\"dim_customers_v2\"\n> ```\n>\n> À partir de maintenant, `customer_segments` (qui appelle `dbt.ref(\"dim_customers\")`) lit v2. Il n'utilise que `number_of_orders` et `lifetime_value`, donc le changement ne lui nuit pas. Vérifie avec `dbt build --select dim_customers+` (attendu : `Done. PASS=5`, les deux versions, le model Python et ses deux tests).\n>\n> **Étape 7 (démo, supprimée après).** Crée un consommateur épinglé à v1 et parse le projet de zéro :\n>\n> **models/marts/demo_uses_v1.sql (temporaire)**\n>\n> ```sql\n> -- DEMO (deleted afterwards): a consumer pinned to v1\n> select customer_id, first_name from {{ ref('dim_customers', v=1) }}\n> ```\n>\n> ```bash\n> $ dbt parse --no-partial-parse\n> $ dbt run --select demo_uses_v1\n> ```\n>\n> **Résultat attendu :** le warning `UpcomingReferenceDeprecation` (« slated for deprecation on '2027-06-30… »), puis le model se construit : `Done. PASS=1 WARN=0 ERROR=0`.\n>\n> **Étape 8 (démo).** Change la date de v1 en `2026-01-31` (une date dans le passé) et lance `dbt parse --no-partial-parse`, puis `dbt run --select demo_uses_v1 dim_customers.v1`. **Résultat attendu :** les deux warnings de la [section 17.5.6](/app/lessons/c17-s05) (« has passed its deprecation date » et « was deprecated on »), et toujours `Done. PASS=2 WARN=0 ERROR=0`.\n>\n> **Étape 9 (nettoyer la démo).** Remets la date à `2027-06-30`, supprime `models/marts/demo_uses_v1.sql`, supprime sa table et parse :\n>\n> ```bash\n> $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb \"drop table dbt_adnane.demo_uses_v1\"\n> $ dbt parse\n> ```\n>\n> **Étape 10 (la relation périmée).** Liste les relations `dim_customers`, puis supprime l'ancienne que plus rien ne met à jour :\n>\n> ```bash\n> $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb \"select table_name from information_schema.tables where table_schema = 'dbt_adnane' and table_name like 'dim_customers%' order by 1\"\n> $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb \"drop table dbt_adnane.dim_customers\"\n> ```\n>\n> **Résultat attendu** de la première commande :\n>\n> *Résultat*\n>\n> ```text\n> +------------------+\n> | table_name       |\n> +------------------+\n> | dim_customers    |\n> | dim_customers_v1 |\n> | dim_customers_v2 |\n> +------------------+\n> (3 rows)\n> ```\n>\n> **Étape 11.** Construis tout, commite, et compare avec la référence :\n>\n> ```bash\n> $ dbt build\n> $ git add .\n> $ git commit -m \"Governance: groups, access, contract and constraints on dim_customers, versions v1/v2\"\n> $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # once only\n> $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> $ git diff ref-ch17 --stat\n> ```\n>\n> **Résultat attendu :** le build se termine par `Done. PASS=31 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=31` et liste `dim_customers_v1` et `dim_customers_v2`. Si le remote `reference` existe déjà (d'un chapitre précédent), `git remote add` répond `error: remote reference already exists.` : ignore-le. La dernière commande devrait n'afficher rien, ou seulement de petites différences (commentaires, lignes vides) ; `git diff ref-ch17 -- models/` les montre en détail. Ton commit ajoute `models/_groups.yml`, `models/marts/dim_customers.yml` et `models/marts/dim_customers_v2.sql`, et modifie `dbt_project.yml` et `models/marts/_marts__models.yml`. Compare *après* `git add` ou le commit : un `git diff ref-ch17` lancé avant montre tes nouveaux fichiers non suivis comme « supprimés ».\n>"
+  lessons/c17-s05/title:
+    h: ad770fcb22
+    t: 17.5 Les versions de model
+  lessons/c17-s06/body:
+    h: 6754f11745
+    t: "La vérification préalable compare la requête avec le YAML d'*aujourd'hui*. Elle ne peut pas savoir que le YAML d'hier avait une colonne `email`. Pour attraper un changement cassant, dbt doit comparer le projet avec un *état précédent* : le `manifest.json` de production, par exemple. C'est la comparaison d'état, enseignée en détail au [chapitre 24](/app/modules/c24-state-defer-retry). Ici tu n'as besoin que de ce qu'elle fait avec les contrats.\n\nChaque fois que dbt compare avec un état (`--state <folder>` avec un sélecteur `state:`), il regarde chaque model sous contrat et rapporte ces changements : colonnes retirées, types de données changés, contraintes appliquées retirées ou changées, contrat désactivé (`enforced: false`), un changement de matérialisation qui perd les contraintes (table vers view), et models sous contrat supprimés, renommés ou désactivés. Deux détails comptent. Seules les contraintes que la plateforme *applique* sont comparées : dans le code de dbt, retirer une `primary_key` sur Snowflake (métadonnées seulement là-bas) n'est pas un changement cassant. Et un changement de taille, de précision ou d'échelle seul n'est pas un changement de type : dans notre test, `decimal(38, 2)` vers `decimal(18, 4)` n'a donné aucun warning, `decimal(38, 2)` vers `double` oui. Ensuite :\n\n- pour un model **versionné**, c'est une **erreur** : dbt s'arrête avant de construire quoi que ce soit (code de sortie 2) ;\n\n- pour un model **non versionné**, ce n'est qu'un **warning**, et la commande continue.\n\nLa logique : si tu utilises déjà des versions, un changement cassant sur une version existante est sûrement une erreur (crée plutôt une nouvelle version). Un model non versionné peut légitimement changer, mais dbt te rappelle que des consommateurs peuvent casser. Les changements additifs (une nouvelle colonne, une nouvelle contrainte) ne sont pas rapportés ; ils rendent seulement le model `state:modified.contract`.\n\n**Non versionné (un warning).** Dans une copie jetable où `dim_customers` avait un contrat mais pas de versions, nous avons sauvegardé le manifest, retiré `email` (SQL et YAML), changé `lifetime_value` en `double`, retiré son `not_null`, et lancé `dbt ls --select state:modified --state <saved state>`. Le warning a été affiché deux fois, puis le model a été listé :\n\n*Résultat*\n\n```text\n22:12:24  [WARNING]: Breaking change to contracted, unversioned model dim_customers (models/marts/dim_customers.sql)\nWhile comparing to previous project state, dbt detected a breaking change to an unversioned model.\n  - Columns were removed:\n    - email\n  - Columns with data_type changes:\n    - lifetime_value (decimal(38, 2) -> double)\n  - Enforced column level constraints were removed:\n    - 'ConstraintType.not_null' constraint on column lifetime_value\n...\njaffle_dbt.marts.dim_customers\n```\n\nSupprimer un model sous contrat non versionné donne le même genre de warning : `Contracted model 'model.jaffle_dbt.zz_leaf' was deleted or renamed.`\n\n**Versionné (une erreur).** Tu la produiras au Lab 5. Supprimer v1 alors que sa `deprecation_date` (2027-06-30) est encore dans le futur est aussi une erreur :\n\n*Résultat*\n\n```text\nBreaking change to contract Error in model dim_customers (models/marts/dim_customers.sql)\n  While comparing to previous project state, dbt detected a breaking change to an enforced contract.\n    - Contracted model 'model.jaffle_dbt.dim_customers.v1' was deleted or renamed.\n  Consider making an additive (non-breaking) change instead, if possible.\n  Otherwise, create a new model version: https://docs.getdbt.com/docs/collaborate/govern/model-versions\n```\n\nQuand l'état sauvegardé avait une date de dépréciation dans le *passé* (2026-01-31), supprimer v1 a été accepté sans aucun message : la période de dépréciation était terminée.\n\n> [!TRAP]\n>\n> « Un changement cassant sur un model sous contrat arrête toujours dbt. » Seulement pour les models *versionnés*. Pour un model non versionné, c'est un warning, facile à rater dans un long log de CI. Et rappelle-toi : sans comparaison d'état (un `dbt build` normal sans `--state`), dbt ne connaît pas du tout la forme précédente ; la vérification préalable ne compare que le SQL avec le YAML actuel.\n>\n\n> [!LAB|Lab pratique : attrape un changement cassant avec l'état]\n>\n> **Objectifs de l'examen :** 2.1, 2.2, 7.1\n>\n> **Objectif :** voir dbt refuser un changement cassant sur un model versionné. Fais ce lab *après* le commit du Lab 4 : tu annuleras tout avec `git restore`.\n>\n> **Étape 1.** Sauvegarde l'état actuel en dehors du dépôt :\n>\n> ```bash\n> $ dbt parse\n> $ mkdir -p ../state-ch17 && cp target/manifest.json ../state-ch17/\n> ```\n>\n> **Étape 2.** Fais un changement cassant à v2 : retire `email`. Dans `dim_customers.yml`, la ligne de v2 devient `exclude: [first_name, last_name, email]` ; dans `dim_customers_v2.sql`, supprime la ligne `customers.email,`.\n>\n> **Étape 3.** Compare avec l'état sauvegardé :\n>\n> ```bash\n> $ dbt ls --select state:modified --state ../state-ch17\n> ```\n>\n> **Résultat attendu** (code de sortie 2 ; `dbt build --select state:modified --state ../state-ch17` s'arrête de la même façon) :\n>\n> *Résultat*\n>\n> ```text\n> 22:19:03  Found 15 models, 2 analyses, 1 seed, 14 data tests, 2 snapshots, 5 sources, 669 macros, 2 groups\n> 22:19:03  Encountered an error:\n> Breaking change to contract Error in model dim_customers (models/marts/dim_customers_v2.sql)\n>   While comparing to previous project state, dbt detected a breaking change to an enforced contract.\n>     - Columns were removed:\n>       - email\n>   Consider making an additive (non-breaking) change instead, if possible.\n>   Otherwise, create a new model version: https://docs.getdbt.com/docs/collaborate/govern/model-versions\n> ```\n>\n> La bonne façon serait une version 3 sans `email`.\n>\n> **Étape 4.** Annule et vérifie :\n>\n> ```bash\n> $ git restore models/\n> $ git status --short\n> $ dbt ls --select state:modified --state ../state-ch17\n> ```\n>\n> **Résultat attendu :** `git status --short` n'affiche rien, et dbt affiche `The selection criterion 'state:modified' does not match any enabled nodes` et `No nodes selected!`. Tu peux supprimer `~/dbt-course/state-ch17` maintenant.\n>"
+  lessons/c17-s06/title:
+    h: 79a97e5a4b
+    t: 17.6 Changements cassants et comparaison d'état
+  lessons/c17-s07/body:
+    h: a55745a736
+    t: "## L'idée\n\nDans une grande entreprise, un seul projet dbt géant devient lent et difficile à posséder. **dbt Mesh** est le schéma qui consiste à le découper en plusieurs projets, un par domaine (finance, marketing…), qui dépendent les uns des autres par leurs models `public`. Les fonctionnalités de gouvernance de ce chapitre sont les fondations de Mesh :\n\n- les **models publics** sont l'**interface** d'un projet : les seuls models auxquels d'autres projets peuvent faire `ref` ;\n\n- les **contrats** garantissent la forme de cette interface ;\n\n- les **versions** laissent l'interface changer sans casser les autres projets ;\n\n- les **groupes et propriétaires** disent à tout le monde à qui demander.\n\n## Comment s'écrit un ref entre projets\n\nLe projet consommateur liste le producteur dans le fichier `dependencies.yml`, sous `projects:`. Le fichier est à la racine du projet, à côté de `dbt_project.yml`. Le même fichier peut aussi contenir la liste `packages:` (mais tu ne peux pas avoir `packages:` à la fois dans `packages.yml` et dans `dependencies.yml`, et `dependencies.yml` ne rend pas le Jinja : piège T35) :\n\n**dependencies.yml (dans le projet marketing)**\n\n```yaml\npackages:\n  - package: dbt-labs/dbt_utils\n    version: [\">=1.3.0\", \"<2.0.0\"]\n\nprojects:\n  - name: jaffle_finance      # exactly the 'name' in the producer's dbt_project.yml\n```\n\nPuis le consommateur utilise le `ref` **à deux arguments**, nom du projet d'abord (obligatoire pour une dépendance de projet), et éventuellement une version :\n\n```sql\nselect * from {{ ref('jaffle_finance', 'fct_orders') }}\nselect * from {{ ref('jaffle_finance', 'dim_customers', v=2) }}\n```\n\nCe qui se passe en coulisses (dbt platform) :\n\n- Les dépendances de projet sont une fonctionnalité des plans **Enterprise** de la dbt platform. Le producteur doit avoir un environment de production avec au moins une exécution de job réussie *après* que les models sont devenus `public` ; cette exécution publie les métadonnées (`manifest.json`).\n\n- Un service de métadonnées résout la référence vers la relation du producteur. En développement, un `ref` entre projets se résout normalement vers l'environment de *production* du producteur (ou son environment de staging quand le consommateur s'exécute en staging).\n\n- Les models du producteur ne sont *pas* téléchargés ni parsés dans le projet consommateur : le consommateur ne peut pas les construire par erreur.\n\n- Seuls les models `public` peuvent être référencés. `access: public` n'est pas un grant de base de données : le consommateur a toujours besoin de la permission de lire les tables.\n\nDans dbt Core seul, il n'y a pas de service de métadonnées. Nous avons ajouté la liste `projects:` à notre projet : `dbt deps` et `dbt parse` ont accepté le fichier, mais la référence n'a toujours pas pu être résolue :\n\n```bash\n$ dbt compile --inline \"select * from {{ ref('finance_project', 'fct_orders') }}\"\n```\n\n*Résultat*\n\n```text\n21:13:17  Error while parsing node: inline_query\nSql_Operation 'sql_operation.jaffle_dbt.inline_query' (from remote system.sql) depends on a node named 'fct_orders' in package or project 'finance_project' which was not found\n21:13:17  Encountered an error:\nError parsing inline query\n```\n\n## Dépendance de projet ou paquet ?\n\n|                         | **Installer l'autre projet comme paquet**                                                                          | **Dépendance de projet (dbt Mesh)**                              |\n|:------------------------|:--------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------|\n| Fichier                    | `packages.yml` (ou `packages:` dans `dependencies.yml`)                                                                            | `projects:` dans `dependencies.yml`                                       |\n| Ce que tu obtiens            | Tout son code source, parsé dans ton projet ; `dbt run` construit aussi ses models (sauf s'ils sont exclus).                 | Seulement les métadonnées de ses models publics ; tu ne peux pas les construire. |\n| À quoi tu peux faire `ref` | models protected et public (private avec le même groupe), ou seulement public si le paquet définit `restrict-access: true`. | Models publics seulement.                                            |\n| Syntaxe de `ref`       | `ref('pkg', 'model')` (ou `ref('model')` si le nom est unique).                                                                   | `ref('project', 'model')` : deux arguments obligatoires.                            |\n| Où                   | dbt Core et la dbt platform.                                                                                      | dbt platform (Enterprise).                                     |"
+  lessons/c17-s07/title:
+    h: 0e5767184a
+    t: '17.7 dbt Mesh : références entre projets'
+  lessons/c17-s08/body:
+    h: b20b173b0a
+    t: 'Le YAML est le même dans dbt Core et dans la dbt platform ; la plateforme ajoute des vues et de l''automatisation autour :
+
+
+      - **IDE Studio** (l''examen peut encore dire « Cloud IDE ») : tu modifies les mêmes fichiers ; des erreurs comme l''erreur d''accès apparaissent dès que le projet est parsé (par exemple quand tu lances une commande), et le lineage montre chaque version comme son propre node.
+
+
+      - **Catalog** (anciennement dbt Explorer) : la page d''un model montre les attributs de gouvernance (accès, groupe, contrat), et le statut de version (latest, prerelease, old) des models versionnés. Les models publics sont visibles par tous les utilisateurs du compte, et le lineage multi-projets montre comment les projets se connectent par eux.
+
+
+      - **Jobs** : après qu''un model est devenu `public`, un job de production doit s''exécuter avec succès pour que les projets en aval puissent le résoudre.
+
+
+      - Les **jobs de CI** comparent la pull request avec l''état de production ([chapitre 25](/app/modules/c25-environments-ci)). Un changement cassant sur un model versionné sous contrat fait échouer le job de CI avec l''erreur du Lab 5 ; pour un model non versionné, cherche le warning dans les logs.'
+  lessons/c17-s08/title:
+    h: 4b00b24855
+    t: 17.8 La gouvernance dans la dbt platform
+  lessons/c17-sum/body:
+    h: 1978afcded
+    t: '- Les **groupes** ont un `name` et un `owner` (`name` ou `email`) ; un node appartient à au plus un groupe. **Accès** : `private` (même groupe), `protected` (même projet, **défaut**), `public` (n''importe quel projet). Vérifié au *parsing* ; l''erreur dit « private to the ''finance'' group ».
+
+
+      - Un **contrat** = `contract: {enforced: true}` + `name` et `data_type` pour **chaque** colonne. La vérification préalable compare noms et types (ordre ignoré) à l''*exécution*, pas dans `dbt parse`/`compile`.
+
+
+      - Erreurs de contrat : `data type mismatch`, `missing in definition`, `missing in contract`, et « Contracted models require data_type ». `alias_types` (défaut true) traduit `string` et ses amis ; dbt ne compare ni la taille ni la précision (DuckDB est plus strict avec les décimaux).
+
+
+      - Contrats : `table`, `incremental` (`on_schema_change` : `append_new_columns` ou `fail`), `view` (sans contraintes). Pas ephemeral, materialized views ni Python.
+
+
+      - Les **contraintes** (`not_null`, `unique`, `primary_key`, `foreign_key` avec `to`/`to_columns`, `check` avec `expression`, `custom`) ont besoin d''un contrat appliqué et d''un model table/incremental ; c''est la **plateforme** qui les applique. `not_null` est appliquée partout ; les clés sont des métadonnées sauf sur Postgres.
+
+
+      - Garde les **data tests** : ils fonctionnent partout, après la construction, avec sévérité et échecs stockés.
+
+
+      - **Versions** : `versions: - v: N`, `latest_version`, `defined_in`, `include`/`exclude` ; fichier `<model>_vN.sql`, relation `<model>_vN`. `ref(''m'')` = latest (ou la plus élevée), `ref(''m'', v=1)` épingle.
+
+
+      - `deprecation_date` ne donne que des warnings ; dbt ne supprime jamais de relations. Migrer : préversion, promotion, dépréciation, retrait, nettoyage.
+
+
+      - Avec une comparaison d''**état**, un changement cassant de contrat est une **erreur** pour les models versionnés et un **warning** pour les non versionnés.
+
+
+      - **dbt Mesh** : `projects:` dans `dependencies.yml`, `ref` à deux arguments, models publics seulement (dbt platform Enterprise).'
+  lessons/c17-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: d982945a72
+    t: 'Chapitre 17 — Gouvernance : contrats, contraintes, versions et accès'
+  quiz/questions/c17-q01/explanation:
+    h: e1678957b2
+    t: 'L''accès par défaut est `protected`. A est faux : `public` doit être défini explicitement. C est faux : `private` n''est jamais un défaut (et un model privé sans groupe ne peut pas du tout être référencé). D est faux : aucune config d''accès n''est nécessaire.'
+  quiz/questions/c17-q01/options/0:
+    h: 17584cca23
+    t: Il est `public`, donc n'importe quel projet peut lui faire `ref`.
+  quiz/questions/c17-q01/options/1:
+    h: 26c5a8ce59
+    t: 'Il est `protected` : n''importe quel model du même projet peut lui faire `ref`.'
+  quiz/questions/c17-q01/options/2:
+    h: 63283464a0
+    t: 'Il est `private` : seuls les models sans groupe peuvent lui faire `ref`.'
+  quiz/questions/c17-q01/options/3:
+    h: 224865a438
+    t: dbt lève une erreur, parce que chaque model a besoin d'un niveau d'accès.
+  quiz/questions/c17-q01/prompt:
+    h: 865b1cecb3
+    t: Un model n'a ni config `access` ni `group`. Quelle affirmation est vraie ?
+  quiz/questions/c17-q02/explanation:
+    h: 190c0f28f6
+    t: 'Le contrat doit être appliqué, et chaque colonne a besoin de `name` + `data_type`. B : les contraintes sont facultatives. D : la vérification préalable ignore l''ordre. E : les views et les models incrémentaux peuvent aussi avoir des contrats.'
+  quiz/questions/c17-q02/options/0:
+    h: f751b7dfd9
+    t: '`contract: {enforced: true}` dans la config du model.'
+  quiz/questions/c17-q02/options/1:
+    h: 0e4edc2ca5
+    t: Au moins une contrainte sur la clé primaire.
+  quiz/questions/c17-q02/options/2:
+    h: 2e3166c9b6
+    t: Un `name` et un `data_type` pour chaque colonne que le model renvoie.
+  quiz/questions/c17-q02/options/3:
+    h: 5662623ea6
+    t: Les colonnes SQL dans le même ordre que les colonnes YAML.
+  quiz/questions/c17-q02/options/4:
+    h: a9ccead0a1
+    t: '`materialized: table`.'
+  quiz/questions/c17-q02/prompt:
+    h: aaeab15c88
+    t: Quelles deux choses sont nécessaires pour qu'un contrat de model appliqué passe la vérification préalable ?
+  quiz/questions/c17-q03/explanation:
+    h: 671f5af135
+    t: Le défaut `ignore` et `sync_all_columns` sont refusés quand le projet est parsé (« Models materialized as incremental with contracts enabled must set on_schema_change to 'append_new_columns' or 'fail' »).
+  quiz/questions/c17-q03/prompt:
+    h: ef9fe03d1d
+    t: Un model incrémental sous contrat doit définir `on_schema_change` à \_\_\_\_\_\_ ou \_\_\_\_\_\_.
+  quiz/questions/c17-q04/explanation:
+    h: ee36316b98
+    t: '`sync_all_columns` peut retirer des colonnes, ce qu''un contrat interdit. Les autres lignes sont valides : un model incrémental avec une `unique_key` et des types de colonnes complets est correct.'
+  quiz/questions/c17-q04/prompt:
+    h: 9056ac09e3
+    t: Ce fichier de propriétés fait échouer `dbt parse`. Quelle ligne en est la cause ?
+  quiz/questions/c17-q05/explanation:
+    h: 12e98095e5
+    t: '`not_null` est appliquée partout ; une clé primaire est de la métadonnée sur BigQuery (et sur tous les warehouses du tableau sauf Postgres) ; `check` n''est pas supportée sur Redshift, Snowflake et BigQuery (elle est appliquée sur Postgres et Databricks) ; une contrainte `custom` est écrite telle quelle, sans vérification de support ni warning.'
+  quiz/questions/c17-q05/extra/right/0:
+    h: b8a9a4a538
+    t: 'Non supportée : laissée en dehors du DDL, avec un warning'
+  quiz/questions/c17-q05/extra/right/1:
+    h: d1f94422bd
+    t: 'Appliquée : les mauvaises lignes font échouer le build'
+  quiz/questions/c17-q05/extra/right/2:
+    h: 19ddd38691
+    t: 'Métadonnées seulement : dans le DDL, non appliquée, avec un warning'
+  quiz/questions/c17-q05/extra/right/3:
+    h: f3258a59fc
+    t: Son expression est ajoutée au DDL ; dbt ne vérifie pas le support
+  quiz/questions/c17-q05/options/0:
+    h: 5e6a8e6d1e
+    t: '`not_null` sur Snowflake'
+  quiz/questions/c17-q05/options/1:
+    h: 122b389e3b
+    t: '`primary_key` sur BigQuery'
+  quiz/questions/c17-q05/options/2:
+    h: 9294e76ab2
+    t: '`check` sur Redshift'
+  quiz/questions/c17-q05/options/3:
+    h: a555919557
+    t: '`custom` sur n''importe quelle plateforme'
+  quiz/questions/c17-q05/prompt:
+    h: 1292c200e9
+    t: Associe chaque contrainte (sur la plateforme indiquée) à ce qui se passe, d'après la documentation de dbt.
+  quiz/questions/c17-q06/explanation:
+    h: 70071d6bfe
+    t: Forme de la requête, forme du contrat, comparaison, création de la table typée vide, insertion par nom, renommage. Si C trouve une incompatibilité, dbt s'arrête et D, A et F n'arrivent jamais.
+  quiz/questions/c17-q06/options/0:
+    h: 9ffd532249
+    t: Insérer les lignes, en sélectionnant les colonnes par nom.
+  quiz/questions/c17-q06/options/1:
+    h: 068d2a5b75
+    t: Exécuter la requête du model avec `where false limit 0` pour lire ses noms et types de colonnes.
+  quiz/questions/c17-q06/options/2:
+    h: b4bc932c06
+    t: Comparer les deux listes de noms et de types.
+  quiz/questions/c17-q06/options/3:
+    h: 4c7ee09934
+    t: Créer une table temporaire vide avec les types et contraintes déclarés.
+  quiz/questions/c17-q06/options/4:
+    h: 5f8cbe9383
+    t: Lire les types de la plateforme pour les colonnes YAML (`cast(null as <data_type>)`).
+  quiz/questions/c17-q06/options/5:
+    h: c62e23a36d
+    t: Renommer la table temporaire avec le nom final.
+  quiz/questions/c17-q06/prompt:
+    h: 2da0088ef7
+    t: 'Mets dans l''ordre ce que dbt fait quand il exécute un model `table` sous contrat :'
+  quiz/questions/c17-q07/explanation:
+    h: 3db1c499b6
+    t: Un `ref` non épinglé suit `latest_version` (2), pas le nombre le plus élevé. La version 3, au-dessus de la dernière, est une préversion. Sélectionner le nom du model sélectionne toutes les versions. L'alias par défaut est `<model>_v<v>`.
+  quiz/questions/c17-q07/options/0:
+    h: 91a59761c5
+    t: '`ref(''orders_mart'')` se résout vers la version 3, la plus élevée.'
+  quiz/questions/c17-q07/options/1:
+    h: af1dcec245
+    t: La version 3 est une préversion.
+  quiz/questions/c17-q07/options/2:
+    h: 3241fa92a4
+    t: '`dbt run --select orders_mart` construit les trois versions.'
+  quiz/questions/c17-q07/options/3:
+    h: 295b120a5f
+    t: Par défaut, la version 3 est construite dans une relation nommée `orders_mart_v3`.
+  quiz/questions/c17-q07/prompt:
+    h: d29978d7b3
+    t: 'Le model `orders_mart` a `latest_version: 2` et les versions 1, 2 et 3.'
+  quiz/questions/c17-q08/explanation:
+    h: 2cbc791a87
+    t: 'Lire l''interface publique respecte la décision du producteur. A fonctionne mais expose des entrailles que l''équipe veut garder privées. C ne change rien : un model sans groupe est toujours en dehors du groupe finance. D : l''accès est vérifié au parsing ; un full refresh concerne les models incrémentaux.'
+  quiz/questions/c17-q08/options/0:
+    h: 4606feb2c1
+    t: 'Définir `access: public` sur `int_orders__enriched`.'
+  quiz/questions/c17-q08/options/1:
+    h: 03ee6f7886
+    t: Faire lire à `mkt_orders` le mart public `fct_orders` à la place.
+  quiz/questions/c17-q08/options/2:
+    h: a054690ed0
+    t: Retirer la config `group` de `mkt_orders`.
+  quiz/questions/c17-q08/options/3:
+    h: fdaa35af1d
+    t: Lancer `dbt build --full-refresh`.
+  quiz/questions/c17-q08/prompt:
+    h: 39040b87de
+    t: '`dbt parse` affiche : `Node model.jaffle_dbt.mkt_orders attempted to reference node model.jaffle_dbt.int_orders__enriched, which is not allowed
+
+      because the referenced node is private to the ''finance'' group.` L''équipe finance ne veut pas exposer ses models intermediate. Quelle est la meilleure correction ?'
+  quiz/questions/c17-q09/explanation:
+    h: c8e1ca088a
+    t: '`missing in definition` (dans le YAML, pas dans le SQL) plus `missing in contract` (dans le SQL, pas dans le YAML) est la signature d''un renommage. A serait un `data type mismatch`. C : VARCHAR est correct. D : l''ordre est ignoré.'
+  quiz/questions/c17-q09/options/0:
+    h: d6f936fb34
+    t: Le YAML déclare `sales_region` avec le mauvais type.
+  quiz/questions/c17-q09/options/1:
+    h: e58c579c83
+    t: Une colonne a été renommée dans le SQL de `region` en `sales_region`, mais pas dans le YAML.
+  quiz/questions/c17-q09/options/2:
+    h: 955c6094e6
+    t: La plateforme ne supporte pas `VARCHAR` dans les contrats.
+  quiz/questions/c17-q09/options/3:
+    h: b04bc4473f
+    t: Les colonnes sont dans un ordre différent dans le SQL et dans le YAML.
+  quiz/questions/c17-q09/prompt:
+    h: 6a5e9b3463
+    t: 'Un model sous contrat échoue avec ce tableau. Que s''est-il passé ?
+
+
+      *Résultat*
+
+
+      ```text
+
+      | column_name  | definition_type | contract_type | mismatch_reason       |
+
+      | ------------ | --------------- | ------------- | --------------------- |
+
+      | region       |                 | VARCHAR       | missing in definition |
+
+      | sales_region | VARCHAR         |               | missing in contract   |
+
+      ```'
+  quiz/questions/c17-q10/explanation:
+    h: ee983559c6
+    t: 'Les contraintes ne sont écrites que dans le DDL typé d''un contrat appliqué ; sans lui elles sont ignorées silencieusement. A serait vrai *avec* `contract: {enforced: true}` (Postgres applique les deux). B décrit des plateformes de type Snowflake avec un contrat. C : le YAML est valide.'
+  quiz/questions/c17-q10/options/0:
+    h: 9f5c821eab
+    t: Les contraintes sont créées et appliquées.
+  quiz/questions/c17-q10/options/1:
+    h: 7fb53d0da9
+    t: Les contraintes sont créées comme métadonnées seulement.
+  quiz/questions/c17-q10/options/2:
+    h: 70437d5b84
+    t: dbt lève une erreur de parsing.
+  quiz/questions/c17-q10/options/3:
+    h: 067ec71706
+    t: La table est construite sans contrainte, et dbt n'affiche aucun warning.
+  quiz/questions/c17-q10/prompt:
+    h: 758f8cc0e7
+    t: Le YAML a des contraintes `not_null` et `primary_key` sur `customer_id`, et aucune config `contract`. Que se passe-t-il sur Postgres quand le model est construit en table ?
+  quiz/questions/c17-q11/explanation:
+    h: b873848767
+    t: 'Changer un type et retirer une colonne peuvent casser des consommateurs. A et C sont additifs. E change des valeurs, pas la forme : pas un changement de contrat (mais préviens tes consommateurs).'
+  quiz/questions/c17-q11/options/0:
+    h: 8f6dc0581e
+    t: Ajouter une nouvelle colonne `loyalty_points`.
+  quiz/questions/c17-q11/options/1:
+    h: a5a0e3ed2f
+    t: Changer le `data_type` de `lifetime_value` de `decimal(38, 2)` à `double`.
+  quiz/questions/c17-q11/options/2:
+    h: 425e8415c1
+    t: Ajouter une contrainte `not_null` à `country`.
+  quiz/questions/c17-q11/options/3:
+    h: e5b47259ed
+    t: Retirer la colonne `email`.
+  quiz/questions/c17-q11/options/4:
+    h: 09981f00e6
+    t: Corriger un bug dans la façon dont `lifetime_value` est calculé.
+  quiz/questions/c17-q11/prompt:
+    h: 13de1eed4a
+    t: Quels deux changements d'un model sous contrat sont des changements cassants ?
+  quiz/questions/c17-q12/explanation:
+    h: 5a7cda7978
+    t: (`version` fonctionne aussi). Sans lui, le `ref` suit `latest_version`.
+  quiz/questions/c17-q12/prompt:
+    h: f1e74040e5
+    t: 'Complète la référence pour qu''elle utilise toujours la version 1 de `dim_customers` : `{{ ref(''dim_customers'', ______=1) }}`.'
+  quiz/questions/c17-q13/explanation:
+    h: 113b18710d
+    t: 'Pour les models non versionnés, un changement cassant est un warning. A est le comportement pour les models versionnés. C est faux : les models sous contrat non versionnés sont vérifiés aussi. D : dbt ne crée jamais de versions pour toi.'
+  quiz/questions/c17-q13/options/0:
+    h: 10d53d6789
+    t: Il s'arrête avec une erreur « Breaking change to contract ».
+  quiz/questions/c17-q13/options/1:
+    h: fcd3aa29fb
+    t: Il affiche un warning « Breaking change to contracted, unversioned model » et continue.
+  quiz/questions/c17-q13/options/2:
+    h: 1f042041c1
+    t: 'Rien : les changements cassants ne sont détectés que pour les models versionnés.'
+  quiz/questions/c17-q13/options/3:
+    h: c0bfd7092e
+    t: Il crée automatiquement la version 2 du model.
+  quiz/questions/c17-q13/prompt:
+    h: 0791ec97b6
+    t: Dans un job de CI, dbt compare le projet avec l'état de production. Une colonne a été retirée d'un model sous contrat qui n'a *pas* de versions. Que fait dbt ?
+  quiz/questions/c17-q14/explanation:
+    h: bd2a9853be
+    t: La dépréciation ne produit que des warnings (`DeprecatedModel`, `DeprecatedReference`) ; rien n'est sauté ni supprimé (A, B). D demanderait que `--warn-error-options` promeuve le warning en erreur.
+  quiz/questions/c17-q14/options/0:
+    h: bd9ce8be8b
+    t: La version 1 est sautée et ses consommateurs échouent.
+  quiz/questions/c17-q14/options/1:
+    h: 8108b985fb
+    t: dbt supprime la relation de la version 1.
+  quiz/questions/c17-q14/options/2:
+    h: 38a73896d9
+    t: dbt affiche des warnings de dépréciation, et tout se construit comme avant.
+  quiz/questions/c17-q14/options/3:
+    h: 58ebb3bfbb
+    t: Le build échoue avec une erreur de compilation.
+  quiz/questions/c17-q14/prompt:
+    h: 69efb8a408
+    t: La version 1 d'un model a passé sa `deprecation_date` le mois dernier, et trois models lui font encore `ref` avec `v=1`. Que se passe-t-il au prochain `dbt build` ?
+  quiz/questions/c17-q15/explanation:
+    h: bf18a9cec1
+    t: Une contrainte appliquée bloque l'écriture. Les models ephemeral n'ont pas de table, donc pas de contrainte (et pas de support de contrat). Sur Snowflake `unique` n'est que de la métadonnée, donc un test est nécessaire. La sévérité est une config de test.
+  quiz/questions/c17-q15/options/0:
+    h: b34c95fad4
+    t: Une contrainte `not_null` appliquée arrête les mauvaises lignes avant qu'elles n'atterrissent dans la table.
+  quiz/questions/c17-q15/options/1:
+    h: 736dd3576a
+    t: Une contrainte peut être ajoutée à un model ephemeral si le model a un contrat.
+  quiz/questions/c17-q15/options/2:
+    h: cb35138a58
+    t: Sur Snowflake, un data test `unique` reste nécessaire pour garantir l'unicité.
+  quiz/questions/c17-q15/options/3:
+    h: 81dd551d6e
+    t: 'Un data test peut être configuré avec `severity: warn` ; une contrainte non.'
+  quiz/questions/c17-q15/prompt:
+    h: 7ad29e6292
+    t: 'Contraintes contre data tests :'
+  quiz/questions/c17-q16/explanation:
+    h: e9da709cc7
+    t: 'Dépendance de projet dans `dependencies.yml`, un model public, un `ref` à deux arguments. B mélange paquets et `source()`. C : les models protected ne sont pas visibles par d''autres projets. D : les grants sont des permissions de base de données, pas des références dbt.'
+  quiz/questions/c17-q16/options/0:
+    h: ee99edaa80
+    t: Lister `jaffle_finance` sous `projects:` dans `dependencies.yml`, rendre `fct_orders` public, et écrire `ref('jaffle_finance', 'fct_orders')`.
+  quiz/questions/c17-q16/options/1:
+    h: 402f4d71f7
+    t: 'Lister `jaffle_finance` sous `packages:` avec `restrict-access: false`, et écrire `source(''jaffle_finance'', ''fct_orders'')`.'
+  quiz/questions/c17-q16/options/2:
+    h: fb000c4235
+    t: Rendre `fct_orders` protected, et écrire `ref('fct_orders')`.
+  quiz/questions/c17-q16/options/3:
+    h: 4f543bc17d
+    t: Ajouter une config `grants` à `fct_orders` ; aucun autre changement n'est nécessaire.
+  quiz/questions/c17-q16/prompt:
+    h: 4b8f84e512
+    t: Un projet marketing veut lire `fct_orders` du projet `jaffle_finance` avec dbt Mesh. Quelle configuration est correcte ?
+  quiz/questions/c17-q17/explanation:
+    h: f5cd42865c
+    t: 'Un propriétaire de groupe a besoin d''au moins `name` ou `email` ; `slack` seul échoue (« Group owner must have at least one of ''name'' or ''email'' »). Les lignes 14 et 15 sont correctes : un model privé dans un groupe.'
+  quiz/questions/c17-q17/prompt:
+    h: 65509b8584
+    t: Quelle ligne fait échouer le parsing de ce fichier ?
+  quiz/questions/c17-q18/explanation:
+    h: 26ffa44d33
+    t: La dernière version est celle que reçoivent les refs non épinglés (`latest_version`, ou le `v` le plus élevé) ; prerelease = au-dessus, old = en dessous ; `none` = les models qui n'ont aucun bloc `versions`.
+  quiz/questions/c17-q18/extra/right/0:
+    h: 37200a031d
+    t: Les models qui n'ont pas de versions
+  quiz/questions/c17-q18/extra/right/1:
+    h: 06e8cdbb20
+    t: La version vers laquelle se résolvent les refs non épinglés
+  quiz/questions/c17-q18/extra/right/2:
+    h: fb0fd1580e
+    t: Les versions au-dessus de `latest_version`
+  quiz/questions/c17-q18/extra/right/3:
+    h: a9359274cf
+    t: Les versions en dessous de `latest_version`
+  quiz/questions/c17-q18/options/0:
+    h: 8889baf918
+    t: '`version:latest`'
+  quiz/questions/c17-q18/options/1:
+    h: ae79a3f411
+    t: '`version:prerelease`'
+  quiz/questions/c17-q18/options/2:
+    h: 2d8487bf02
+    t: '`version:old`'
+  quiz/questions/c17-q18/options/3:
+    h: 52dfc3eac5
+    t: '`version:none`'
+  quiz/questions/c17-q18/prompt:
+    h: 0bdcdca451
+    t: Associe chaque sélecteur à ce qu'il sélectionne.
+  quiz/questions/c17-q19/explanation:
+    h: 409faa48ca
+    t: 'Le comportement documenté : les tailles, précisions et échelles ne sont pas comparées (DuckDB est plus strict avec les décimaux, mais l''examen porte sur dbt). A demanderait un type de base différent. C concerne une colonne absente du YAML. D : dbt ne modifie jamais ton YAML.'
+  quiz/questions/c17-q19/options/0:
+    h: 1b4863fef0
+    t: Elle échoue avec `data type mismatch`.
+  quiz/questions/c17-q19/options/1:
+    h: '639582e576'
+    t: 'Elle passe : dbt ne compare ni la taille, ni la précision, ni l''échelle.'
+  quiz/questions/c17-q19/options/2:
+    h: 0fe5532bf5
+    t: Elle échoue avec `missing in contract`.
+  quiz/questions/c17-q19/options/3:
+    h: 4a3a667ccf
+    t: dbt change le YAML en `varchar(300)`.
+  quiz/questions/c17-q19/prompt:
+    h: 67976d9a1d
+    t: 'Un contrat sur Snowflake déclare `data_type: varchar(256)`, et la requête renvoie `varchar(300)`. D''après la documentation de dbt, que se passe-t-il dans la vérification préalable ?'
+  quiz/title:
+    h: 87a29b703c
+    t: Teste-toi
+  summary:
+    h: 393f971cdd
+    t: L'accès et les groupes décident qui peut faire `ref` vers un model, et dbt les vérifie quand il parse le projet.
+  title:
+    h: 549ca27d69
+    t: 'Gouvernance : contrats, contraintes, versions et accès'

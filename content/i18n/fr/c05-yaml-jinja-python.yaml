@@ -1,0 +1,700 @@
+# Translation of c05-yaml-jinja-python (en → fr), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: c05-yaml-jinja-python
+from: en
+to: fr
+units:
+  intro/objectives/0:
+    h: 96296a4824
+    t: 'Lire et écrire du YAML sans crainte : indentation, listes, guillemets, texte sur plusieurs lignes.'
+  intro/objectives/1:
+    h: 6ca4a5d3a3
+    t: 'Bases de Jinja : expressions, statements, commentaires, variables, filtres, `if`, `for`, macros.'
+  intro/objectives/2:
+    h: 83e1f5ae27
+    t: Juste assez de Python pour lire et écrire un Python model dbt simple.
+  intro/objectives/3:
+    h: f90720bab2
+    t: 'Premier contact avec les erreurs `.yml` : comment lire la ligne et la colonne dans un message d''erreur.'
+  intro/objectives/4:
+    h: 345029a4f3
+    t: 'L''idée du code compilé : ce que dbt envoie au warehouse une fois Jinja rendu.'
+  intro/objectives/5:
+    h: bb2bb01b37
+    t: Un premier regard sur `dbt_project.yml` et les autres fichiers YAML d'un projet dbt.
+  intro/objectives/6:
+    h: d1ccba9233
+    t: Du code DRY avec des boucles Jinja et des macros.
+  intro/objectives/7:
+    h: a3dcc22037
+    t: Un aperçu des Python models.
+  labs/lab-c05-yaml-jinja/context:
+    h: 79e705c803
+    t: 'Les trois labs du chapitre 5. Python avec PyYAML et Jinja est installé dans ton workspace (dbt dépend des deux),
+
+      et `practice.duckdb` est déjà construit. Il n''y a pas d''environnement virtuel à activer ici.'
+  labs/lab-c05-yaml-jinja/objective:
+    h: 519fc66bd7
+    t: Lis les erreurs YAML et Jinja comme dbt, prédis des templates rendus et exécute du SQL généré par une boucle.
+  labs/lab-c05-yaml-jinja/steps/s1/checks/0/label:
+    h: ee11d7f5ab
+    t: broken.yml est du YAML valide
+  labs/lab-c05-yaml-jinja/steps/s1/checks/1/label:
+    h: 5fd58b3100
+    t: la description est entre guillemets et complète
+  labs/lab-c05-yaml-jinja/steps/s1/checks/2/label:
+    h: 30c76599ee
+    t: les trois colonnes sont des éléments voisins
+  labs/lab-c05-yaml-jinja/steps/s1/checks/3/label:
+    h: 790c66f158
+    t: 'config est un mapping : schema: "{{ target.schema }}"'
+  labs/lab-c05-yaml-jinja/steps/s1/checks/4/label:
+    h: 2c22df7a1f
+    t: les valeurs acceptées sont entre guillemets
+  labs/lab-c05-yaml-jinja/steps/s1/hints/0:
+    h: d918715dfe
+    t: 'Ligne 5 : un deuxième `: ` dans une valeur demande des guillemets autour de toute la valeur.'
+  labs/lab-c05-yaml-jinja/steps/s1/hints/1:
+    h: 47387cb5bc
+    t: Chaque `- name:` de la liste des colonnes doit commencer à la même colonne (6 espaces).
+  labs/lab-c05-yaml-jinja/steps/s1/hints/2:
+    h: bf8800858f
+    t: '`schema:{{ target.schema }}` n''a pas d''espace après le deux-points : écris `schema: "{{ target.schema }}"`.'
+  labs/lab-c05-yaml-jinja/steps/s1/instructions:
+    h: 282f93deeb
+    t: "**Tiré du livre — Corrige un fichier YAML cassé**\n\n**Objectifs de l'examen :** CP0-YAML, 3.3\n\n**Objectif :** trouver et corriger trois erreurs, en utilisant seulement les messages d'erreur.\n\n**Étape 1.** Ouvre un terminal, va dans ton dossier practice et active ton environnement Python ([chapitre 2](/app/modules/c02-command-line)) :\n\n```bash\n$ cd ~/dbt-course/practice\n$ source ../.venv/bin/activate\n```\n\n**Étape 2.** Crée un fichier `broken.yml` avec exactement ce contenu (copie soigneusement les espaces ; la ligne 11 a 5 espaces avant le tiret) :\n\n**broken.yml**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: stg_payments\n    description: Payments from Stripe: one row per payment\n    columns:\n      - name: payment_id\n        data_tests:\n          - unique\n          - not_null\n     - name: amount_usd\n        description: \"Amount in dollars\"\n      - name: status\n        data_tests:\n          - accepted_values:\n              arguments:\n                values: [success, fail]\n    config:\n      schema:{{ target.schema }}\n```\n\n**Étape 3.** Demande à Python de le lire. PyYAML est déjà installé dans ton environnement (dbt en a besoin) :\n\n```bash\n$ python -c \"import yaml; yaml.safe_load(open('broken.yml')); print('valid YAML')\"\n```\n\nLes dernières lignes de la réponse sont :\n\n*Résultat*\n\n```text\nyaml.scanner.ScannerError: mapping values are not allowed here\n  in \"broken.yml\", line 5, column 38\n```\n\nLa colonne 38 est le deuxième deux-points (`Stripe:`). Correction : mets la description entre guillemets. Relance la commande.\n\n**Étape 4.** Nouvelle erreur :\n\n*Résultat*\n\n```text\nyaml.parser.ParserError: while parsing a block mapping\n  in \"broken.yml\", line 4, column 5\nexpected <block end>, but found '<block sequence start>'\n  in \"broken.yml\", line 11, column 6\n```\n\nLigne 11, colonne 6 : le tiret de `amount_usd` est une espace trop à gauche par rapport à ses voisins. Correction : 6 espaces avant le tiret, comme aux lignes 7 et 13.\n\n**Étape 5.** Relance. Cette fois, Python affiche `valid YAML`… mais le fichier est *toujours faux*. Affiche ce que Python a compris pour la config :\n\n```bash\n$ python -c \"import yaml; print(yaml.safe_load(open('broken.yml'))['models'][0]['config'])\"\nschema:{{ target.schema }}\n```\n\nComme il n'y a pas d'espace après `schema:`, toute la ligne est un seul morceau de texte, pas une paire clé–valeur. dbt la refuserait (« `config` is not of type object »). Correction de la ligne 19 : `schema: \"{{ target.schema }}\"` (espace après le deux-points *et* guillemets autour du Jinja). Pendant que tu y es, mets aussi les valeurs acceptées entre guillemets : `values: ['success', 'fail']`.\n\n**Résultat attendu.** Les deux commandes réussissent maintenant, et `config` est un vrai mapping :\n\n```bash\n$ python -c \"import yaml; yaml.safe_load(open('broken.yml')); print('valid YAML')\"\nvalid YAML\n$ python -c \"import yaml; print(yaml.safe_load(open('broken.yml'))['models'][0]['config'])\"\n{'schema': '{{ target.schema }}'}\n```\n\nCompare avec l'étape 5 : avant la correction, Python affichait un simple texte ; maintenant il affiche un dictionnaire avec une clé, `schema`.\n\n> [!NOTE|Sur cette plateforme]\n> `broken.yml` est déjà dans ce dossier, avec les trois erreurs (l'étape 2 est faite). Saute l'étape 1 : il n'y a pas\n> d'environnement virtuel à activer. Utilise `python3` là où le livre écrit `python`."
+  labs/lab-c05-yaml-jinja/steps/s1/title:
+    h: 4b02a1576f
+    t: Corrige un fichier YAML cassé
+  labs/lab-c05-yaml-jinja/steps/s2/checks/0/label:
+    h: d09f45efd8
+    t: render.py rend hello.sql
+  labs/lab-c05-yaml-jinja/steps/s2/checks/1/label:
+    h: 89f303b039
+    t: hello.sql utilise le contrôle des espaces (étape 3)
+  labs/lab-c05-yaml-jinja/steps/s2/checks/2/label:
+    h: 72f63c460c
+    t: env_limit.sql teste env == "dev"
+  labs/lab-c05-yaml-jinja/steps/s2/checks/3/label:
+    h: 617651d8c9
+    t: avec env = "prod", il n'y a pas de limit
+  labs/lab-c05-yaml-jinja/steps/s2/checks/4/label:
+    h: e9277a48fc
+    t: avec env = "dev", la requête reçoit limit 10
+  labs/lab-c05-yaml-jinja/steps/s2/hints/0:
+    h: 4fd9a0d16d
+    t: '`render.py` est dans le livre : il lit un fichier et affiche `Template(text).render()`.'
+  labs/lab-c05-yaml-jinja/steps/s2/hints/1:
+    h: 812cda3d00
+    t: '`{% if env == "dev" %}limit 10{% endif %}` après ton `select`.'
+  labs/lab-c05-yaml-jinja/steps/s2/instructions:
+    h: 3b5329d589
+    t: '**Tiré du livre — Rends toi-même des templates Jinja**
+
+
+      **Objectifs de l''examen :** CP0-JINJA
+
+
+      **Objectif :** voir de tes propres yeux ce que Jinja produit, sans dbt.
+
+
+      **Étape 1.** Dans `~/dbt-course/practice`, avec l''environnement activé, crée `render.py`. La bibliothèque Jinja est déjà installée (dbt en dépend).
+
+
+      **~/dbt-course/practice/render.py**
+
+
+      ```python
+
+      # render.py -- render a Jinja template file and print the result
+
+      # usage: python render.py my_template.sql
+
+      import sys
+
+      from jinja2 import Template
+
+
+      text = open(sys.argv[1]).read()
+
+      print(Template(text).render())
+
+      ```
+
+
+      **Étape 2.** Crée `hello.sql` avec le premier exemple de la [section 5.3](/app/lessons/c05-s03) (le template `shop_name`) et lance :
+
+
+      ```bash
+
+      $ python render.py hello.sql
+
+      ```
+
+
+      Tu dois voir les deux lignes vides et `-- report for JAFFLE SHOP`.
+
+
+      **Étape 3.** Change `{% set %}` en `{%- set %}` et `%}` en `-%}` sur les deux premières lignes. Rends à nouveau. Quelles lignes vides ont disparu ?
+
+
+      **Étape 4.** Écris un template qui utilise `{% if %}` pour ajouter `limit 10` seulement quand une variable `env` vaut `"dev"`. Crée la variable à la première ligne avec `{% set env = "dev" %}` et rends. Puis change-la en `"prod"` et rends à nouveau.
+
+
+      **Résultat attendu.** Tu peux prédire le texte rendu *avant* de lancer le script. C''est la compétence que l''examen teste.
+
+
+      > [!NOTE|Sur cette plateforme]
+
+      > Crée `render.py`, `hello.sql` (le template `shop_name` de la section 5.3, avec le contrôle des espaces de
+
+      > l''étape 3) et, pour l''étape 4, `env_limit.sql`. Laisse `env_limit.sql` avec `env` valant `"prod"` à la fin :
+
+      > la plateforme le rend et vérifie que `limit 10` n''y est pas, puis rend une copie `"dev"` et vérifie qu''il y
+
+      > est. Lance les scripts avec `python3`.'
+  labs/lab-c05-yaml-jinja/steps/s2/title:
+    h: 2405326d2c
+    t: Rends toi-même des templates Jinja
+  labs/lab-c05-yaml-jinja/steps/s3/checks/0/label:
+    h: af6a850823
+    t: pivot.sql boucle sur les moyens de paiement
+  labs/lab-c05-yaml-jinja/steps/s3/checks/1/label:
+    h: 1cc6c68480
+    t: pivot.sql évite la virgule finale avec loop.last
+  labs/lab-c05-yaml-jinja/steps/s3/checks/2/label:
+    h: 8fa946cc70
+    t: 'pivot_compiled.sql : 290 commandes, une colonne par moyen'
+  labs/lab-c05-yaml-jinja/steps/s3/hints/0:
+    h: 78b371e2fe
+    t: '`python3 render.py pivot.sql > pivot_compiled.sql`.'
+  labs/lab-c05-yaml-jinja/steps/s3/hints/1:
+    h: 8395ebdd44
+    t: 'Le fichier compilé doit contenir du SQL simple : plus de `{{` ni de `{%`.'
+  labs/lab-c05-yaml-jinja/steps/s3/instructions:
+    h: 756ac344c2
+    t: '**Tiré du livre — Génère le pivot des paiements avec une boucle et exécute-le**
+
+
+      **Objectifs de l''examen :** CP0-JINJA, 1.3
+
+
+      **Objectif :** écrire du SQL DRY avec une boucle `for`, le compiler et exécuter le résultat dans DuckDB.
+
+
+      **Étape 1.** Sauvegarde le template corrigé `pivot.sql` de la section sur les espaces (celui avec `loop.last`).
+
+
+      **Étape 2.** Rends-le dans un fichier SQL simple, puis regarde-le :
+
+
+      ```bash
+
+      $ python render.py pivot.sql > pivot_compiled.sql
+
+      $ cat pivot_compiled.sql
+
+      ```
+
+
+      C''est *ton* SQL compilé, exactement comme les fichiers que dbt écrit dans `target/compiled/`.
+
+
+      **Étape 3.** Exécute le SQL compilé sur la base d''entraînement :
+
+
+      ```bash
+
+      $ duckdb practice.duckdb < pivot_compiled.sql
+
+      ```
+
+
+      **Résultat attendu** (premières lignes ; DuckDB dessine de plus jolies lignes que ce livre) :
+
+
+      *Résultat*
+
+
+      ```text
+
+      +----------+--------------------+---------------+----------------------+------------------+
+
+      | order_id | credit_card_amount | coupon_amount | bank_transfer_amount | gift_card_amount |
+
+      +----------+--------------------+---------------+----------------------+------------------+
+
+      |        1 |               2520 |           500 |                    0 |                0 |
+
+      |        2 |               1950 |             0 |                    0 |                0 |
+
+      |        3 |               4350 |             0 |                    0 |                0 |
+
+      |        4 |                750 |             0 |                    0 |                0 |
+
+      |        5 |               2330 |             0 |                    0 |                0 |
+
+      |        6 |                  0 |             0 |                    0 |             1500 |
+
+      +----------+--------------------+---------------+----------------------+------------------+
+
+      ```
+
+
+      290 lignes au total : une par commande avec au moins un paiement réussi (les 10 commandes `placed` n''ont pas encore de paiement). La commande 1 a été payée avec un coupon (500 centimes) plus une carte de crédit (2520 centimes).
+
+
+      **Étape 4 (défi).** Ajoute `''paypal''` à la liste et rends à nouveau. La requête fonctionne toujours (la nouvelle colonne est entièrement à zéro). Puis change le template pour que les montants soient en dollars, en utilisant la macro `cents_to_dollars` de ce chapitre.
+
+
+      > [!NOTE|Sur cette plateforme]
+
+      > Sauvegarde le template corrigé de la section 5.3 (celui avec `loop.last`) sous le nom `pivot.sql`, puis rends-le dans
+
+      > `pivot_compiled.sql` et exécute-le avec `duckdb practice.duckdb < pivot_compiled.sql`. Le défi de l''étape 4
+
+      > est facultatif.'
+  labs/lab-c05-yaml-jinja/steps/s3/title:
+    h: 65b39f9c58
+    t: Génère le pivot des paiements avec une boucle
+  labs/lab-c05-yaml-jinja/title:
+    h: aeca6b3846
+    t: Corrige du YAML, rends du Jinja, génère du SQL avec une boucle
+  lessons/c05-s00/body:
+    h: 00fcdc5758
+    t: '> [!OBJECTIVES]
+
+      >
+
+      > - **EXAM CP0-YAML** Lire et écrire du YAML sans crainte : indentation, listes, guillemets, texte sur plusieurs lignes.
+
+      >
+
+      > - **EXAM CP0-JINJA** Bases de Jinja : expressions, statements, commentaires, variables, filtres, `if`, `for`, macros.
+
+      >
+
+      > - **EXAM CP0-PY** Juste assez de Python pour lire et écrire un Python model dbt simple.
+
+      >
+
+      > - **EXAM 3.3** Premier contact avec les erreurs `.yml` : comment lire la ligne et la colonne dans un message d''erreur.
+
+      >
+
+      > - **EXAM 3.2** L''idée du *code compilé* : ce que dbt envoie au warehouse une fois Jinja rendu.
+
+      >
+
+      > - **EXAM 1.6** Un premier regard sur `dbt_project.yml` et les autres fichiers YAML d''un projet dbt.
+
+      >
+
+      > - **EXAM 1.3** Du code DRY avec des boucles Jinja et des macros.
+
+      >
+
+      > - **EXAM 1.8** Un aperçu des Python models.
+
+      >
+
+
+      > [!WHY]
+
+      >
+
+      > Un projet dbt n''est pas seulement du SQL. Ouvre n''importe quel vrai projet et tu verras trois autres langages autour du SQL :
+
+      >
+
+      > - des fichiers **YAML** qui décrivent et configurent tout (sources, tests, documentation, réglages) ;
+
+      >
+
+      > - du code **Jinja** à l''intérieur des fichiers SQL, entre accolades, qui rend le SQL dynamique ;
+
+      >
+
+      > - parfois des fichiers **Python**, pour les quelques transformations difficiles à écrire en SQL.
+
+      >
+
+      > Beaucoup de questions d''examen montrent un morceau de YAML ou un model avec du Jinja et demandent : « Pourquoi ça échoue ? », « À quoi ressemblera le SQL compilé ? », « Quelle ligne est fausse ? ». Une grande partie du débogage dans dbt (thème d''examen 3) consiste à lire des erreurs YAML et du SQL compilé. Tu n''as pas besoin d''être expert dans ces langages. Tu dois être *à l''aise* : les lire facilement et éviter les erreurs classiques. Ce chapitre te donne exactement cela, et rien de plus.
+
+      >
+
+
+      > [!IDEA]
+
+      >
+
+      > YAML est un format texte simple pour la configuration, où l''indentation montre ce qui appartient à quoi. Jinja est un langage de templates : dbt l''exécute d''abord pour *écrire* le SQL final, et seulement ensuite envoie ce SQL au warehouse. Python dans dbt sert à quelques models qui renvoient une table (un DataFrame), et il s''exécute à l''intérieur de la plateforme de données, comme le SQL.
+
+      >'
+  lessons/c05-s00/title:
+    h: 0efc2e6be4
+    t: Vue d'ensemble
+  lessons/c05-s01/body:
+    h: ae971fcfed
+    t: 'Avant de commencer, regarde où vit chaque langage dans un projet dbt. Tu rencontreras de nouveau chacun de ces fichiers dans la partie II.
+
+
+      ![Diagram](/book/figs/ch05-yaml-jinja-python-1.svg)
+
+
+      | **Langage** | **Ce qu''il fait dans dbt**                                                                                                            | **Où on le voit**                                    |
+
+      |:-------------|:-----------------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------|
+
+      | YAML         | Configuration et description : quelles tables sont des sources, quels tests lancer, descriptions pour la documentation, réglages du projet. | fichiers `.yml`                                         |
+
+      | Jinja        | Rend le SQL dynamique : références à d''autres models, boucles, conditions, macros réutilisables.                                                 | Dans les fichiers `.sql`, entre `{{ }}` et `{% %}` |
+
+      | Python       | Une alternative au SQL pour quelques models (statistiques, machine learning, traitement de texte complexe).                                          | fichiers `.py` dans `models/`                            |'
+  lessons/c05-s01/title:
+    h: eb6bb0ef83
+    t: 5.1 Trois petits langages autour du SQL
+  lessons/c05-s02/body:
+    h: 30cae358f6
+    t: "## Ce qu'est YAML et pourquoi dbt l'utilise\n\n**YAML** (format de configuration) est une façon d'écrire des informations structurées dans un fichier texte brut. Le nom veut dire « YAML Ain't Markup Language ». Il a été conçu pour être facile à lire pour les humains, bien plus que JSON ou XML.\n\n> [!ANALOGY]\n>\n> Pense à une carte d'identité. Elle a des étiquettes (« Nom », « Date de naissance », « Adresse ») et une valeur à côté de chaque étiquette. L'adresse elle-même a de plus petites parties (rue, ville, code postal) qui lui appartiennent. YAML, c'est exactement ça : des étiquettes, des valeurs, et des parties qui appartiennent à d'autres parties. La seule chose spéciale est *la façon* dont tu montres qu'une partie appartient à quelque chose : tu la décales vers la droite, avec des espaces.\n>\n\ndbt utilise YAML pour tout ce qui n'est *pas* de la logique de transformation : les réglages du projet, la connexion au warehouse, la liste des sources, les tests, les descriptions, les packages. Cette idée a un nom : la **configuration as code** (configuration sous forme de code). Comme la configuration est du texte, elle vit dans Git, peut être relue dans une pull request, et a un historique, exactement comme ton SQL.\n\n## Paires clé–valeur\n\nL'unité de base de YAML est la **paire clé–valeur** (key-value pair) : une clé, un deux-points, **une espace**, et une valeur.\n\n**customer.yml**\n\n```yaml\nfirst_name: Lina\ncountry: Spain\norders: 3\nis_active: true\n```\n\nQuand un programme lit ce fichier, il obtient un **mapping** (dictionnaire, table associative) (un ensemble de clés avec leurs valeurs). En Python, ce serait `{'first_name': 'Lina', 'country': 'Spain', 'orders': 3, 'is_active': True}`. Remarque que YAML a deviné les types : `3` est devenu un nombre et `true` un booléen.\n\n## Imbriquer avec l'indentation\n\nPour dire que certaines clés appartiennent à une autre clé, tu les écris sur les lignes suivantes, **indentées** (décalées vers la droite) avec des espaces. Tout ce qui est au même niveau d'indentation appartient au même parent.\n\n**customer.yml**\n\n```yaml\ncustomer:\n  first_name: Lina\n  address:\n    city: Madrid\n    postal_code: \"28001\"\n  country: Spain\n```\n\nIci `city` et `postal_code` appartiennent à `address`, et `address` appartient à `customer`. `country` est revenu au niveau de `first_name`, donc il appartient à `customer`, pas à `address`.\n\nTrois règles à ne jamais oublier :\n\n1.  **Des espaces seulement, jamais de tabulations.** Un caractère de tabulation est interdit pour l'indentation en YAML.\n\n2.  **Sois cohérent.** Les projets dbt utilisent **2 espaces** par niveau. Les enfants d'un même parent doivent commencer exactement dans la même colonne.\n\n3.  **L'indentation, c'est du sens.** Décaler une ligne de deux espaces à gauche ou à droite change *ce à quoi elle appartient*, même si le fichier reste valide.\n\n> [!TIP]\n>\n> Dans VS Code, regarde le coin en bas à droite de la fenêtre : il affiche « Spaces: 2 » ou « Tab Size ». Clique dessus et choisis *Indent Using Spaces*, taille 2. Active aussi *View → Appearance → Render Whitespace* pour voir des points pour les espaces et des flèches pour les tabulations. Avec l'extension YAML installée, VS Code souligne aussi en rouge beaucoup d'erreurs avant même que tu lances dbt.\n>\n\n## Listes, et listes de mappings\n\nUne **liste** (list) est une série d'éléments. Chaque élément commence par un tiret et une espace (`- `).\n\n```yaml\npayment_methods:\n  - credit_card\n  - bank_transfer\n  - coupon\n```\n\nMaintenant le modèle le plus important de ce chapitre. Dans dbt, presque tout est une **liste de mappings** : une liste où chaque élément est un petit groupe de clés. La première clé de chaque élément est généralement `name`.\n\n**une liste de mappings**\n\n```yaml\nmodels:\n  - name: stg_orders\n    description: \"One row per order\"\n  - name: stg_customers\n    description: \"One row per customer\"\n```\n\nLis-le ainsi : `models` est une liste de deux éléments. Le tiret ouvre un nouvel élément. Les clés `name` et `description` sous le même tiret appartiennent au même élément. Regarde l'alignement : `description` commence dans la même colonne que `name` (pas sous le tiret). Si tu charges ce fichier avec Python, tu obtiens :\n\n```text\n{'models': [{'name': 'stg_orders', 'description': 'One row per order'},\n            {'name': 'stg_customers', 'description': 'One row per customer'}]}\n```\n\nLes crochets `[ ]` sont la liste, les accolades `{ }` sont les mappings qu'elle contient. Une fois que tu sais « voir » cette structure dans le YAML, chaque fichier de propriétés dbt devient facile à lire.\n\n> [!DBT]\n>\n> Cette « liste de mappings qui commencent par `- name:` » est partout dans dbt : les models dans un fichier de propriétés, les colonnes d'un model, les sources et leurs tables, les exposures. Les tests d'une colonne et les packages sont aussi des listes, mais leurs éléments commencent autrement (`- unique`, `- package: ...`). Quand une erreur YAML apparaît dans dbt, neuf fois sur dix le problème est un tiret ou une clé qui n'est pas alignée avec ses voisines.\n>\n\n## Le style en ligne (flow)\n\nYAML accepte aussi un style compact, emprunté à JSON. Les listes utilisent des crochets et les mappings des accolades :\n\n```yaml\ntags: [daily, finance]\nconfig: {materialized: table, schema: marts}\n```\n\nC'est exactement la même chose que :\n\n```yaml\ntags:\n  - daily\n  - finance\nconfig:\n  materialized: table\n  schema: marts\n```\n\nLes utilisateurs de dbt écrivent souvent des listes courtes en ligne, par exemple `data_tests: [unique, not_null]` ou `values: ['placed', 'shipped']`.\n\n## Scalaires : chaînes, nombres, booléens et null\n\nUne valeur seule (ni une liste, ni un mapping) s'appelle un **scalaire** (valeur simple). YAML essaie de deviner son type. La plupart du temps c'est utile. Parfois c'est un piège. Le tableau ci-dessous a été produit en chargeant chaque ligne avec la bibliothèque YAML de Python (la même famille de bibliothèque que dbt utilise) :\n\n| **Tu écris**             | **YAML lit**            | **Commentaire**                                                  |\n|:--------------------------|:--------------------------|:-------------------------------------------------------------|\n| `status: completed`                 | le texte `\"completed\"`        | Les guillemets sont facultatifs pour du texte simple.                         |\n| `count: 300`                 | le nombre 300            | Un entier.                                                  |\n| `enabled: true`                 | le booléen `True`     | Aussi `false`.                                              |\n| `enabled: yes`                 | le booléen `True` (!) | `yes`, `no`, `on`, `off` sont aussi des booléens. |\n| `answer: 'yes'`                 | le texte `\"yes\"`        | Les guillemets le gardent comme texte.                                      |\n| `version: 1.10`                 | le nombre 1.1 (!)        | Le zéro final disparaît. Mets les versions entre guillemets : `'1.10'`.     |\n| `zip: 01234`                 | le nombre 668 (!)        | Un 0 initial veut dire octal (base 8) en YAML 1.1.                |\n| `zip: '01234'`                 | le texte `\"01234\"`        | Mets entre guillemets les codes avec des zéros initiaux.                              |\n| `value: null` ou `value: ~`    | rien (`None`)       | Comme `NULL` en SQL.                                       |\n| `value:` (rien après) | rien (`None`)       | Une valeur vide est aussi null.                                 |\n\n> [!TRAP]\n>\n> **Les valeurs qui ressemblent à des booléens ou à des nombres.** Si une liste de valeurs acceptées contient `yes`/`no` ou des codes comme `01`, `02`, YAML les transformera silencieusement en booléens ou en nombres, et ton test comparera les mauvaises choses. Quand une valeur doit être du texte, **mets-la entre guillemets** : `values: ['yes', 'no']`, `country_code: '01'`.\n>\n\n## Quand tu dois utiliser des guillemets\n\nLes guillemets sont facultatifs pour du texte simple, mais **obligatoires** dans ces cas :\n\n- La valeur contient un **deux-points suivi d'une espace** (`: `) ou une **espace suivie de \\#** (` #`, qui commence un commentaire). Par exemple, `description: Payments: from Stripe` casse ; écris plutôt `description: \"Payments: from Stripe\"`.\n\n- La valeur **commence** par un caractère spécial : `` { [ * & ! % @ ` `` ou un guillemet. `where: *all` casse (l'étoile commence un *alias*, voir plus bas).\n\n- La valeur contient du **Jinja**. Une valeur qui commence par `{{` ressemble à un mapping en ligne pour YAML. `schema: {{ target.schema }}` casse ; écris `schema: \"{{ target.schema }}\"`.\n\n- La valeur doit rester du texte mais ressemble à un booléen, un nombre ou null : `'yes'`, `'1.10'`, `'01234'`, `'null'`.\n\nTu peux utiliser des guillemets doubles (`\"...\"`) ou simples (`'...'`). La différence ne compte que pour des séquences spéciales : entre guillemets doubles, ` n` veut dire « nouvelle ligne » ; entre guillemets simples, un antislash n'est qu'un antislash. Dans les fichiers dbt, les deux sont courants. Choisis un style et reste cohérent.\n\n> [!TRAP]\n>\n> **Jinja sans guillemets dans YAML.** C'est un distracteur d'examen classique et un bug réel classique. Chaque valeur qui contient `{{ ... }}` doit être entre guillemets :\n>\n> ```yaml\n> schema: \"{{ target.schema }}\"                     # correct\n> where: \"order_date >= '{{ var('start_date') }}'\" # correct\n> schema: {{ target.schema }}                       # WRONG: parsing error\n> ```\n>\n\n## Chaînes sur plusieurs lignes\n\nLes longues descriptions sont plus faciles à écrire sur plusieurs lignes. YAML a deux symboles pour cela :\n\n- `|` (**bloc littéral**, literal block) **garde** les sauts de ligne ;\n\n- `>` (**bloc replié**, folded block) **replie** les lignes en une seule longue ligne (les sauts de ligne deviennent des espaces).\n\n```yaml\nliteral: |\n  line one\n  line two\nfolded: >\n  line one\n  line two\n```\n\nChargé avec Python, cela donne `literal = \"line one nline two n\"` et `folded = \"line one line two n\"`. Dans dbt, tu verras souvent `description: >` pour de longues descriptions, ou `|` quand tu veux garder lisible une liste ou un petit exemple SQL dans le site de documentation.\n\n## Commentaires, ancres et alias\n\nUn **commentaire** commence par `#` et continue jusqu'à la fin de la ligne. YAML l'ignore. Utilise les commentaires pour expliquer *pourquoi* un réglage existe.\n\n> [!DEEP]\n>\n> YAML peut réutiliser un bloc avec une **ancre** (anchor) (`&name`) et un **alias** (`*name`). La clé spéciale `<<` fusionne le mapping ancré dans un autre :\n>\n> ```yaml\n> base: &base\n>   materialized: view\n>   schema: staging\n> model_a:\n>   <<: *base          # copy everything from \"base\"...\n>   schema: marts      # ...then override one key\n> ```\n>\n> Une fois chargé, `model_a` devient `{materialized: view, schema: marts}`. Tu l'écriras rarement toi-même, mais tu pourras le voir dans de gros projets qui répètent les mêmes réglages de test. Cela explique aussi pourquoi une valeur qui commence par `*` ou `&` doit être mise entre guillemets.\n>\n\n## Lire les messages d'erreur YAML\n\nQuand un fichier YAML est cassé, le programme qui le lit s'arrête et affiche une erreur avec une **ligne** et une **colonne**. Apprendre à lire ces messages fait gagner des heures. Voici de vrais messages pour les erreurs les plus courantes.\n\n**Erreur 1 : une tabulation au lieu d'espaces.** La ligne 5 ci-dessous commence par un caractère de tabulation (invisible ici). dbt répond :\n\n**dbt parse**\n\n```text\nParsing Error\n  Error reading jaffle_practice: staging/_stg_models.yml - Runtime Error\n    Syntax error near line 5\n    ------------------------------\n    2  |\n    3  | models:\n    4  |   - name: stg_orders\n    5  |     description: \"Orders\"\n\n    Raw Error:\n    ------------------------------\n    while scanning a plain scalar\n      in \"<unicode string>\", line 4, column 11\n    found a tab character that violates indentation\n      in \"<unicode string>\", line 5, column 1\n```\n\ndbt montre le fichier, quelques lignes autour du problème (avec les numéros de ligne), et la « Raw Error » du lecteur YAML. La phrase clé est *found a tab character that violates indentation … line 5, column 1*.\n\n**Erreur 2 : espace manquante après le deux-points.** `- name:stg_orders` (sans espace) n'est pas une paire clé–valeur pour YAML : c'est un seul morceau de texte, `\"name:stg_orders\"`. L'erreur apparaît sur la ligne *suivante*, quand YAML trouve une vraie clé là où il ne l'attendait pas :\n\n**dbt parse**\n\n```text\nSyntax error near line 5\n------------------------------\n2  |\n3  | models:\n4  |   - name:stg_orders\n5  |     description: \"Orders\"\n\nRaw Error:\n------------------------------\nmapping values are not allowed in this context\n  in \"<unicode string>\", line 5, column 16\n```\n\n**Erreur 3 : Jinja sans guillemets.**\n\n**dbt parse**\n\n```text\nSyntax error near line 6\n------------------------------\n3  | models:\n4  |   - name: stg_orders\n5  |     config:\n6  |       schema: {{ target.schema }}\n\nRaw Error:\n------------------------------\nwhile constructing a mapping\n  in \"<unicode string>\", line 6, column 15\nfound unhashable key\n  in \"<unicode string>\", line 6, column 16\n```\n\nLe message est étrange (« unhashable key ») parce que YAML a essayé de lire `{{ target.schema }}` comme un mapping en ligne à l'intérieur d'un autre mapping. Tu n'as pas besoin de comprendre les mots : quand tu vois du Jinja sur la ligne indiquée, ajoute des guillemets.\n\n**Erreur 4 : un deux-points dans une valeur.** `description: Payments: from Stripe` donne *mapping values are not allowed in this context*, avec la colonne qui pointe sur le deuxième deux-points. (`yaml.safe_load` de Python, que tu utiliseras dans le lab ci-dessous, dit la même chose avec d'autres mots : *mapping values are not allowed here*.)\n\n**Erreur 5 : une clé dupliquée.** Celle-ci ne donne **aucune erreur** :\n\n**models/staging/_stg_models.yml**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: stg_orders\n    description: \"First\"\n    description: \"Second\"\n```\n\nUn lecteur YAML simple garde la dernière valeur (`\"Second\"`) et oublie silencieusement la première. dbt 1.11 garde aussi `\"Second\"` et continue, mais il affiche au moins un warning :\n\n**dbt parse**\n\n```text\n[WARNING][DuplicateYAMLKeysDeprecation]: Deprecated functionality\nDuplicate key 'description' in \"<unicode string>\", line 6, column 5 in file\n`models/staging/_stg_models.yml`\n```\n\nUn warning n'arrête pas dbt, donc il est facile à rater. Une clé dupliquée peut cacher une configuration que tu croyais active : lis les warnings, pas seulement les erreurs.\n\n> [!TIP]\n>\n> **Comment lire n'importe quelle erreur YAML, en 4 étapes.** (1) Trouve le nom du fichier. (2) Va à la ligne indiquée. (3) Si la ligne a l'air correcte, regarde la ligne *au-dessus* : la vraie erreur est souvent une ligne plus tôt (une espace manquante, une mauvaise indentation, un guillemet ouvert). (4) Vérifie la colonne : elle pointe sur le caractère où le lecteur a abandonné.\n>\n\n> [!TRAP]\n>\n> **Un YAML valide n'est pas toujours un dbt valide.** Un fichier peut être du YAML parfait et pourtant être rejeté par dbt, parce que dbt vérifie aussi la *forme* des données. Par exemple, `config:` doit contenir un mapping. S'il contient un morceau de texte, dbt dit quelque chose comme *at path \\[’config’\\]: … is not of type ’object’*. Tu t'y exerceras dans le lab ci-dessous.\n>\n\n## YAML et JSON\n\n**JSON** est un autre format texte pour le même genre de données (mappings et listes). Il utilise des accolades, des crochets et des guillemets partout, et n'a pas de règles d'indentation. YAML est un sur-ensemble de JSON : un fichier JSON est (presque toujours) du YAML valide.\n\nTu rencontreras JSON dans dbt sous forme de fichiers **artifact** (fichiers produits par dbt) que dbt écrit dans le dossier `target/` après chaque commande, par exemple `manifest.json`, qui décrit chaque node de ton projet. Voici un petit extrait réel pour un model :\n\n**target/manifest.json (extrait)**\n\n```text\n\"model.jaffle_practice.stg_orders\": {\n  \"resource_type\": \"model\",\n  \"name\": \"stg_orders\",\n  \"schema\": \"dbt_adnane\",\n  \"depends_on\": {\n    \"macros\": [],\n    \"nodes\": [\n      \"source.jaffle_practice.jaffle_shop.orders\"\n    ]\n  }\n}\n```\n\nTu peux déjà le lire : un mapping avec des clés, dont l'une (`depends_on`) contient une liste des nodes dont ce model a besoin. Le chapitre 24 (State, defer et retry) utilise beaucoup ces fichiers.\n\n## Les fichiers YAML d'un projet dbt (un aperçu)\n\nTu étudieras chacun de ces fichiers en détail plus tard. Pour l'instant, exerce-toi à les *lire*. Chacun ci-dessous a été vérifié avec dbt Core 1.11 (`dbt parse` s'est exécuté sans erreur).\n\n**1. `dbt_project.yml`** : la carte d'identité du projet. Un par projet, à la racine.\n\n**dbt_project.yml**\n\n```yaml\nname: 'jaffle_practice'          # project name: lowercase, underscores\nversion: '1.0.0'\nconfig-version: 2\n\nprofile: 'jaffle_practice'       # which connection in profiles.yml to use\n\nmodel-paths: [\"models\"]          # where dbt looks for models\nseed-paths: [\"seeds\"]\n\nmodels:\n  jaffle_practice:               # must match the project name above\n    staging:                     # folder models/staging/\n      +materialized: view        # \"+\" marks a config\n    marts:\n      +materialized: table\n```\n\nRemarque comme l'indentation suit les *dossiers* : `models` → nom du projet → dossier → réglage. Le `+` devant `materialized` dit à dbt « ceci est une configuration, pas un nom de dossier ». Le chapitre 10 explique pourquoi.\n\n**2. Un fichier de propriétés** : décrit et teste des models. N'importe quel nom qui finit par `.yml` dans `models/`.\n\n**models/staging/_stg_models.yml**\n\n```yaml\nversion: 2\n\nmodels:\n  - name: stg_orders\n    description: \"One row per order, cleaned.\"\n    columns:\n      - name: order_id\n        description: \"Primary key of the order.\"\n        data_tests:\n          - unique\n          - not_null\n      - name: status\n        data_tests:\n          - accepted_values:\n              arguments:\n                values: ['placed', 'shipped', 'completed', 'return_pending', 'returned']\n```\n\nLis-le niveau par niveau : une liste de models ; un model avec une liste de colonnes ; chaque colonne avec une liste de tests. `unique` et `not_null` sont des éléments simples ; `accepted_values` est un mapping parce qu'il a besoin d'*arguments* (la liste des valeurs autorisées).\n\n> [!TIP]\n>\n> Les anciens tutoriels écrivent `values:` directement sous `accepted_values:`, sans `arguments:`. dbt 1.11 accepte encore cet ancien style mais affiche un warning de dépréciation (`MissingArgumentsPropertyInGenericTestDeprecation`). De plus, les vieux projets utilisent `tests:` au lieu de `data_tests:` ; `data_tests:` est le nom actuel (depuis dbt 1.8). Le chapitre 18 couvre les tests en profondeur.\n>\n\n**3. Un fichier de sources** : déclare les tables brutes que dbt n'a pas construites.\n\n**models/staging/_sources.yml**\n\n```yaml\nversion: 2\n\nsources:\n  - name: jaffle_shop            # a name you choose for this group\n    schema: jaffle_shop          # where the raw tables live\n    tables:\n      - name: orders\n      - name: customers\n  - name: stripe\n    schema: stripe\n    tables:\n      - name: payments\n```\n\n**4. `packages.yml`** : du code dbt écrit par d'autres que ton projet utilise (chapitre 11).\n\n**packages.yml**\n\n```yaml\npackages:\n  - package: dbt-labs/dbt_utils\n    version: [\">=1.3.0\", \"<2.0.0\"]\n```\n\nLa version est une liste de deux conditions, écrite en ligne et entre guillemets (parce que `>` au début d'une valeur est spécial).\n\n**5. `profiles.yml`** : comment se connecter au warehouse. Il vit généralement **en dehors** du projet, dans `~/.dbt/profiles.yml`, parce qu'il peut contenir des mots de passe.\n\n**~/.dbt/profiles.yml**\n\n```yaml\njaffle_practice:                 # same name as \"profile:\" in dbt_project.yml\n  target: dev                    # the default target\n  outputs:\n    dev:\n      type: duckdb\n      path: practice.duckdb      # the database file\n      schema: dbt_adnane         # your personal development schema\n      threads: 4\n```\n\n> [!DBT]\n>\n> | **Fichier**  | **Rôle**                                             | **Chapitre** |\n> |:----------|:--------------------------------------------------------|:------------|\n> | `dbt_project.yml` | Nom du projet, chemins, configurations par défaut par dossier  | 6, 10       |\n> | `profiles.yml` | Connexions (targets) au warehouse                  | 6           |\n> | `models/**/*.yml` | Sources, descriptions de models, tests, contracts, versions | 7, 17–21    |\n> | `packages.yml` | Packages à installer avec `dbt deps`                      | 11          |\n> | `snapshots/*.yml` | Snapshots définis en YAML (dbt 1.9+)                    | 13          |\n>\n\n> [!LAB|Lab pratique : corrige un fichier YAML cassé]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c05-yaml-jinja) — étape « Corrige un fichier YAML cassé ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-YAML, 3.3\n>\n> **Objectif :** trouver et corriger trois erreurs, en utilisant seulement les messages d'erreur.\n>\n> **Étape 1.** Ouvre un terminal, va dans ton dossier practice et active ton environnement Python ([chapitre 2](/app/modules/c02-command-line)) :\n>\n> ```bash\n> $ cd ~/dbt-course/practice\n> $ source ../.venv/bin/activate\n> ```\n>\n> **Étape 2.** Crée un fichier `broken.yml` avec exactement ce contenu (copie soigneusement les espaces ; la ligne 11 a 5 espaces avant le tiret) :\n>\n> **broken.yml**\n>\n> ```yaml\n> version: 2\n>\n> models:\n>   - name: stg_payments\n>     description: Payments from Stripe: one row per payment\n>     columns:\n>       - name: payment_id\n>         data_tests:\n>           - unique\n>           - not_null\n>      - name: amount_usd\n>         description: \"Amount in dollars\"\n>       - name: status\n>         data_tests:\n>           - accepted_values:\n>               arguments:\n>                 values: [success, fail]\n>     config:\n>       schema:{{ target.schema }}\n> ```\n>\n> **Étape 3.** Demande à Python de le lire. PyYAML est déjà installé dans ton environnement (dbt en a besoin) :\n>\n> ```bash\n> $ python -c \"import yaml; yaml.safe_load(open('broken.yml')); print('valid YAML')\"\n> ```\n>\n> Les dernières lignes de la réponse sont :\n>\n> *Résultat*\n>\n> ```text\n> yaml.scanner.ScannerError: mapping values are not allowed here\n>   in \"broken.yml\", line 5, column 38\n> ```\n>\n> La colonne 38 est le deuxième deux-points (`Stripe:`). Correction : mets la description entre guillemets. Relance la commande.\n>\n> **Étape 4.** Nouvelle erreur :\n>\n> *Résultat*\n>\n> ```text\n> yaml.parser.ParserError: while parsing a block mapping\n>   in \"broken.yml\", line 4, column 5\n> expected <block end>, but found '<block sequence start>'\n>   in \"broken.yml\", line 11, column 6\n> ```\n>\n> Ligne 11, colonne 6 : le tiret de `amount_usd` est une espace trop à gauche par rapport à ses voisins. Correction : 6 espaces avant le tiret, comme aux lignes 7 et 13.\n>\n> **Étape 5.** Relance. Cette fois, Python affiche `valid YAML`… mais le fichier est *toujours faux*. Affiche ce que Python a compris pour la config :\n>\n> ```bash\n> $ python -c \"import yaml; print(yaml.safe_load(open('broken.yml'))['models'][0]['config'])\"\n> schema:{{ target.schema }}\n> ```\n>\n> Comme il n'y a pas d'espace après `schema:`, toute la ligne est un seul morceau de texte, pas une paire clé–valeur. dbt la refuserait (« `config` is not of type object »). Correction de la ligne 19 : `schema: \"{{ target.schema }}\"` (espace après le deux-points *et* guillemets autour du Jinja). Pendant que tu y es, mets aussi les valeurs acceptées entre guillemets : `values: ['success', 'fail']`.\n>\n> **Résultat attendu.** Les deux commandes réussissent maintenant, et `config` est un vrai mapping :\n>\n> ```bash\n> $ python -c \"import yaml; yaml.safe_load(open('broken.yml')); print('valid YAML')\"\n> valid YAML\n> $ python -c \"import yaml; print(yaml.safe_load(open('broken.yml'))['models'][0]['config'])\"\n> {'schema': '{{ target.schema }}'}\n> ```\n>\n> Compare avec l'étape 5 : avant la correction, Python affichait un simple texte ; maintenant il affiche un dictionnaire avec une clé, `schema`.\n>"
+  lessons/c05-s02/title:
+    h: e2c270a5c1
+    t: '5.2 YAML : une configuration que tu peux lire'
+  lessons/c05-s03/body:
+    h: 991185a6bc
+    t: "## L'idée : les templates\n\n**Jinja** (moteur de templates) est un langage de **template** (modèle, gabarit). Un template est un texte avec des trous. Un programme remplit les trous et produit le texte final. Cette étape s'appelle le **rendering** (rendu, génération du texte final).\n\n> [!ANALOGY]\n>\n> Souviens-toi du « publipostage » dans un traitement de texte : tu écris une lettre, « Cher {first_name}, votre commande {order_id} a été expédiée », et le programme produit une lettre par client. Jinja fait la même chose avec SQL : tu écris un model avec des trous et de la logique, et dbt produit le SQL final. Le warehouse ne reçoit jamais que le SQL final, en clair.\n>\n\n## Les trois délimiteurs\n\nLe code Jinja est toujours à l'intérieur de l'une de trois paires de délimiteurs. Apprends-les par cœur ; l'examen les utilise constamment.\n\n| **Délimiteur** | **Nom**                                            | **Ce qu'il fait**                                                                |\n|:--------------|:----------------------------------------------------|:--------------------------------------------------------------------------------|\n| `{{ ... }}`     | **expression**                   | **Affiche** une valeur dans le texte. Exemple : `{{ ref('stg_orders') }}`.                           |\n| `{% ... %}`     | **statement** (instruction, bloc de logique) | **Fait** quelque chose, n'affiche rien : `set`, `if`, `for`, `macro`. |\n| `{# ... #}`     | Commentaire Jinja                                       | Supprimé complètement pendant le rendu. N'arrive jamais au warehouse.               |\n\nUn moyen mnémotechnique : les **doubles accolades disent** quelque chose (elles affichent), les **signes pourcent font** quelque chose (ils agissent), les **dièses cachent** quelque chose (commentaires).\n\n> [!TIP]\n>\n> Un commentaire SQL `-- like this` est différent d'un commentaire Jinja `{# like this #}`. Le commentaire SQL reste dans le SQL compilé et est envoyé au warehouse (qui l'ignore). Le commentaire Jinja disparaît avant. Conséquence importante : du code Jinja à l'intérieur d'un commentaire SQL est *quand même exécuté* par dbt. Pour désactiver une ligne qui contient du Jinja, utilise un commentaire Jinja.\n>\n\n## Variables et `set`\n\nTu crées une variable avec `{% set name = value %}` et tu l'affiches avec `{{ name }}`. Ci-dessous, chaque exemple montre un template, puis le texte que Jinja a produit (rendu avec la vraie bibliothèque Jinja).\n\n**template**\n\n```jinja\n{% set shop_name = \"jaffle shop\" %}\n{% set min_amount = 1000 %}\n-- report for {{ shop_name | upper }}\nselect * from stripe.payments where amount >= {{ min_amount }}\n```\n\n**rendu**\n\n```text\n-- report for JAFFLE SHOP\nselect * from stripe.payments where amount >= 1000\n```\n\nDeux choses à remarquer. D'abord, les deux lignes `set` n'affichent rien, mais elles laissent des **lignes vides** : les sauts de ligne après elles sont toujours dans le texte (nous les retirerons avec le contrôle des espaces, plus bas). Ensuite, `| upper` a changé le texte : c'est un *filtre*.\n\n## Filtres\n\nUn **filtre** (filter) transforme une valeur. Tu l'écris après une barre verticale `|`. Tu peux en enchaîner plusieurs.\n\n**template**\n\n```jinja\n{% set cols = [\"id\", \"first_name\", \"email\"] %}\n{% set settings = {\"schema\": \"jaffle_shop\", \"table\": \"customers\"} %}\nselect {{ cols | join(\", \") }}\nfrom {{ settings[\"schema\"] }}.{{ settings.table }}\n-- {{ cols | length }} columns\n-- {{ missing_var | default(\"fallback\") }}\n-- {{ \"stg-orders\" | replace(\"-\", \"_\") }} / {{ \"ORDERS\" | lower }}\n```\n\n**rendu**\n\n```text\nselect id, first_name, email\nfrom jaffle_shop.customers\n-- 3 columns\n-- fallback\n-- stg_orders / orders\n```\n\n| **Filtre**           | **Effet**                                                                              |\n|:---------------------|:----------------------------------------------------------------------------------------|\n| `upper`, `lower` | Change la casse d'un texte.                                                              |\n| `join(\", \")`            | Colle les éléments d'une liste en un seul texte, avec un séparateur. Très utile pour les listes de colonnes. |\n| `length`            | Nombre d'éléments d'une liste (ou de caractères d'un texte).                                    |\n| `default(\"x\")`            | Utilise `\"x\"` si la valeur n'est pas définie.                                                |\n| `replace(\"a\", \"b\")`            | Remplace un morceau de texte.                                                                |\n\nCet exemple montre aussi des **listes** (`[ ... ]`) et des **dictionnaires** (`{ ... }`) en Jinja. Ils fonctionnent comme en Python et en YAML : `settings[\"schema\"]` et `settings.table` lisent tous deux une clé. Pour coller des textes ensemble, utilise l'opérateur tilde : `{{ 'stg_' ~ 'orders' }}` donne `stg_orders`.\n\n## Conditions : `if`, `elif`, `else`\n\n**template**\n\n```jinja\n{% set target_name = \"dev\" %}\nselect * from jaffle_shop.orders\n{% if target_name == \"dev\" %}\nwhere order_date >= '2025-12-01'   -- small data while developing\n{% elif target_name == \"ci\" %}\nwhere order_date >= '2025-11-01'\n{% else %}\n-- production: all rows\n{% endif %}\n```\n\n**rendu**\n\n```text\nselect * from jaffle_shop.orders\n\nwhere order_date >= '2025-12-01'   -- small data while developing\n```\n\nSeule la branche dont la condition est vraie est écrite. Chaque `if` doit être fermé par `{% endif %}`. Les comparaisons utilisent `==`, `!=`, `<`, `>`, et tu combines les conditions avec `and`, `or`, `not`.\n\n> [!DBT]\n>\n> Ce modèle exact est courant dans les vrais projets : utiliser moins de données en développement pour gagner du temps et de l'argent. Dans dbt, la variable n'est pas définie à la main : dbt te donne `target.name`, le nom de la target sur laquelle tu travailles. Tu écriras `{% if target.name == 'dev' %}` au chapitre 10. (dbt a aussi un flag intégré dans ce but, `--sample`, vu au chapitre 16.)\n>\n\n## Boucles : `for`, et le problème de la virgule finale\n\nUne boucle `for` répète un bloc une fois par élément d'une liste. C'est ainsi que tu évites d'écrire plusieurs fois la même ligne de SQL : le **principe DRY** (« Don't Repeat Yourself », ne te répète pas).\n\nVoici un premier essai d'un exemple dbt classique : une colonne par moyen de paiement.\n\n**pivot_broken.sql (template)**\n\n```jinja\n{% set methods = [\"credit_card\", \"coupon\", \"bank_transfer\", \"gift_card\"] %}\nselect\n    orderid as order_id,\n    {% for m in methods %}\n    sum(case when paymentmethod = '{{ m }}' then amount else 0 end)\n        as {{ m }}_amount,\n    {% endfor %}\nfrom stripe.payments\nwhere status = 'success'\ngroup by orderid\n```\n\n**rendu**\n\n```text\nselect\n    orderid as order_id,\n\n    sum(case when paymentmethod = 'credit_card' then amount else 0 end)\n        as credit_card_amount,\n\n    sum(case when paymentmethod = 'coupon' then amount else 0 end)\n        as coupon_amount,\n\n    sum(case when paymentmethod = 'bank_transfer' then amount else 0 end)\n        as bank_transfer_amount,\n\n    sum(case when paymentmethod = 'gift_card' then amount else 0 end)\n        as gift_card_amount,\n\nfrom stripe.payments\nwhere status = 'success'\ngroup by orderid\n```\n\nDeux problèmes. La sortie est pleine de lignes vides (moche, mais sans danger). Et la dernière colonne se termine par une virgule juste avant `from` : une **virgule finale** (trailing comma). PostgreSQL et beaucoup d'autres bases la rejettent avec une erreur de syntaxe. (DuckDB l'accepte par hasard, mais ne compte jamais là-dessus : ton SQL doit marcher sur tous les warehouses.)\n\nÀ l'intérieur d'une boucle `for`, Jinja te donne une variable spéciale appelée `loop` :\n\n| **Variable** | **Signification**                                  |\n|:-------------|:---------------------------------------------|\n| `loop.index`    | Position de l'élément courant, à partir de 1. |\n| `loop.index0`    | Position à partir de 0.                      |\n| `loop.first`    | `true` pour le premier élément seulement.           |\n| `loop.last`    | `true` pour le dernier élément seulement.            |\n\nLa correction : écris la virgule *seulement si ce n'est pas le dernier élément* : `{% if not loop.last %},{% endif %}`.\n\n## Contrôle des espaces\n\nUn signe moins juste à l'intérieur d'un délimiteur, `{%-` ou `-%}`, retire les espaces et les sauts de ligne de ce côté de la balise. `{%- ... %}` mange les espaces *avant* la balise ; `{% ... -%}` mange les espaces *après*. C'est le **contrôle des espaces** (whitespace control). Il ne change que l'*apparence* du SQL compilé ; il ne change ni la logique ni le résultat de la requête. Une précaution : s'il retire la seule espace entre deux mots, ils se collent (par exemple `from orderswhere`) et le SQL casse. Vérifie le SQL compilé.\n\nVoici le pivot corrigé, avec la correction de la virgule et le contrôle des espaces :\n\n**pivot.sql (template)**\n\n```jinja\n{%- set methods = [\"credit_card\", \"coupon\", \"bank_transfer\", \"gift_card\"] -%}\nselect\n    orderid as order_id,\n    {%- for m in methods %}\n    sum(case when paymentmethod = '{{ m }}' then amount else 0 end)\n        as {{ m }}_amount\n    {%- if not loop.last %},{% endif %}\n    {%- endfor %}\nfrom stripe.payments\nwhere status = 'success'\ngroup by orderid\norder by orderid\n```\n\n**rendu**\n\n```text\nselect\n    orderid as order_id,\n    sum(case when paymentmethod = 'credit_card' then amount else 0 end)\n        as credit_card_amount,\n    sum(case when paymentmethod = 'coupon' then amount else 0 end)\n        as coupon_amount,\n    sum(case when paymentmethod = 'bank_transfer' then amount else 0 end)\n        as bank_transfer_amount,\n    sum(case when paymentmethod = 'gift_card' then amount else 0 end)\n        as gift_card_amount\nfrom stripe.payments\nwhere status = 'success'\ngroup by orderid\norder by orderid\n```\n\nDu SQL propre, pas de virgule finale. Et quand le métier ajoute un cinquième moyen de paiement, tu changes *une* liste, pas quatre lignes.\n\n> [!TIP]\n>\n> Une autre façon d'éviter la virgule finale : construis la liste d'expressions et utilise le filtre `join`, ou mets la virgule au *début* de chaque ligne générée après la première (`{% if not loop.first %},{% endif %}`). Les trois sont corrects. N'essaie pas de retenir des règles d'espaces compliquées : écris le template, lance `dbt compile`, regarde le résultat, ajuste.\n>\n\n## Macros : des fonctions pour SQL\n\nUne **macro** (fonction Jinja réutilisable) est un morceau de Jinja réutilisable, comme une fonction. Tu la définis une fois avec des arguments, puis tu l'appelles avec `{{ ... }}` partout où tu en as besoin.\n\n**template**\n\n```jinja\n{% macro cents_to_dollars(column_name, decimals=2) -%}\n    round({{ column_name }} / 100, {{ decimals }})\n{%- endmacro %}\nselect\n    id as payment_id,\n    {{ cents_to_dollars('amount') }} as amount_usd,\n    {{ cents_to_dollars('amount', 0) }} as amount_usd_rounded\nfrom stripe.payments\n```\n\n**rendu**\n\n```text\nselect\n    id as payment_id,\n    round(amount / 100, 2) as amount_usd,\n    round(amount / 100, 0) as amount_usd_rounded\nfrom stripe.payments\n```\n\nNotes :\n\n- `decimals=2` est une **valeur par défaut** : si tu ne passes pas l'argument, il vaut 2.\n\n- L'argument `'amount'` est entre guillemets : tu passes le *nom* de la colonne sous forme de texte, et la macro l'écrit dans le SQL.\n\n- Une macro renvoie du *texte* (du SQL). Elle ne calcule rien elle-même ; c'est le warehouse qui fait le calcul plus tard.\n\nExécution du SQL rendu sur la base d'entraînement (premières lignes, triées par `payment_id`) :\n\n*Résultat*\n\n```text\n+------------+------------+--------------------+\n| payment_id | amount_usd | amount_usd_rounded |\n+------------+------------+--------------------+\n|          1 |        5.0 |                5.0 |\n|          2 |       25.2 |               25.0 |\n|          3 |       19.5 |               20.0 |\n|          4 |       43.5 |               44.0 |\n+------------+------------+--------------------+\n```\n\n> [!DBT]\n>\n> Dans dbt, les macros vivent dans des fichiers `.sql` du dossier `macros/`, et chaque model du projet peut les appeler. La macro `cents_to_dollars` est un classique des cours officiels dbt. Des packages comme `dbt_utils` sont surtout de grosses collections de macros écrites par d'autres (chapitre 11). Les macros sont l'outil principal du principe DRY dans dbt (objectif d'examen 1.3).\n>\n\n## Erreurs Jinja courantes\n\n> [!TRAP]\n>\n> **Des accolades dans un statement.** Dans `{% ... %}`, tu es déjà « dans Jinja ». N'ajoute pas `{{ }}` :\n>\n> ```jinja\n> {% if target.name == 'prod' %}          -- correct\n> {% if {{ target.name }} == 'prod' %}    -- WRONG\n> ```\n>\n> dbt s'arrête avec une erreur de compilation : *expected token ’:’, got ’}’*. Même règle dans un appel de macro : `{{ cents_to_dollars('amount') }}`, jamais `{{ cents_to_dollars({{ col }}) }}`.\n>\n\n> [!TRAP]\n>\n> **Une variable non définie devient un texte vide, silencieusement.** Si tu écris `select {{ my_colum }} from t` avec une faute de frappe, dbt compile `select  from t` sans se plaindre. L'erreur n'apparaît que plus tard, quand le *warehouse* rejette le SQL. Leçon pour le débogage (chapitre 22) : quand l'erreur de la base n'a aucun sens, regarde le SQL **compilé**, pas ton fichier de model.\n>\n\n> [!TRAP]\n>\n> **Les guillemets autour des valeurs de texte en SQL.** Jinja affiche le texte brut. Dans `paymentmethod = '{{ m }}'`, les apostrophes sont nécessaires pour que le SQL reçoive `'coupon'` (un texte) et non `coupon` (que SQL lirait comme un nom de colonne).\n>\n\n> [!DEEP]\n>\n> **Un `set` dans une boucle ne survit pas à la boucle.** Ce template donne `total=0`, pas `total=6` :\n>\n> ```jinja\n> {% set total = 0 %}\n> {% for x in [1, 2, 3] %}{% set total = total + x %}{% endfor %}\n> total={{ total }}\n> ```\n>\n> Chaque tour de boucle a sa propre copie de la variable. Le contournement habituel est un `namespace` : `{% set ns = namespace(total=0) %}` puis `{% set ns.total = ns.total + x %}` dans la boucle ; `{{ ns.total }}` donne alors 6. Tu en auras rarement besoin, mais cela explique des résultats étranges dans des macros avancées.\n>\n\n## Compiler, puis exécuter : comment dbt utilise Jinja\n\nC'est l'idée la plus importante de la section, et un thème d'examen fréquent : **Jinja est rendu par dbt, sur ta machine (ou sur la dbt platform), avant que quoi que ce soit soit envoyé au warehouse.** Le warehouse ne voit jamais une seule accolade.\n\n![Diagram](/book/figs/ch05-yaml-jinja-python-2.svg)\n\nVoici à quoi cela ressemble avec un minuscule vrai projet. Le fichier du model :\n\n**models/staging/stg_orders.sql**\n\n```sql\nselect id as order_id, user_id as customer_id, order_date, status\nfrom {{ source('jaffle_shop', 'orders') }}\n```\n\net la commande `dbt compile` (qui rend le Jinja mais ne construit rien dans le warehouse) :\n\n```bash\n$ dbt compile --select stg_orders\n...\nCompiled node 'stg_orders' is:\nselect id as order_id, user_id as customer_id, order_date, status\nfrom \"practice\".\"jaffle_shop\".\"orders\"\n```\n\nL'appel Jinja `{{ source('jaffle_shop', 'orders') }}` est devenu le nom complet de la table : database `practice`, schema `jaffle_shop`, table `orders`. Le même fichier compilé est sauvegardé dans `target/compiled/`. Quand tu lances `dbt run`, dbt fait le même rendu puis enveloppe le `select` dans la bonne instruction `create` (chapitre 8) avant de l'envoyer.\n\n> [!DBT]\n>\n> Deux habitudes qui te sauveront à l'examen et dans la vraie vie :\n>\n> - Pour vérifier ce qu'un model fait *vraiment*, lis son SQL compilé (`dbt compile`, ou le bouton « Compile » de dbt Studio).\n>\n> - Quand le warehouse renvoie une erreur, les numéros de ligne se rapportent au SQL **compilé**, pas à ton fichier avec du Jinja.\n>\n> L'objectif d'examen 3.2 (« Troubleshooting using compiled code ») est exactement cela.\n>\n\n## La boîte à outils Jinja de dbt (aperçu)\n\ndbt ajoute ses propres fonctions et variables à Jinja. Tu n'as pas besoin de les apprendre maintenant ; reconnais juste les noms.\n\n| **Nom**  | **Ce qu'il te donne**                                                           | **Chapitre** |\n|:----------|:--------------------------------------------------------------------------------|:------------|\n| `ref('model')` | Le nom complet d'un autre model, et une dépendance dans le DAG.                    | 7           |\n| `source('src', 'table')` | Le nom complet d'une table brute déclarée dans un fichier de sources, et une dépendance.      | 7           |\n| `config(...)` | Configuration écrite en haut d'un model (materialization, schema, tags…).   | 10          |\n| `var('name')` | Une variable de projet, définie dans `dbt_project.yml` ou avec `--vars` en ligne de commande.     | 10          |\n| `env_var('NAME')` | Une variable d'environnement de la machine (souvent utilisée pour les secrets).                | 10          |\n| `target` | Informations sur la connexion courante : `target.name`, `target.schema`…                 | 10          |\n| `this` | Le nom complet du model en cours de construction (utilisé dans les models incrémentaux).            | 14          |\n| `is_incremental()` | `true` quand un model incrémental ajoute de nouvelles lignes à une table existante.    | 14          |\n| `log('text', info=true)` | Affiche un message dans les logs dbt (débogage).                                   | 11, 22      |\n| `run_query('sql')` | Exécute une requête pendant la compilation et renvoie le résultat (macros avancées).       | 11          |\n| `adapter` | Des fonctions propres à ton warehouse (par exemple, obtenir les colonnes d'une table). | 11          |\n\n> [!LAB|Lab pratique : rends toi-même des templates Jinja]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c05-yaml-jinja) — étape « Rends toi-même des templates Jinja ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-JINJA\n>\n> **Objectif :** voir de tes propres yeux ce que Jinja produit, sans dbt.\n>\n> **Étape 1.** Dans `~/dbt-course/practice`, avec l'environnement activé, crée `render.py`. La bibliothèque Jinja est déjà installée (dbt en dépend).\n>\n> **~/dbt-course/practice/render.py**\n>\n> ```python\n> # render.py -- render a Jinja template file and print the result\n> # usage: python render.py my_template.sql\n> import sys\n> from jinja2 import Template\n>\n> text = open(sys.argv[1]).read()\n> print(Template(text).render())\n> ```\n>\n> **Étape 2.** Crée `hello.sql` avec le premier exemple de la [section 5.3](/app/lessons/c05-s03) (le template `shop_name`) et lance :\n>\n> ```bash\n> $ python render.py hello.sql\n> ```\n>\n> Tu dois voir les deux lignes vides et `-- report for JAFFLE SHOP`.\n>\n> **Étape 3.** Change `{% set %}` en `{%- set %}` et `%}` en `-%}` sur les deux premières lignes. Rends à nouveau. Quelles lignes vides ont disparu ?\n>\n> **Étape 4.** Écris un template qui utilise `{% if %}` pour ajouter `limit 10` seulement quand une variable `env` vaut `\"dev\"`. Crée la variable à la première ligne avec `{% set env = \"dev\" %}` et rends. Puis change-la en `\"prod\"` et rends à nouveau.\n>\n> **Résultat attendu.** Tu peux prédire le texte rendu *avant* de lancer le script. C'est la compétence que l'examen teste.\n>\n\n> [!LAB|Lab pratique : génère le pivot des paiements avec une boucle et exécute-le]\n> **À faire sur la plateforme :** [ouvre le lab](/app/labs/lab-c05-yaml-jinja) — étape « Génère le pivot des paiements avec une boucle ». Les instructions ci-dessous sont celles du livre.\n> \n>\n> **Objectifs de l'examen :** CP0-JINJA, 1.3\n>\n> **Objectif :** écrire du SQL DRY avec une boucle `for`, le compiler et exécuter le résultat dans DuckDB.\n>\n> **Étape 1.** Sauvegarde le template corrigé `pivot.sql` de la section sur les espaces (celui avec `loop.last`).\n>\n> **Étape 2.** Rends-le dans un fichier SQL simple, puis regarde-le :\n>\n> ```bash\n> $ python render.py pivot.sql > pivot_compiled.sql\n> $ cat pivot_compiled.sql\n> ```\n>\n> C'est *ton* SQL compilé, exactement comme les fichiers que dbt écrit dans `target/compiled/`.\n>\n> **Étape 3.** Exécute le SQL compilé sur la base d'entraînement :\n>\n> ```bash\n> $ duckdb practice.duckdb < pivot_compiled.sql\n> ```\n>\n> **Résultat attendu** (premières lignes ; DuckDB dessine de plus jolies lignes que ce livre) :\n>\n> *Résultat*\n>\n> ```text\n> +----------+--------------------+---------------+----------------------+------------------+\n> | order_id | credit_card_amount | coupon_amount | bank_transfer_amount | gift_card_amount |\n> +----------+--------------------+---------------+----------------------+------------------+\n> |        1 |               2520 |           500 |                    0 |                0 |\n> |        2 |               1950 |             0 |                    0 |                0 |\n> |        3 |               4350 |             0 |                    0 |                0 |\n> |        4 |                750 |             0 |                    0 |                0 |\n> |        5 |               2330 |             0 |                    0 |                0 |\n> |        6 |                  0 |             0 |                    0 |             1500 |\n> +----------+--------------------+---------------+----------------------+------------------+\n> ```\n>\n> 290 lignes au total : une par commande avec au moins un paiement réussi (les 10 commandes `placed` n'ont pas encore de paiement). La commande 1 a été payée avec un coupon (500 centimes) plus une carte de crédit (2520 centimes).\n>\n> **Étape 4 (défi).** Ajoute `'paypal'` à la liste et rends à nouveau. La requête fonctionne toujours (la nouvelle colonne est entièrement à zéro). Puis change le template pour que les montants soient en dollars, en utilisant la macro `cents_to_dollars` de ce chapitre.\n>"
+  lessons/c05-s03/title:
+    h: 8c637ea702
+    t: '5.3 Jinja : du SQL qui écrit du SQL'
+  lessons/c05-s04/body:
+    h: 67eabcaa3a
+    t: "## Pourquoi du Python dans un outil SQL ?\n\nSQL est excellent pour sélectionner, joindre et agréger. Certaines tâches sont pénibles en SQL : statistiques avancées, machine learning (prévisions, clustering), traitement de texte complexe, appel d'une bibliothèque que quelqu'un a déjà écrite. Depuis dbt 1.3, un model peut aussi être un fichier Python. Les Python models sont une petite partie de l'examen (objectif 1.8), et le chapitre 15 les couvre. Tu as seulement besoin de juste assez de Python pour en lire et en écrire un simple.\n\n## Les bases en un script\n\n**basics.py**\n\n```python\n# basics.py -- the Python you need for dbt\nshop = \"jaffle shop\"          # a string (str)\nn_orders = 300                # an integer (int)\navg_amount = 23.75            # a decimal number (float)\nis_open = True                # a boolean (bool)\nnothing = None                # \"no value\", like NULL in SQL\n\nmethods = [\"credit_card\", \"coupon\", \"gift_card\"]   # a list\norder = {\"id\": 1, \"status\": \"completed\"}           # a dictionary (dict)\n\nprint(type(shop), type(n_orders), type(is_open))\nprint(methods[0], len(methods))\nprint(order[\"status\"])\nprint(f\"{shop.upper()} has {n_orders} orders\")\n\ndef cents_to_dollars(cents, decimals=2):\n    \"\"\"Convert an amount in cents to dollars.\"\"\"\n    return round(cents / 100, decimals)\n\nprint(cents_to_dollars(2520))\nfor m in methods:\n    if m == \"coupon\":\n        continue\n    print(\"method:\", m)\n```\n\n```bash\n$ python basics.py\n<class 'str'> <class 'int'> <class 'bool'>\ncredit_card 3\ncompleted\nJAFFLE SHOP has 300 orders\n25.2\nmethod: credit_card\nmethod: gift_card\n```\n\nÀ retenir :\n\n- **L'indentation est de la syntaxe** en Python aussi : le corps d'une fonction, d'un `if` ou d'un `for` est indenté (4 espaces par convention), et un deux-points `:` ouvre le bloc. Même discipline que YAML.\n\n- Les listes commencent à l'index 0 : `methods[0]` est le premier élément.\n\n- `f\"...\"` est une **f-string** (texte formaté) : les valeurs entre `{ }` sont insérées dans le texte, un peu comme le `{{ }}` de Jinja.\n\n- `def` définit une fonction, `return` renvoie son résultat. Un argument par défaut (`decimals=2`) fonctionne comme dans une macro Jinja.\n\n- `import` charge une bibliothèque : `import duckdb`, `import pandas as pd`.\n\n- `True`, `False`, `None` commencent par une majuscule en Python. En YAML tu écris `true`, `false`, `null` ; en Jinja, `true`, `false`, `none`. (Attention : en YAML, `none` n'est que le texte `\"none\"`.)\n\n## DataFrames et chaînage de méthodes\n\nUn **DataFrame** (table en mémoire) est une table à l'intérieur d'un programme : des lignes et des colonnes nommées, comme un résultat SQL. La bibliothèque de DataFrame la plus connue est **pandas** ; sur Spark et Databricks tu utilises **PySpark** ; sur Snowflake, **Snowpark**. DuckDB a la sienne, appelée *relation*. Toutes fonctionnent de la même façon : tu appelles des **méthodes** sur la table, l'une après l'autre. Ce style s'appelle le **method chaining** (chaînage de méthodes).\n\n**explore.py**\n\n```python\n# explore.py -- read the practice database from Python\nimport duckdb\n\ncon = duckdb.connect(\"practice.duckdb\", read_only=True)\n\npayments = con.table(\"stripe.payments\")          # a relation: like a lazy table\nresult = (\n    payments\n    .filter(\"status = 'success'\")                 # keep successful payments\n    .aggregate(\"paymentmethod, count(*) as n_payments, sum(amount) / 100 as total_usd\",\n               \"paymentmethod\")                   # group by paymentmethod\n    .order(\"total_usd desc\")\n)\nresult.show()\n```\n\n```bash\n$ python explore.py\n```\n\n*Résultat*\n\n```text\n+---------------+------------+-----------+\n| paymentmethod | n_payments | total_usd |\n|    varchar    |   int64    |  double   |\n+---------------+------------+-----------+\n| credit_card   |        204 |    3477.2 |\n| bank_transfer |         48 |     787.5 |\n| coupon        |         45 |     451.3 |\n| gift_card     |         20 |     288.4 |\n+---------------+------------+-----------+\n```\n\nLis la chaîne de haut en bas, comme des clauses SQL : `filter` est le `where`, `aggregate` est le `select … group by`, `order` est le `order by`. Les parenthèses autour de toute la chaîne permettent seulement de l'écrire sur plusieurs lignes.\n\n> [!TIP]\n>\n> Si tu obtiens une erreur disant que le fichier de base de données est verrouillé, ferme d'abord la ligne de commande DuckDB (`.quit`) : une base ouverte en écriture par un programme ne peut pas être ouverte par un autre en même temps.\n>\n\n## Un premier regard sur un Python model dbt\n\nUn Python model dbt est un fichier `.py` dans le dossier `models/` avec une fonction appelée `model`. dbt l'appelle et lui donne deux choses : `dbt` (pour référencer d'autres models et définir la configuration) et `session` (la connexion à la plateforme de données). La fonction doit **renvoyer un DataFrame** ; dbt le sauvegarde comme une table. Celui-ci a été testé avec dbt Core 1.11 et DuckDB :\n\n**models/staging/payments_by_method.py**\n\n```python\ndef model(dbt, session):\n    dbt.config(materialized=\"table\")\n\n    payments = dbt.source(\"stripe\", \"payments\")\n\n    # with dbt-duckdb, \"payments\" is a DuckDB relation\n    return (\n        payments\n        .filter(\"status = 'success'\")\n        .aggregate(\"paymentmethod, count(*) as n_payments\", \"paymentmethod\")\n    )\n```\n\n```bash\n$ dbt run\n...\n1 of 2 OK created python table model dbt_adnane.payments_by_method .... [OK in 0.14s]\n```\n\nCompare avec les models SQL :\n\n- `dbt.ref(\"model\")` et `dbt.source(\"src\", \"table\")` remplacent `{{ ref() }}` et `{{ source() }}`, et créent les mêmes dépendances dans le DAG.\n\n- `dbt.config(...)` remplace `{{ config(...) }}`.\n\n- Les Python models ne peuvent être matérialisés qu'en `table` ou `incremental` (pas de views, pas d'ephemeral).\n\n> [!DBT]\n>\n> **Où le code Python s'exécute-t-il ?** Pas sur ton portable quand tu utilises un warehouse cloud. dbt envoie le code à la plateforme de données, qui l'exécute à côté des données : Snowpark sur Snowflake, PySpark sur Databricks, un service Dataproc ou BigQuery DataFrames sur BigQuery. Avec DuckDB, la « plateforme » est le moteur DuckDB qui tourne dans le propre processus de dbt. C'est pourquoi le type de DataFrame (Snowpark, PySpark, pandas, relation DuckDB) dépend de ton adapter. Seuls certains adapters prennent en charge les Python models.\n>\n\n> [!TRAP]\n>\n> **Pas de Jinja dans les Python models.** Dans un Python model, `{{ }}` et `{% %}` ne font pas partie du langage. Nous l'avons testé : même un *commentaire* comme `# like {{ source('stripe', 'payments') }} in SQL` dans un model `.py` a fait s'arrêter `dbt run` avec une *Parsing Error* : *No jinja in python model code is allowed*. Utilise plutôt `dbt.ref()`, `dbt.source()` et `dbt.config()`.\n>"
+  lessons/c05-s04/title:
+    h: 70a200e734
+    t: 5.4 Juste assez de Python
+  lessons/c05-sum/body:
+    h: 62cf056af3
+    t: '- YAML = des clés, des valeurs et des listes ; **l''indentation (des espaces, jamais des tabulations) montre l''appartenance**. Les projets dbt utilisent 2 espaces.
+
+
+      - Le modèle dbt est la **liste de mappings** : `- name: ...` suivi de clés alignées avec `name`.
+
+
+      - Mets entre guillemets les valeurs qui contiennent `: `, commencent par des caractères spéciaux, contiennent du **Jinja**, ou ressemblent à des booléens/nombres (`''yes''`, `''01234''`, `''1.10''`).
+
+
+      - Les erreurs YAML donnent une **ligne et une colonne** ; la vraie erreur est souvent sur la ligne *au-dessus*. Un YAML valide peut quand même être invalide pour dbt.
+
+
+      - Jinja : `{{ }}` affiche, `{% %}` agit, `{# #}` cache. Ne mets jamais `{{ }}` dans `{% %}`.
+
+
+      - Les boucles rendent le SQL DRY ; utilise `loop.last` (ou `join`) pour éviter la virgule finale ; `{%- -%}` ne nettoie que les espaces.
+
+
+      - Les macros sont des fonctions Jinja réutilisables qui renvoient du texte SQL.
+
+
+      - dbt **rend d''abord le Jinja**, écrit le SQL compilé dans `target/compiled/`, puis envoie du SQL simple. Débogue avec le SQL compilé.
+
+
+      - Une variable Jinja non définie donne un texte vide, silencieusement.
+
+
+      - Un Python model définit `model(dbt, session)`, utilise `dbt.ref`/`dbt.source`/`dbt.config`, renvoie un DataFrame, et s''exécute sur la plateforme de données. Pas de Jinja à l''intérieur.'
+  lessons/c05-sum/title:
+    h: 95c5839def
+    t: Résumé du chapitre
+  pdf_chapters/0:
+    h: f7dc3203ee
+    t: Chapitre 5 — YAML, Jinja et juste assez de Python
+  quiz/questions/c05-q01/explanation:
+    h: 5f3d191389
+    t: 'L''indentation exprime l''appartenance (l''imbrication). A est faux : changer l''indentation change le sens. C est faux : l''ordre d''exécution vient du DAG (`ref`/`source`), pas de la mise en page du YAML. D est faux : les types sont décidés par la façon dont la valeur est écrite (guillemets, chiffres, `true`…).'
+  quiz/questions/c05-q01/options/0:
+    h: 136da7613c
+    t: Rien ; elle sert seulement à rendre le fichier plus facile à lire.
+  quiz/questions/c05-q01/options/1:
+    h: 815f31dbdc
+    t: Quelles clés et quels éléments appartiennent à quel parent.
+  quiz/questions/c05-q01/options/2:
+    h: c1830aab6c
+    t: L'ordre dans lequel dbt exécute les models.
+  quiz/questions/c05-q01/options/3:
+    h: aba454f07e
+    t: Quelles valeurs sont du texte et lesquelles sont des nombres.
+  quiz/questions/c05-q01/prompt:
+    h: b074bee038
+    t: Dans un fichier YAML, que dit l'indentation au lecteur ?
+  quiz/questions/c05-q02/explanation:
+    h: fed18634ff
+    t: '`Primary key: unique per customer` contient un deux-points suivi d''une espace, donc YAML pense qu''un nouveau mapping commence au milieu de la valeur (*mapping values are not allowed in this context, line 10, column 33*). Correction : mets la description entre guillemets. La ligne 5 est correcte : elle n''a pas de deux-points dans la valeur.'
+  quiz/questions/c05-q02/prompt:
+    h: 4a5939a1b4
+    t: Quelle ligne fait échouer le chargement de ce fichier ?
+  quiz/questions/c05-q03/explanation:
+    h: 79e8de911a
+    t: '`yes`, `no`, `on`, `off` sont des booléens dans la version de YAML utilisée par le lecteur de dbt. A demanderait des guillemets (`''no''`). C demanderait `null` ou `~`. D : le fichier est valide.'
+  quiz/questions/c05-q03/options/0:
+    h: 4b3389bcff
+    t: Le texte `"no"`.
+  quiz/questions/c05-q03/options/1:
+    h: d6771a23eb
+    t: Le booléen `false`.
+  quiz/questions/c05-q03/options/2:
+    h: b2e1493157
+    t: '`null`.'
+  quiz/questions/c05-q03/options/3:
+    h: b06b54b104
+    t: Une erreur d'analyse.
+  quiz/questions/c05-q03/prompt:
+    h: c52d25751d
+    t: 'Un fichier de propriétés contient `enabled: no`. Quelle valeur dbt reçoit-il ?'
+  quiz/questions/c05-q04/explanation:
+    h: e970eca07b
+    t: '(simples ou doubles) : `schema: "{{ target.schema }}"`. Sans eux, YAML lit `{` comme le début d''un mapping en ligne et échoue.'
+  quiz/questions/c05-q04/prompt:
+    h: 3f9dc300fb
+    t: Dans un fichier YAML, une valeur qui contient du Jinja, comme `{{ target.schema }}`, doit être écrite entre \_\_\_\_\_\_.
+  quiz/questions/c05-q05/explanation:
+    h: '1167759e59'
+    t: Les doubles accolades *disent* (affichent), les signes pourcent *font* (logique), les dièses *cachent* (commentaires).
+  quiz/questions/c05-q05/extra/right/0:
+    h: 606b46e847
+    t: Un commentaire, supprimé pendant le rendu
+  quiz/questions/c05-q05/extra/right/1:
+    h: 75bfe8a946
+    t: Affiche une valeur dans le SQL
+  quiz/questions/c05-q05/extra/right/2:
+    h: c1ea4bd85c
+    t: De la logique qui n'affiche rien (`set`, `if`, `for`)
+  quiz/questions/c05-q05/options/0:
+    h: 786068ef8c
+    t: '`{{ ... }}`'
+  quiz/questions/c05-q05/options/1:
+    h: a665b393d9
+    t: '`{% ... %}`'
+  quiz/questions/c05-q05/options/2:
+    h: 0082adc58d
+    t: '`{# ... #}`'
+  quiz/questions/c05-q05/prompt:
+    h: d723eb04bc
+    t: Associe chaque délimiteur à son rôle.
+  quiz/questions/c05-q06/explanation:
+    h: 44597e428a
+    t: 'Les deux garantissent qu''aucune virgule ne suit le dernier élément. B ne retire que des espaces et des sauts de ligne ; la virgule reste. D : `loop.index0` est une position, pas un test. E supprime complètement les colonnes.'
+  quiz/questions/c05-q06/options/0:
+    h: 419ee3d249
+    t: Ajouter `{% if not loop.last %},{% endif %}` à la place d'une virgule fixe.
+  quiz/questions/c05-q06/options/1:
+    h: 80bc7ddb37
+    t: Utiliser le contrôle des espaces `{%- -%}` sur la balise `for`.
+  quiz/questions/c05-q06/options/2:
+    h: 1142e4249c
+    t: Construire les expressions sous forme de liste et utiliser le filtre `join(", ")`.
+  quiz/questions/c05-q06/options/3:
+    h: a9de5904f1
+    t: Remplacer `loop.last` par `loop.index0`.
+  quiz/questions/c05-q06/options/4:
+    h: a091426b01
+    t: Mettre toute la boucle dans un commentaire Jinja.
+  quiz/questions/c05-q06/prompt:
+    h: 46547454f6
+    t: Une boucle `for` génère une colonne par moyen de paiement, et le SQL compilé se termine par une virgule juste avant `from`. Quels deux changements corrigent cela ?
+  quiz/questions/c05-q07/explanation:
+    h: 18127cc9c0
+    t: Analyser le projet, rendre le Jinja, sauvegarder le `select` compilé, l'envelopper dans du DDL, exécuter dans le warehouse. (`dbt compile` s'arrête après E.)
+  quiz/questions/c05-q07/options/0:
+    h: 76d65df60f
+    t: Le warehouse exécute l'instruction et crée la table ou la view.
+  quiz/questions/c05-q07/options/1:
+    h: 8ae4a88cbb
+    t: dbt rend le Jinja (`ref`, `source`, boucles…).
+  quiz/questions/c05-q07/options/2:
+    h: c53d660b46
+    t: dbt lit les fichiers du projet et analyse le YAML.
+  quiz/questions/c05-q07/options/3:
+    h: fc5f9afcf2
+    t: dbt enveloppe le `select` compilé dans une instruction `create`.
+  quiz/questions/c05-q07/options/4:
+    h: 46a42858a1
+    t: dbt écrit le `select` compilé dans `target/compiled/`.
+  quiz/questions/c05-q07/prompt:
+    h: 93cbde4139
+    t: 'Mets ces étapes de `dbt run` pour un model SQL dans le bon ordre :'
+  quiz/questions/c05-q08/explanation:
+    h: 05438ca66d
+    t: Le warehouse ne reçoit que du SQL simple. `dbt compile` rend sans construire de models (il peut quand même se connecter au warehouse pour lire des métadonnées, mais il ne crée rien). Le contrôle des espaces ne change que la mise en page du texte. La réutilisation est le but des macros.
+  quiz/questions/c05-q08/options/0:
+    h: 16c7c7d658
+    t: Le data warehouse exécute le code Jinja.
+  quiz/questions/c05-q08/options/1:
+    h: b3a8bd5a5c
+    t: '`dbt compile` rend le Jinja et montre le SQL sans construire aucun model dans le warehouse.'
+  quiz/questions/c05-q08/options/2:
+    h: ce82e429ed
+    t: Le contrôle des espaces (`{%-` et `-%}`) peut changer les lignes renvoyées par une requête.
+  quiz/questions/c05-q08/options/3:
+    h: 8dcd8a9268
+    t: Une macro définie une fois peut être appelée depuis de nombreux models.
+  quiz/questions/c05-q08/prompt:
+    h: 69d5ba6926
+    t: 'Affirmations sur Jinja dans dbt :'
+  quiz/questions/c05-q09/explanation:
+    h: f5f18f5a37
+    t: 'Un `set` dans une boucle `for` modifie une copie qui disparaît à la fin de chaque tour. Il faudrait un `namespace` pour obtenir 6. C et D sont faux : il n''y a pas d''erreur et rien ne garde la dernière valeur.'
+  quiz/questions/c05-q09/options/0:
+    h: 0b64877dbe
+    t: '`6`'
+  quiz/questions/c05-q09/options/1:
+    h: 5259a43159
+    t: '`0`'
+  quiz/questions/c05-q09/options/2:
+    h: ec6bb6b217
+    t: '`3`'
+  quiz/questions/c05-q09/options/3:
+    h: b695d45f61
+    t: Une erreur de compilation.
+  quiz/questions/c05-q09/prompt:
+    h: b2dbb42a29
+    t: 'Que rend ce template ?
+
+
+      ```jinja
+
+      {% set total = 0 %}
+
+      {% for x in [1, 2, 3] %}{% set total = total + x %}{% endfor %}
+
+      {{ total }}
+
+      ```'
+  quiz/questions/c05-q10/explanation:
+    h: 1d14d44cd1
+    t: 'Dans dbt, une variable non définie donne un texte vide, silencieusement. Le problème n''apparaît que quand le warehouse lit `select  from …`. A est ce que beaucoup de gens attendent, mais ce n''est pas le comportement de dbt. B et D : dbt ne devine jamais et ne crée jamais de colonnes.'
+  quiz/questions/c05-q10/options/0:
+    h: 478818dc13
+    t: dbt s'arrête à la compilation avec « order_dat is undefined ».
+  quiz/questions/c05-q10/options/1:
+    h: d7ce1ab169
+    t: dbt remplace automatiquement la faute par `order_date`.
+  quiz/questions/c05-q10/options/2:
+    h: 80c9d7723f
+    t: dbt compile `select  from …` ; le warehouse renvoie ensuite une erreur de syntaxe.
+  quiz/questions/c05-q10/options/3:
+    h: 6b0c1e7e73
+    t: Le model se construit, avec une colonne vide.
+  quiz/questions/c05-q10/prompt:
+    h: de2d8d0521
+    t: 'Un model contient cette ligne, avec une faute de frappe (aucune variable `order_dat` n''existe). Que se passe-t-il quand tu l''exécutes ?
+
+
+      ```sql
+
+      select {{ order_dat }} from {{ ref(''stg_orders'') }}
+
+      ```'
+  quiz/questions/c05-q11/explanation:
+    h: cc315907a4
+    t: 'Dans `{% %}` tu es déjà dans Jinja, donc pas d''accolades (A est l''erreur classique). B : `if` est un statement, il a besoin de `{% %}`. D est un commentaire : il ne fait rien.'
+  quiz/questions/c05-q11/options/0:
+    h: dc3ff65456
+    t: '`{% if {{ target.name }} == ''prod'' %}`'
+  quiz/questions/c05-q11/options/1:
+    h: 5b05c10702
+    t: '`{{ if target.name == ''prod'' }}`'
+  quiz/questions/c05-q11/options/2:
+    h: 30e3c1307f
+    t: '`{% if target.name == ''prod'' %}`'
+  quiz/questions/c05-q11/options/3:
+    h: 142c338941
+    t: '`{# if target.name == ''prod'' #}`'
+  quiz/questions/c05-q11/prompt:
+    h: 9ee69339f9
+    t: Quelle ligne est du Jinja valide ?
+  quiz/questions/c05-q12/explanation:
+    h: bc75cef810
+    t: 'Les guillemets gardent le zéro initial comme texte. A est faux : YAML 1.1 lit un 0 initial comme un nombre octal, et dbt donne réellement `{{ var(''zip_code'') }}` = 668. C perd le zéro. D : `>` sert au texte replié sur plusieurs lignes ; ici cela provoque même une erreur YAML.'
+  quiz/questions/c05-q12/options/0:
+    h: 0cbbbfb479
+    t: Rien à faire ; YAML la garde comme écrite.
+  quiz/questions/c05-q12/options/1:
+    h: a74da0c714
+    t: 'Écrire `zip_code: ''01234''`.'
+  quiz/questions/c05-q12/options/2:
+    h: f9665b4302
+    t: 'Écrire `zip_code: 1234`.'
+  quiz/questions/c05-q12/options/3:
+    h: 1ae088f5fb
+    t: 'Écrire `zip_code: >01234`.'
+  quiz/questions/c05-q12/prompt:
+    h: d197191da9
+    t: 'Dans `dbt_project.yml`, une variable de projet est écrite `zip_code: 01234`. Quelle est la façon la plus sûre de garder la valeur `01234` ?'
+  quiz/questions/c05-q13/explanation:
+    h: 80bdf28da7
+    t: 'dbt sauvegarde le DataFrame renvoyé comme une table. A est une idée de model SQL. B : la fonction doit renvoyer les données. D : la configuration se définit avec `dbt.config()`, elle n''est pas renvoyée.'
+  quiz/questions/c05-q13/options/0:
+    h: 4321e4371f
+    t: Une chaîne SQL.
+  quiz/questions/c05-q13/options/1:
+    h: 2f1a1f5cfc
+    t: Rien ; elle écrit elle-même la table.
+  quiz/questions/c05-q13/options/2:
+    h: d4228e0012
+    t: Un DataFrame (ou l'objet équivalent de la plateforme).
+  quiz/questions/c05-q13/options/3:
+    h: 91bdeba5e5
+    t: Un dictionnaire de configurations.
+  quiz/questions/c05-q13/prompt:
+    h: c58101fc8f
+    t: Que doit renvoyer la fonction `model` d'un Python model dbt ?
+  quiz/questions/c05-q14/explanation:
+    h: 1ed0e997c1
+    t: 'Le code est envoyé à Snowflake et s''y exécute avec Snowpark. A : dbt ne fait qu''orchestrer. C : dbt (Core ou la dbt platform) ne fait qu''envoyer le code ; le Python s''exécute dans Snowflake. D : Snowflake est l''un des adapters qui prennent en charge les Python models.'
+  quiz/questions/c05-q14/options/0:
+    h: 97e5ea0982
+    t: Sur le portable du développeur qui a lancé `dbt run`.
+  quiz/questions/c05-q14/options/1:
+    h: 16aa6dca6b
+    t: À l'intérieur de Snowflake, à côté des données (Snowpark).
+  quiz/questions/c05-q14/options/2:
+    h: a68685490e
+    t: Sur les serveurs de dbt Labs, puis le résultat est téléversé.
+  quiz/questions/c05-q14/options/3:
+    h: 62c5ef31ee
+    t: Les Python models ne peuvent pas tourner sur Snowflake.
+  quiz/questions/c05-q14/prompt:
+    h: 7ab4cfe363
+    t: Ton projet tourne sur Snowflake. Où le code d'un Python model est-il exécuté ?
+  quiz/questions/c05-q15/explanation:
+    h: 30bdfbb309
+    t: (bloc littéral). `>` replierait les lignes en une seule.
+  quiz/questions/c05-q15/prompt:
+    h: e2a3023d65
+    t: Pour garder les sauts de ligne d'une longue `description` sur plusieurs lignes en YAML, tu commences la valeur par le symbole \_\_\_\_\_\_.
+  quiz/questions/c05-q16/explanation:
+    h: 0a05b0e6e7
+    t: Sans l'espace, `name:stg_orders` n'est que du texte ; YAML trouve ensuite `description:` à la ligne suivante là où il n'attendait pas de clé, et signale *mapping values are not allowed* sur cette ligne suivante. Écris toujours une espace après le deux-points.
+  quiz/questions/c05-q16/options/0:
+    h: d1d2d2234e
+    t: La clé `name` avec la valeur `stg_orders`.
+  quiz/questions/c05-q16/options/1:
+    h: 80ab5e10fe
+    t: Un seul morceau de texte, `"name:stg_orders"`, ce qui provoque généralement une erreur sur la ligne suivante.
+  quiz/questions/c05-q16/options/2:
+    h: 49b413ceb8
+    t: Un mapping vide.
+  quiz/questions/c05-q16/options/3:
+    h: 97edf8fb3e
+    t: Une liste de deux éléments.
+  quiz/questions/c05-q16/prompt:
+    h: cb7123664b
+    t: '`- name:stg_orders` est écrit sans espace après le deux-points. Que lit YAML ?'
+  quiz/title:
+    h: 87a29b703c
+    t: Check yourself
+  summary:
+    h: a3bb19f62a
+    t: YAML est un format texte simple pour la configuration, où l'indentation montre ce qui appartient à quoi.
+  title:
+    h: ab8658490e
+    t: YAML, Jinja et juste assez de Python

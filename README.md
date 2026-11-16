@@ -142,9 +142,9 @@ régénère la matrice de couverture `docs/06-matrice-modules.md`.
 
 ### SQL Bootcamp (cours SQL en français)
 
-Un second parcours, indépendant du livre dbt, généré à partir des quatre PDF de `reference/sql-bootcamp/` (résumé en français du cours « SQL Full Course » de Data with Baraa) :
+Un cours SQL complet, intégré à **tous les plans de formation** (juste après « Start here », avant les chapitres dbt), généré à partir des quatre PDF de `reference/sql-bootcamp/` (résumé en français du cours « SQL Full Course » de Data with Baraa) :
 
-- **38 modules** `content/modules/sb*.yaml` : 34 chapitres en trois niveaux (débutant, intermédiaire, avancé) et 4 parties de projets guidés (data warehouse, analyse exploratoire, analytique avancée). Page « SQL Bootcamp » du menu, et plan de formation « SQL Bootcamp ».
+- **38 modules** `content/modules/sb*.yaml` : 34 chapitres en trois niveaux (débutant, intermédiaire, avancé) et 4 parties de projets guidés (data warehouse, analyse exploratoire, analytique avancée). Ils sont ajoutés à chaque plan par `tracks: [sql-bootcamp]` dans `content/plans.yaml` ; les sessions en cours reçoivent ces modules au prochain import du contenu (progression conservée). Pas de page ni de plan séparés.
 - **Exemples exécutables** : les requêtes du cours qui tournent sur les bases d'exercice deviennent des blocs « Run » (DuckDB dans le navigateur). Le cours est écrit pour SQL Server : la syntaxe est adaptée quand il le faut (`TOP` → `LIMIT`, `GETDATE`, `ISNULL`, `DATEADD`…), et la version d'origine reste affichée.
 - **Labs** : les énoncés du cours (« Tâche », « Énoncé », « Écris la requête… ») deviennent les exercices d'un lab à la fin de leur section, avec la requête complète à écrire et la vérification automatique (`content/practice/sql-bootcamp.yaml`).
 - **Bases d'exercice** : `MyDatabase` (`customers`, `orders`) et `SalesDB` (schéma `Sales`), reconstituées à partir des tableaux du cours dans `content/templates/practice/bootcamp.sql`.

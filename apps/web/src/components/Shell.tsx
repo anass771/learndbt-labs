@@ -64,7 +64,6 @@ export function AppShell() {
           {link('/app', 'dashboard', t('Today'))}
           {link('/app/plan', 'path', t('My learning plan'))}
           {link('/app/labs', 'lab', 'Labs')}
-          {link('/app/bootcamp', 'database', t('SQL Bootcamp'))}
           {link('/app/workspace', 'code', 'Workspace')}
           <div className="nav-label">{t('Certification')}</div>
           {link('/app/certification', 'cert', t('Certification Center'))}

@@ -226,7 +226,7 @@ def save_store(doc, lang, src_lang, units_):
     os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f, 'w', encoding='utf-8') as fh:
         fh.write(f'# Translation of {doc} ({src_lang} → {lang}), made with scripts/i18n/content.py — edit with `apply`, not by hand.\n')
-        fh.write(yaml.safe_dump({'doc': doc, 'from': src_lang, 'to': lang, 'units': units_}, allow_unicode=True, sort_keys=True, width=100000, default_style=None))
+        fh.write(re.sub(r'^(\s+h: )(\d+e\d+)$', r"\1'\2'", yaml.safe_dump({'doc': doc, 'from': src_lang, 'to': lang, 'units': units_}, allow_unicode=True, sort_keys=True, width=100000, default_style=None), flags=re.M))
 
 
 # ── Commands ────────────────────────────────────────────────────────

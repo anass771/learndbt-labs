@@ -32,6 +32,13 @@ function shadow(f) {
   } return false; };
   (function v(n) { if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 't' && hides(n)) hidden.push(path.relative(root, f) + ':' + (sf.getLineAndCharacterOfPosition(n.getStart()).line + 1)); ts.forEachChild(n, v); })(sf);
 }
+// A hash such as 6289838e55 must be quoted in content/i18n: YAML would read it as a number and the translation would be lost.
+const badHash = [];
+for (const lang of fs.existsSync(path.resolve(__dirname, '../../content/i18n')) ? fs.readdirSync(path.resolve(__dirname, '../../content/i18n')) : []) {
+  const d = path.resolve(__dirname, '../../content/i18n', lang);
+  for (const f of fs.readdirSync(d)) if (f.endsWith('.yaml') && /^\s+h: \d+e\d+\s*$/m.test(fs.readFileSync(path.join(d, f), 'utf8'))) badHash.push(`${lang}/${f}`);
+}
+if (badHash.length) { console.error(`unquoted translation hashes (run scripts/i18n/content.py to rewrite):\n  ${badHash.join('\n  ')}`); process.exit(1); }
 if (hidden.length) { console.error(`t() called where a local variable named t hides it (use _t):\n  ${hidden.join('\n  ')}`); process.exit(1); }
 if (used.size) { console.error(`${used.size} text(s) without a French version in apps/web/src/i18n/fr.ts:`); for (const [k, w] of used) console.error(`  ${JSON.stringify(k)}  (${w[0]})`); process.exit(1); }
 console.log(`i18n: ${catalog.size} French texts, none missing.`);

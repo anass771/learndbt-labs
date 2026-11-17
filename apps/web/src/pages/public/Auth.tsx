@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, type User } from '../../lib/auth';
 import { BrandMark, Eyebrow, Icon } from '../../components/ui';
 
+import '../../styles/backdrop.css';
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
 function AuthSide() {
@@ -44,9 +45,9 @@ export function Login() {
     try { const u = await login(email, password); nav(homeFor(u, params.get('next'))); } catch (err: any) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap pg">
       <AuthSide />
-      <div className="auth-form">
+      <div className="auth-form"><span className="pg-blob a" /><span className="pg-blob b" />
         <form onSubmit={submit} className="stack-lg" noValidate>
           <div className="stack" style={{ gap: 6 }}><Eyebrow tone="primary">{t('Welcome back')}</Eyebrow><h1 className="title-lg">{t('Sign in to continue learning.')}</h1></div>
           {error && <div className="alert error" role="alert">{error}</div>}
@@ -73,9 +74,9 @@ export function Register() {
   };
   const set = (k: keyof typeof form) => (e: any) => setForm({ ...form, [k]: e.target.value });
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap pg">
       <AuthSide />
-      <div className="auth-form">
+      <div className="auth-form"><span className="pg-blob a" /><span className="pg-blob b" />
         <form onSubmit={submit} className="stack" noValidate style={{ maxWidth: 440, gap: 14 }}>
           <div className="stack" style={{ gap: 6, marginBottom: 6 }}><Eyebrow tone="primary">{t('Request access')}</Eyebrow><h1 className="title-lg">{t('Your learning journey starts here.')}</h1>
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>{t('Each request is reviewed by our team. You will receive an email as soon as your access is approved.')}</p></div>

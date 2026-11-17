@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { BrandMark, Icon, Loading } from '../../components/ui';
 import { homeFor } from './Auth';
+import '../../styles/backdrop.css';
 
 import { getLocale, t as _t } from '../../i18n';
 const T = {
@@ -34,7 +35,8 @@ export default function AccountStatus() {
   const t = T[getLocale()];
   const s = t[user.status as 'pending' | 'rejected' | 'suspended'];
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
+    <div className="pg" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
+      <span className="pg-blob a" /><span className="pg-blob b" /><span className="pg-blob c" />
       <main className="card" style={{ maxWidth: 520, width: '100%', padding: 36 }}>
         <Link to="/" className="row" style={{ fontWeight: 700, color: 'var(--brand-ink)', textDecoration: 'none', marginBottom: 28 }}><BrandMark /> {_t('LearnDBT Labs')}</Link>
         <span className={`status-icon ${user.status === 'pending' ? 'in_progress' : 'failed'}`} style={{ width: 44, height: 44 }}><Icon name={user.status === 'pending' ? 'clock' : 'lock'} size={20} /></span>

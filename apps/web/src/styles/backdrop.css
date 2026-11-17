@@ -1,0 +1,25 @@
+/* Background of the public pages (same effect as the home page): soft gradient blobs + a fine grain. */
+.pg { position: relative; overflow-x: clip; }
+.pg-blob { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+.pg-blob.a { width: 560px; height: 560px; left: -160px; top: -120px; background: rgba(255, 138, 87, 0.5); }
+.pg-blob.b { width: 520px; height: 520px; right: -140px; top: 60px; background: rgba(138, 120, 255, 0.38); }
+.pg-blob.c { width: 420px; height: 420px; left: 38%; top: 420px; background: rgba(80, 200, 225, 0.3); }
+.pg::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0.5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .35  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.pg > header, .pg > main, .pg > footer { position: relative; z-index: 1; }
+:root[data-theme='dark'] .pg-blob { opacity: 0.5; }
+:root[data-theme='dark'] .pg::after { mix-blend-mode: screen; opacity: 0.16; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pg-blob { opacity: 0.5; }
+  :root:not([data-theme='light']) .pg::after { mix-blend-mode: screen; opacity: 0.16; }
+}
+@media (max-width: 900px) { .pg-blob { transform: scale(0.6); } }
+
+/* sign-in / request-access: the form half gets the blobs (the grain covers the whole page) */
+.auth-wrap.pg { overflow: hidden; }
+.auth-form { position: relative; overflow: hidden; }
+.auth-form > form { position: relative; z-index: 1; }
+.auth-form .pg-blob.a { width: 420px; height: 420px; left: auto; right: -150px; top: -120px; }
+.auth-form .pg-blob.b { width: 420px; height: 420px; right: auto; left: -170px; top: auto; bottom: -150px; }

@@ -6,10 +6,12 @@ import { BrandMark } from '../../components/ui';
 import { ThemeToggle } from '../../components/Shell';
 
 import { t } from '../../i18n';
+import '../../styles/backdrop.css';
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return (
-    <div>
+    <div className="pg">
+      <span className="pg-blob a" /><span className="pg-blob b" /><span className="pg-blob c" />
       <header className="public-nav">
         <Link to="/" className="brand" style={{ padding: 0 }}><BrandMark /><span>{t('LearnDBT Labs')}</span></Link>
         <nav aria-label={t('Public')}>

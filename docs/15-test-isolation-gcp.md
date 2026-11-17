@@ -11,7 +11,7 @@ Durée : 30 à 40 minutes. À faire sur une VM de test (ou la VM de prod avant l
 ## 1. Mettre à jour la VM
 
 ```bash
-cd /opt/learndbt   # ou le dossier où la plateforme est installée
+cd /opt/learndbtlabs   # ou le dossier où la plateforme est installée (APP_DIR)
 sudo git fetch origin && sudo git checkout adnane && sudo git pull --ff-only
 ```
 

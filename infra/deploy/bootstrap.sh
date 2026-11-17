@@ -9,7 +9,7 @@ set -euo pipefail
 
 DOMAIN="${1:-}"; EMAIL="${2:-}"
 REPO_URL="${REPO_URL:-https://github.com/anass771/learndbtlabs.git}"
-BRANCH="${BRANCH:-claude/gifted-cray-kmjdak}"
+BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-/opt/learndbtlabs}"
 DATA_DIR="${DATA_DIR:-/srv/learndbt/workspaces}"
 

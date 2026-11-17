@@ -132,7 +132,7 @@ Récupérez le script d'installation (dépôt public). Si le dépôt est privé,
 `REPO_URL=https://<jeton>@github.com/anass771/learndbtlabs.git sudo -E bash bootstrap.sh …` :
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/anass771/learndbtlabs/claude/gifted-cray-kmjdak/infra/deploy/bootstrap.sh
+curl -fsSLO https://raw.githubusercontent.com/anass771/learndbtlabs/main/infra/deploy/bootstrap.sh
 ```
 
 Lancez l'installation avec votre domaine et votre email :

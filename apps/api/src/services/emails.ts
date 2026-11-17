@@ -5,7 +5,7 @@
 import { config } from '../config.js';
 
 export type Locale = 'en' | 'fr';
-export type Template = 'request_received' | 'admin_new_request' | 'approved' | 'rejected' | 'suspended' | 'reactivated' | 'test';
+export type Template = 'request_received' | 'admin_new_request' | 'approved' | 'rejected' | 'suspended' | 'reactivated' | 'password_reset' | 'test';
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const nl2br = (s: string) => esc(s).replace(/\n/g, '<br>');
@@ -46,7 +46,7 @@ function layout(b: Block, locale: Locale) {
 
 export interface EmailVars {
   name?: string; email?: string; plan?: string | null; cohort?: string | null; message?: string | null; reason?: string | null;
-  company?: string | null; job_title?: string | null; motivation?: string | null; locale?: string;
+  company?: string | null; job_title?: string | null; motivation?: string | null; locale?: string; link?: string; minutes?: number;
 }
 
 export function renderEmail(template: Template, locale: Locale, v: EmailVars) {
@@ -120,6 +120,19 @@ export function renderEmail(template: Template, locale: Locale, v: EmailVars) {
         paragraphs: fr ? ['Votre accès à <strong>LearnDBT Labs</strong> est de nouveau actif. Vous retrouvez votre progression et vos fichiers.']
           : ['Your access to <strong>LearnDBT Labs</strong> is active again. Your progress and files are waiting for you.'],
         cta: { label: fr ? 'Reprendre ma formation' : 'Resume learning', url: login },
+      }, locale);
+    case 'password_reset':
+      return layout({
+        subject: fr ? 'Réinitialisation de votre mot de passe LearnDBT Labs' : 'Reset your LearnDBT Labs password',
+        heading: fr ? `Bonjour ${name},` : `Hello ${name},`,
+        paragraphs: fr
+          ? ['Nous avons reçu une demande de réinitialisation du mot de passe de votre compte <strong>LearnDBT Labs</strong>.',
+            `Ce lien est valable ${v.minutes ?? 60} minutes et ne peut servir qu'une fois.`]
+          : ['We received a request to reset the password of your <strong>LearnDBT Labs</strong> account.',
+            `This link is valid for ${v.minutes ?? 60} minutes and can only be used once.`],
+        cta: { label: fr ? 'Choisir un nouveau mot de passe' : 'Choose a new password', url: v.link ?? login },
+        footerHint: fr ? 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet email : votre mot de passe ne change pas.'
+          : 'If you did not ask for this, ignore this email: your password stays the same.',
       }, locale);
     case 'test':
       return layout({

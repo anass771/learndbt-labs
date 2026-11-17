@@ -7,6 +7,7 @@ import { activeSession } from '../services/analytics.js';
 import { audit } from '../services/audit.js';
 import { enqueueEmail, toLocale } from '../services/mailer.js';
 import { deleteUserData, exportUserData } from '../services/privacy.js';
+import { accountAllowed, createResetToken, ipAllowed, RESET_MINUTES, resetLink, resetTokenValid, useResetToken } from '../services/password-reset.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -52,6 +53,29 @@ export function authRoutes(app: FastifyInstance, db: Db) {
     db.run("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?", user.id);
     setSessionCookie(reply, createSession(db, user.id));
     return { user: publicUser(user) };
+  });
+
+  /** Asks for a reset link. The answer is the same whether or not the account exists, so nobody can list accounts. */
+  app.post('/api/auth/forgot', async (req) => {
+    const { email } = (req.body ?? {}) as Record<string, string>;
+    const user = email && EMAIL.test(email) ? db.get('SELECT id, name, email, locale FROM users WHERE email = ?', email.trim().toLowerCase()) : undefined;
+    if (user && ipAllowed(req.ip) && accountAllowed(db, user.id)) {
+      const token = createResetToken(db, user.id);
+      enqueueEmail(db, user.email, 'password_reset', toLocale(user.locale), { name: user.name, link: resetLink(token), minutes: RESET_MINUTES });
+      audit(db, { id: user.id, email: user.email }, 'password.reset_requested', { id: user.id, email: user.email });
+    }
+    return { ok: true };
+  });
+
+  app.get('/api/auth/reset-check', async (req) => ({ valid: resetTokenValid(db, String((req.query as any)?.token ?? '')) }));
+
+  app.post('/api/auth/reset', async (req, reply) => {
+    const { token, password } = (req.body ?? {}) as Record<string, string>;
+    if (!password || password.length < 8) return reply.code(400).send({ error: 'Password must have at least 8 characters' });
+    const user = useResetToken(db, String(token ?? ''), password);
+    if (!user) return reply.code(400).send({ error: 'This reset link is invalid or has expired' });
+    audit(db, { id: user.id, email: user.email }, 'password.reset', { id: user.id, email: user.email });
+    return { ok: true };
   });
 
   app.post('/api/auth/logout', async (req, reply) => {

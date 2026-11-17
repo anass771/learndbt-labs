@@ -10,6 +10,9 @@ import { requireAdmin, requireStaff, signWorkspaceToken } from '../auth.js';
 import { config } from '../config.js';
 import { logActivity } from '../services/analytics.js';
 import { profileFor, workspace, workspaceIdFor, WorkspaceUnavailable } from '../services/workspaceClient.js';
+import { audit } from '../services/audit.js';
+import { enqueueEmail, smtpConfigured, toLocale } from '../services/mailer.js';
+import { createResetToken, RESET_MINUTES, resetLink } from '../services/password-reset.js';
 
 type FieldType = 'text' | 'textarea' | 'markdown' | 'number' | 'boolean' | 'json' | 'select';
 interface Field { name: string; type: FieldType; label?: string; options?: string[]; ref?: string; required?: boolean }
@@ -203,6 +206,18 @@ export function adminRoutes(app: FastifyInstance, db: Db) {
     if (id === req.user!.id && role && role !== 'admin') return reply.code(400).send({ error: 'You cannot remove your own admin role' });
     if (role) db.run('UPDATE users SET role = ? WHERE id = ?', role, id);
     return { ok: true };
+  });
+
+  /** An administrator sends a reset link to a user, and gets the link too (to pass it on if the email does not arrive). */
+  app.post('/api/admin/users/:id/password-reset', { preHandler: requireAdmin }, async (req, reply) => {
+    const id = Number((req.params as any).id);
+    const user = db.get('SELECT id, name, email, locale FROM users WHERE id = ?', id);
+    if (!user) return reply.code(404).send({ error: 'User not found' });
+    const token = createResetToken(db, user.id, req.user!.id);
+    const link = resetLink(token);
+    enqueueEmail(db, user.email, 'password_reset', toLocale(user.locale), { name: user.name, link, minutes: RESET_MINUTES });
+    audit(db, { id: req.user!.id, email: req.user!.email }, 'password.reset_sent', { id: user.id, email: user.email });
+    return { ok: true, link, minutes: RESET_MINUTES, emailed: smtpConfigured() };
   });
 
   // ── Learner environments (requirement E8 + supervision D13) ─────────────

@@ -6,17 +6,17 @@ Durée : 30 à 40 minutes. À faire sur une VM de test (ou la VM de prod avant l
 > Ce qui change depuis la correction : les conteneurs apprenants n'ont **aucun réseau** (`--network none`).
 > VS Code (sans mot de passe) n'écoute que sur un **socket Unix**, dans un dossier monté dans ce seul conteneur.
 > Le proxy de la plateforme est la seule porte, avec un jeton signé pour ce workspace précis.
-> Le code est testé (65 + 19 tests), mais **le démarrage réel de code-server avec `--socket` n'a jamais été lancé** : c'est ce test qui le valide.
+> Le code est testé (`npm test`, dont `services/workspace/test/isolation.test.ts`), mais **le démarrage réel de code-server avec `--socket` n'a jamais été lancé** : c'est ce test qui le valide.
 
 ## 1. Mettre à jour la VM
 
 ```bash
 cd /opt/learndbtlabs   # ou le dossier où la plateforme est installée (APP_DIR)
-sudo git fetch origin && sudo git checkout adnane && sudo git pull --ff-only
+sudo git status -sb | head -1   # doit afficher ## main...origin/main (la branche de production)
 ```
 
 ```bash
-sudo bash infra/deploy/update.sh
+sudo bash infra/deploy/update.sh   # récupère main (git pull), reconstruit les images et relance la plateforme
 ```
 
 `update.sh` reconstruit l'image des workspaces (5 à 15 min), crée `/srv/learndbt/sockets`, supprime les anciens conteneurs apprenants (leurs fichiers restent) et relance la plateforme.

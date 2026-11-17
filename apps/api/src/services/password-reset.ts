@@ -8,6 +8,8 @@ import { config } from '../config.js';
 import { hashPassword } from '../auth.js';
 
 export const RESET_MINUTES = 60;
+/** The link in the "access approved" email lives longer: the learner may read it days later. */
+export const WELCOME_DAYS = 7;
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const sqlTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 
@@ -29,11 +31,11 @@ export function accountAllowed(db: Db, userId: number) {
 }
 
 /** Creates a link for a user (older unused links stop working). Returns the token, to put in the link. */
-export function createResetToken(db: Db, userId: number, createdBy: number | null = null) {
+export function createResetToken(db: Db, userId: number, createdBy: number | null = null, minutes = RESET_MINUTES) {
   db.run("UPDATE password_resets SET used_at = datetime('now') WHERE user_id = ? AND used_at IS NULL", userId);
   const token = crypto.randomBytes(32).toString('base64url');
   db.run('INSERT INTO password_resets (token_hash, user_id, expires_at, created_by) VALUES (?,?,?,?)',
-    sha256(token), userId, sqlTime(Date.now() + RESET_MINUTES * 60_000), createdBy);
+    sha256(token), userId, sqlTime(Date.now() + minutes * 60_000), createdBy);
   return token;
 }
 

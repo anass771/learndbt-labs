@@ -119,7 +119,36 @@ describe('admin approval', () => {
     assert.match(mail.html, /Promo janvier 2027/);
     assert.match(mail.html, /Bienvenue dans la promo !/);
     assert.match(mail.html, /https:\/\/training\.learndbtlabs\.com\/login/);
-    assert.match(mail.text, /Accéder à ma formation: https:\/\/training\.learndbtlabs\.com\/login/);
+    assert.match(mail.html, /Choisir mon mot de passe/);
+    assert.match(mail.text, /Choisir mon mot de passe: https:\/\/training\.learndbtlabs\.com\/reset-password\?token=/);
+  });
+
+  it('the approval email carries a link to choose a password (single use, 7 days); the one chosen at sign-up works until then', async () => {
+    const mail = outbox('approved', 'lea@x.io')[0];
+    const token = mail.text.match(/reset-password\?token=([A-Za-z0-9_-]+)/)![1];
+    assert.equal((await app.inject({ method: 'GET', url: `/api/auth/reset-check?token=${token}` })).json().valid, true);
+    const row = db.get('SELECT expires_at FROM password_resets WHERE token_hash IS NOT NULL ORDER BY rowid DESC LIMIT 1')!;
+    assert.ok(new Date(row.expires_at.replace(' ', 'T') + 'Z').getTime() > Date.now() + 6 * 86_400_000, 'valid for about 7 days');
+    const set = await app.inject({ method: 'POST', url: '/api/auth/reset', payload: { token, password: 'brand-new-pass' } });
+    assert.equal(set.statusCode, 200, set.body);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/reset', payload: { token, password: 'again-again' } })).statusCode, 400, 'a link works once');
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'lea@x.io', password: 'longenough' } })).statusCode, 401);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'lea@x.io', password: 'brand-new-pass' } })).statusCode, 200);
+  });
+
+  it('forgot password: same answer for any address, a link by email, 8+ characters, and limits per account', async () => {
+    const ok = (email: string) => app.inject({ method: 'POST', url: '/api/auth/forgot', payload: { email } });
+    assert.deepEqual((await ok('nobody@nowhere.io')).json(), { ok: true });
+    assert.equal(outbox('password_reset', 'nobody@nowhere.io').length, 0, 'no email for an unknown address');
+    assert.deepEqual((await ok('lea@x.io')).json(), { ok: true });
+    const mail = outbox('password_reset', 'lea@x.io').slice(-1)[0];
+    assert.match(mail.text, /reset-password\?token=/);
+    const token = mail.text.match(/reset-password\?token=([A-Za-z0-9_-]+)/)![1];
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/reset', payload: { token, password: 'short' } })).statusCode, 400);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/auth/reset', payload: { token, password: 'longenough' } })).statusCode, 200, 'restores the password the other tests use');
+    assert.equal((await app.inject({ method: 'GET', url: '/api/auth/reset-check?token=nope' })).json().valid, false);
+    for (let i = 0; i < 4; i++) await ok('lea@x.io');
+    assert.ok(outbox('password_reset', 'lea@x.io').length <= 3, 'at most 3 links an hour per account');
   });
 
   it('sends the queued emails through SMTP', async () => {

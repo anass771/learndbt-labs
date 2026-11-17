@@ -46,7 +46,7 @@ function layout(b: Block, locale: Locale) {
 
 export interface EmailVars {
   name?: string; email?: string; plan?: string | null; cohort?: string | null; message?: string | null; reason?: string | null;
-  company?: string | null; job_title?: string | null; motivation?: string | null; locale?: string; link?: string; minutes?: number;
+  company?: string | null; job_title?: string | null; motivation?: string | null; locale?: string; link?: string; minutes?: number; days?: number;
 }
 
 export function renderEmail(template: Template, locale: Locale, v: EmailVars) {
@@ -83,15 +83,20 @@ export function renderEmail(template: Template, locale: Locale, v: EmailVars) {
           ? ['Votre demande d\'accès à <strong>LearnDBT Labs</strong> a été acceptée.',
             v.plan ? `Votre parcours <strong>${esc(v.plan)}</strong> vous attend : leçons, labs pratiques dans votre propre environnement VS Code, quiz et préparation à la certification dbt Analytics Engineer.`
               : 'Votre parcours vous attend : leçons, labs pratiques dans votre propre environnement VS Code, quiz et préparation à la certification dbt Analytics Engineer.',
-            ...(v.cohort ? [`Vous faites partie de la promotion <strong>${esc(v.cohort)}</strong>.`] : [])]
+            ...(v.cohort ? [`Vous faites partie de la promotion <strong>${esc(v.cohort)}</strong>.`] : []),
+            ...(v.link ? ['Pour commencer, <strong>choisissez votre mot de passe</strong> avec le bouton ci-dessous.'] : [])]
           : ['Your request to join <strong>LearnDBT Labs</strong> has been approved.',
             v.plan ? `Your <strong>${esc(v.plan)}</strong> learning path is ready: lessons, hands-on labs in your own VS Code environment, quizzes and preparation for the dbt Analytics Engineer certification.`
               : 'Your learning path is ready: lessons, hands-on labs in your own VS Code environment, quizzes and preparation for the dbt Analytics Engineer certification.',
-            ...(v.cohort ? [`You are part of the <strong>${esc(v.cohort)}</strong> cohort.`] : [])],
+            ...(v.cohort ? [`You are part of the <strong>${esc(v.cohort)}</strong> cohort.`] : []),
+            ...(v.link ? ['To get started, <strong>choose your password</strong> with the button below.'] : [])],
         note: v.message ? nl2br(v.message) : undefined,
-        cta: { label: fr ? 'Accéder à ma formation' : 'Start learning', url: login },
-        footerHint: fr ? `Connectez-vous avec l'adresse : <strong>${esc(v.email)}</strong><br>Bonne formation,<br>L'équipe LearnDBT Labs`
-          : `Sign in with: <strong>${esc(v.email)}</strong><br>Enjoy your training,<br>The LearnDBT Labs team`,
+        cta: v.link ? { label: fr ? 'Choisir mon mot de passe' : 'Choose my password', url: v.link } : { label: fr ? 'Accéder à ma formation' : 'Start learning', url: login },
+        footerHint: v.link
+          ? (fr ? `Ce lien est valable ${v.days ?? 7} jours et ne peut servir qu'une fois. Ensuite, connectez-vous avec l'adresse <strong>${esc(v.email)}</strong> sur <a href="${login}">${login}</a>.<br>Bonne formation,<br>L'équipe LearnDBT Labs`
+            : `This link is valid for ${v.days ?? 7} days and can only be used once. Then sign in with <strong>${esc(v.email)}</strong> at <a href="${login}">${login}</a>.<br>Enjoy your training,<br>The LearnDBT Labs team`)
+          : (fr ? `Connectez-vous avec l'adresse : <strong>${esc(v.email)}</strong><br>Bonne formation,<br>L'équipe LearnDBT Labs`
+            : `Sign in with: <strong>${esc(v.email)}</strong><br>Enjoy your training,<br>The LearnDBT Labs team`),
       }, locale);
     case 'rejected':
       return layout({

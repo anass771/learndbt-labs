@@ -8,6 +8,7 @@ import { json } from '../db.js';
 import { requireAdmin, requireStaff } from '../auth.js';
 import { activeSession, certification, learningStats, moduleStates, skillsMastery } from '../services/analytics.js';
 import { audit } from '../services/audit.js';
+import { createResetToken, resetLink, WELCOME_DAYS } from '../services/password-reset.js';
 import { badgesFor } from '../services/achievements.js';
 import { enqueueEmail, processOutbox, sendNow, smtpConfigured, toLocale } from '../services/mailer.js';
 import { deleteUserData, exportUserData } from '../services/privacy.js';
@@ -101,7 +102,8 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       let planName: string | null = null;
       if (plan_id) planName = startLearningSession(db, id, plan_id).name;
       audit(db, actorOf(req), 'account.approved', { id, email: u.email }, { plan_id: plan_id ?? null, cohort_id: cohort_id ?? null, message: message ? true : false });
-      enqueueEmail(db, u.email, 'approved', toLocale(u.locale), { name: u.name, email: u.email, plan: planName, cohort: cohortName(cohort_id ?? u.cohort_id), message: message?.trim() || null });
+      enqueueEmail(db, u.email, 'approved', toLocale(u.locale), { name: u.name, email: u.email, plan: planName, cohort: cohortName(cohort_id ?? u.cohort_id), message: message?.trim() || null,
+        link: resetLink(createResetToken(db, id, req.user!.id, WELCOME_DAYS * 24 * 60)), days: WELCOME_DAYS });
       done.push(id);
     }
     processOutbox(db).catch(() => {});
@@ -215,7 +217,11 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       if (ws) workspace.stop(ws).catch(() => {});
     }
     audit(db, actorOf(req), status === 'suspended' ? 'account.suspended' : 'account.reactivated', { id, email: u.email }, { reason: reason?.trim() || null, notified: !!notify });
-    if (notify) enqueueEmail(db, u.email, status === 'suspended' ? 'suspended' : (u.status === 'pending' ? 'approved' : 'reactivated'), toLocale(u.locale), { name: u.name, email: u.email, reason: reason?.trim() || null });
+    if (notify) {
+      const approving = status !== 'suspended' && u.status === 'pending';
+      enqueueEmail(db, u.email, status === 'suspended' ? 'suspended' : (approving ? 'approved' : 'reactivated'), toLocale(u.locale), { name: u.name, email: u.email, reason: reason?.trim() || null,
+        ...(approving ? { link: resetLink(createResetToken(db, id, req.user!.id, WELCOME_DAYS * 24 * 60)), days: WELCOME_DAYS } : {}) });
+    }
     processOutbox(db).catch(() => {});
     return { ok: true };
   });

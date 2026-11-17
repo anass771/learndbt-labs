@@ -12,6 +12,7 @@ import { Loading } from './components/ui';
 import Landing from './pages/public/Landing';
 import PathsPage from './pages/public/Paths';
 import Demo from './pages/public/Demo';
+import MockExamIntro from './pages/MockExamIntro';
 import CertificationInfo from './pages/public/CertificationInfo';
 import { Login, Register, ForgotPassword, ResetPassword } from './pages/public/Auth';
 import AccountStatus from './pages/public/AccountStatus';
@@ -103,6 +104,7 @@ function App() {
           <Route path="certification" element={<Certification />} />
           <Route path="mock-exams" element={<MockExams />} />
           <Route path="mock-exams/results/:id" element={<MockResult />} />
+          <Route path="mock-exams/:id" element={<MockExamIntro />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="badges" element={<BadgesPage />} />

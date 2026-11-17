@@ -65,23 +65,32 @@ export function isCorrect(q: any, given: Given): boolean {
 }
 
 /**
- * Grades answers, stores them (quiz results), and maintains the Error Notebook:
- * a wrong answer upserts an entry; a later correct answer resolves it.
+ * Error Notebook bookkeeping for one graded answer: a wrong answer upserts an entry (and returns its id);
+ * a later correct answer resolves it.
  */
-export function gradeAndRecord(db: Db, userId: number, source: 'quiz' | 'mock', attemptId: number, questions: any[], responses: Record<string, unknown>) {
+export function noteAnswer(db: Db, userId: number, source: 'quiz' | 'mock', q: any, given: Given, correct: boolean): number | null {
+  if (correct) {
+    db.run("UPDATE error_notebook SET resolved_at = coalesce(resolved_at, datetime('now')) WHERE user_id = ? AND question_id = ?", userId, q.id);
+    return null;
+  }
+  db.run(`INSERT INTO error_notebook (user_id, question_id, last_source, last_given) VALUES (?,?,?,?)
+          ON CONFLICT (user_id, question_id) DO UPDATE SET occurrences = occurrences + 1, last_given = excluded.last_given,
+          last_source = excluded.last_source, last_seen_at = datetime('now'), resolved_at = NULL`,
+    userId, q.id, source, json.str(given));
+  return db.get('SELECT id FROM error_notebook WHERE user_id = ? AND question_id = ?', userId, q.id)?.id ?? null;
+}
+
+/**
+ * Grades answers, stores them (quiz results), and maintains the Error Notebook.
+ * Questions already corrected one by one (`alreadyNoted`) were put in the notebook at that moment: not counted twice.
+ */
+export function gradeAndRecord(db: Db, userId: number, source: 'quiz' | 'mock', attemptId: number, questions: any[], responses: Record<string, unknown>, alreadyNoted: Set<string> = new Set()) {
   const results = questions.map((q) => {
     const given = cleanGiven(q, responses[q.id]);
     const correct = isCorrect(q, given);
     db.run('INSERT INTO answers (user_id, source, attempt_id, question_id, given, is_correct) VALUES (?,?,?,?,?,?)',
       userId, source, attemptId, q.id, json.str(given), correct ? 1 : 0);
-    if (!correct) {
-      db.run(`INSERT INTO error_notebook (user_id, question_id, last_source, last_given) VALUES (?,?,?,?)
-              ON CONFLICT (user_id, question_id) DO UPDATE SET occurrences = occurrences + 1, last_given = excluded.last_given,
-              last_source = excluded.last_source, last_seen_at = datetime('now'), resolved_at = NULL`,
-        userId, q.id, source, json.str(given));
-    } else {
-      db.run(`UPDATE error_notebook SET resolved_at = coalesce(resolved_at, datetime('now')) WHERE user_id = ? AND question_id = ?`, userId, q.id);
-    }
+    if (!alreadyNoted.has(q.id)) noteAnswer(db, userId, source, q, given, correct);
     return { question: q, given, correct };
   });
   const correct = results.filter((r) => r.correct).length;

@@ -3,7 +3,7 @@ import type { Db } from '../db.js';
 import { json } from '../db.js';
 import { requireUser } from '../auth.js';
 import { activeSession, certification, logActivity, moduleStates, recommendations, skillsMastery } from '../services/analytics.js';
-import { areas, cleanGiven, composeMockExam, gradeAndRecord, isCorrect, loadQuestions, solution, toPublic, type Given } from '../services/quiz.js';
+import { areas, cleanGiven, composeMockExam, gradeAndRecord, isCorrect, loadQuestions, noteAnswer, solution, toPublic, type Given } from '../services/quiz.js';
 import { evaluateAchievements } from '../services/achievements.js';
 import { celebrate } from '../services/celebrations.js';
 
@@ -37,18 +37,31 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     return { quiz: { id: quiz.id, title: quiz.title, pass_score: quiz.pass_score, module_id: quiz.module_id, module_title: quiz.module_title }, questions: loadQuestions(db, quizQuestionIds(id)).map(toPublic), attempts };
   });
 
+  /** One question corrected right away (chapter quiz). A wrong answer goes to the Error Notebook at once. */
+  app.post('/api/quizzes/:id/check', { preHandler: requireUser }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!db.get("SELECT 1 FROM quizzes WHERE id = ? AND kind = 'module'", id)) return reply.code(404).send({ error: 'Quiz not found' });
+    const { question_id, given } = (req.body ?? {}) as { question_id: string; given?: Given };
+    if (!quizQuestionIds(id).includes(question_id)) return reply.code(400).send({ error: 'Question not in this quiz' });
+    const [q] = loadQuestions(db, [question_id]);
+    const g = cleanGiven(q, given ?? []);
+    const correct = isCorrect(q, g);
+    const notebook_id = noteAnswer(db, req.user!.id, 'quiz', q, g, correct);
+    return { correct, ...solution(q), explanation: q.explanation, notebook_id };
+  });
+
   app.post('/api/quizzes/:id/attempts', { preHandler: requireUser }, async (req, reply) => {
     const { id } = req.params as { id: string };
     const quiz = db.get("SELECT * FROM quizzes WHERE id = ? AND kind = 'module'", id);
     if (!quiz) return reply.code(404).send({ error: 'Quiz not found' });
-    const { responses = {}, duration_s = 0 } = (req.body ?? {}) as { responses?: Record<string, Given>; duration_s?: number };
+    const { responses = {}, duration_s = 0, checked = [] } = (req.body ?? {}) as { responses?: Record<string, Given>; duration_s?: number; checked?: string[] };
     const uid = req.user!.id;
     const questions = loadQuestions(db, quizQuestionIds(id));
     const attemptId = db.tx(() => {
       const r = db.run('INSERT INTO quiz_attempts (user_id, quiz_id, module_id, total, correct, score_pct, passed, duration_s) VALUES (?,?,?,?,?,?,?,?)',
         uid, id, quiz.module_id, questions.length, 0, 0, 0, Math.max(0, Math.round(Number(duration_s) || 0)));
       const attempt = Number(r.lastInsertRowid);
-      const g = gradeAndRecord(db, uid, 'quiz', attempt, questions, responses);
+      const g = gradeAndRecord(db, uid, 'quiz', attempt, questions, responses, new Set(Array.isArray(checked) ? checked.map(String) : []));
       db.run('UPDATE quiz_attempts SET correct = ?, score_pct = ?, passed = ? WHERE id = ?', g.correct, g.pct, g.pct >= quiz.pass_score ? 1 : 0, attempt);
       return attempt;
     });
@@ -252,7 +265,10 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const { question_id, given } = (req.body ?? {}) as { question_id: string; given: Given };
     if (!a.question_ids.includes(question_id)) return reply.code(400).send({ error: 'Question not in this attempt' });
     const [q] = loadQuestions(db, [question_id]);
-    return { correct: isCorrect(q, cleanGiven(q, given)), ...solution(q), explanation: q.explanation };
+    const g = cleanGiven(q, given ?? []);
+    const correct = isCorrect(q, g);
+    const notebook_id = noteAnswer(db, req.user!.id, 'mock', q, g, correct);
+    return { correct, ...solution(q), explanation: q.explanation, notebook_id };
   });
 
   app.post('/api/mock-attempts/:id/submit', { preHandler: requireUser }, async (req, reply) => {
@@ -264,7 +280,8 @@ export function assessmentRoutes(app: FastifyInstance, db: Db) {
     const responses = late ? a.responses : ((req.body as any)?.responses ?? a.responses);
     const qs = loadQuestions(db, a.question_ids);
     db.tx(() => {
-      const g = gradeAndRecord(db, uid, 'mock', a.id, qs, responses);
+      const checked = a.mode === 'practice' && Array.isArray((req.body as any)?.checked) ? new Set<string>((req.body as any).checked.map(String)) : new Set<string>();
+      const g = gradeAndRecord(db, uid, 'mock', a.id, qs, responses, checked);
       const objDomain = new Map(db.all('SELECT id, domain_id FROM cert_objectives').map((o) => [o.id, o.domain_id]));
       const ds: Record<string, { correct: number; total: number; pct: number }> = {};
       for (const r of g.results) {

@@ -183,6 +183,33 @@ describe('learning journey', () => {
     assert.ok(d.skills.find((s: any) => s.id === 'data-foundations').mastery !== null);
   });
 
+  it('corrects a quiz question by question: a mistake enters the notebook at once, and only once', async () => {
+    const all = db.all("SELECT id, type, answer, extra FROM questions WHERE quiz_id = 'c00-quiz' ORDER BY ord");
+    const first = all[0];
+    const good = rightAnswer(first);
+    const wrong = [(good[0] + 1) % 2];
+    const uid = db.get("SELECT id FROM users WHERE email = 'demo@learndbt.dev'")!.id;
+    const entry = () => db.get('SELECT * FROM error_notebook WHERE user_id = ? AND question_id = ?', uid, first.id)!;
+    const before = entry().occurrences;
+    let r = await as('POST', '/api/quizzes/c00-quiz/check', { question_id: first.id, given: wrong });
+    assert.equal(r.statusCode, 200);
+    assert.equal(r.json().correct, false);
+    assert.ok('answer' in r.json() && r.json().notebook_id, 'the answer, the explanation and the notebook entry come back');
+    assert.equal(entry().occurrences, before + 1);
+    assert.equal(entry().resolved_at, null);
+    assert.equal((await as('PATCH', `/api/me/errors/${r.json().notebook_id}`, { note: 'Indentation = structure' })).statusCode, 200);
+    assert.equal(entry().note, 'Indentation = structure');
+    assert.equal((await as('POST', '/api/quizzes/c00-quiz/check', { question_id: 'nope', given: [0] })).statusCode, 400);
+    // The final attempt does not count the mistake a second time
+    const right = Object.fromEntries(all.map((q) => [q.id, rightAnswer(q)]));
+    await as('POST', '/api/quizzes/c00-quiz/attempts', { responses: { ...right, [first.id]: wrong }, checked: [first.id], duration_s: 30 });
+    assert.equal(entry().occurrences, before + 1, 'not counted twice');
+    // A correct answer resolves it
+    r = await as('POST', '/api/quizzes/c00-quiz/check', { question_id: first.id, given: good });
+    assert.equal(r.json().correct, true);
+    assert.notEqual(entry().resolved_at, null);
+  });
+
   it('runs a mock exam with domain analysis', async () => {
     let r = await as('POST', '/api/mock-exams/mock-quick/attempts', { mode: 'practice' });
     const id = r.json().attempt_id;

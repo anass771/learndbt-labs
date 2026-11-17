@@ -183,7 +183,7 @@ sudo bash infra/deploy/bootstrap.sh labs.votresite.com vous@votresite.com
 Le Workspace Service a accès au socket Docker : à exécuter sur des nœuds dédiés, ou à remplacer par un driver
 Kubernetes (voir [architecture §2.2](docs/02-architecture.md#22-séparation-des-responsabilités-et-sécurité)).
 Variables clés : `WORKSPACE_SECRET` (obligatoire, partagé API ↔ Workspace), `COOKIE_SECURE=true` derrière HTTPS,
-`WORKSPACE_NETWORK` (défaut `none`), `WORKSPACE_MEMORY`, `WORKSPACE_CPUS`, `WORKSPACE_IDLE_MINUTES`.
+`WORKSPACE_SOCKET_DIR` (dossier des sockets VS Code, un sous-dossier par apprenant ; les conteneurs apprenants n'ont aucun réseau), `WORKSPACE_MEMORY`, `WORKSPACE_CPUS`, `WORKSPACE_IDLE_MINUTES`.
 
 ## Sources
 

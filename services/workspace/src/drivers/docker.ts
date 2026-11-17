@@ -2,8 +2,10 @@
  * Docker driver — one hardened container per workspace, running VS Code (code-server).
  *
  * Isolation (D4, D14): non-root user, all capabilities dropped, no-new-privileges,
- * read-only root filesystem, internal network without Internet access, memory /
- * CPU / PID quotas. Only the workspace's own folder is mounted (at /workspace).
+ * read-only root filesystem, NO network at all (a learner's container cannot reach another one:
+ * VS Code runs without a password and is only reachable through a Unix socket in a folder
+ * mounted in this container alone), memory / CPU / PID quotas. Only the workspace's own folder
+ * is mounted (at /workspace).
  * Lifecycle (D6): stopped after inactivity, files persist on the volume (D7),
  * restarted on demand; a container built from an outdated image is re-created at
  * its next start so image updates reach everyone (D9).
@@ -15,6 +17,7 @@ import pty from 'node-pty';
 import { config } from '../config.js';
 import { metrics } from '../metrics.js';
 import { assertWorkspaceId, homeDir, resolveInside, toRel } from '../paths.js';
+import { type IdeTarget, waitForIde } from '../ide-target.js';
 import { type Driver, type ExecOptions, type ExecResult, profileEnv, SANDBOX_ENV, type WorkspaceProfile, type WorkspaceState } from './types.js';
 
 const SANDBOX_UID = 1000;
@@ -37,6 +40,31 @@ const name = (ws: string) => `ldl-${assertWorkspaceId(ws)}`;
 const envArgs = (extra: Record<string, string> = {}) =>
   Object.entries({ ...SANDBOX_ENV, HOME: '/workspace/.home', ...extra }).flatMap(([k, v]) => ['-e', `${k}=${v}`]);
 
+export const ideSocketDir = (ws: string) => path.join(config.socketDir, assertWorkspaceId(ws));
+export const ideSocketPath = (ws: string) => path.join(ideSocketDir(ws), 'ide.sock');
+/** Where the socket folder appears inside the container. */
+const IDE_MOUNT = '/run/ide';
+
+/**
+ * Arguments of `docker run` for one workspace. Pure (no Docker call) so the isolation rules can be tested:
+ * no network, no published port, only this workspace's folder and its own socket folder are mounted.
+ */
+export function buildRunArgs(ws: string, profile?: WorkspaceProfile): string[] {
+  return [
+    'run', '-d', '--name', name(ws), '--hostname', 'lab',
+    '--user', `${SANDBOX_UID}:${SANDBOX_UID}`,
+    '--network', 'none',
+    '--memory', config.limits.memory, '--memory-reservation', config.limits.memoryReservation,
+    '--cpus', config.limits.cpus, '--pids-limit', config.limits.pids,
+    '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+    '--read-only', '--tmpfs', '/tmp:rw,size=256m',
+    '-v', `${homeDir(ws)}:/workspace`, '-w', '/workspace',
+    '-v', `${ideSocketDir(ws)}:${IDE_MOUNT}`,
+    '--label', 'learndbt.workspace=' + ws,
+    ...envArgs({ ...profileEnv(profile, config.idleMinutes), IDE_SOCKET: `${IDE_MOUNT}/ide.sock` }), config.image,
+  ];
+}
+
 function containerCwd(ws: string, rel?: string) {
   const full = resolveInside(ws, rel ?? '');
   return path.posix.join('/workspace', toRel(ws, full));
@@ -49,23 +77,9 @@ const toBytes = (s: string) => {
   return Math.round(Number(m[1]) * (mult[m[2].toLowerCase()] ?? 1));
 };
 
-export async function waitForHttp(url: string, timeoutSeconds: number) {
-  const deadline = Date.now() + timeoutSeconds * 1000;
-  while (Date.now() < deadline) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(1000) });
-      if (r.status < 500) return true;
-    } catch { /* not ready yet */ }
-    await new Promise((res) => setTimeout(res, 250));
-  }
-  return false;
-}
-
 export class DockerDriver implements Driver {
   readonly name = 'docker' as const;
   private starting = new Map<string, Promise<{ status: 'running' | 'started' | 'created' }>>();
-  private networkReady = false;
-  private ips = new Map<string, string>();
   /** One `docker stats` call for all containers, shared for 5 s (supervision page, /metrics). */
   private statsCache: { at: number; data: Promise<Map<string, { cpu: number; mem: number | null; limit: number | null }>> } | null = null;
 
@@ -85,16 +99,6 @@ export class DockerDriver implements Driver {
     return data;
   }
 
-  private async ensureNetwork() {
-    if (this.networkReady || config.limits.network === 'none') return;
-    const r = await docker(['network', 'inspect', config.limits.network]);
-    if (r.code !== 0) {
-      const c = await docker(['network', 'create', '--internal', '--label', 'learndbt=sandbox', config.limits.network]);
-      if (c.code !== 0 && !/already exists/.test(c.stderr)) throw new Error(`Cannot create the sandbox network: ${c.stderr}`);
-    }
-    this.networkReady = true;
-  }
-
   async ensure(ws: string, profile?: WorkspaceProfile) {
     const pending = this.starting.get(ws);
     if (pending) return pending;
@@ -111,7 +115,7 @@ export class DockerDriver implements Driver {
     const home = homeDir(ws);
     fs.mkdirSync(path.join(home, '.home'), { recursive: true });
     try { fs.chownSync(home, SANDBOX_UID, SANDBOX_UID); fs.chownSync(path.join(home, '.home'), SANDBOX_UID, SANDBOX_UID); } catch { /* not root: rely on permissions */ }
-    await this.ensureNetwork();
+    this.prepareSocketDir(ws);
     const t0 = Date.now();
     const state = await docker(['inspect', '-f', '{{.State.Running}} {{.Image}}', name(ws)]);
     if (state.code === 0) {
@@ -124,50 +128,37 @@ export class DockerDriver implements Driver {
       } else {
         const r = await docker(['start', name(ws)]);
         if (r.code !== 0) throw new Error(`Cannot start workspace container: ${r.stderr}`);
-        this.ips.delete(ws);
         await this.waitReady(ws, t0);
         metrics.inc('ldl_workspace_starts_total');
         return { status: 'started' };
       }
     }
-    const r = await docker([
-      'run', '-d', '--name', name(ws), '--hostname', 'lab',
-      '--user', `${SANDBOX_UID}:${SANDBOX_UID}`,
-      '--network', config.limits.network,
-      '--memory', config.limits.memory, '--memory-reservation', config.limits.memoryReservation,
-      '--cpus', config.limits.cpus, '--pids-limit', config.limits.pids,
-      '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
-      '--read-only', '--tmpfs', '/tmp:rw,size=256m',
-      '-v', `${home}:/workspace`, '-w', '/workspace',
-      '--label', 'learndbt.workspace=' + ws,
-      ...envArgs(profileEnv(profile, config.idleMinutes)), config.image,
-    ]);
+    const r = await docker(buildRunArgs(ws, profile));
     if (r.code !== 0) throw new Error(`Cannot create workspace container: ${r.stderr}`);
-    this.ips.delete(ws);
     await this.waitReady(ws, t0);
     metrics.inc('ldl_workspace_creations_total');
     return { status: 'created' };
+  }
+
+  /** The folder that holds this workspace's VS Code socket: created for this workspace only, owned by the sandbox user. */
+  private prepareSocketDir(ws: string) {
+    const dir = ideSocketDir(ws);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
+    try { fs.chownSync(dir, SANDBOX_UID, SANDBOX_UID); } catch { /* not root: rely on permissions */ }
+    fs.rmSync(ideSocketPath(ws), { force: true });   // a socket left by a previous run
   }
 
   /** Waits until VS Code answers (critère d'acceptation n°1 : < 30 s) and records the duration. */
   private async waitReady(ws: string, t0: number) {
     const target = await this.ideTarget(ws);
     if (!target) return;
-    const ok = await waitForHttp(`http://${target.host}:${target.port}/healthz`, config.ideReadyTimeout);
+    const ok = await waitForIde(target, config.ideReadyTimeout);
     if (ok) metrics.observeStart((Date.now() - t0) / 1000);
     else metrics.inc('ldl_workspace_start_timeouts_total');
   }
 
-  async ideTarget(ws: string) {
-    if (config.limits.network === 'none') return null;
-    let ip = this.ips.get(ws);
-    if (!ip) {
-      const r = await docker(['inspect', '-f', `{{(index .NetworkSettings.Networks "${config.limits.network}").IPAddress}}`, name(ws)]);
-      ip = r.code === 0 ? r.stdout.trim() : '';
-      if (!ip) return null;
-      this.ips.set(ws, ip);
-    }
-    return { host: ip, port: config.ideContainerPort };
+  async ideTarget(ws: string): Promise<IdeTarget> {
+    return { socketPath: ideSocketPath(ws) };
   }
 
   async exec(ws: string, command: string, opts: ExecOptions = {}): Promise<ExecResult> {
@@ -186,17 +177,15 @@ export class DockerDriver implements Driver {
   async stop(ws: string) {
     const r = await docker(['stop', '-t', '5', name(ws)]);
     if (r.code === 0) metrics.inc('ldl_workspace_stops_total');
-    this.ips.delete(ws);
   }
 
   async destroy(ws: string) {
     await docker(['rm', '-f', name(ws)]);
-    this.ips.delete(ws);
+    fs.rmSync(ideSocketDir(ws), { recursive: true, force: true });
   }
 
   async restart(ws: string, profile?: WorkspaceProfile) {
     await docker(['rm', '-f', name(ws)]);
-    this.ips.delete(ws);
     await this.ensure(ws, profile);
   }
 
@@ -221,6 +210,6 @@ export class DockerDriver implements Driver {
 
   async info(ws: string) {
     const s = await docker(['inspect', '-f', '{{.State.Status}}', name(ws)]);
-    return { status: s.code === 0 ? s.stdout.trim() : 'not_created', environment: 'dbt Lab Workspace', image: config.image, ide: config.limits.network !== 'none' };
+    return { status: s.code === 0 ? s.stdout.trim() : 'not_created', environment: 'dbt Lab Workspace', image: config.image, ide: true };
   }
 }

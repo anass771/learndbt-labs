@@ -20,16 +20,18 @@ export const config = {
     memory: process.env.WORKSPACE_MEMORY ?? '1g',
     cpus: process.env.WORKSPACE_CPUS ?? '1',
     pids: process.env.WORKSPACE_PIDS ?? '256',
-    /** Internal Docker network (no Internet access) shared with the Workspace Service so it can reach VS Code. */
-    network: process.env.WORKSPACE_NETWORK ?? 'ldl-sandbox',
     /** Lower bound of the RAM really reserved per workspace (Docker soft limit). */
     memoryReservation: process.env.WORKSPACE_MEMORY_RESERVATION ?? '256m',
   },
+  /**
+   * Folder holding one sub-folder per workspace with the Unix socket of its VS Code. A workspace container mounts only its own
+   * sub-folder and has no network: nothing else can reach another learner's VS Code. Must be the same path on the host and
+   * inside the Workspace Service container (the Docker daemon resolves the mounts).
+   */
+  socketDir: process.env.WORKSPACE_SOCKET_DIR ?? path.join(path.dirname(process.env.WORKSPACE_DATA_DIR ?? path.join(repoRoot, '.data/workspaces')), 'sockets'),
   /** Port of the VS Code (code-server) reverse proxy: /ide/<workspace>/… */
   idePort: Number(process.env.IDE_PORT ?? 4101),
   ideHost: process.env.IDE_HOST ?? process.env.WORKSPACE_HOST ?? '127.0.0.1',
-  /** Port code-server listens on inside each workspace container. */
-  ideContainerPort: Number(process.env.IDE_CONTAINER_PORT ?? 13337),
   /** Max seconds to wait for VS Code to answer after a (re)start. */
   ideReadyTimeout: Number(process.env.IDE_READY_TIMEOUT ?? 45),
   /** Bearer token for GET /metrics (Prometheus). Metrics are disabled when empty. */

@@ -14,7 +14,7 @@ import pty from 'node-pty';
 import { config } from '../config.js';
 import { metrics } from '../metrics.js';
 import { homeDir, resolveInside } from '../paths.js';
-import { waitForHttp } from './docker.js';
+import { waitForIde } from '../ide-target.js';
 import { type Driver, type ExecOptions, type ExecResult, profileEnv, SANDBOX_ENV, type WorkspaceProfile, type WorkspaceState } from './types.js';
 
 const PATH = () => [config.sandboxBin, ...config.localPath.split(':').filter(Boolean), process.env.PATH ?? ''].join(':');
@@ -64,7 +64,7 @@ export class LocalDriver implements Driver {
     });
     this.ides.set(ws, { proc, port, startedAt: new Date().toISOString() });
     proc.on('exit', () => { if (this.ides.get(ws)?.proc === proc) this.ides.delete(ws); });
-    if (await waitForHttp(`http://127.0.0.1:${port}/healthz`, config.ideReadyTimeout)) metrics.observeStart((Date.now() - t0) / 1000);
+    if (await waitForIde({ host: '127.0.0.1', port }, config.ideReadyTimeout)) metrics.observeStart((Date.now() - t0) / 1000);
     metrics.inc('ldl_workspace_starts_total');
     return { status: 'started' as const };
   }

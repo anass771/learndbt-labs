@@ -1,4 +1,5 @@
 import type { IPty } from 'node-pty';
+import type { IdeTarget } from '../ide-target.js';
 
 export interface ExecResult { code: number; stdout: string; stderr: string; timedOut: boolean }
 
@@ -42,7 +43,7 @@ export interface Driver {
   /** Re-create the runtime from the current image, keeping the user's files and settings. */
   restart(ws: string, profile?: WorkspaceProfile): Promise<void>;
   /** Where VS Code answers for this workspace (null if the driver cannot serve an IDE). */
-  ideTarget(ws: string): Promise<{ host: string; port: number } | null>;
+  ideTarget(ws: string): Promise<IdeTarget | null>;
   state(ws: string, withStats?: boolean): Promise<WorkspaceState>;
   /** Workspaces currently running (used to resume idle tracking after a service restart). */
   running(): Promise<string[]>;

@@ -140,8 +140,8 @@ describe('learning journey', () => {
 
   it('builds the dashboard, plan and next step', async () => {
     const d = (await as('GET', '/api/me/dashboard')).json();
-    assert.equal(d.progress.modules_total, 28 + 38, 'the SQL Bootcamp is part of the journey');
-    assert.deepEqual(d.trajectory.map((p: any) => p.phase), [0, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'SQL right after Start here, then the book');
+    assert.equal(d.progress.modules_total, 28, 'the SQL Bootcamp is a bonus: not counted in the journey');
+    assert.deepEqual(d.trajectory.map((p: any) => p.phase), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'the journey is the book only: the SQL Bootcamp is a bonus');
     assert.equal(d.next_step.type, 'lesson');
     assert.equal(d.next_step.id, 'c00-s00');
     const p = (await as('GET', '/api/me/plan')).json();

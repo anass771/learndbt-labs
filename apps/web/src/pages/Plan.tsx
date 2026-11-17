@@ -40,7 +40,7 @@ export default function Plan() {
           <section className="phase" key={ph.phase} aria-labelledby={`phase-${ph.phase}`}>
             <div className="stack" style={{ gap: 6 }}>
               <span className="phase-num">{ph.phase >= 10 ? ph.code : tx('PART {0}', ph.code)}</span>
-              <h2 className="phase-name" id={`phase-${ph.phase}`}>{t(ph.title)}</h2>
+              <h2 className="phase-name" id={`phase-${ph.phase}`}>{t(ph.title)} {ph.phase >= 10 && <span className="badge outline" style={{ marginLeft: 6, verticalAlign: 3 }}>{t('Bonus')}</span>}</h2>
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>{t(ph.description)}</p>
               <div className="row" style={{ marginTop: 8 }}><div className="grow"><Progress value={ph.pct} size="thin" tone={ph.status === 'completed' ? 'success' : undefined} label={t('Phase {0} progress', ph.code)} /></div><span className="num" style={{ fontWeight: 700, fontSize: 13 }}>{ph.pct}%</span></div>
               <StatusBadge status={ph.status} />

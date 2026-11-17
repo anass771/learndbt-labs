@@ -67,7 +67,9 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const uid = req.user!.id;
     const session = activeSession(db, uid);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
-    const states = moduleStates(db, uid, session.module_ids);
+    const all = moduleStates(db, uid, session.module_ids);
+    // The SQL Bootcamp is a bonus: it is not part of the journey, of the progress or of the daily mission (it stays in the plan and its own page).
+    const states = all.filter((s) => s.phase < 10).length ? all.filter((s) => s.phase < 10) : all;
     const skills = skillsMastery(db, uid, session.module_ids);
     const items = states.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
     const done = states.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
@@ -145,9 +147,11 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const session = activeSession(db, req.user!.id);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
     const states = moduleStates(db, req.user!.id, session.module_ids);
-    const items = states.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
-    const done = states.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
-    const remainingMin = states.filter((s) => s.status !== 'completed').reduce((a, s) => a + Math.round(s.minutes * (1 - s.pct / 100)), 0);
+    // Progress and remaining time count the book only: the SQL Bootcamp is a bonus (shown in the plan, marked as such).
+    const core = states.filter((s) => s.phase < 10).length ? states.filter((s) => s.phase < 10) : states;
+    const items = core.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
+    const done = core.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
+    const remainingMin = core.filter((s) => s.status !== 'completed').reduce((a, s) => a + Math.round(s.minutes * (1 - s.pct / 100)), 0);
     return {
       session: { plan_id: session.plan_id, plan_name: session.plan_name, weekly_hours: session.weekly_hours, target_date: session.target_date, started_at: session.started_at, starting_point: session.starting_point },
       pct: items ? Math.round((done / items) * 100) : 0,

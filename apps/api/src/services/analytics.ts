@@ -80,7 +80,12 @@ export function moduleStates(db: Db, userId: number, moduleIds: string[]): Modul
     const q = quizzes.get(m.id);
     const total = Number(l.total) + Number(lb.total) + (q ? 1 : 0);
     const done = Number(l.done ?? 0) + Number(lb.done ?? 0) + (q?.passed ? 1 : 0);
-    const pct = total ? Math.round((done / total) * 100) : 0;
+    // A chapter is validated by its checks, not by reading: the quiz passed (score at the pass mark, 70 %) and every lab passed.
+    // A chapter without quiz nor lab is done when all its lessons are.
+    const hasGate = Number(lb.total) > 0 || !!q;
+    const validated = hasGate ? ((Number(lb.total) === 0 || Number(lb.done ?? 0) >= Number(lb.total)) && (!q || !!q.passed)) : (total > 0 && done === total);
+    const raw = total ? Math.round((done / total) * 100) : 0;
+    const pct = validated ? 100 : Math.min(raw, 99);
     const started = done > 0 || Number(lb.started ?? 0) > 0 || Number(q?.attempts ?? 0) > 0;
     const data = json.parse<any>(m.data, {});
     return {

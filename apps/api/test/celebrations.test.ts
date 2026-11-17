@@ -47,14 +47,15 @@ describe('celebrations', async () => {
     assert.deepEqual(celebrate(db, uid, { type: 'lab', id: labs[0] }), []);
   });
 
-  it('celebrates the module when its last item is done, module first', async () => {
+  it('celebrates the module as soon as it is validated: quiz passed and labs passed (reading is not required)', async () => {
     const r = db.run('INSERT INTO quiz_attempts (user_id, quiz_id, module_id, total, correct, score_pct, passed, duration_s) VALUES (?,?,?,?,?,?,?,?)', uid, quiz.id, moduleId, 10, 9, 90, 1, 60);
     const q = celebrate(db, uid, { type: 'quiz', attemptId: Number(r.lastInsertRowid) });
-    assert.deepEqual(q.map((c) => c.kind), ['quiz']);
+    assert.deepEqual(q.map((c) => c.kind), ['quiz', 'module']);
     assert.equal(q[0].stats.first_try, true);
+    // The remaining lessons do not celebrate the module a second time.
     for (const l of lessons.slice(1, -1)) await call('POST', `/api/lessons/${l}/complete`);
     const last = await call('POST', `/api/lessons/${lessons.at(-1)}/complete`);
-    assert.deepEqual(last.celebrations.map((c: any) => c.kind), lessons.length > 1 ? ['module', 'lesson'] : ['module']);
+    assert.ok(!last.celebrations.some((c: any) => c.kind === 'module'));
   });
 
   it('does not celebrate a failed quiz', () => {

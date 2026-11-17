@@ -67,9 +67,8 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const uid = req.user!.id;
     const session = activeSession(db, uid);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
-    const all = moduleStates(db, uid, session.module_ids);
-    // The SQL Bootcamp is a bonus: it is not part of the journey, of the progress or of the daily mission (it stays in the plan and its own page).
-    const states = all.filter((s) => s.phase < 10).length ? all.filter((s) => s.phase < 10) : all;
+    // The SQL Bootcamp is part of the plan like the book chapters: journey, progress and daily mission include it.
+    const states = moduleStates(db, uid, session.module_ids);
     const skills = skillsMastery(db, uid, session.module_ids);
     const items = states.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
     const done = states.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
@@ -147,8 +146,8 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const session = activeSession(db, req.user!.id);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
     const states = moduleStates(db, req.user!.id, session.module_ids);
-    // Progress and remaining time count the book only: the SQL Bootcamp is a bonus (shown in the plan, marked as such).
-    const core = states.filter((s) => s.phase < 10).length ? states.filter((s) => s.phase < 10) : states;
+    // Progress and remaining time count the whole plan, the SQL Bootcamp included.
+    const core = states;
     const items = core.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
     const done = core.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
     const remainingMin = core.filter((s) => s.status !== 'completed').reduce((a, s) => a + Math.round(s.minutes * (1 - s.pct / 100)), 0);

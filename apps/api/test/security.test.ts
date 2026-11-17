@@ -46,6 +46,20 @@ describe('hardening', () => {
     assert.equal(last, 429);
   });
 
+  it('behind Caddy + nginx (TRUST_PROXY=2), the client address is the one Caddy saw, not one made up by the visitor', async () => {
+    const saved = config.trustProxy;
+    config.trustProxy = 2;
+    const proxied = buildApp(new Db(':memory:'));
+    proxied.get('/api/test-ip', async (req) => ({ ip: req.ip }));
+    await proxied.listen({ port: 0, host: '127.0.0.1' });
+    const port = (proxied.server.address() as any).port;
+    const ip = async (xff: string) => (await (await fetch(`http://127.0.0.1:${port}/api/test-ip`, { headers: { 'x-forwarded-for': xff } })).json()).ip;
+    try {
+      assert.equal(await ip('1.2.3.4, 10.0.0.2'), '1.2.3.4', 'client, then Caddy');
+      assert.equal(await ip('6.6.6.6, 1.2.3.4, 10.0.0.2'), '1.2.3.4', 'an address sent by the visitor is ignored');
+    } finally { await proxied.close(); config.trustProxy = saved; }
+  });
+
   it('adds security headers to API answers and never caches them', async () => {
     const r = await app.inject({ method: 'GET', url: '/api/health' });
     assert.equal(r.headers['x-content-type-options'], 'nosniff');

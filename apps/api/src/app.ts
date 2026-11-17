@@ -17,7 +17,11 @@ import { feedbackRoutes } from './routes/feedback.js';
 import { workspace } from './services/workspaceClient.js';
 
 export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024, trustProxy: typeof config.trustProxy === 'number' ? ((_addr: string, hop: number) => hop <= (config.trustProxy as number)) : config.trustProxy });
+  // TRUST_PROXY=n: the n proxies in front of the API (Caddy + nginx = 2) are trusted, so req.ip is the address that reached
+  // the first proxy. Hop 0 is the closest proxy: trusting hops 0..n-1 (and not hop n) keeps an address made up by the
+  // visitor in X-Forwarded-For from being taken as theirs (it would bypass the sign-in limits).
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024,
+    trustProxy: typeof config.trustProxy === 'number' ? ((_addr: string, hop: number) => hop < (config.trustProxy as number)) : config.trustProxy });
   app.register(cookie);
   // Accept empty JSON bodies (e.g. POST /lessons/:id/complete) instead of failing with 400.
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {

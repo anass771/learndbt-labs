@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { BrandMark } from '../../components/ui';
+import { ThemeToggle } from '../../components/Shell';
 import { LangSwitch } from '../../i18n/LangSwitch';
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
@@ -37,6 +38,7 @@ function Header() {
         </nav>
         <span className="sp" />
         <LangSwitch />
+        <ThemeToggle />
         {user ? <Link className="l-btn p" to="/app">{t('Open my dashboard')}</Link> : (
           <>
             <Link className="l-btn" to="/login">{t('Sign in')}</Link>
@@ -53,7 +55,9 @@ export default function Landing() {
   const { user } = useAuth();
   const c = data?.counts;
   const domains: any[] = [...(data?.certification ?? [])].filter((d) => d.weight > 0).sort((a, b) => b.weight - a.weight);
-  const modules: any[] = data?.modules ?? [];
+  // the book's chapters only (parts 0–IX); the SQL Bootcamp parts come after
+  const modules: any[] = (data?.modules ?? []).filter((m: any) => m.phase <= 9);
+  const parts = (data?.phases ?? []).filter((p: any) => p.phase <= 9).length || 10;
   const cta = user ? { to: '/app', label: t('Open my dashboard') } : { to: '/register', label: t('Request access') };
 
   // chapter range of a step = positions (book order) of the chapters of its parts
@@ -130,7 +134,7 @@ export default function Landing() {
       </div></section>
 
       <div className="numbers"><div className="l-wrap g">
-        <div><b>{c?.modules ?? '—'}</b><span>{tx('chapters of the dbt-bible, in {0} parts', data?.phases?.length ?? 10)}</span></div>
+        <div><b>{data ? modules.length : '—'}</b><span>{tx('chapters of the dbt-bible, in {0} parts', parts)}</span></div>
         <div><b>{c?.questions ?? '—'}</b><span>{t('quiz questions with explanations')}</span></div>
         <div><b>3</b><span>{t('timed mock exams')}</span></div>
         <div><b>{domains.length || 7}</b><span>{t('exam domains covered')}</span></div>

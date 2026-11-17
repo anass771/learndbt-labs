@@ -11,6 +11,7 @@ import { AppShell } from './components/Shell';
 import { Loading } from './components/ui';
 import Landing from './pages/public/Landing';
 import PathsPage from './pages/public/Paths';
+import Demo from './pages/public/Demo';
 import CertificationInfo from './pages/public/CertificationInfo';
 import { Login, Register } from './pages/public/Auth';
 import AccountStatus from './pages/public/AccountStatus';
@@ -73,6 +74,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/paths" element={<PathsPage />} />
+        <Route path="/demo" element={<Demo />} />
         <Route path="/certification" element={<CertificationInfo />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

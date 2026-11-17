@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
-import { BrandMark } from '../../components/ui';
-import { ThemeToggle } from '../../components/Shell';
-import { LangSwitch } from '../../i18n/LangSwitch';
+import { LandingHeader, LandingFooter, Shot } from './LandingChrome';
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
 import '../../styles/landing.css';
@@ -24,32 +22,6 @@ const STEPS: { phases: number[]; title: string; text: string; tone: string }[] =
 ];
 const STEP_POS = [{ left: 0, top: 270 }, { left: 250, top: 50 }, { left: 500, top: 260 }, { left: 760, top: 40 }, { left: 890, top: 300 }];
 
-function Header() {
-  const { user } = useAuth();
-  return (
-    <header>
-      <div className="l-wrap l-bar">
-        <Link className="logo" to="/"><BrandMark size={32} /> {t('LearnDBT Labs')}</Link>
-        <nav aria-label={t('Public')}>
-          <Link to="/paths">{t('Learning paths')}</Link>
-          <Link to="/certification">{t('Certification')}</Link>
-          <a href="#programme">{t('Curriculum')}</a>
-          <a href="#faq">{t('FAQ')}</a>
-        </nav>
-        <span className="sp" />
-        <LangSwitch />
-        <ThemeToggle />
-        {user ? <Link className="l-btn p" to="/app">{t('Open my dashboard')}</Link> : (
-          <>
-            <Link className="l-btn" to="/login">{t('Sign in')}</Link>
-            <Link className="l-btn p" to="/register">{t('Request access')}</Link>
-          </>
-        )}
-      </div>
-    </header>
-  );
-}
-
 export default function Landing() {
   const { data } = useApi<any>('/catalog');
   const { user } = useAuth();
@@ -57,6 +29,7 @@ export default function Landing() {
   const domains: any[] = [...(data?.certification ?? [])].filter((d) => d.weight > 0).sort((a, b) => b.weight - a.weight);
   // the book's chapters only (parts 0–IX); the SQL Bootcamp parts come after
   const modules: any[] = (data?.modules ?? []).filter((m: any) => m.phase <= 9);
+  const sqlMods = (data?.modules ?? []).filter((m: any) => m.phase > 9).length;
   const parts = (data?.phases ?? []).filter((p: any) => p.phase <= 9).length || 10;
   const cta = user ? { to: '/app', label: t('Open my dashboard') } : { to: '/register', label: t('Request access') };
 
@@ -70,7 +43,7 @@ export default function Landing() {
   return (
     <div className="lp">
       <div className="blob b1" /><div className="blob b2" /><div className="blob b3" />
-      <Header />
+      <LandingHeader />
 
       <div className="l-hero"><div className="l-wrap">
         <div>
@@ -100,6 +73,21 @@ export default function Landing() {
           {domains.map((d) => <span className="l-chip" key={d.id}><b>{String(d.code).padStart(2, '0')}</b> {d.name} · {d.weight} %</span>)}
         </div></div></div>
       )}
+
+      <section className="demo" id="demo"><div className="l-wrap">
+        <div className="sh c"><span className="kick">{t('The platform in action')}</span><h2>{tx('This is what you do, {0}', <em>{t('day after day.')}</em>)}</h2><p className="sub">{t('Real screenshots of the platform: you already know where you are heading.')}</p></div>
+        {[
+          ['today', '1 · Your day', 'A mission of the day, a clear path.', 'Every morning, the platform tells you what to do and how long it takes.', ['Spaced review of your mistakes', "This week's lessons, labs and quizzes", 'Exam date and countdown']],
+          ['lesson', '2 · Learn', 'Short lessons, step by step.', 'Analogies, examples, and a quiz at the end of each chapter. Everything in French or English.', ['One idea at a time, with analogies, examples and code.', 'English ↔ French glossary in tooltips', 'Notes and highlights to keep']],
+          ['cert', '3 · Prepare', 'An honest readiness score.', 'Progress, quizzes, labs, mock exams and regularity: you see your level, domain by domain.', ['Progress per exam domain', 'Error Notebook that empties over time', 'Timed mock exams']],
+        ].map(([img, step, title, text, items], i) => (
+          <div className={`rowd ${i % 2 ? 'rev' : ''}`} key={img as string}>
+            <div className="txt"><span className="step">{t(step as string)}</span><h3>{t(title as string)}</h3><p>{t(text as string)}</p><ul>{(items as string[]).map((x) => <li key={x}>{t(x)}</li>)}</ul></div>
+            <div className="frame"><div className="fb"><i /><i /><i /></div><Shot name={img as string} alt={t(title as string)} /></div>
+          </div>
+        ))}
+        <div style={{ textAlign: 'center' }}><Link className="l-btn g l" to="/demo">{tx('Explore all {0} features', 20)} →</Link></div>
+      </div></section>
 
       <section id="programme"><div className="l-wrap">
         <div className="sh c"><span className="kick">{t('Your path')}</span><h2>{tx('From the first {0} to the mock exam.', <em>select</em>)}</h2><p className="sub">{t('A guided path: short lessons, labs and a quiz at every step.')}</p></div>
@@ -132,6 +120,15 @@ export default function Landing() {
           <ul className="ticks"><li><span>{tx('{0} with dbt, Git and DuckDB.', <b>{t('A real terminal')}</b>)}</span></li><li><span>{tx('{0} with autocompletion.', <b>{t('SQL/YAML editor')}</b>)}</span></li><li><span>{tx('{0}: go back whenever you want.', <b>{t('Version history')}</b>)}</span></li></ul>
           <Link className="l-btn p" to="/paths">{t('Discover a lab')} →</Link></div>
       </div></section>
+
+      <section style={{ paddingTop: 0 }}><div className="l-wrap"><div className="bonus">
+        <div><span className="tag">{t('★ Bonus included')}</span>
+          <h3>{tx('The SQL Bootcamp, {0}', <em>{t('included as a bonus.')}</em>)}</h3>
+          <p>{t('Starting from zero in SQL? A full course is added to every plan: follow it when you need it, before or during dbt.')}</p>
+          <p style={{ margin: 0, fontSize: 15 }}>{tx('From your first {0} to window functions, with exercises that run in your browser.', <code>SELECT</code>)}</p>
+          <div className="nums"><div><b>{sqlMods || '—'}</b><span>{t('modules')}</span></div><div><b>3</b><span>{t('levels + projects')}</span></div></div></div>
+        <div className="frame"><div className="fb"><i /><i /><i /></div><Shot name="sqllab" alt={t('SQL exercises in your browser')} /></div>
+      </div></div></section>
 
       <div className="numbers"><div className="l-wrap g">
         <div><b>{data ? modules.length : '—'}</b><span>{tx('chapters of the dbt-bible, in {0} parts', parts)}</span></div>
@@ -171,12 +168,7 @@ export default function Landing() {
 
       <div className="l-wrap" style={{ paddingBottom: 100 }}><div className="final"><h2>{tx('Ready to {0} your dbt certification?', <em>{t('pass')}</em>)}</h2><p>{t('Request your access today, start tonight.')}</p><Link className="l-btn l" to={cta.to}>{cta.label} →</Link></div></div>
 
-      <footer><div className="l-wrap"><div className="cols">
-        <div><div className="logo" style={{ color: 'var(--ink)' }}><BrandMark size={32} /> {t('LearnDBT Labs')}</div><p style={{ margin: '14px 0 0', maxWidth: 300 }}>{t('Hands-on training for dbt and the Analytics Engineer job.')}</p></div>
-        <div><h5>{t('Training')}</h5><Link to="/paths">{t('Learning paths')}</Link><a href="#programme">{t('Curriculum')}</a></div>
-        <div><h5>{t('Certification')}</h5><Link to="/certification">{t('Exam domains')}</Link><Link to="/certification">{t('Mock exams')}</Link></div>
-        <div><h5>{t('Account')}</h5><Link to="/login">{t('Sign in')}</Link><Link to="/register">{t('Request access')}</Link><Link to="/privacy">{t('Privacy')}</Link></div>
-      </div><div className="legal"><span>© LearnDBT Labs</span><span>{t('Not affiliated with dbt Labs. “dbt” is a trademark of dbt Labs, Inc.')}</span></div></div></footer>
+      <LandingFooter />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 /** Hardening: sign-in limits, headers, one-time links removed from the archive, open redirects. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import nodemailer from 'nodemailer';
 import { buildApp } from '../src/app.js';
 import { config } from '../src/config.js';
 import { Db } from '../src/db.js';
@@ -56,7 +55,7 @@ describe('hardening', () => {
 
   it('removes the one-time password link from the archive once the email is sent', async () => {
     const sent: { to: string; text: string }[] = [];
-    setTransportForTests({ sendMail: async (m: any) => { sent.push({ to: String(m.to), text: String(m.text) }); return {}; } } as unknown as nodemailer.Transporter);
+    setTransportForTests({ sendMail: async (m: any) => { sent.push({ to: String(m.to), text: String(m.text) }); return {}; } } as any);
     config.smtp.host = 'smtp.test';
     db.run('DELETE FROM email_outbox');
     const id = enqueueEmail(db, 'someone@x.io', 'password_reset', 'en', { name: 'Someone', link: 'https://x.io/reset-password?token=SECRETTOKEN123', minutes: 60 })!;

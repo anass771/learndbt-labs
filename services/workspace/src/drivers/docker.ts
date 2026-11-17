@@ -117,15 +117,21 @@ export class DockerDriver implements Driver {
     try { fs.chownSync(home, SANDBOX_UID, SANDBOX_UID); fs.chownSync(path.join(home, '.home'), SANDBOX_UID, SANDBOX_UID); } catch { /* not root: rely on permissions */ }
     this.prepareSocketDir(ws);
     const t0 = Date.now();
-    const state = await docker(['inspect', '-f', '{{.State.Running}} {{.Image}}', name(ws)]);
+    const state = await docker(['inspect', '-f', '{{.State.Running}} {{.Image}} {{.HostConfig.NetworkMode}}', name(ws)]);
     if (state.code === 0) {
-      const [running, image] = state.stdout.trim().split(' ');
-      if (running === 'true') return { status: 'running' };
+      const [running, image, network] = state.stdout.trim().split(' ');
+      // A container created before the isolation (on the shared network, without its VS Code socket) is re-created, even
+      // while running: otherwise its VS Code stays unreachable until it stops. Files are kept (they live on the volume).
+      if (network !== 'none') {
+        await docker(['rm', '-f', name(ws)]);
+        metrics.inc('ldl_workspace_recreated_total');
+      } else if (running === 'true') return { status: 'running' };
       // Stopped: re-create from the latest image if it changed (D9), otherwise just start.
-      if (image !== (await this.imageId())) {
+      else if (image !== (await this.imageId())) {
         await docker(['rm', '-f', name(ws)]);
         metrics.inc('ldl_workspace_recreated_total');
       } else {
+        this.clearSocket(ws);
         const r = await docker(['start', name(ws)]);
         if (r.code !== 0) throw new Error(`Cannot start workspace container: ${r.stderr}`);
         await this.waitReady(ws, t0);
@@ -133,6 +139,7 @@ export class DockerDriver implements Driver {
         return { status: 'started' };
       }
     }
+    this.clearSocket(ws);
     const r = await docker(buildRunArgs(ws, profile));
     if (r.code !== 0) throw new Error(`Cannot create workspace container: ${r.stderr}`);
     await this.waitReady(ws, t0);
@@ -145,7 +152,14 @@ export class DockerDriver implements Driver {
     const dir = ideSocketDir(ws);
     fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
     try { fs.chownSync(dir, SANDBOX_UID, SANDBOX_UID); } catch { /* not root: rely on permissions */ }
-    fs.rmSync(ideSocketPath(ws), { force: true });   // a socket left by a previous run
+  }
+
+  /**
+   * Removes a socket left by a previous run. Only right before the container (re)starts: removing the socket of a
+   * running VS Code would cut it off (it keeps listening on a file nobody can open any more).
+   */
+  private clearSocket(ws: string) {
+    fs.rmSync(ideSocketPath(ws), { force: true });
   }
 
   /** Waits until VS Code answers (critère d'acceptation n°1 : < 30 s) and records the duration. */

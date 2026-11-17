@@ -17,8 +17,15 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ldl-iso-'));
 process.env.WORKSPACE_DATA_DIR = path.join(tmp, 'workspaces');
 process.env.WORKSPACE_SOCKET_DIR = path.join(tmp, 'sockets');
 process.env.WORKSPACE_SECRET = 'isolation-secret';
+process.env.IDE_READY_TIMEOUT = '1';
+// A fake `docker` on the PATH: `inspect` answers what FAKE_INSPECT says, every call is written to a log.
+const bin = path.join(tmp, 'bin');
+fs.mkdirSync(bin, { recursive: true });
+const dockerLog = path.join(tmp, 'docker.log');
+fs.writeFileSync(path.join(bin, 'docker'), `#!/bin/sh\necho "$*" >> "${dockerLog}"\nif [ "$1" = inspect ]; then echo "$FAKE_INSPECT"; fi\nif [ "$1" = image ]; then echo img1; fi\nexit 0\n`, { mode: 0o755 });
+process.env.PATH = `${bin}:${process.env.PATH}`;
 
-const { buildRunArgs, ideSocketDir, ideSocketPath } = await import('../src/drivers/docker.js');
+const { buildRunArgs, DockerDriver, ideSocketDir, ideSocketPath } = await import('../src/drivers/docker.js');
 const { createIdeProxy } = await import('../src/ide-proxy.js');
 const { config } = await import('../src/config.js');
 
@@ -121,6 +128,28 @@ describe('VS Code proxy over Unix sockets', () => {
     assert.ok(ok.ok && ok.data.includes(`socket-of-${A}`), ok.data);
     const denied = await upgrade(B, sign(A));
     assert.equal(denied.ok, false, 'a token for another workspace cannot open this WebSocket');
+  });
+});
+
+describe('starting a workspace (docker driver)', () => {
+  const C = 'ws_cccccc333333';
+  const calls = () => (fs.existsSync(dockerLog) ? fs.readFileSync(dockerLog, 'utf8').trim().split('\n') : []);
+  it('leaves the VS Code socket of a running workspace alone', async () => {
+    fs.rmSync(dockerLog, { force: true });
+    fs.mkdirSync(ideSocketDir(C), { recursive: true });
+    fs.writeFileSync(ideSocketPath(C), '');
+    process.env.FAKE_INSPECT = 'true img1 none';
+    assert.deepEqual(await new DockerDriver().ensure(C), { status: 'running' });
+    assert.ok(fs.existsSync(ideSocketPath(C)), 'removing it would cut the learner off from VS Code');
+    assert.ok(!calls().some((c) => c.startsWith('run') || c.startsWith('rm')));
+  });
+  it('re-creates a container from before the isolation (shared network), even while it runs', async () => {
+    fs.rmSync(dockerLog, { force: true });
+    process.env.FAKE_INSPECT = 'true img1 ldl-sandbox';
+    assert.deepEqual(await new DockerDriver().ensure(C), { status: 'created' });
+    const log = calls();
+    assert.ok(log.some((c) => c.startsWith(`rm -f ldl-${C}`)), 'the old container is removed (files stay on the volume)');
+    assert.ok(log.some((c) => c.startsWith('run') && c.includes('--network none')), 'and created again without network');
   });
 });
 

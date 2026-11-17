@@ -234,22 +234,5 @@ export const DEMO: DemoGroup[] = [
         ]
       }
     ]
-  },
-  {
-    "title": "For trainers",
-    "sub": "A portal to follow learners and manage the content.",
-    "items": [
-      {
-        "key": "admin-learners",
-        "label": "Trainer portal",
-        "title": "Follow every learner",
-        "desc": "Progress, scores, activity, cohorts.",
-        "bullets": [
-          "Access requests to approve",
-          "Cohorts, discussions and feedback",
-          "Audit log and emails"
-        ]
-      }
-    ]
   }
 ];

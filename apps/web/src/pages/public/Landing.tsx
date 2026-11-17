@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { LandingHeader, LandingFooter, Shot } from './LandingChrome';
+import { DEMO } from './demoData';
+
+const DEMO_COUNT = DEMO.reduce((n, g) => n + g.items.length, 0);
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
 import '../../styles/landing.css';
@@ -86,7 +89,7 @@ export default function Landing() {
             <div className="frame"><div className="fb"><i /><i /><i /></div><Shot name={img as string} alt={t(title as string)} /></div>
           </div>
         ))}
-        <div style={{ textAlign: 'center' }}><Link className="l-btn g l" to="/demo">{tx('Explore all {0} features', 20)} →</Link></div>
+        <div style={{ textAlign: 'center' }}><Link className="l-btn g l" to="/demo">{tx('Explore all {0} features', DEMO_COUNT)} →</Link></div>
       </div></section>
 
       <section id="programme"><div className="l-wrap">

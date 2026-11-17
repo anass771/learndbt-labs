@@ -1,5 +1,6 @@
 import type { IPty } from 'node-pty';
 import type { IdeTarget } from '../ide-target.js';
+import { promptName } from '../prompt.js';
 
 export interface ExecResult { code: number; stdout: string; stderr: string; timedOut: boolean }
 
@@ -71,7 +72,7 @@ export const SANDBOX_ENV = {
 
 export function profileEnv(p: WorkspaceProfile = {}, idleMinutes: number): Record<string, string> {
   const env: Record<string, string> = { IDLE_STOP_MINUTES: String(idleMinutes) };
-  if (p.user_name) { env.USER_NAME = p.user_name; env.GIT_AUTHOR_NAME = p.user_name; env.GIT_COMMITTER_NAME = p.user_name; }
+  if (p.user_name) { env.USER_NAME = p.user_name; env.PROMPT_NAME = promptName(p.user_name); env.GIT_AUTHOR_NAME = p.user_name; env.GIT_COMMITTER_NAME = p.user_name; }
   if (p.user_email) { env.USER_EMAIL = p.user_email; env.GIT_AUTHOR_EMAIL = p.user_email; env.GIT_COMMITTER_EMAIL = p.user_email; }
   if (p.course) env.COURSE = p.course;
   if (p.level) env.LEVEL = p.level;

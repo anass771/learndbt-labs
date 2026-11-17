@@ -123,3 +123,22 @@ describe('VS Code proxy over Unix sockets', () => {
     assert.equal(denied.ok, false, 'a token for another workspace cannot open this WebSocket');
   });
 });
+
+describe('terminal prompt', async () => {
+  const { promptName, promptPs1 } = await import('../src/prompt.js');
+  const { profileEnv } = await import('../src/drivers/types.js');
+  it("shows the learner's name, without accents, spaces or symbols", () => {
+    assert.equal(promptName('Léa Martin'), 'lea-martin');
+    assert.equal(promptName("José-Éric  O'Neil"), 'jose-eric-o-neil');
+    assert.equal(promptName('Anass'), 'anass');
+    assert.equal(promptName(''), 'learner');
+    assert.equal(promptName(undefined), 'learner');
+    assert.equal(promptName('!!!'), 'learner');
+    assert.ok(promptName('A'.repeat(80)).length <= 24);
+    assert.match(promptPs1('Léa Martin'), /lea-martin@lab/);
+  });
+  it('is sent to the workspace with the profile (PROMPT_NAME)', () => {
+    assert.equal(profileEnv({ user_name: 'Léa Martin' }, 30).PROMPT_NAME, 'lea-martin');
+    assert.equal(profileEnv({}, 30).PROMPT_NAME, undefined, 'without a name the shell falls back to "learner"');
+  });
+});

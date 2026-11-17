@@ -95,9 +95,8 @@ EOF
 fi
 grep -q '^METRICS_TOKEN=' .env && grep '^METRICS_TOKEN=' .env | cut -d= -f2- > infra/monitoring/metrics_token && chmod 644 infra/monitoring/metrics_token
 
-say "Réseau isolé des workspaces et dossier des données"
-docker network inspect ldl-sandbox >/dev/null 2>&1 || docker network create --internal --label learndbt=sandbox ldl-sandbox >/dev/null
-mkdir -p "$DATA_DIR" /srv/learndbt/backups
+say "Dossiers des données et des sockets VS Code (les conteneurs apprenants n'ont aucun réseau)"
+mkdir -p "$DATA_DIR" /srv/learndbt/backups /srv/learndbt/sockets
 
 say "Image des workspaces (VS Code + dbt + DuckDB) — 5 à 15 min la première fois"
 docker build -f infra/workspace-image/Dockerfile -t learndbt-workspace:latest .

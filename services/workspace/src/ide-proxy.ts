@@ -1,8 +1,9 @@
 /**
  * Reverse proxy to each learner's VS Code (code-server): /ide/<workspace>/…
  *
- * - code-server runs with --auth none on an internal network: it is only reachable
- *   through this proxy, which authenticates every request and WebSocket.
+ * - code-server runs with --auth none, reachable ONLY through this proxy (which authenticates every request and
+ *   WebSocket): in production through a Unix socket in a folder mounted in that workspace's container alone, the
+ *   container having no network. A learner therefore cannot reach another learner's VS Code.
  * - Entry point /ide/<ws>/__open?token=…&folder=… validates the short-lived token signed
  *   by the platform, sets an HttpOnly cookie scoped to /ide/<ws>/, starts the workspace
  *   if needed and redirects into VS Code.
@@ -16,6 +17,7 @@ import { verifyToken } from './app.js';
 import type { Driver } from './drivers/types.js';
 import { metrics } from './metrics.js';
 import { homeDir } from './paths.js';
+import { ideHealthy, proxyTarget } from './ide-target.js';
 
 const PATH_RE = /^\/ide\/(ws_[a-z0-9]{6,32})(\/.*)?$/;
 const COOKIE = 'ldl_ide';
@@ -44,13 +46,13 @@ export function createIdeProxy(driver: Driver) {
   /** Returns the upstream, starting the workspace if it was stopped for inactivity. */
   async function target(ws: string) {
     let t = await driver.ideTarget(ws);
-    const alive = t ? await fetch(`http://${t.host}:${t.port}/healthz`, { signal: AbortSignal.timeout(1500) }).then(() => true).catch(() => false) : false;
+    const alive = t ? await ideHealthy(t, 1500) : false;
     if (!alive) {
       await driver.ensure(ws);
       t = await driver.ideTarget(ws);
     }
     if (!t) throw new Error('VS Code is not available for this workspace');
-    return `http://${t.host}:${t.port}`;
+    return proxyTarget(t);
   }
 
   function authorize(req: http.IncomingMessage, ws: string) {

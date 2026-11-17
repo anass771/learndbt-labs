@@ -3,7 +3,7 @@
 #
 #   Navigateur ──HTTPS──► caddy ──► web (nginx : SPA + /api + /ws-api + /ide)
 #                                     ├─► api (plateforme)  ──► workspace (Workspace Service, API interne)
-#                                     └─► workspace:4101 (proxy VS Code) ──► conteneurs ldl-ws_* (réseau ldl-sandbox, sans Internet)
+#                                     └─► workspace:4101 (proxy VS Code) ──► conteneurs ldl-ws_* (aucun réseau : VS Code par socket Unix)
 #
 # Variables : fichier .env (créé par bootstrap.sh) — DOMAIN, WORKSPACE_SECRET, METRICS_TOKEN, …
 services:
@@ -59,12 +59,13 @@ services:
       IDE_HOST: 0.0.0.0
       WORKSPACE_DRIVER: docker
       WORKSPACE_IMAGE: ${WORKSPACE_IMAGE:-learndbt-workspace:latest}
-      WORKSPACE_NETWORK: ldl-sandbox
       WORKSPACE_MEMORY: ${WORKSPACE_MEMORY:-1536m}
       WORKSPACE_CPUS: ${WORKSPACE_CPUS:-1}
       WORKSPACE_IDLE_MINUTES: ${WORKSPACE_IDLE_MINUTES:-30}
       # Même chemin absolu sur l'hôte et dans ce conteneur (les montages sont résolus par le démon Docker).
       WORKSPACE_DATA_DIR: ${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}
+      # Un dossier de socket par apprenant (VS Code) : même chemin sur l'hôte et ici. Les conteneurs apprenants n'ont aucun réseau.
+      WORKSPACE_SOCKET_DIR: ${WORKSPACE_SOCKET_DIR:-/srv/learndbt/sockets}
       WORKSPACE_SECRET: ${WORKSPACE_SECRET:?set WORKSPACE_SECRET}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
     volumes:
@@ -72,7 +73,7 @@ services:
       # Phase 1 : driver Kubernetes (k3s) avec droits limités — voir docs/10.
       - /var/run/docker.sock:/var/run/docker.sock
       - ${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}:${WORKSPACE_DATA_DIR:-/srv/learndbt/workspaces}
-    networks: [default, sandbox]
+      - ${WORKSPACE_SOCKET_DIR:-/srv/learndbt/sockets}:${WORKSPACE_SOCKET_DIR:-/srv/learndbt/sockets}
 
   # ── Observabilité (optionnelle) : docker compose --profile monitoring up -d ──
   prometheus:
@@ -104,11 +105,6 @@ services:
     volumes:
       - ./infra/monitoring/grafana:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
-
-networks:
-  sandbox:
-    name: ldl-sandbox
-    external: true   # créé par bootstrap.sh : docker network create --internal ldl-sandbox
 
 volumes:
   api-data:

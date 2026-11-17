@@ -50,8 +50,16 @@ Vos fichiers et vos réglages sont conservés entre les sessions. L'environnemen
 après ${IDLE_STOP_MINUTES:-30} minutes d'inactivité et redémarre automatiquement à votre retour.
 EOF
 
+# En production, VS Code (sans mot de passe) n'écoute QUE sur un socket Unix dans un dossier monté dans ce seul conteneur,
+# qui n'a pas de réseau : un autre apprenant ne peut pas l'atteindre. Hors conteneur (développement) : un port local.
+if [ -n "${IDE_SOCKET:-}" ]; then
+  rm -f "$IDE_SOCKET"
+  listen=(--socket "$IDE_SOCKET" --socket-mode 666)
+else
+  listen=(--bind-addr "${IDE_BIND:-127.0.0.1:13337}")
+fi
 args=(
-  --bind-addr "${IDE_BIND:-0.0.0.0:13337}"
+  "${listen[@]}"
   --auth none
   --user-data-dir "$DATA"
   --extensions-dir "$EXTENSIONS_DIR"

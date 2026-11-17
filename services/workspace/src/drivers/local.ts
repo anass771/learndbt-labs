@@ -13,8 +13,9 @@ import path from 'node:path';
 import pty from 'node-pty';
 import { config } from '../config.js';
 import { metrics } from '../metrics.js';
-import { homeDir, resolveInside } from '../paths.js';
-import { waitForHttp } from './docker.js';
+import { homeDir, metaDir, resolveInside } from '../paths.js';
+import { waitForIde } from '../ide-target.js';
+import { promptPs1 } from '../prompt.js';
 import { type Driver, type ExecOptions, type ExecResult, profileEnv, SANDBOX_ENV, type WorkspaceProfile, type WorkspaceState } from './types.js';
 
 const PATH = () => [config.sandboxBin, ...config.localPath.split(':').filter(Boolean), process.env.PATH ?? ''].join(':');
@@ -39,9 +40,12 @@ export class LocalDriver implements Driver {
   readonly name = 'local' as const;
   private ides = new Map<string, { proc: ChildProcess; port: number; startedAt: string }>();
   private starting = new Map<string, Promise<{ status: 'running' | 'started' | 'created' }>>();
+  /** Name of the learner per workspace (shown in the terminal prompt). */
+  private names = new Map<string, string>();
 
   async ensure(ws: string, profile?: WorkspaceProfile) {
     fs.mkdirSync(homeDir(ws), { recursive: true });
+    if (profile?.user_name) this.names.set(ws, profile.user_name);
     if (!hasCodeServer() || this.ides.has(ws)) return { status: 'running' as const };
     const pending = this.starting.get(ws);
     if (pending) return pending;
@@ -64,7 +68,7 @@ export class LocalDriver implements Driver {
     });
     this.ides.set(ws, { proc, port, startedAt: new Date().toISOString() });
     proc.on('exit', () => { if (this.ides.get(ws)?.proc === proc) this.ides.delete(ws); });
-    if (await waitForHttp(`http://127.0.0.1:${port}/healthz`, config.ideReadyTimeout)) metrics.observeStart((Date.now() - t0) / 1000);
+    if (await waitForIde({ host: '127.0.0.1', port }, config.ideReadyTimeout)) metrics.observeStart((Date.now() - t0) / 1000);
     metrics.inc('ldl_workspace_starts_total');
     return { status: 'started' as const };
   }
@@ -85,9 +89,12 @@ export class LocalDriver implements Driver {
   async spawnShell(ws: string, opts: { cwd?: string; cols: number; rows: number }) {
     const cwd = resolveInside(ws, opts.cwd ?? '');
     fs.mkdirSync(cwd, { recursive: true });
-    return pty.spawn('bash', ['--login'], {
-      name: 'xterm-256color', cols: opts.cols, rows: opts.rows, cwd,
-      env: { ...env(ws), PS1: '\\[\\e[38;5;111m\\]learner\\[\\e[0m\\]:\\[\\e[38;5;150m\\]\\W\\[\\e[0m\\]$ ' },
+    // A login shell would reset the prompt (/etc/profile): a small rc file sets it, so the terminal shows the learner's name.
+    const rc = path.join(metaDir(ws), 'prompt.rc');
+    fs.mkdirSync(path.dirname(rc), { recursive: true });
+    fs.writeFileSync(rc, `PS1='${promptPs1(this.names.get(ws))}'\nPROMPT_COMMAND=''\nalias ll='ls -la'\n`);
+    return pty.spawn('bash', ['--noprofile', '--rcfile', rc, '-i'], {
+      name: 'xterm-256color', cols: opts.cols, rows: opts.rows, cwd, env: env(ws),
     });
   }
 

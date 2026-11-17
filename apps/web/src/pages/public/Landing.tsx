@@ -23,7 +23,11 @@ const STEPS: { phases: number[]; title: string; text: string; tone: string }[] =
   { phases: [5, 6, 7], title: 'Pipelines', text: 'Docs, state, CI: from development to production.', tone: '' },
   { phases: [8, 9], title: 'Mock exams', text: '65 questions, 120 minutes, a score per domain.', tone: 'v' },
 ];
-const STEP_POS = [{ left: 0, top: 270 }, { left: 250, top: 50 }, { left: 500, top: 260 }, { left: 760, top: 40 }, { left: 890, top: 300 }];
+// Centre of each step's circle, in the units of the curve below (viewBox 1100 × 520): every circle sits ON the line,
+// and everything is placed in percentages so the line and the circles scale together on any screen width.
+const CURVE_W = 1100, CURVE_H = 520;
+const STEP_DOTS = [[60, 330], [300, 120], [514, 320], [737, 110], [900, 330]];
+const stepStyle = (i: number) => ({ left: `${((STEP_DOTS[i][0] - 27) / CURVE_W) * 100}%`, top: `${((STEP_DOTS[i][1] - 27) / CURVE_H) * 100}%` });
 
 export default function Landing() {
   const { data } = useApi<any>('/catalog');
@@ -95,10 +99,10 @@ export default function Landing() {
       <section id="programme"><div className="l-wrap">
         <div className="sh c"><span className="kick">{t('Your path')}</span><h2>{tx('From the first {0} to the mock exam.', <em>select</em>)}</h2><p className="sub">{t('A guided path: short lessons, labs and a quiz at every step.')}</p></div>
         <div className="path">
-          <svg className="line" viewBox="0 0 1100 430" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lp-pg" x1="0" x2="1"><stop offset="0" stopColor="#ff8a57" /><stop offset=".5" stopColor="#6a58e6" /><stop offset="1" stopColor="#0a8fb0" /></linearGradient></defs>
-            <path d="M60 330 C200 330 220 120 340 120 C470 120 470 320 590 320 C720 320 730 110 850 110 C950 110 980 230 1040 230" fill="none" stroke="url(#lp-pg)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray="2 12" /></svg>
+          <svg className="line" viewBox={`0 0 ${CURVE_W} ${CURVE_H}`} preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lp-pg" x1="0" x2="1"><stop offset="0" stopColor="#ff8a57" /><stop offset=".5" stopColor="#6a58e6" /><stop offset="1" stopColor="#0a8fb0" /></linearGradient></defs>
+            <path d="M60 330 C180 330 197 120 300 120 C411 120 411 320 514 320 C626 320 634 110 737 110 C823 110 860 330 900 330" fill="none" stroke="url(#lp-pg)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray="2 12" /></svg>
           {STEPS.map((s, i) => (
-            <div key={s.title} className={`cp ${s.tone}`} style={STEP_POS[i]}>
+            <div key={s.title} className={`cp ${s.tone}`} style={stepStyle(i)}>
               <div className="l-dot">{i === STEPS.length - 1 ? '★' : i + 1}</div>
               <h4>{t(s.title)}</h4><p>{t(s.text)}</p><small>{range(s.phases)}</small>
             </div>

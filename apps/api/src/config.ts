@@ -14,6 +14,8 @@ export const config = {
   contentDir: process.env.CONTENT_DIR ?? path.join(repoRoot, 'content'),
   sessionDays: Number(process.env.SESSION_DAYS ?? 14),
   cookieSecure: process.env.COOKIE_SECURE === 'true',
+  /** Proxies in front of the API (Caddy + nginx = 2): the real client IP is read from X-Forwarded-For. 'false' when the API is reached directly. */
+  trustProxy: ((v) => (v === 'true' ? true : /^\d+$/.test(v ?? '') ? Number(v) : false))(process.env.TRUST_PROXY),
   /** Base URL of the workspace service, reached server-to-server. */
   workspaceInternalUrl: process.env.WORKSPACE_INTERNAL_URL ?? 'http://127.0.0.1:4100',
   /** Base URL the browser uses to reach the workspace service (proxied by Vite in dev). */

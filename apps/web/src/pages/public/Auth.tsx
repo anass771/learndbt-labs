@@ -56,7 +56,8 @@ const LeftNew = () => (
 /** Where to go after signing in, depending on the account status and role. */
 export function homeFor(u: User, next?: string | null) {
   if (u.status !== 'active') return '/account-status';
-  if (next) return next;
+  // Only a path of this site: never an address (//host, /\\host, https://…) that could send the learner elsewhere.
+  if (next && /^\/(?![/\\])/.test(next)) return next;
   if (u.role === 'admin' || u.role === 'trainer') return '/admin';
   return u.has_session ? '/app' : '/onboarding';
 }

@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { translateDeep } from './services/i18n-content.js';
 import { toLang } from './i18n.js';
 import cookie from '@fastify/cookie';
+import { config } from './config.js';
 import { Db } from './db.js';
 import { SESSION_COOKIE, userFromToken } from './auth.js';
 import { authRoutes } from './routes/auth.js';
@@ -16,11 +17,16 @@ import { feedbackRoutes } from './routes/feedback.js';
 import { workspace } from './services/workspaceClient.js';
 
 export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024, trustProxy: typeof config.trustProxy === 'number' ? ((_addr: string, hop: number) => hop <= (config.trustProxy as number)) : config.trustProxy });
   app.register(cookie);
   // Accept empty JSON bodies (e.g. POST /lessons/:id/complete) instead of failing with 400.
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
     try { done(null, body ? JSON.parse(body as string) : {}); } catch (e) { (e as any).statusCode = 400; done(e as Error, undefined); }
+  });
+
+  // Headers for every API answer (the pages get theirs from the reverse proxy).
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin').header('cache-control', reply.getHeader('cache-control') ?? 'no-store');
   });
 
   app.decorateRequest('lang', 'en');

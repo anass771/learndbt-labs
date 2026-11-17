@@ -4,12 +4,16 @@ import { json } from '../db.js';
 import { createSession, destroySession, hashPassword, requireAuth, requireUser, SESSION_COOKIE, setSessionCookie, verifyPassword } from '../auth.js';
 import { config } from '../config.js';
 import { activeSession } from '../services/analytics.js';
+import { allow, clearKey, count } from '../services/rate-limit.js';
 import { audit } from '../services/audit.js';
 import { enqueueEmail, toLocale } from '../services/mailer.js';
 import { deleteUserData, exportUserData } from '../services/privacy.js';
 import { accountAllowed, createResetToken, ipAllowed, RESET_MINUTES, resetLink, resetTokenValid, useResetToken } from '../services/password-reset.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A real scrypt hash of a random value: compared against when the address is unknown. */
+const DUMMY_HASH = hashPassword(Math.random().toString(36));
 
 export function authRoutes(app: FastifyInstance, db: Db) {
   const publicUser = (u: any) => ({
@@ -21,6 +25,7 @@ export function authRoutes(app: FastifyInstance, db: Db) {
   const clip = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
   app.post('/api/auth/register', async (req, reply) => {
+    if (!allow(`register:${req.ip}`, 20, 3600_000)) return reply.code(429).send({ error: 'Too many requests. Please try again later.' });
     const body = (req.body ?? {}) as Record<string, any>;
     const { email, name, password } = body as Record<string, string>;
     if (!email || !EMAIL.test(email)) return reply.code(400).send({ error: 'A valid email is required' });
@@ -48,8 +53,17 @@ export function authRoutes(app: FastifyInstance, db: Db) {
 
   app.post('/api/auth/login', async (req, reply) => {
     const { email, password } = (req.body ?? {}) as Record<string, string>;
-    const user = email ? db.get('SELECT * FROM users WHERE email = ?', email.trim().toLowerCase()) : undefined;
-    if (!user || !password || !verifyPassword(password, user.password_hash)) return reply.code(401).send({ error: 'Invalid email or password' });
+    const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    // Failed attempts are limited per account and per address (a success never counts): 10 per 15 minutes per account, 60 per IP.
+    if (count(`login:ip:${req.ip}`, 900_000) >= 60 || (mail && count(`login:mail:${mail}`, 900_000) >= 10)) return reply.code(429).send({ error: 'Too many sign-in attempts. Please wait a few minutes.' });
+    const user = mail ? db.get('SELECT * FROM users WHERE email = ?', mail) : undefined;
+    // The password is always hashed, even for an unknown address, so the answer time does not reveal which accounts exist.
+    const ok = verifyPassword(typeof password === 'string' ? password : '', user?.password_hash ?? DUMMY_HASH);
+    if (!user || !password || !ok) {
+      allow(`login:ip:${req.ip}`, 1e9, 900_000); if (mail) allow(`login:mail:${mail}`, 1e9, 900_000);
+      return reply.code(401).send({ error: 'Invalid email or password' });
+    }
+    clearKey(`login:mail:${mail}`);
     db.run("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?", user.id);
     setSessionCookie(reply, createSession(db, user.id));
     return { user: publicUser(user) };

@@ -52,6 +52,13 @@ async function deliver(row: { to_addr: string; subject: string; html: string; te
 const BACKOFF_MIN = [1, 5, 15, 60, 360];
 const MAX_ATTEMPTS = 6;
 
+/** Once an email is sent, the one-time password links it contained are removed from the archive (they would still work until used). */
+function scrubLinks(db: Db, row: { id: number; html?: string; text?: string }) {
+  const re = /(reset-password\?token=)[A-Za-z0-9_%-]+/g;
+  if (!/reset-password\?token=/.test(`${row.html ?? ''}${row.text ?? ''}`)) return;
+  db.run('UPDATE email_outbox SET html = ?, text = ? WHERE id = ?', String(row.html ?? '').replace(re, '$1…'), String(row.text ?? '').replace(re, '$1…'), row.id);
+}
+
 /** Sends due emails. Returns the number sent. */
 export async function processOutbox(db: Db, limit = 20) {
   if (!smtpConfigured()) return 0;
@@ -62,6 +69,7 @@ export async function processOutbox(db: Db, limit = 20) {
     try {
       await deliver(row);
       db.run("UPDATE email_outbox SET status = 'sent', sent_at = datetime('now'), attempts = attempts + 1, last_error = NULL WHERE id = ?", row.id);
+      scrubLinks(db, row);
       sent++;
     } catch (e) {
       const attempts = row.attempts + 1;
@@ -80,6 +88,7 @@ export async function sendNow(db: Db, to: string, template: Template, locale: Lo
   try {
     await deliver(row);
     db.run("UPDATE email_outbox SET status = 'sent', sent_at = datetime('now'), attempts = 1 WHERE id = ?", id);
+    scrubLinks(db, row);
     return { ok: true as const, id };
   } catch (e) {
     db.run("UPDATE email_outbox SET status = 'failed', attempts = 1, last_error = ? WHERE id = ?", String((e as Error).message).slice(0, 500), id);

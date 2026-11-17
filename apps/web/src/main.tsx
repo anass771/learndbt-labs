@@ -13,7 +13,7 @@ import Landing from './pages/public/Landing';
 import PathsPage from './pages/public/Paths';
 import Demo from './pages/public/Demo';
 import CertificationInfo from './pages/public/CertificationInfo';
-import { Login, Register } from './pages/public/Auth';
+import { Login, Register, ForgotPassword, ResetPassword } from './pages/public/Auth';
 import AccountStatus from './pages/public/AccountStatus';
 import Privacy from './pages/public/Privacy';
 import Onboarding from './pages/Onboarding';
@@ -78,6 +78,8 @@ function App() {
         <Route path="/certification" element={<CertificationInfo />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/account-status" element={<AccountStatus />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/onboarding" element={<RequireAuth session={false}><Onboarding /></RequireAuth>} />

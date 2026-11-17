@@ -20,7 +20,7 @@ describe('SQL practice', () => {
     }
     // The learner always writes the whole query: no query with blanks; each section gives its concept and syntax.
     assert.ok(exercises.every((e) => !e.starter?.includes('____')), 'no query with blanks');
-    for (const g of groups) assert.ok(g.concept && (g.syntax || g.id === 'synthesis'), `${g.id}: concept and syntax`);
+    for (const g of groups) assert.ok(g.concept && (g.syntax || g.id === 'synthesis' || g.id.startsWith('sb')), `${g.id}: concept and syntax`);
     const wrong = runCheck(conn, 'select count(*) from jaffle_shop.customers');
     assert.equal(compareResult(exercises.find((e) => e.id === 'france')!, 'x', wrong).ok, false);
   });

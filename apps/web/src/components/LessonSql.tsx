@@ -7,14 +7,14 @@ import { Icon } from './ui';
 
 import { tx } from '../i18n/tx';
 import { t } from '../i18n';
-interface Group { id: string; lesson: string; title: string; concept: string; syntax?: string }
+interface Group { id: string; lesson: string; title: string; concept: string; syntax?: string; label?: string }
 
 /**
  * The practice lab at the end of a Chapter 4 section: a reminder of the concept, its syntax, then exercises where the
  * learner writes the whole query (one at a time). The synthesis lesson holds the three hard synthesis labs.
  */
 export default function LessonSql({ lessonId }: { lessonId: string }) {
-  const { data, reload } = useApi<{ groups: Group[]; exercises: SqlExercise[] }>('/sql');
+  const { data, reload } = useApi<{ groups: Group[]; exercises: SqlExercise[] }>(`/sql?lesson=${encodeURIComponent(lessonId)}`);
   const group = data?.groups.find((g) => g.lesson === lessonId);
   const list = data && group ? data.exercises.filter((e) => e.group === group.id) : [];
   const [i, setI] = useState<number | null>(null);
@@ -25,11 +25,11 @@ export default function LessonSql({ lessonId }: { lessonId: string }) {
   const synthesis = group.id === 'synthesis';
   const solved = list.filter((e) => e.solved).length;
   return (
-    <section className={`sql-lab ${synthesis ? 'synthesis' : ''}`} aria-label={synthesis ? t('Synthesis labs') : `Practice lab ${group.id}`}>
+    <section className={`sql-lab ${synthesis ? 'synthesis' : ''}`} aria-label={synthesis ? t('Synthesis labs') : t('Practice lab {0}', group.label ?? group.id)}>
       <div className="sql-lab-head">
         <span className="sql-ex-tile" aria-hidden="true"><Icon name={synthesis ? 'star' : 'lab'} size={17} /></span>
         <div className="grow">
-          <b>{synthesis ? t('Synthesis labs · Chapter 4') : t('Practice lab {0} · {1}', group.id, group.title)}</b>
+          <b>{synthesis ? t('Synthesis labs · Chapter 4') : t('Practice lab {0} · {1}', group.label ?? group.id, group.title)}</b>
           <small>{tx('{0} {1} · write the full query · checked automatically · {2} solved', list.length, synthesis ? t('hard labs') : t('exercise{0}', list.length > 1 ? 's' : ''), solved)}</small>
         </div>
         <ol className="sql-steps" aria-label={t('Exercises')}>

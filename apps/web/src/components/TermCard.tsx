@@ -46,7 +46,7 @@ export function TermCard() {
   return (
     <div ref={card} className={`term-card ${pos?.below ? 'below' : ''}`} role="tooltip" id="term-card" style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, ['--arrow' as any]: `${open.rect.left + open.rect.width / 2 - (pos?.left ?? 0)}px` }}
       onMouseEnter={() => window.clearTimeout(timer.current)} onMouseLeave={() => hide()}>
-      <div className="term-card-head"><b>{open.label}</b><i>{t('Chapter {0}', term.chapter)}</i></div>
+      <div className="term-card-head"><b>{open.label}</b><i>{term.chip ?? t('Chapter {0}', term.chapter)}</i></div>
       <p>{def}</p>
       <div className="term-card-foot">
         <span>{t('In French: ')}{term.fr}</span>

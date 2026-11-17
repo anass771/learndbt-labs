@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
+import { BrandMark } from '../../components/ui';
 import { LangSwitch } from '../../i18n/LangSwitch';
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
@@ -27,7 +28,7 @@ function Header() {
   return (
     <header>
       <div className="l-wrap l-bar">
-        <Link className="logo" to="/"><i>▲</i> {t('LearnDBT Labs')}</Link>
+        <Link className="logo" to="/"><BrandMark size={32} /> {t('LearnDBT Labs')}</Link>
         <nav aria-label={t('Public')}>
           <Link to="/paths">{t('Learning paths')}</Link>
           <Link to="/certification">{t('Certification')}</Link>
@@ -167,7 +168,7 @@ export default function Landing() {
       <div className="l-wrap" style={{ paddingBottom: 100 }}><div className="final"><h2>{tx('Ready to {0} your dbt certification?', <em>{t('pass')}</em>)}</h2><p>{t('Request your access today, start tonight.')}</p><Link className="l-btn l" to={cta.to}>{cta.label} →</Link></div></div>
 
       <footer><div className="l-wrap"><div className="cols">
-        <div><div className="logo" style={{ color: 'var(--ink)' }}><i>▲</i> {t('LearnDBT Labs')}</div><p style={{ margin: '14px 0 0', maxWidth: 300 }}>{t('Hands-on training for dbt and the Analytics Engineer job.')}</p></div>
+        <div><div className="logo" style={{ color: 'var(--ink)' }}><BrandMark size={32} /> {t('LearnDBT Labs')}</div><p style={{ margin: '14px 0 0', maxWidth: 300 }}>{t('Hands-on training for dbt and the Analytics Engineer job.')}</p></div>
         <div><h5>{t('Training')}</h5><Link to="/paths">{t('Learning paths')}</Link><a href="#programme">{t('Curriculum')}</a></div>
         <div><h5>{t('Certification')}</h5><Link to="/certification">{t('Exam domains')}</Link><Link to="/certification">{t('Mock exams')}</Link></div>
         <div><h5>{t('Account')}</h5><Link to="/login">{t('Sign in')}</Link><Link to="/register">{t('Request access')}</Link><Link to="/privacy">{t('Privacy')}</Link></div>

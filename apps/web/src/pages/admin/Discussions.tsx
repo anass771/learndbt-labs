@@ -5,6 +5,7 @@ import { toast, useAuth } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { UserMarkdown } from '../../components/Markdown';
 import { Empty, Loading, PageHead } from '../../components/ui';
+import { askConfirm, askText } from '../../components/Dialogs';
 
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
@@ -52,9 +53,9 @@ export default function AdminDiscussions() {
               <div className="discussion-actions">
                 {p.hidden
                   ? <button className="btn btn-secondary btn-sm" onClick={act(() => moderate(p.id, 'unhide'), t('Message restored'))}>{t('Restore')}</button>
-                  : <button className="btn btn-secondary btn-sm" onClick={act(async () => { const r = prompt(t('Reason shown to the author (optional)')); if (r === null) throw new Error(t('Cancelled')); await moderate(p.id, 'hide', r); }, t('Message hidden'))}>{t('Hide')}</button>}
+                  : <button className="btn btn-secondary btn-sm" onClick={act(async () => { const r = await askText({ title: t('Hide this message'), label: t('Reason shown to the author (optional)'), confirmLabel: t('Hide') }); if (r === null) throw new Error(t('Cancelled')); await moderate(p.id, 'hide', r); }, t('Message hidden'))}>{t('Hide')}</button>}
                 {p.reports > 0 && <button className="btn btn-ghost btn-sm" onClick={act(() => moderate(p.id, 'dismiss_reports'), t('Reports dismissed'))}>{t('Keep it (dismiss the reports)')}</button>}
-                {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={act(async () => { if (!confirm(t('Delete this message permanently?'))) throw new Error(t('Cancelled')); await del(`/discussions/${p.id}`); }, t('Message deleted'))}>{t('Delete')}</button>}
+                {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" onClick={act(async () => { if (!(await askConfirm({ title: t('Delete this message permanently?'), confirmLabel: t('Delete'), tone: 'danger' }))) throw new Error(t('Cancelled')); await del(`/discussions/${p.id}`); }, t('Message deleted'))}>{t('Delete')}</button>}
                 {p.where.url && <Link className="btn btn-ghost btn-sm" to={p.where.url}>{t('Answer in context →')}</Link>}
               </div>
             </article>

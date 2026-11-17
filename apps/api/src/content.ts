@@ -38,6 +38,8 @@ export function questionProblems(q: QuestionDef): string[] {
 }
 export interface ModuleDef {
   id: string; phase: number; order: number; title: string; summary: string; level: string; minutes: number;
+  /** A course outside the dbt book (for example `sql-bootcamp`): added to a plan by its `tracks` (plans.yaml), not by `modules: all`. */
+  track?: string;
   skills: string[]; objectives: string[]; pdf_chapters?: string[]; capstone?: boolean;
   intro: { objectives: string[]; prerequisites: string[] };
   lessons: { id: string; title: string; kind: string; minutes: number; body: string; checkpoints?: string[] }[];
@@ -145,7 +147,7 @@ export function importContent(db: Db, c: Content) {
     for (const m of c.modules) {
       db.run(`INSERT INTO modules (id, phase, ord, title, summary, level, minutes, is_capstone, data) VALUES (?,?,?,?,?,?,?,?,?)`,
         m.id, m.phase, m.order, m.title, m.summary, m.level, m.minutes, m.capstone ? 1 : 0,
-        json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [] }));
+        json.str({ intro: m.intro, pdf_chapters: m.pdf_chapters ?? [], track: m.track ?? null }));
       for (const s of new Set(m.skills)) db.run('INSERT INTO module_skills VALUES (?,?)', m.id, s);
       for (const o of new Set(m.objectives)) db.run('INSERT INTO module_objectives VALUES (?,?)', m.id, o);
       m.lessons.forEach((l, i) => db.run(`INSERT INTO lessons (id, module_id, ord, kind, title, minutes, body_md, checkpoints) VALUES (?,?,?,?,?,?,?,?)`,
@@ -167,13 +169,29 @@ export function importContent(db: Db, c: Content) {
       db.run('INSERT INTO mock_exams (id, title, description, num_questions, time_limit_minutes, pass_score, seed, question_ids) VALUES (?,?,?,?,?,?,?,?)',
         e.id, e.title, e.description, e.questions?.length || e.num_questions, e.time_limit_minutes, e.pass_score, e.seed, e.questions?.length ? json.str(e.questions) : null);
     }
-    const allModules = c.modules.map((m) => m.id);
+    const allModules = c.modules.filter((m) => !m.track).map((m) => m.id);
+    const trackOf = (v: unknown) => (typeof v === 'string' && v.startsWith('track:') ? c.modules.filter((m) => m.track === v.slice(6)).map((m) => m.id) : null);
     c.plans.forEach((p, i) => {
       db.run('INSERT INTO training_plans VALUES (?,?,?,?,?,?,?,?,?)', p.id, p.name, p.tagline, p.description, p.pace, p.weekly_hours,
         p.certification ? 1 : 0, p.modules === 'custom' ? 1 : 0, i);
-      const ids: string[] = p.modules === 'all' ? allModules : Array.isArray(p.modules) ? p.modules : [];
+      let ids: string[] = p.modules === 'all' ? allModules : trackOf(p.modules) ?? (Array.isArray(p.modules) ? p.modules : []);
+      // `tracks`: whole courses outside the book (the SQL Bootcamp) in the plan, right after Start here (SQL before dbt).
+      const extra = ((p.tracks ?? []) as string[]).flatMap((t) => trackOf(`track:${t}`) ?? []).filter((id) => !ids.includes(id));
+      if (extra.length) { const at = ids[0] === 'c00-start-here' ? 1 : 0; ids = [...ids.slice(0, at), ...extra, ...ids.slice(at)]; }
       ids.forEach((mid, j) => db.run('INSERT INTO plan_modules VALUES (?,?,?)', p.id, mid, j));
     });
+    // Active sessions follow their plan when it gains modules (the SQL Bootcamp added to every plan): the new modules are
+    // inserted at their place in the plan, nothing is removed, progress is kept. Custom plans keep the learner's choice.
+    for (const s of db.all("SELECT ls.id, ls.plan_id, ls.module_ids FROM learning_sessions ls JOIN training_plans tp ON tp.id = ls.plan_id WHERE ls.status = 'active' AND tp.is_custom = 0")) {
+      const have = json.parse<string[]>(s.module_ids, []);
+      const plan = db.all('SELECT module_id FROM plan_modules WHERE plan_id = ? ORDER BY ord', s.plan_id).map((r) => r.module_id as string);
+      if (plan.every((id) => have.includes(id))) continue;
+      const next = [...plan, ...have.filter((id) => !plan.includes(id))];
+      db.run('UPDATE learning_sessions SET module_ids = ? WHERE id = ?', json.str(next), s.id);
+    }
+    // A plan that no longer exists (the separate "SQL Bootcamp" plan): the session is archived, the learner picks a plan
+    // again on their next visit; their history (lessons, labs, attempts, badges) is kept.
+    db.run("UPDATE learning_sessions SET status = 'archived' WHERE status = 'active' AND plan_id NOT IN (SELECT id FROM training_plans)");
     // Learning sessions built on modules that no longer exist (previous edition of the catalogue) are archived:
     // the learner chooses a plan again; their history (attempts, labs, badges) is kept.
     for (const s of db.all("SELECT id, module_ids FROM learning_sessions WHERE status = 'active'")) {

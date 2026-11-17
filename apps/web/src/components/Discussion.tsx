@@ -4,6 +4,7 @@ import { toast, useAuth } from '../lib/auth';
 import { useLocale } from './Badge';
 import { UserMarkdown } from './Markdown';
 import { Icon } from './ui';
+import { askConfirm, askText } from './Dialogs';
 
 interface Author { id: number; name: string; role: string }
 interface Post {
@@ -153,9 +154,9 @@ function PostView({ post: p, isQuestion, canModerate, maxLength, reload, onReply
           <button className="link-btn" onClick={onReply}><Icon name="reply" size={13} /> {t.reply}</button>
           {isQuestion && (p.mine || canModerate) && <button className="link-btn" onClick={act(() => post(`/discussions/${p.id}/resolve`, { resolved: !p.resolved }))}>{p.resolved ? t.markOpen : t.markResolved}</button>}
           {p.mine && <button className="link-btn" onClick={() => setEditing(true)}>{t.edit}</button>}
-          {(p.mine || user?.role === 'admin') && <button className="link-btn danger" onClick={act(async () => { if (confirm(t.confirmDel)) await del(`/discussions/${p.id}`); }, undefined)}>{t.del}</button>}
+          {(p.mine || user?.role === 'admin') && <button className="link-btn danger" onClick={act(async () => { if (await askConfirm({ title: t.confirmDel, confirmLabel: t.del, tone: 'danger' })) await del(`/discussions/${p.id}`); }, undefined)}>{t.del}</button>}
           {!p.mine && !p.reported_by_me && <button className="link-btn" onClick={act(async () => {
-            const reason = prompt(t.reportWhy);
+            const reason = await askText({ title: t.report, label: t.reportWhy, multiline: true, confirmLabel: t.report });
             if (reason === null) throw new Error(t.reportCancelled);
             await post(`/discussions/${p.id}/report`, { reason });
           }, t.reportThanks)}>{t.report}</button>}
@@ -163,7 +164,7 @@ function PostView({ post: p, isQuestion, canModerate, maxLength, reload, onReply
           {canModerate && !isQuestion && <button className="link-btn" onClick={act(() => moderate(p.pinned ? 'unpin' : 'pin'))}>{p.pinned ? t.unpin : t.pin}</button>}
           {canModerate && (p.hidden
             ? <button className="link-btn" onClick={act(() => moderate('unhide'), t.restored)}>{t.restore}</button>
-            : <button className="link-btn" onClick={act(async () => { const r = prompt(t.hideWhy); if (r === null) throw new Error(t.cancelled); await moderate('hide', r); }, t.hiddenDone)}>{t.hide}</button>)}
+            : <button className="link-btn" onClick={act(async () => { const r = await askText({ title: t.hide, label: t.hideWhy, confirmLabel: t.hide }); if (r === null) throw new Error(t.cancelled); await moderate('hide', r); }, t.hiddenDone)}>{t.hide}</button>)}
         </div>
       )}
     </article>

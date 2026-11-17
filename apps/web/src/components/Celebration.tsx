@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { Icon } from './ui';
 import { BadgeMedal, toastBadges, tr, type BadgeData } from './Badge';
 
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'SQL 1', 'SQL 2', 'SQL 3', 'SQL P'];
 
 /** What the API returns when a learner finishes something (see apps/api/src/services/celebrations.ts). */
 export interface CelebrationData {

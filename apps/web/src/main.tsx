@@ -51,6 +51,7 @@ import { EntityEdit, EntityList } from './pages/admin/Entities';
 
 // The lab & workspace pages bundle Monaco and xterm: load them on demand.
 import { Celebrations } from './components/Celebration';
+import { DialogHost } from './components/Dialogs';
 const LabPage = lazy(() => import('./pages/Lab'));
 const WorkspacePage = lazy(() => import('./pages/Workspace'));
 
@@ -88,6 +89,8 @@ function App() {
           <Route path="modules/:id/review" element={<ChapterReview />} />
           <Route path="train/:id" element={<Train />} />
           <Route path="notes" element={<Notes />} />
+          {/* The SQL Bootcamp is part of every learning plan (no separate page any more): old links open the plan. */}
+          <Route path="bootcamp" element={<Navigate to="/app/plan" replace />} />
           <Route path="lessons/:id" element={<LessonPage />} />
           <Route path="labs" element={<LabsPage />} />
           <Route path="quiz/:id" element={<QuizPage />} />
@@ -136,6 +139,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
         <Toasts />
         <Celebrations />
+        <DialogHost />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

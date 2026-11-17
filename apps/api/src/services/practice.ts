@@ -28,11 +28,14 @@ function load<T>(name: string, fallback: T): T {
 
 export const traps = () => load<{ topics: { id: string; label: string }[]; traps: Trap[] }>('traps', { topics: [], traps: [] });
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export interface TermWithDefinition extends Term { id: string; def: { en: string; fr: string } | null }
+export interface TermWithDefinition extends Term { id: string; def: { en: string; fr: string } | null; chip?: string }
 /** The glossary of the book (names in English and French) with the short definitions written for the platform. */
 export function glossary(): TermWithDefinition[] {
   const defs = load<{ terms: Record<string, { en: string; fr: string }> }>('definitions', { terms: {} }).terms;
-  return load<{ terms: Term[] }>('glossary', { terms: [] }).terms.map((t) => ({ ...t, id: slug(t.en), def: defs[t.en] ?? null }));
+  const book = load<{ terms: Term[] }>('glossary', { terms: [] }).terms.map((t) => ({ ...t, id: slug(t.en), def: defs[t.en] ?? null }));
+  // The terms of the SQL Bootcamp, in their own file (with their definitions).
+  const sql = load<{ terms: (Term & { def: { en: string; fr: string }; chip?: string })[] }>('glossary-sql', { terms: [] }).terms.map((t) => ({ ...t, id: slug(t.en) }));
+  return [...book, ...sql].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
 }
 export const cheatsheets = () => load<{ sheets: Sheet[] }>('cheatsheets', { sheets: [] }).sheets;
 

@@ -50,9 +50,12 @@ export function IconTile({ name, size = 28 }: { name: string; size?: number }) {
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (
     <span className="brand-mark" style={{ width: size, height: size }}>
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M6 23.5 16 6l10 17.5" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="16" cy="23.5" r="3.6" fill="#fff" />
+      {/* "Grille L", small-size form: the L of Learn drawn in solid bars, plus the result cell. The full 3×3 grid
+          (public/brand: app icon, apple-touch-icon, email icon) blurs below ~30 px, so the UI and the favicon use this form. */}
+      <svg width={size * 0.68} height={size * 0.68} viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="4" width="22" height="56" rx="4" fill="#fff" />
+        <rect x="4" y="38" width="36" height="22" rx="4" fill="#fff" />
+        <rect x="44" y="38" width="16" height="22" rx="4" style={{ fill: 'var(--brand-mark-accent, #1c1c1e)' }} />
       </svg>
     </span>
   );

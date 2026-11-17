@@ -95,7 +95,7 @@ export default function Onboarding() {
                     {data.modules.map((m: any) => (
                       <label key={m.id} className="row" style={{ padding: '6px 0', fontSize: 14, cursor: 'pointer' }}>
                         <input type="checkbox" checked={custom.includes(m.id)} onChange={() => setCustom(custom.includes(m.id) ? custom.filter((x) => x !== m.id) : [...custom, m.id])} />
-                        <span className="mono subtle" style={{ fontSize: 12 }}>{pad2(m.ord)}</span>{m.title}
+                        <span className="mono subtle" style={{ fontSize: 12 }}>{m.ord > 100 ? `S${pad2(m.ord - 100)}` : pad2(m.ord)}</span>{m.title}
                       </label>
                     ))}
                   </div>

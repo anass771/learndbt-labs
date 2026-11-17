@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 
-export interface GlossaryTerm { id: string; en: string; fr: string; chapter: number; module: string | null; def: { en: string; fr: string } | null }
+export interface GlossaryTerm { id: string; en: string; fr: string; chapter: number; module: string | null; def: { en: string; fr: string } | null; chip?: string }
 
 let cache: Promise<GlossaryTerm[]> | null = null;
 export function loadTerms(): Promise<GlossaryTerm[]> {
@@ -26,6 +26,8 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 export interface Matcher {
   strong: RegExp | null; strongCase: RegExp | null; weak: RegExp | null;
   byKey: Map<string, GlossaryTerm>;
+  /** Terms that are also recognised when an inline `code` span contains exactly them (SQL keywords such as `WHERE`). */
+  exact: Map<string, GlossaryTerm>;
 }
 
 /** Spellings of a term that count as the same word: the plural and the singular. */
@@ -37,6 +39,7 @@ const forms = (en: string) => {
 
 export function buildMatcher(terms: GlossaryTerm[]): Matcher {
   const byKey = new Map<string, GlossaryTerm>();
+  const exact = new Map<string, GlossaryTerm>();
   const groups: Record<'strong' | 'strongCase' | 'weak', string[]> = { strong: [], strongCase: [], weak: [] };
   for (const t of terms) {
     if (!t.def) continue;
@@ -44,9 +47,10 @@ export function buildMatcher(terms: GlossaryTerm[]): Matcher {
     const cased = /[A-Z]/.test(t.en);
     const kind = cased ? 'strongCase' : multi || STRONG_SINGLES.has(t.en) ? 'strong' : 'weak';
     for (const f of forms(t.en)) { groups[kind].push(esc(f)); byKey.set(kind === 'strongCase' ? f : f.toLowerCase(), t); }
+    if (kind !== 'weak') for (const v of [t.en, t.en.toLowerCase(), t.en.toUpperCase()]) exact.set(v, t);
   }
   const build = (a: string[], flags: string) => (a.length ? new RegExp(`(?<![\\w/-])(?:${[...new Set(a)].sort((x, y) => y.length - x.length).join('|')})(?![\\w-])`, flags) : null);
-  return { strong: build(groups.strong, 'gi'), strongCase: build(groups.strongCase, 'g'), weak: build(groups.weak, 'gi'), byKey };
+  return { strong: build(groups.strong, 'gi'), strongCase: build(groups.strongCase, 'g'), weak: build(groups.weak, 'gi'), byKey, exact };
 }
 
 const SKIP = 'pre, code, kbd, a, h1, h2, h3, h4, h5, h6, th, button, textarea, input, svg, script, style, .term, .md-island, .sql-cell, .callout-title, .hl-pop';
@@ -88,4 +92,15 @@ export function markTerms(root: HTMLElement, m: Matcher) {
     if (pos < node.data.length) frag.append(node.data.slice(pos));
     node.replaceWith(frag);
   }
+  // An inline `code` span that is exactly a keyword (`WHERE`, `INNER JOIN`) is underlined too.
+  root.querySelectorAll('code').forEach((code) => {
+    if (code.closest('pre, a, h1, h2, h3, h4, h5, h6, th, .md-island, .sql-cell, .term, .hl-pop')) return;
+    const text = (code.textContent ?? '').trim();
+    const t = m.exact.get(text) ?? m.exact.get(text.toUpperCase());
+    if (!t || seen.has(t.id)) return;
+    seen.add(t.id);
+    const span = document.createElement('span');
+    span.className = 'term'; span.tabIndex = 0; span.dataset.term = t.id;
+    code.replaceWith(span); span.append(code);
+  });
 }

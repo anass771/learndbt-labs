@@ -72,8 +72,10 @@ md.use({
   renderer: {
     html(token: Tokens.HTML | Tokens.Tag) { return esc(token.text); },
     code(token: Tokens.Code) {
-      const lang = (token.lang ?? '').trim().toLowerCase();
-      return `<pre tabindex="0"${lang && lang !== 'text' ? ` data-lang="${esc(lang)}"` : ''}><code>${lang === 'text' ? esc(token.text) : highlight(token.text, lang)}</code></pre>`;
+      const info = (token.lang ?? '').trim().toLowerCase().split(/\s+/);
+      const lang = info[0];
+      // ```sql run: an example checked at build time to run on the practice database (SQL Bootcamp).
+      return `<pre tabindex="0"${lang && lang !== 'text' ? ` data-lang="${esc(lang)}"` : ''}${info.includes('run') ? ' data-run="1"' : ''}><code>${lang === 'text' ? esc(token.text) : highlight(token.text, lang)}</code></pre>`;
     },
     image(token: Tokens.Image) {
       // Book diagrams (served from /book/figs) are shown inline; other images stay plain images.
@@ -116,17 +118,18 @@ export function Markdown({ source, className = 'prose', runnable = false, terms 
     // follows it ("Result" + a text block) is the same table, so it is removed.
     const mount = (pre: HTMLPreElement) => {
       const code = pre.querySelector('code')?.textContent ?? '';
+      const marked = pre.dataset.run === '1';   // the result table of the course follows it: run on demand
       const label = pre.nextElementSibling;
       const out = label?.nextElementSibling;
-      if (label?.tagName === 'P' && /^\s*Result\s*$/.test(label.textContent ?? '') && out?.tagName === 'PRE' && !out.getAttribute('data-lang')) { label.remove(); out.remove(); }
+      if (!marked && label?.tagName === 'P' && /^\s*Result\s*$/.test(label.textContent ?? '') && out?.tagName === 'PRE' && !out.getAttribute('data-lang')) { label.remove(); out.remove(); }
       const host = document.createElement('div');
       host.className = 'md-island';   // rendered by React: the highlighter leaves it alone
       pre.replaceWith(host);
       const root = createRoot(host);
       roots.push(root);
-      root.render(<Suspense fallback={<div className="sql-meta">{t('Loading the SQL runner…')}</div>}><SqlCell initial={code.replace(/;\s*$/, '')} /></Suspense>);
+      root.render(<Suspense fallback={<div className="sql-meta">{t('Loading the SQL runner…')}</div>}><SqlCell initial={code.replace(/;\s*$/, '')} auto={!marked} /></Suspense>);
     };
-    const pres = Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]')).filter((pre) => runnableSql(pre.querySelector('code')?.textContent ?? ''));
+    const pres = Array.from(ref.current.querySelectorAll<HTMLPreElement>('pre[data-lang="sql"]')).filter((pre) => pre.dataset.run === '1' || runnableSql(pre.querySelector('code')?.textContent ?? ''));
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); mount(e.target as HTMLPreElement); }
     }, { rootMargin: '300px 0px' });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { post } from '../lib/api';
 import { onReset, resetDb, runForCheck, runSql, schema, warmUp, type RunResult } from '../lib/duck';
 import { highlight, InlineMarkdown, Markdown } from './Markdown';
@@ -87,7 +87,7 @@ function useEngineStatus() {
  * A lesson example (one block): the book's query and its result, run live on the practice database.
  * "Edit" lets the learner change the query and run it again; "Original" brings the book's query back.
  */
-export function SqlCell({ initial }: { initial: string }) {
+export function SqlCell({ initial, auto = true }: { initial: string; auto?: boolean }) {
   const [code, setCode] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -95,7 +95,7 @@ export function SqlCell({ initial }: { initial: string }) {
   const status = useEngineStatus();
   useEffect(() => onReset(() => setResult(null)), []);
   const run = async () => { setBusy(true); setResult(await runSql(code)); setBusy(false); };
-  useEffect(() => { if (status === 'ready') run(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (status === 'ready' && auto) run(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="sql-cell">
       <div className="sql-top">
@@ -107,30 +107,47 @@ export function SqlCell({ initial }: { initial: string }) {
       {editing
         ? <SqlEditor value={code} onChange={setCode} onRun={run} label={t('SQL query (editable)')} autoFocus />
         : <pre className="sql-read" onDoubleClick={() => setEditing(true)}><code dangerouslySetInnerHTML={{ __html: highlight(code, 'sql') }} /></pre>}
-      {status === 'loading' && !result && <div className="sql-meta">{tx('{0} Running on the practice database…', <span className="spinner" aria-hidden="true" />)}</div>}
+      {status === 'loading' && !result && auto && <div className="sql-meta">{tx('{0} Running on the practice database…', <span className="spinner" aria-hidden="true" />)}</div>}
+      {!auto && !result && <div className="sql-meta"><Icon name="play" size={13} /> {t('Run it, or edit it and run it again: it runs in your browser.')}</div>}
       {status === 'error' && <div className="sql-error" role="alert"><Icon name="warn" size={16} /> {t('The practice database could not be loaded. Reload the page.')}</div>}
       {result && <ResultTable r={result} label={t('Result')} />}
     </div>
   );
 }
 
-/** The tables and columns of the practice database; a click inserts the name into the editor. */
+/**
+ * The tables and columns of the practice database; a click inserts the name into the editor.
+ * A table name closes the panel once inserted; column names keep it open (several columns in a row).
+ * Escape or a click outside the panel closes it too.
+ */
 function TablesPanel({ onInsert, onClose }: { onInsert: InsertFn; onClose: () => void }) {
   const [tables, setTables] = useState<{ table: string; columns: { name: string; type: string }[] }[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => { schema().then(setTables).catch(() => setTables([])); }, []);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { schema(/\/lessons\/sb/.test(window.location.pathname)).then(setTables).catch(() => setTables([])); }, []);
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      // The "Tables" button toggles the panel itself: leave that click to it.
+      if (box.current && t && !box.current.contains(t) && !t.closest('[data-tables-toggle]')) onClose();
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
+  }, [onClose]);
   const keep = (e: React.MouseEvent) => e.preventDefault();   // the editor keeps the focus and its caret
   return (
-    <div className="sql-tables" role="dialog" aria-label={t('Tables of the practice database')}>
+    <div ref={box} className="sql-tables" role="dialog" aria-label={t('Tables of the practice database')}>
       <div className="row between"><b>{t('Tables')}</b><button type="button" className="icon-btn" onClick={onClose} aria-label={t('Close the tables')}><Icon name="x" size={15} /></button></div>
-      <p className="hint" style={{ margin: '2px 0 6px' }}>{t('Click a name to insert it at the cursor. Prices and amounts are in cents.')}</p>
+      <p className="hint" style={{ margin: '2px 0 6px' }}>{t('Click a name to insert it at the cursor.')} {t('Open a table (›) to pick its columns.')}{/\/lessons\/sb/.test(window.location.pathname) ? '' : ' ' + t('Prices and amounts are in cents.')}</p>
       {!tables ? <span className="spinner" aria-hidden="true" /> : (
         <ul>
           {tables.map((t) => (
             <li key={t.table}>
               <div className="sql-tables-row">
                 <button type="button" className="sql-tables-toggle" aria-expanded={open === t.table} onClick={() => setOpen(open === t.table ? null : t.table)}><Icon name={open === t.table ? 'down' : 'next'} size={13} /></button>
-                <button type="button" className="sql-tables-name" onMouseDown={keep} onClick={() => onInsert(t.table)} title={_t('Insert {0}', t.table)}><Icon name="table" size={14} />{t.table}</button>
+                <button type="button" className="sql-tables-name" onMouseDown={keep} onClick={() => { onInsert(t.table); onClose(); }} title={_t('Insert {0}', t.table)}><Icon name="table" size={14} />{t.table}</button>
               </div>
               {open === t.table && <ul className="sql-tables-cols">{t.columns.map((c) => <li key={c.name}><button type="button" onMouseDown={keep} onClick={() => onInsert(c.name)} title={_t('Insert {0}', c.name)}><span>{c.name}</span><i>{c.type}</i></button></li>)}</ul>}
             </li>
@@ -212,6 +229,7 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
   const [busy, setBusy] = useState<'' | 'run' | 'check'>('');
   const [lastRun, setLastRun] = useState<{ code: string; ok: boolean } | null>(null);
   const insert = useRef<InsertFn | null>(null);
+  const closeTables = useCallback(() => setTables(false), []);
   const status = useEngineStatus();
   useEffect(() => onReset(() => setLastRun(null)), []);
   useEffect(() => { setLastRun(null); setCode(initial); setResult(null); setVerdict(null); setHints(0); setSolved(ex.solved); setAttempts(ex.attempts); setSolution(ex.solution ? { solution: ex.solution, explain: ex.explain ?? null } : null); }, [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -251,12 +269,12 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
         )}
       </div>
       <div className="sql-top" style={{ position: 'relative' }}>
-        <button type="button" className="btn btn-neutral btn-sm" aria-expanded={tables} onClick={() => setTables(!tables)}><Icon name="table" size={14} /> {t('Tables')}</button>
+        <button type="button" className="btn btn-neutral btn-sm" aria-expanded={tables} data-tables-toggle onClick={() => setTables(!tables)}><Icon name="table" size={14} /> {t('Tables')}</button>
         {hintList.length > 0 && hints < hintList.length && <button type="button" className="btn btn-neutral btn-sm" onClick={() => setHints(hints + 1)}><Icon name="bulb" size={14} /> {hintList.length > 1 ? t('Hint {0} of {1}', hints + 1, hintList.length) : t('Hint')}</button>}
         <span className="grow hint">{attempts ? t('{0} attempt{1}', attempts, attempts > 1 ? 's' : '') : ''}</span>
         <button type="button" className="btn btn-secondary btn-sm" onClick={run} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="play" size={14} /> {busy === 'run' ? t('Running…') : t('Run')}</button>
         <button type="button" className="btn btn-primary btn-sm" onClick={check} disabled={!!busy || status !== 'ready' || !code.trim()}><Icon name="check" size={14} /> {busy === 'check' ? t('Checking…') : t('Check')}</button>
-        {tables && <TablesPanel onInsert={(t) => insert.current?.(t)} onClose={() => setTables(false)} />}
+        {tables && <TablesPanel onInsert={(t) => insert.current?.(t)} onClose={closeTables} />}
       </div>
       {hintList.slice(0, hints).map((h, i) => <div key={i} className="sql-hint"><Icon name="bulb" size={14} /><InlineMarkdown source={h} /></div>)}
       <div className="sql-editor-label"><Icon name="code" size={14} />{tx(' Your SQL {0}', <span className="hint">{t('· write the whole query, then Run (Ctrl + Enter)')}</span>)}

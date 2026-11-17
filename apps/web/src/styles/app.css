@@ -305,18 +305,35 @@ kbd { font-size: 0.8em; padding: 1px 6px; border: 1px solid var(--border-strong)
 .lesson-aside .check-list li, .lesson-aside .list-plain li { font-size: inherit !important; }
 .lesson-nav, .lesson-aside { position: sticky; top: calc(var(--topbar-h) + var(--space-6)); }
 .lesson-nav { max-height: calc(100vh - var(--topbar-h) - var(--space-10)); overflow-y: auto; }
+/* Lesson side column: Objectives / My notes can be hidden into small chips (icon + name) */
+.side-panel-head { display: flex; align-items: center; gap: 8px; margin: -4px -6px 8px 0; }
+.side-panel-title { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); border-radius: 8px; flex: 1; min-width: 0; }
+.side-panel-title .eyebrow { margin: 0; }
+.side-panel-title:focus-visible { box-shadow: var(--focus-ring); }
+.side-panel-hide { width: 28px; height: 28px; flex: none; }
+.side-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.side-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--surface); box-shadow: var(--shadow-card); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.side-chip svg { color: var(--brand-primary); }
+.side-chip:hover { border-color: var(--brand-vivid); }
+.side-chip:focus-visible { box-shadow: var(--focus-ring); }
+.side-chip-count { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--brand-primary-soft); color: var(--brand-primary); }
+.side-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-vivid); }
+/* Every side card hidden: the side column keeps only its chips (stacked) and the lesson gets a wider reading width. */
+.lesson-layout.wide { --reading-max: clamp(760px, 64vw, 1400px); grid-template-columns: clamp(220px, 14vw, 300px) minmax(0, 1fr) auto; }
+.lesson-layout.wide .side-chips { flex-direction: column; align-items: stretch; }
 .toc-toggle { display: none; }
 .toc-item { display: flex; gap: var(--space-3); align-items: center; padding: 8px 10px; border-radius: var(--radius); color: var(--text-muted); font-size: var(--text-sm); text-decoration: none !important; }
 .toc-item:hover { background: var(--bg-subtle); color: var(--text); }
 .toc-item.active { background: var(--brand-primary-soft); color: var(--brand-primary); font-weight: 600; }
 /* Medium: two columns; the side panel (objectives, labs, notes) moves under the lesson instead of disappearing. */
 @container (max-width: 1340px) {
-  .lesson-layout { grid-template-columns: 210px minmax(0, 1fr); }
+  .lesson-layout, .lesson-layout.wide { grid-template-columns: 210px minmax(0, 1fr); }
+  .lesson-layout.wide .side-chips { flex-direction: row; }
   .lesson-aside { grid-column: 2; position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); max-width: var(--reading-max); }
 }
 /* Narrow: one column; the chapter contents fold into a button above the lesson. */
 @container (max-width: 820px) {
-  .lesson-layout { grid-template-columns: minmax(0, 1fr); padding: var(--space-5) var(--space-4); gap: var(--space-5); }
+  .lesson-layout, .lesson-layout.wide { grid-template-columns: minmax(0, 1fr); padding: var(--space-5) var(--space-4); gap: var(--space-5); }
   .lesson-nav { position: static; max-height: none; overflow: visible; padding: var(--space-3) var(--space-4); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
   .lesson-nav .toc-toggle { display: inline-flex; align-self: flex-start; }
   .lesson-nav:not(.open) .toc-body { display: none; }
@@ -382,7 +399,7 @@ kbd { font-size: 0.8em; padding: 1px 6px; border: 1px solid var(--border-strong)
 .auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 .auth-side { background: var(--hero-bg); color: var(--hero-text); padding: var(--space-12); display: flex; flex-direction: column; justify-content: space-between; }
 .auth-side h2 { color: var(--hero-text); font-size: var(--text-2xl); }
-.auth-side .brand-mark { background: #1c1c1e; box-shadow: none; }
+.auth-side .brand-mark { background: #1c1c1e; box-shadow: none; --brand-mark-accent: var(--brand-vivid); }
 .auth-form { display: grid; place-items: center; padding: var(--space-8); }
 .auth-form form { width: 100%; max-width: 380px; }
 @media (max-width: 900px) { .auth-wrap { grid-template-columns: 1fr; } .auth-side { display: none; } }
@@ -916,6 +933,25 @@ mark.hl.flash { animation: hl-flash 1.6s ease-out; }
 .hl-quote.red { border-color: #ff9a85; }
 .hl-quote.green { border-color: #9be3ad; }
 
+/* ── SQL Bootcamp (the French SQL course) ── */
+.bootcamp { max-width: 1000px; }
+.bootcamp-stats { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.bootcamp-stats > div:not(.grow) { display: flex; flex-direction: column; }
+.bootcamp-stats b { font-size: 24px; letter-spacing: -0.02em; }
+.bootcamp-stats span { font-size: 13px; color: var(--text-muted); }
+.bootcamp-stats .grow { min-width: 160px; }
+.bootcamp-level { margin-bottom: 20px; }
+.bootcamp-level-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 24px 12px; }
+.bootcamp-chapter { display: flex; align-items: center; gap: 12px; padding: 13px 24px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none !important; }
+.bootcamp-chapter:hover { background: var(--bg-subtle); }
+.bootcamp-chapter b { display: block; font-weight: 600; }
+.bootcamp-chapter .muted { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
+.bootcamp-num { width: 30px; font-weight: 700; color: var(--text-subtle); text-align: right; flex: none; }
+.bootcamp-meta { white-space: nowrap; }
+.bootcamp-chapter > svg:last-child { color: var(--text-subtle); flex: none; }
+@media (max-width: 760px) { .bootcamp-meta { display: none; } }
+.prose img[src^='/bootcamp/figs/'] { display: block; margin: 18px auto 6px; max-width: min(100%, 760px); height: auto; background: #fff; border-radius: 12px; padding: 10px; border: 1px solid var(--border); }
+.prose img[src^='/bootcamp/figs/'] + em, .prose p:has(> img[src^='/bootcamp/figs/']) + p > em:only-child { display: block; text-align: center; font-size: 13.5px; color: var(--text-muted); }
 /* ── Language switch (FR | EN) ── */
 .lang-switch { display: inline-flex; align-items: center; gap: 2px; background: var(--bg-subtle); border-radius: 999px; padding: 3px 3px 3px 9px; color: var(--text-subtle); }
 .lang-switch button { all: unset; box-sizing: border-box; cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
@@ -948,6 +984,13 @@ mark.hl.flash { animation: hl-flash 1.6s ease-out; }
 .gloss-ch { margin-left: auto; font-size: 12.5px; }
 .gloss-list p { margin: 4px 0 0; font-size: 14px; color: var(--text); }
 .flash-def { margin: 8px 0 0; font-size: 14px; color: var(--text-muted); }
+
+/* ── In-app dialogs (replace the browser's confirm / prompt / alert) ── */
+.app-dialog-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; animation: celebration-in 0.15s ease-out; }
+.app-dialog { width: 100%; max-width: 460px; box-shadow: var(--shadow-lg); animation: celebration-pop 0.18s var(--ease); }
+.app-dialog-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-primary-soft); color: var(--brand-primary); }
+.app-dialog-icon.danger { background: var(--error-soft); color: var(--error); }
+@media (prefers-reduced-motion: reduce) { .app-dialog-overlay, .app-dialog { animation: none; } }
 
 /* ── A lesson that is not translated yet ── */
 .translate-note { display: flex; gap: 10px; align-items: flex-start; background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 25%, var(--border)); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 18px; max-width: var(--reading-max); }

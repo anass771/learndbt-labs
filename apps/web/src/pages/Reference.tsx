@@ -7,7 +7,7 @@ import { ErrorBox, Icon, Loading } from '../components/ui';
 
 import { tx } from '../i18n/tx';
 import { getLocale, t, t as _t } from '../i18n';
-interface Term { id: string; en: string; fr: string; chapter: number; module: string | null; def: { en: string; fr: string } | null }
+interface Term { id: string; en: string; fr: string; chapter: number; module: string | null; def: { en: string; fr: string } | null; chip?: string }
 interface Sheet { id: string; title: string; body: string }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -84,7 +84,7 @@ function Glossary() {
       <ul className="gloss-list">
         {list.map((x) => (
           <li key={x.id} id={`term-${x.id}`} className={x.id === focus ? 'focus' : ''}>
-            <div className="gloss-head"><b>{x.en}</b><span lang="fr" className="gloss-fr">{x.fr}</span><span className="gloss-ch">{x.module ? <Link to={`/app/modules/${x.module}`}>{tx('Ch. {0}', x.chapter)}</Link> : _t('Ch. {0}', x.chapter)}</span></div>
+            <div className="gloss-head"><b>{x.en}</b><span lang="fr" className="gloss-fr">{x.fr}</span><span className="gloss-ch">{x.module ? <Link to={`/app/modules/${x.module}`}>{x.chip ?? tx('Ch. {0}', x.chapter)}</Link> : _t('Ch. {0}', x.chapter)}</span></div>
             {x.def && <p>{x.def[lc]}</p>}
           </li>
         ))}

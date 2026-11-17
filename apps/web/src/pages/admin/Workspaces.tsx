@@ -2,6 +2,7 @@ import { post, timeAgo } from '../../lib/api';
 import { toast } from '../../lib/auth';
 import { useApi } from '../../lib/hooks';
 import { ErrorBox, Eyebrow, Loading, Metric, PageHead } from '../../components/ui';
+import { askConfirm } from '../../components/Dialogs';
 
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
@@ -15,7 +16,7 @@ export default function AdminWorkspaces() {
   const running = data.workspaces.filter((w: any) => w.state === 'running');
   const totalMem = running.reduce((a: number, w: any) => a + (w.memory_bytes ?? 0), 0);
   const act = async (ws: string, action: string, label: string) => {
-    if (action !== 'stop' && !confirm(t('{0}? Files are kept.', label))) return;
+    if (action !== 'stop' && !(await askConfirm({ title: t('{0}?', label), message: t('Files are kept.') }))) return;
     try { await post(`/admin/workspaces/${ws}/${action}`); toast(t('{0}: done', label)); reload(); } catch (e: any) { toast(e.message); }
   };
   return (

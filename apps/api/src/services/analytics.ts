@@ -33,6 +33,11 @@ export const PHASES = [
   { phase: 7, code: 'VII', title: 'State, CI and deployment', description: 'State, defer, retry, environments and CI.' },
   { phase: 8, code: 'VIII', title: 'Capstone project', description: 'ShopFlow: a complete project from raw data to production.' },
   { phase: 9, code: 'IX', title: 'Exam mastery', description: 'Exam strategy and the three mock exams.' },
+  // The SQL Bootcamp track (reference/sql-bootcamp): its own parts, outside the dbt course.
+  { phase: 10, code: 'SQL 1', title: 'SQL Bootcamp · Beginner', description: 'Introduction, installation, SELECT, DDL and DML.' },
+  { phase: 11, code: 'SQL 2', title: 'SQL Bootcamp · Intermediate', description: 'Filters, joins, set operators, functions, NULL, CASE, aggregates and window functions.' },
+  { phase: 12, code: 'SQL 3', title: 'SQL Bootcamp · Advanced', description: 'Subqueries, CTEs, views, procedures, triggers, indexes, partitions and performance.' },
+  { phase: 13, code: 'SQL P', title: 'SQL Bootcamp · Projects', description: 'Data warehouse (Bronze, Silver, Gold), exploratory analysis and advanced analytics.' },
 ];
 
 /** Journey badges group the book's parts: I, II, III–VII, VIII–IX. */
@@ -99,7 +104,11 @@ export function moduleStates(db: Db, userId: number, moduleIds: string[]): Modul
 }
 
 export function trajectory(states: ModuleState[]) {
-  return PHASES.map((p) => {
+  // Parts follow the plan's order (an added SQL Bootcamp comes before the dbt chapters), not the PHASES order.
+  const first = new Map<number, number>();
+  states.forEach((m, i) => { if (!first.has(m.phase)) first.set(m.phase, i); });
+  const parts = [...PHASES].sort((a, b) => (first.get(a.phase) ?? Infinity) - (first.get(b.phase) ?? Infinity) || a.phase - b.phase);
+  return parts.map((p) => {
     const mods = states.filter((m) => m.phase === p.phase);
     const pct = mods.length ? Math.round(mods.reduce((a, m) => a + m.pct, 0) / mods.length) : 0;
     const status: ItemStatus = !mods.length ? 'locked' : mods.every((m) => m.status === 'completed') ? 'completed'

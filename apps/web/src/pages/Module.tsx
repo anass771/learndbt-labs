@@ -8,7 +8,7 @@ import { InlineMarkdown } from '../components/Markdown';
 
 import { tx } from '../i18n/tx';
 import { t } from '../i18n';
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'SQL 1', 'SQL 2', 'SQL 3', 'SQL P'];
 
 export default function ModulePage() {
   const { id } = useParams();
@@ -26,7 +26,7 @@ export default function ModulePage() {
     <div className="page">
       <div className="page-head">
         <div className="stack" style={{ gap: 8 }}>
-          <Eyebrow tone="primary">{tx('Part {0} · Chapter {1}', ROMAN[m.phase] ?? m.phase, m.ord)}</Eyebrow>
+          <Eyebrow tone="primary">{m.phase >= 10 ? tx('SQL Bootcamp · {0}{1}', t(['Beginner', 'Intermediate', 'Advanced', 'Projects'][m.phase - 10]), m.ord - 100 <= 34 ? tx(' · Chapter {0}', m.ord - 100) : '') : tx('Part {0} · Chapter {1}', ROMAN[m.phase] ?? m.phase, m.ord)}</Eyebrow>
           <h1 className="title-xl">{m.title}</h1>
           <p className="lede" style={{ margin: 0 }}>{m.summary}</p>
           <div className="row wrap muted" style={{ fontSize: 13 }}>

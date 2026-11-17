@@ -11,7 +11,11 @@ import { ErrorBox, Icon, Loading } from '../components/ui';
 
 import { tx } from '../i18n/tx';
 import { t, t as _t } from '../i18n';
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'SQL 1', 'SQL 2', 'SQL 3', 'SQL P'];
+// Journey rail: the SQL Bootcamp parts get a short dot label and a short name ("SQL · Débutant").
+const DOT = [...ROMAN.slice(0, 10), 'S1', 'S2', 'S3', 'SP'];
+const short = (title: string) => t(title).replace(/^SQL Bootcamp · /, 'SQL · ');
+const partName = (x: any) => (x.phase >= 10 ? t(x.title) : t('Part {0} · {1}', ROMAN[x.phase], t(x.title)));
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening'); };
 const linkFor = (ns: any) => (ns ? (ns.type === 'lesson' ? `/app/lessons/${ns.id}` : ns.type === 'lab' ? `/app/labs/${ns.id}` : `/app/quiz/${ns.id}`) : '/app/certification');
 
@@ -32,15 +36,15 @@ function Journey({ parts, pct, continueTo, currentModule }: { parts: any[]; pct:
   const num = (id: string) => String(Number(id.match(/^c(\d+)/)?.[1] ?? NaN) || '').trim();
   return (
     <section className="card journey" aria-label={t('Your journey')}>
-      <div className="row between wrap"><h2 className="title-md">{tx('Your journey {0}', <span className="hint" style={{ fontWeight: 400, marginLeft: 6 }}>{allDone ? t('Every part is done') : t('Part {0} of {1}', ROMAN[parts[current].phase], ROMAN[parts[parts.length - 1].phase])}</span>)}</h2><span className="hint num">{tx('{0}% of the course', pct)}</span></div>
+      <div className="row between wrap"><h2 className="title-md">{tx('Your journey {0}', <span className="hint" style={{ fontWeight: 400, marginLeft: 6 }}>{allDone ? t('Every part is done') : parts.some((x) => x.phase >= 10) ? t('Part {0} of {1}', current + 1, parts.length) : t('Part {0} of {1}', ROMAN[parts[current].phase], ROMAN[parts[parts.length - 1].phase])}</span>)}</h2><span className="hint num">{tx('{0}% of the course', pct)}</span></div>
       <ol className="journey-rail" style={{ ['--n' as any]: parts.length, ['--reached' as any]: reached }}>
         {parts.map((x, k) => {
           const state = x.status === 'completed' ? 'done' : k === current && !allDone ? 'current' : '';
           return (
             <li key={x.phase} className={`${state} ${k === i ? 'sel' : ''}`}>
-              <button type="button" onClick={() => setSel(k)} aria-pressed={k === i} aria-label={t('Part {0}: {1}, {2}%', ROMAN[x.phase], t(x.title), x.pct)}>
-                <i>{x.status === 'completed' ? <Icon name="check" size={15} /> : ROMAN[x.phase]}</i>
-                <b>{t(x.title)}</b>
+              <button type="button" onClick={() => setSel(k)} aria-pressed={k === i} aria-label={`${partName(x)}, ${x.pct}%`}>
+                <i>{x.status === 'completed' ? <Icon name="check" size={15} /> : DOT[x.phase]}</i>
+                <b>{short(x.title)}</b>
               </button>
             </li>
           );
@@ -49,7 +53,7 @@ function Journey({ parts, pct, continueTo, currentModule }: { parts: any[]; pct:
       <div className={`journey-focus ${p.status === 'completed' ? 'done' : ''}`}>
         <span className="journey-ring" style={{ ['--p' as any]: `${p.pct}%` }} role="img" aria-label={`${p.pct}%`}><i>{p.pct}%</i></span>
         <div className="grow">
-          <h3>{tx('Part {0} · {1}', ROMAN[p.phase], t(p.title))}</h3>
+          <h3>{partName(p)}</h3>
           <p>{tx('{0} of {1} chapter{2} done{3}', done, p.chapters.length, p.chapters.length === 1 ? '' : 's', p.status !== 'completed' && left >= 1 ? t(' · about {0} left', fmtMinutes(Math.round(left))) : '')}</p>
           <div className="journey-chips">
             {p.chapters.map((c: any) => (

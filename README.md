@@ -140,6 +140,22 @@ npm run matrix
 
 régénère la matrice de couverture `docs/06-matrice-modules.md`.
 
+### SQL Bootcamp (cours SQL en français)
+
+Un cours SQL complet, intégré à **tous les plans de formation** (juste après « Start here », avant les chapitres dbt), généré à partir des quatre PDF de `reference/sql-bootcamp/` (résumé en français du cours « SQL Full Course » de Data with Baraa) :
+
+- **38 modules** `content/modules/sb*.yaml` : 34 chapitres en trois niveaux (débutant, intermédiaire, avancé) et 4 parties de projets guidés (data warehouse, analyse exploratoire, analytique avancée). Ils sont ajoutés à chaque plan par `tracks: [sql-bootcamp]` dans `content/plans.yaml` ; les sessions en cours reçoivent ces modules au prochain import du contenu (progression conservée). Pas de page ni de plan séparés.
+- **Exemples exécutables** : les requêtes du cours qui tournent sur les bases d'exercice deviennent des blocs « Run » (DuckDB dans le navigateur). Le cours est écrit pour SQL Server : la syntaxe est adaptée quand il le faut (`TOP` → `LIMIT`, `GETDATE`, `ISNULL`, `DATEADD`…), et la version d'origine reste affichée.
+- **Labs** : les énoncés du cours (« Tâche », « Énoncé », « Écris la requête… ») deviennent les exercices d'un lab à la fin de leur section, avec la requête complète à écrire et la vérification automatique (`content/practice/sql-bootcamp.yaml`).
+- **Bases d'exercice** : `MyDatabase` (`customers`, `orders`) et `SalesDB` (schéma `Sales`), reconstituées à partir des tableaux du cours dans `content/templates/practice/bootcamp.sql`.
+- **Non exécutable dans le navigateur** : procédures stockées, triggers, index, plans d'exécution, partitions, et le projet data warehouse (ses 6 fichiers CSV ne sont pas dans les PDF). Ces chapitres sont des leçons à lire et à pratiquer sur SQL Server.
+
+Régénération (dans cet ordre) :
+
+```bash
+python3 scripts/bootcamp/convert.py     # PDF → modules, leçons et schémas (apps/web/public/bootcamp/figs)
+npx tsx scripts/bootcamp/labs.ts        # exemples exécutables + labs avec résultats attendus
+```
 ### Deux langues : français et anglais
 
 Toute l'interface (apprenant et portail formateur) existe en français et en anglais ; les **termes techniques** (dbt, model, source, CI/CD, SELECT…) ne sont jamais traduits.
@@ -149,6 +165,7 @@ Toute l'interface (apprenant et portail formateur) existe en français et en ang
 - **Textes écrits par l'API** (mission du jour, recommandations, comparaison d'un résultat SQL, cartes de révision) : `apps/api/src/i18n.ts`, catalogue `i18n-fr.ts`, langue lue dans `x-lang` puis dans le compte.
 - **Contrôle** : `npm run i18n:check` (aussi lancé par `npm test`) échoue si un texte `t()` n'a pas sa version française, ou si une variable locale nommée `t` masque la fonction.
 - **Glossaire** : `content/practice/definitions.yaml` donne une courte définition (EN et FR) de chacun des 305 termes du livre. Dans les leçons, la première occurrence de chaque terme est soulignée ; le survol, le focus ou un appui ouvre une carte avec la définition, l'équivalent français et un lien vers le glossaire (`apps/web/src/lib/terms.ts`, `components/TermCard.tsx`).
+- **SQL Bootcamp** : ses 61 termes SQL (WHERE, INNER JOIN, window functions, index…) sont dans `content/practice/glossary-sql.yaml`, avec leurs définitions ; un mot-clé écrit en code dans une leçon est aussi souligné.
 - **Contenu des leçons, quiz et labs** : pas encore traduit ; chaque leçon reste dans sa langue d'origine (livre dbt en anglais, SQL Bootcamp en français).
 
 ## Déploiement sur un VPS (gratuit)

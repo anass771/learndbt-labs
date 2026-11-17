@@ -1632,4 +1632,9 @@ export const FR: Record<string, string> = {
   "Finish now": "Terminer maintenant",
   "{0} left": "{0} restantes",
   "of {0}": "sur {0}",
+  "Items to match": "Éléments à associer",
+  "Choose…": "Choisir…",
+  "Draw a line from {0}": "Tracer un lien depuis {0}",
+  "Choices": "Choix",
+  "Join to {0}": "Relier à {0}",
 };

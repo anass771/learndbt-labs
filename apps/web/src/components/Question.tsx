@@ -1,3 +1,4 @@
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { Icon } from './ui';
 
@@ -167,30 +168,81 @@ function Ordering({ q, value, set, locked }: { q: Q; value: Given; set: (v: Give
 }
 
 /** Matching: one right-hand item (A, B, …) for every left-hand item (1, 2, …). */
+/**
+ * Matching: two columns joined by real arrows. Draw a line from the dot of an item on the left to the dot of an item on the
+ * right (drag, or click one dot then the other). The drop-down of every item stays for the keyboard and for small screens.
+ * An item on the right can receive several lines.
+ */
 function Matching({ q, value, set, locked, review }: { q: Q; value: Given; set: (v: Given) => void; locked: boolean; review: boolean }) {
   const right = q.extra?.right ?? [];
   const cur = q.options.map((_, i) => (typeof value[i] === 'number' ? (value[i] as number) : -1));
+  const board = useRef<HTMLDivElement>(null);
+  const lDots = useRef<(HTMLButtonElement | null)[]>([]);
+  const rDots = useRef<(HTMLButtonElement | null)[]>([]);
+  const [geo, setGeo] = useState<{ L: { x: number; y: number }[]; R: { x: number; y: number }[] } | null>(null);
+  const [pending, setPending] = useState(-1);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const measure = useCallback(() => {
+    const b = board.current; if (!b) return;
+    const bb = b.getBoundingClientRect();
+    const c = (el: HTMLElement | null) => { if (!el) return { x: 0, y: 0 }; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - bb.left, y: r.top + r.height / 2 - bb.top }; };
+    setGeo({ L: lDots.current.map(c), R: rDots.current.map(c) });
+  }, []);
+  useLayoutEffect(() => {
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (board.current) ro.observe(board.current);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [measure, q.id, review]);
+  const assign = (i: number, j: number) => { if (locked) return; const next = [...cur]; next[i] = j; set(next); setPending(-1); setDrag(null); };
+  const rel = (e: { clientX: number; clientY: number }) => { const bb = board.current!.getBoundingClientRect(); return { x: e.clientX - bb.left, y: e.clientY - bb.top }; };
+  /** Press on the dot of a left item: follow the pointer, and join the right dot it is released on. */
+  const startDrag = (i: number) => (e: React.PointerEvent) => {
+    if (locked) return;
+    e.preventDefault();
+    setPending(i);
+    const move = (ev: PointerEvent) => setDrag(rel(ev));
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-right]') as HTMLElement | null;
+      if (el) assign(i, Number(el.dataset.right)); else setDrag(null);   // released elsewhere: the dot stays selected (click, then click the target)
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const path = (a: { x: number; y: number }, b: { x: number; y: number }) => { const dx = Math.max(36, Math.abs(b.x - a.x) * 0.5); return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`; };
+  const usedRight = new Set(cur.filter((x) => x >= 0));
   return (
-    <div className="stack" style={{ gap: 10 }}>
-      <div className="match-grid">
-        {q.options.map((o, i) => {
-          const ok = review && cur[i] === q.answer?.[i];
-          return (
-            <div key={i} className={`choice match-row ${review ? (ok ? 'correct' : 'wrong') : ''}`}>
-              <span className="opt-letter">{i + 1}</span>
-              <span className="grow"><InlineMarkdown source={o} /></span>
-              <select className="select" style={{ width: 'auto', minWidth: 90, height: 36 }} value={cur[i]} disabled={locked} aria-label={t('Match for item {0}', i + 1)}
-                onChange={(e) => { const next = [...cur]; next[i] = Number(e.target.value); set(next); }}>
-                <option value={-1}>—</option>
-                {right.map((_, j) => <option key={j} value={j}>{L(j)}</option>)}
-              </select>
-            </div>
-          );
-        })}
-      </div>
-      <ul className="match-right">
-        {right.map((r, j) => <li key={j}><span className="opt-letter">{L(j)}</span><InlineMarkdown source={r} /></li>)}
+    <div className="mx" ref={board}>
+      <ol className="mx-left" aria-label={t('Items to match')}>
+        {q.options.map((o, i) => (
+          <li key={i} className={review ? (cur[i] === q.answer?.[i] ? 'correct' : 'wrong') : ''}>
+            <div className="row" style={{ gap: 10, width: '100%' }}><span className="opt-letter">{i + 1}</span><span className="grow"><InlineMarkdown source={o} /></span></div>
+            <select className="select" value={cur[i]} disabled={locked} aria-label={t('Match for item {0}', i + 1)} onChange={(e) => assign(i, Number(e.target.value))}>
+              <option value={-1}>{t('Choose…')}</option>
+              {right.map((r, j) => <option key={j} value={j}>{L(j)}. {r.replace(/`/g, '')}</option>)}
+            </select>
+            <button type="button" tabIndex={-1} ref={(el) => { lDots.current[i] = el; }} className={`mx-dot ${cur[i] >= 0 ? 'on' : ''} ${pending === i ? 'pending' : ''}`} disabled={locked}
+              aria-pressed={pending === i} aria-label={t('Draw a line from {0}', i + 1)} onPointerDown={startDrag(i)} />
+          </li>
+        ))}
+      </ol>
+      <ul className="mx-right" aria-label={t('Choices')}>
+        {right.map((r, j) => (
+          <li key={j} data-right={j} className={`${usedRight.has(j) ? 'used' : ''} ${pending >= 0 && !locked ? 'target' : ''}`} onClick={() => { if (pending >= 0) assign(pending, j); }}>
+            <button type="button" tabIndex={-1} ref={(el) => { rDots.current[j] = el; }} data-right={j} className={`mx-dot ${usedRight.has(j) ? 'on' : ''}`} disabled={locked}
+              aria-label={t('Join to {0}', L(j))} onClick={(e) => { e.stopPropagation(); if (pending >= 0) assign(pending, j); }} />
+            <span className="opt-letter">{L(j)}</span><span className="grow"><InlineMarkdown source={r} /></span>
+          </li>
+        ))}
       </ul>
+      {geo && (
+        <svg className="mx-svg" aria-hidden="true">
+          {review && q.answer && cur.map((c, i) => c !== q.answer![i] && geo.L[i] && geo.R[q.answer![i]] ? <path key={`a${i}`} d={path(geo.L[i], geo.R[q.answer![i]])} className="mx-line fix" /> : null)}
+          {cur.map((c, i) => c >= 0 && geo.L[i] && geo.R[c] ? <path key={i} d={path(geo.L[i], geo.R[c])} className={`mx-line ${review ? (c === q.answer?.[i] ? 'ok' : 'bad') : ''}`} /> : null)}
+          {pending >= 0 && drag && geo.L[pending] ? <path d={path(geo.L[pending], drag)} className="mx-line live" /> : null}
+        </svg>
+      )}
     </div>
   );
 }

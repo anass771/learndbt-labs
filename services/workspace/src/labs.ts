@@ -27,7 +27,7 @@ jaffle_dbt:
     dev:
       type: duckdb
       path: practice/practice.duckdb
-      schema: dbt_adnane
+      schema: dbt_learner
       threads: 4
     prod:
       type: duckdb
@@ -45,7 +45,7 @@ shopflow:
     dev:
       type: duckdb
       path: practice/shopflow.duckdb
-      schema: dbt_adnane
+      schema: dbt_learner
       threads: 4
     prod:
       type: duckdb

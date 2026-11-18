@@ -293,20 +293,20 @@ lessons:
 
     - `database`: a custom database, through `generate_database_name`.
 
-    - `alias`: the table name (default: the snapshot `name`). We tested `alias: customers_history` and dbt built `dbt_adnane.customers_history`.
+    - `alias`: the table name (default: the snapshot `name`). We tested `alias: customers_history` and dbt built `dbt_learner.customers_history`.
 
     Without any of them, the snapshot goes to the target schema, like a model without a custom schema. With `schema: snapshots`, the result depends on the macro. We listed the schemas with `dbt ls`:
 
-    | **`generate_schema_name`**                    | **target `dev` (schema `dbt_adnane`)** | **target `prod` (schema `prod`)** |
+    | **`generate_schema_name`**                    | **target `dev` (schema `dbt_learner`)** | **target `prod` (schema `prod`)** |
     |:---------------------------------|:----------------------------------------|:----------------------------------------|
-    | dbt’s default macro              | `dbt_adnane_snapshots`                               | `prod_snapshots`                               |
-    | our project’s macro (Chapter 10) | `dbt_adnane`                               | `snapshots`                               |
+    | dbt’s default macro              | `dbt_learner_snapshots`                              | `prod_snapshots`                               |
+    | our project’s macro (Chapter 10) | `dbt_learner`                              | `snapshots`                               |
 
-    Our macro sends everything to the developer’s schema in dev, and uses the custom schema as it is in prod. So in your dev environment the snapshots live in `dbt_adnane`, and the production snapshots will live in a schema called `snapshots`.
+    Our macro sends everything to the developer’s schema in dev, and uses the custom schema as it is in prod. So in your dev environment the snapshots live in `dbt_learner`, and the production snapshots will live in a schema called `snapshots`.
 
     > [!TRAP]
     >
-    > **“`schema: snapshots` writes into a schema named `snapshots`.”** Not with dbt’s default macro: since 1.9 the snapshot `schema` is a custom schema, so in dev you get `<target_schema>_snapshots` (we saw `dbt_adnane_snapshots`). Only the legacy config `target_schema` sets the exact schema for everybody ([Section 13.12](/app/lessons/c13-s12)). Trap T65 in [Chapter 27](/app/modules/c27-exam-strategy).
+    > **“`schema: snapshots` writes into a schema named `snapshots`.”** Not with dbt’s default macro: since 1.9 the snapshot `schema` is a custom schema, so in dev you get `<target_schema>_snapshots` (we saw `dbt_learner_snapshots`). Only the legacy config `target_schema` sets the exact schema for everybody ([Section 13.12](/app/lessons/c13-s12)). Trap T65 in [Chapter 27](/app/modules/c27-exam-strategy).
     >
 
     ## Configuring snapshots in `dbt_project.yml`
@@ -481,11 +481,11 @@ lessons:
     >
     > ```text
     > 20:53:38  Found 12 models, 12 data tests, 2 analyses, 1 seed, 2 snapshots, 5 sources, 669 macros
-    > {"name": "customers_snapshot", "schema": "dbt_adnane"}
-    > {"name": "orders_snapshot", "schema": "dbt_adnane"}
+    > {"name": "customers_snapshot", "schema": "dbt_learner"}
+    > {"name": "orders_snapshot", "schema": "dbt_learner"}
     > ```
     >
-    > `2 snapshots` in the “Found” line, and the schema is `dbt_adnane`: our `generate_schema_name` ignores custom schemas outside prod ([Section 13.3.5](/app/lessons/c13-s03)).
+    > `2 snapshots` in the “Found” line, and the schema is `dbt_learner`: our `generate_schema_name` ignores custom schemas outside prod ([Section 13.3.5](/app/lessons/c13-s03)).
     >
     > **Step 3.** Take the first snapshot:
     >
@@ -498,10 +498,10 @@ lessons:
     > ```text
     > 20:53:41  Concurrency: 4 threads (target='dev')
     > 20:53:41
-    > 20:53:41  1 of 2 START snapshot dbt_adnane.customers_snapshot ............................ [RUN]
-    > 20:53:41  2 of 2 START snapshot dbt_adnane.orders_snapshot ............................... [RUN]
-    > 20:53:41  2 of 2 OK snapshotted dbt_adnane.orders_snapshot ............................... [OK in 0.04s]
-    > 20:53:41  1 of 2 OK snapshotted dbt_adnane.customers_snapshot ............................ [OK in 0.08s]
+    > 20:53:41  1 of 2 START snapshot dbt_learner.customers_snapshot ........................... [RUN]
+    > 20:53:41  2 of 2 START snapshot dbt_learner.orders_snapshot .............................. [RUN]
+    > 20:53:41  2 of 2 OK snapshotted dbt_learner.orders_snapshot .............................. [OK in 0.04s]
+    > 20:53:41  1 of 2 OK snapshotted dbt_learner.customers_snapshot ........................... [OK in 0.08s]
     > 20:53:41
     > 20:53:41  Finished running 2 snapshots in 0 hours 0 minutes and 0.15 seconds (0.15s).
     > 20:53:41
@@ -517,7 +517,7 @@ lessons:
     > ```sql
     > select column_name, data_type
     > from information_schema.columns
-    > where table_schema = 'dbt_adnane' and table_name = 'orders_snapshot'
+    > where table_schema = 'dbt_learner' and table_name = 'orders_snapshot'
     > order by ordinal_position;
     > ```
     >
@@ -526,23 +526,23 @@ lessons:
     > ```sql
     > select 'customers_snapshot' as snapshot, count(*) as n_rows,
     >        count(*) filter (where dbt_valid_to is null) as n_current
-    > from dbt_adnane.customers_snapshot
+    > from dbt_learner.customers_snapshot
     > union all
     > select 'orders_snapshot', count(*), count(*) filter (where dbt_valid_to is null)
-    > from dbt_adnane.orders_snapshot;
+    > from dbt_learner.orders_snapshot;
     > ```
     >
     > **Step 6.** Look at three customers and at their meta columns, then at two orders:
     >
     > ```sql
     > select id, email, country, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.customers_snapshot where id in (5, 11, 17) order by id;
+    > from dbt_learner.customers_snapshot where id in (5, 11, 17) order by id;
     >
     > select id, dbt_updated_at, dbt_scd_id
-    > from dbt_adnane.customers_snapshot where id in (5, 11, 17) order by id;
+    > from dbt_learner.customers_snapshot where id in (5, 11, 17) order by id;
     >
     > select id, status, _loaded_at, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.orders_snapshot where id in (255, 288) order by id;
+    > from dbt_learner.orders_snapshot where id in (255, 288) order by id;
     > ```
     >
     > Then type `.quit`.
@@ -606,7 +606,7 @@ lessons:
 
     ```sql
         create  table
-          "practice"."dbt_adnane"."customers_snapshot"
+          "practice"."dbt_learner"."customers_snapshot"
         as (
         select *,
             md5(coalesce(cast(id as varchar ), '')
@@ -643,7 +643,7 @@ lessons:
         snapshotted_data as (
             select *,
             id as dbt_unique_key
-            from "practice"."dbt_adnane"."orders_snapshot"
+            from "practice"."dbt_learner"."orders_snapshot"
             where
                     dbt_valid_to is null
         ),
@@ -653,7 +653,7 @@ lessons:
         select * from updates
         );
     -- 2. close the old versions
-        update "practice"."dbt_adnane"."orders_snapshot"
+        update "practice"."dbt_learner"."orders_snapshot"
           as DBT_INTERNAL_TARGET
         set dbt_valid_to = DBT_INTERNAL_SOURCE.dbt_valid_to
         from "orders_snapshot__dbt_tmp20261021220548660785"
@@ -664,7 +664,7 @@ lessons:
               in ('update'::text, 'delete'::text)
           and DBT_INTERNAL_TARGET.dbt_valid_to is null;
     -- 3. insert the new versions and the new keys
-        insert into "practice"."dbt_adnane"."orders_snapshot"
+        insert into "practice"."dbt_learner"."orders_snapshot"
           ("id", "user_id", ..., "dbt_scd_id")
         select DBT_INTERNAL_SOURCE."id", ...
         from "orders_snapshot__dbt_tmp20261021220548660785"
@@ -731,10 +731,10 @@ lessons:
     > *Result*
     >
     > ```text
-    > 20:54:01  1 of 2 START snapshot dbt_adnane.customers_snapshot ............................ [RUN]
-    > 20:54:01  2 of 2 START snapshot dbt_adnane.orders_snapshot ............................... [RUN]
-    > 20:54:01  2 of 2 OK snapshotted dbt_adnane.orders_snapshot ............................... [OK in 0.13s]
-    > 20:54:01  1 of 2 OK snapshotted dbt_adnane.customers_snapshot ............................ [OK in 0.16s]
+    > 20:54:01  1 of 2 START snapshot dbt_learner.customers_snapshot ........................... [RUN]
+    > 20:54:01  2 of 2 START snapshot dbt_learner.orders_snapshot .............................. [RUN]
+    > 20:54:01  2 of 2 OK snapshotted dbt_learner.orders_snapshot .............................. [OK in 0.13s]
+    > 20:54:01  1 of 2 OK snapshotted dbt_learner.customers_snapshot ........................... [OK in 0.16s]
     > ...
     > 20:54:01  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2
     > ```
@@ -747,25 +747,25 @@ lessons:
     > select 'customers_snapshot' as snapshot, count(*) as n_rows,
     >        count(*) filter (where dbt_valid_to is null) as n_current,
     >        count(*) filter (where dbt_valid_to is not null) as n_closed
-    > from dbt_adnane.customers_snapshot
+    > from dbt_learner.customers_snapshot
     > union all
     > select 'orders_snapshot', count(*),
     >        count(*) filter (where dbt_valid_to is null),
     >        count(*) filter (where dbt_valid_to is not null)
-    > from dbt_adnane.orders_snapshot;
+    > from dbt_learner.orders_snapshot;
     > ```
     >
     > **Step 5.** Read the history of the changed customers and of three orders:
     >
     > ```sql
     > select id, country, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.customers_snapshot where id in (5, 12, 40) order by id, dbt_valid_from;
+    > from dbt_learner.customers_snapshot where id in (5, 12, 40) order by id, dbt_valid_from;
     >
     > select id, email, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.customers_snapshot where id in (11, 17) order by id, dbt_valid_from;
+    > from dbt_learner.customers_snapshot where id in (11, 17) order by id, dbt_valid_from;
     >
     > select id, status, _loaded_at, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.orders_snapshot where id in (255, 288, 301) order by id, dbt_valid_from;
+    > from dbt_learner.orders_snapshot where id in (255, 288, 301) order by id, dbt_valid_from;
     > ```
     >
     > Type `.quit` when you are done.
@@ -850,7 +850,7 @@ lessons:
 
     ```sql
     select id, country
-    from dbt_adnane.customers_snapshot
+    from dbt_learner.customers_snapshot
     where dbt_valid_to is null and id in (5, 12, 40)
     order by id;
     ```
@@ -875,7 +875,7 @@ lessons:
 
     ```sql
     select id, status
-    from dbt_adnane.orders_snapshot
+    from dbt_learner.orders_snapshot
     where timestamp '2025-12-31 23:59:59' >= dbt_valid_from
       and (timestamp '2025-12-31 23:59:59' < dbt_valid_to or dbt_valid_to is null)
       and id in (255, 288, 301)
@@ -899,7 +899,7 @@ lessons:
 
     ```sql
     select id, country
-    from dbt_adnane.customers_snapshot
+    from dbt_learner.customers_snapshot
     where '2025-12-31'::timestamp >= dbt_valid_from
       and ('2025-12-31'::timestamp < dbt_valid_to or dbt_valid_to is null)
       and id in (5, 12, 40)
@@ -919,9 +919,9 @@ lessons:
     **Zero rows.** With the `check` strategy, the history only starts at the first snapshot run (21 October 2026 in this run). Before that moment, the snapshot knows nothing. At the moment of the first run, it shows the old countries:
 
     ```sql
-    with first_run as (select min(dbt_valid_from) as t from dbt_adnane.customers_snapshot)
+    with first_run as (select min(dbt_valid_from) as t from dbt_learner.customers_snapshot)
     select id, country
-    from dbt_adnane.customers_snapshot, first_run
+    from dbt_learner.customers_snapshot, first_run
     where first_run.t >= dbt_valid_from
       and (first_run.t < dbt_valid_to or dbt_valid_to is null)
       and id in (5, 12, 40)
@@ -957,7 +957,7 @@ lessons:
 
     ```text
     Compiled inline node is:
-    select * from "practice"."dbt_adnane"."customers_snapshot"
+    select * from "practice"."dbt_learner"."customers_snapshot"
     ```
 
     In a real project, you usually put a small staging-like model on top of a snapshot: rename the meta columns (`valid_from`, `valid_to`), add an `is_current` flag, and build history-aware marts from it (for example revenue by the country the customer had *at the time of the order*). We keep our project simple and do not add such a model.
@@ -1013,7 +1013,7 @@ lessons:
     >   (100, 'Mehdi', 'Bernard', 'mehdi.bernard100@example.com', 'Morocco', date '2024-05-05');
     >
     > select id, country, dbt_valid_from, dbt_valid_to
-    > from dbt_adnane.customers_snapshot where id = 100 order by dbt_valid_from;
+    > from dbt_learner.customers_snapshot where id = 100 order by dbt_valid_from;
     > ```
     >
     > **Step 2 (ignore).** Do the cycle with the configuration unchanged (no `hard_deletes`: the default is `ignore`).
@@ -1029,7 +1029,7 @@ lessons:
     >
     > **Step 4 (new_record on the existing table).** Change `invalidate` to `new_record` and do the cycle: both snapshot runs fail (see the expected result).
     >
-    > **Step 5 (new_record on a new table).** In the DuckDB command line: `drop table dbt_adnane.customers_snapshot;` (only in the throwaway copy!), `.quit`. Run `dbt snapshot --select customers_snapshot` to recreate the table, then do the cycle once more. This time, look at `select id, dbt_valid_from, dbt_valid_to, dbt_is_deleted from dbt_adnane.customers_snapshot where id = 100 order by dbt_valid_from;`
+    > **Step 5 (new_record on a new table).** In the DuckDB command line: `drop table dbt_learner.customers_snapshot;` (only in the throwaway copy!), `.quit`. Run `dbt snapshot --select customers_snapshot` to recreate the table, then do the cycle once more. This time, look at `select id, dbt_valid_from, dbt_valid_to, dbt_is_deleted from dbt_learner.customers_snapshot where id = 100 order by dbt_valid_from;`
     >
     > **Expected result.** With `ignore` (Step 2), the deleted customer simply stays current, after the delete and after the return:
     >
@@ -1067,7 +1067,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > 20:54:50  1 of 1 ERROR snapshotting dbt_adnane.customers_snapshot ........................ [ERROR in 0.05s]
+    > 20:54:50  1 of 1 ERROR snapshotting dbt_learner.customers_snapshot ....................... [ERROR in 0.05s]
     > ...
     > 20:54:50  Failure in snapshot customers_snapshot (snapshots/snapshots.yml)
     > 20:54:50    Compilation Error in snapshot customers_snapshot (snapshots/snapshots.yml)
@@ -1187,13 +1187,13 @@ lessons:
     *Result*
 
     ```text
-    20:55:53  6 of 26 START seed file dbt_adnane.country_regions ............................. [RUN]
-    20:55:53  7 of 26 START snapshot dbt_adnane.customers_snapshot ........................... [RUN]
-    20:55:53  8 of 26 START snapshot dbt_adnane.orders_snapshot .............................. [RUN]
+    20:55:53  6 of 26 START seed file dbt_learner.country_regions ............................ [RUN]
+    20:55:53  7 of 26 START snapshot dbt_learner.customers_snapshot .......................... [RUN]
+    20:55:53  8 of 26 START snapshot dbt_learner.orders_snapshot ............................. [RUN]
     ...
-    20:55:53  8 of 26 OK snapshotted dbt_adnane.orders_snapshot .............................. [OK in 0.18s]
+    20:55:53  8 of 26 OK snapshotted dbt_learner.orders_snapshot ............................. [OK in 0.18s]
     ...
-    20:55:53  7 of 26 OK snapshotted dbt_adnane.customers_snapshot ........................... [OK in 0.19s]
+    20:55:53  7 of 26 OK snapshotted dbt_learner.customers_snapshot .......................... [OK in 0.19s]
     ...
     20:55:53  Finished running 1 seed, 2 snapshots, 4 table models, 12 data tests, 7 view models in 0 hours 0 minutes and 0.60 seconds (0.60s).
     ```
@@ -1260,8 +1260,8 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:27:30  7 of 26 START snapshot dbt_adnane.customers_snapshot ........................... [RUN]
-    > 22:27:30  7 of 26 OK snapshotted dbt_adnane.customers_snapshot ........................... [OK in 0.22s]
+    > 22:27:30  7 of 26 START snapshot dbt_learner.customers_snapshot .......................... [RUN]
+    > 22:27:30  7 of 26 OK snapshotted dbt_learner.customers_snapshot .......................... [OK in 0.22s]
     > ...
     > 22:27:30  Done. PASS=26 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=26
     > ```
@@ -1367,7 +1367,7 @@ lessons:
     20:55:28  1 of 1 OK snapshotted snapshots.legacy_customers_snapshot ...................... [OK in 0.06s]
     ```
 
-    Look at the schema: `snapshots`, even though we ran in dev. `target_schema` is used *as is*: `generate_schema_name` is not applied, so every developer and production write into the same schema. That is the main reason the new `schema` config was introduced. (In 1.9+ a SQL snapshot may also use `schema=` instead: we tested `schema='snapshots'` in a SQL snapshot and got `dbt_adnane` in dev and `snapshots` in prod, through our macro.)
+    Look at the schema: `snapshots`, even though we ran in dev. `target_schema` is used *as is*: `generate_schema_name` is not applied, so every developer and production write into the same schema. That is the main reason the new `schema` config was introduced. (In 1.9+ a SQL snapshot may also use `schema=` instead: we tested `schema='snapshots'` in a SQL snapshot and got `dbt_learner` in dev and `snapshots` in prod, through our macro.)
 
     |                  | **Legacy (before 1.9)**      | **YAML (1.9+, recommended)**                         |
     |:-----------------|:-----------------------------|:-----------------------------------------------------|

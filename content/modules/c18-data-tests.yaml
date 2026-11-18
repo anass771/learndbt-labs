@@ -77,7 +77,7 @@ lessons:
 
     ```sql
     select order_id
-    from dbt_adnane.stg_jaffle_shop__orders
+    from dbt_learner.stg_jaffle_shop__orders
     where order_id is null      -- the "bad" rows
     ```
 
@@ -109,7 +109,7 @@ lessons:
           count(*) != 0 as should_error
         from (
     select order_id
-    from "practice"."dbt_adnane"."stg_jaffle_shop__orders"
+    from "practice"."dbt_learner"."stg_jaffle_shop__orders"
     where order_id is null
         ) dbt_internal_test
     ```
@@ -253,7 +253,7 @@ lessons:
             status as value_field,
             count(*) as n_records
 
-        from "practice"."dbt_adnane"."stg_jaffle_shop__orders"
+        from "practice"."dbt_learner"."stg_jaffle_shop__orders"
         group by status
 
     )
@@ -312,13 +312,13 @@ lessons:
     ```sql
     with child as (
         select customer_id as from_field
-        from "practice"."dbt_adnane"."stg_jaffle_shop__orders"
+        from "practice"."dbt_learner"."stg_jaffle_shop__orders"
         where customer_id is not null
     ),
 
     parent as (
         select customer_id as to_field
-        from "practice"."dbt_adnane"."stg_jaffle_shop__customers"
+        from "practice"."dbt_learner"."stg_jaffle_shop__customers"
     )
 
     select
@@ -493,21 +493,21 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:10:24  1 of 16 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ........... [OK in 0.09s]
+    > 22:10:24  1 of 16 OK created sql view model dbt_learner.stg_jaffle_shop__orders .......... [OK in 0.09s]
     > ...
     > 22:10:24  5 of 16 FAIL 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [FAIL 1 in 0.08s]
     > 22:10:24  6 of 16 PASS unique_stg_jaffle_shop__orders_order_id ........................... [PASS in 0.02s]
-    > 22:10:24  7 of 16 START sql table model dbt_adnane.fct_order_items ....................... [RUN]
-    > 22:10:24  8 of 16 SKIP relation dbt_adnane.int_orders__enriched .......................... [SKIP]
-    > 22:10:24  9 of 16 SKIP relation dbt_adnane.fct_monthly_revenue ........................... [SKIP]
-    > 22:10:24  10 of 16 SKIP relation dbt_adnane.fct_orders ................................... [SKIP]
-    > 22:10:24  11 of 16 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]
-    > 22:10:24  12 of 16 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]
-    > 22:10:24  13 of 16 SKIP relation dbt_adnane.customer_segments ............................ [SKIP]
+    > 22:10:24  7 of 16 START sql table model dbt_learner.fct_order_items ...................... [RUN]
+    > 22:10:24  8 of 16 SKIP relation dbt_learner.int_orders__enriched ......................... [SKIP]
+    > 22:10:24  9 of 16 SKIP relation dbt_learner.fct_monthly_revenue .......................... [SKIP]
+    > 22:10:24  10 of 16 SKIP relation dbt_learner.fct_orders .................................. [SKIP]
+    > 22:10:24  11 of 16 SKIP relation dbt_learner.dim_customers ............................... [SKIP]
+    > 22:10:24  12 of 16 SKIP relation dbt_learner.dim_customers ............................... [SKIP]
+    > 22:10:24  13 of 16 SKIP relation dbt_learner.customer_segments ........................... [SKIP]
     > 22:10:24  14 of 16 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]
     > 22:10:24  15 of 16 SKIP test unique_customer_segments_customer_id ........................ [SKIP]
-    > 22:10:24  7 of 16 OK created sql table model dbt_adnane.fct_order_items .................. [OK in 0.06s]
-    > 22:10:24  16 of 16 START sql microbatch model dbt_adnane.fct_order_items_daily ........... [RUN]
+    > 22:10:24  7 of 16 OK created sql table model dbt_learner.fct_order_items ................. [OK in 0.06s]
+    > 22:10:24  16 of 16 START sql microbatch model dbt_learner.fct_order_items_daily .......... [RUN]
     > ...
     > 22:10:24  Done. PASS=7 WARN=0 ERROR=1 SKIP=8 NO-OP=0 TOTAL=16
     > ```
@@ -552,14 +552,14 @@ lessons:
     ...
     22:10:50    See test failures:
       -------------------------------------------------------------------------------------------------------
-      select * from "practice"."dbt_adnane"."relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c"
+      select * from "practice"."dbt_learner"."relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c"
       -------------------------------------------------------------------------------------------------------
     ```
 
     `test_name:relationships` is a selection method that picks every test of type `relationships` (we have only one), which saves you from typing the long name. dbt created a table named after the test and printed the query to read it:
 
     ```bash
-    $ dbt show --inline 'select * from dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'
+    $ dbt show --inline 'select * from dbt_learner.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'
     ```
 
     *Result*
@@ -590,26 +590,26 @@ lessons:
 
     ## Where are the failing rows stored?
 
-    By default, dbt stores test failures in a schema named `<target schema>_dbt_test__audit`, in a table (or view) named after the test. With the target schema `dbt_adnane`, that is `dbt_adnane_dbt_test__audit`. We checked it by removing our custom macro for a moment (lab of [Section 18.8](/app/lessons/c18-s08)):
+    By default, dbt stores test failures in a schema named `<target schema>_dbt_test__audit`, in a table (or view) named after the test. With the target schema `dbt_learner`, that is `dbt_learner_dbt_test__audit`. We checked it by removing our custom macro for a moment (lab of [Section 18.8](/app/lessons/c18-s08)):
 
     **with the default generate_schema_name**
 
     ```text
-    select * from "practice"."dbt_adnane_dbt_test__audit"."customer_email_is_known"
+    select * from "practice"."dbt_learner_dbt_test__audit"."customer_email_is_known"
     ```
 
-    In our project the failures went to `dbt_adnane` instead. Why? `dbt_test__audit` is a *custom schema* (the default value of the `schema` config of tests), and it goes through `generate_schema_name` like any custom schema. The macro you wrote in [Chapter 10](/app/modules/c10-configuration) ignores custom schemas outside production. In production it keeps them. `dbt ls` shows the table name (`alias`) and the schema of the stored failures, in dev and in prod (`-q` hides the log lines):
+    In our project the failures went to `dbt_learner` instead. Why? `dbt_test__audit` is a *custom schema* (the default value of the `schema` config of tests), and it goes through `generate_schema_name` like any custom schema. The macro you wrote in [Chapter 10](/app/modules/c10-configuration) ignores custom schemas outside production. In production it keeps them. `dbt ls` shows the table name (`alias`) and the schema of the stored failures, in dev and in prod (`-q` hides the log lines):
 
     ```bash
     $ dbt -q ls --select test_name:relationships --output json --output-keys alias schema
-    {"alias": "relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c", "schema": "dbt_adnane"}
+    {"alias": "relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c", "schema": "dbt_learner"}
     $ dbt -q ls --select test_name:relationships --target prod --output json --output-keys alias schema
     {"alias": "relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c", "schema": "dbt_test__audit"}
     ```
 
     > [!TRAP]
     >
-    > **Where do stored failures go?** Not next to the model. The exam answer is the default: a schema with the suffix `_dbt_test__audit` (`dbt_adnane_dbt_test__audit` for our dev target), one table per test, named after the test. You can change the schema with the `schema` config of the test, and the name with `alias`. A project-level `generate_schema_name` changes the result, as in our project. Each new run **replaces** the table, even when the test passes, so it is not a history of failures (trap T123).
+    > **Where do stored failures go?** Not next to the model. The exam answer is the default: a schema with the suffix `_dbt_test__audit` (`dbt_learner_dbt_test__audit` for our dev target), one table per test, named after the test. You can change the schema with the `schema` config of the test, and the name with `alias`. A project-level `generate_schema_name` changes the result, as in our project. Each new run **replaces** the table, even when the test passes, so it is not a history of failures (trap T123).
     >
 
     ## Step 3: choose a reaction
@@ -660,7 +660,7 @@ lessons:
     ```sql
     with child as (
         select customer_id as from_field
-        from (select * from "practice"."dbt_adnane"."stg_jaffle_shop__orders" where order_id <> 159) dbt_subquery
+        from (select * from "practice"."dbt_learner"."stg_jaffle_shop__orders" where order_id <> 159) dbt_subquery
         where customer_id is not null
     ),
     ```
@@ -701,7 +701,7 @@ lessons:
     >
     > ```bash
     > $ dbt test --select test_name:relationships --store-failures
-    > $ dbt show --inline 'select * from dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'
+    > $ dbt show --inline 'select * from dbt_learner.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c'
     > ```
     >
     > **Expected result:** `FAIL 1`, then one row with `from_field` = 101 (outputs in [Section 18.3](/app/lessons/c18-s03)). Find the order with the second `dbt show` command of that section: order 159.
@@ -740,7 +740,7 @@ lessons:
     > ```text
     > 22:11:31  5 of 16 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.06s]
     > ...
-    > 22:11:32  14 of 16 OK created python table model dbt_adnane.customer_segments ............ [OK in 0.52s]
+    > 22:11:32  14 of 16 OK created python table model dbt_learner.customer_segments ........... [OK in 0.52s]
     > ...
     > 22:11:32  Completed with 1 warning:
     > ...
@@ -752,7 +752,7 @@ lessons:
     > **Step 6.** Clean up the table created in Step 1 (close any DuckDB session first; dbt must not be running):
     >
     > ```bash
-    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c"
+    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_learner.relationships_stg_jaffle_shop__69c2006accf24d593d7f144684ebb92c"
     > ```
     >
   checkpoints:
@@ -812,7 +812,7 @@ lessons:
 
     ```text
     23:05:46  1 of 33 FAIL 3 source_accepted_values_jaffle_shop_orders_status__placed__shipped  [FAIL 3 in 0.04s]
-    23:05:46  4 of 33 SKIP relation dbt_adnane.stg_jaffle_shop__orders ....................... [SKIP]
+    23:05:46  4 of 33 SKIP relation dbt_learner.stg_jaffle_shop__orders ...................... [SKIP]
     ...
     23:05:46  Done. PASS=2 WARN=0 ERROR=1 SKIP=30 NO-OP=0 TOTAL=33
     ```
@@ -960,7 +960,7 @@ lessons:
     ...
     ```
 
-    **select * from dbt_adnane.assert_payments_match_order_totals order by order_id (first rows)**
+    **select * from dbt_learner.assert_payments_match_order_totals order by order_id (first rows)**
 
     ```text
     +----------+--------+----------------+-------------+
@@ -1045,7 +1045,7 @@ lessons:
     >
     > The project now has 31 data tests. Both reconciliations hold: the money is consistent across payments, payment methods and order lines.
     >
-    > **Step 5 (optional).** Break the first test on purpose as in the experiment above (comment out `where status = 'success'`), run it with `--store-failures`, look at the rows, then undo your change (`git restore` does not work on a new file, so edit it back) and drop the table `dbt_adnane.assert_payments_match_order_totals` with the DuckDB CLI.
+    > **Step 5 (optional).** Break the first test on purpose as in the experiment above (comment out `where status = 'success'`), run it with `--store-failures`, look at the rows, then undo your change (`git restore` does not work on a new file, so edit it back) and drop the table `dbt_learner.assert_payments_match_order_totals` with the DuckDB CLI.
     >
   checkpoints:
   - c18-q16
@@ -1101,7 +1101,7 @@ lessons:
 
     ```sql
     select *
-    from "practice"."dbt_adnane"."stg_stripe__payments"
+    from "practice"."dbt_learner"."stg_stripe__payments"
     where amount <= 0
     ```
 
@@ -1482,7 +1482,7 @@ lessons:
     +--------------+------------------------+------------+
     | table_schema | table_name             | table_type |
     +--------------+------------------------+------------+
-    | dbt_adnane   | one_order_per_customer | VIEW       |
+    | dbt_learner  | one_order_per_customer | VIEW       |
     +--------------+------------------------+------------+
     ```
 
@@ -1511,7 +1511,7 @@ lessons:
     >
     > At the end of `dbt_project.yml`, add the `data_tests:` block shown above (`+severity: warn` for `staging`). Run `dbt test --select customer_email_is_known one_order_per_customer`. **Expected:** `FAIL 4` for the first (its own config wins) and `WARN 80` for the second (the project config applies).
     >
-    > **Step 4.** Give `one_order_per_customer` a `config:` with `fail_calc: "sum(n_records)"` and `store_failures_as: view`. Run it alone. **Expected:** `WARN 308` and a `See test failures` query on `"practice"."dbt_adnane"."one_order_per_customer"`.
+    > **Step 4.** Give `one_order_per_customer` a `config:` with `fail_calc: "sum(n_records)"` and `store_failures_as: view`. Run it alone. **Expected:** `WARN 308` and a `See test failures` query on `"practice"."dbt_learner"."one_order_per_customer"`.
     >
     > **Step 5.** See the default audit schema. Move the custom schema macro out of the project for one command, then put it back:
     >
@@ -1521,7 +1521,7 @@ lessons:
     > $ mv /tmp/generate_schema_name.sql macros/
     > ```
     >
-    > **Expected:** `FAIL 4`, and the query to read the failures uses the default audit schema: `"practice"."dbt_adnane_dbt_test__audit"."customer_email_is_known"`.
+    > **Expected:** `FAIL 4`, and the query to read the failures uses the default audit schema: `"practice"."dbt_learner_dbt_test__audit"."customer_email_is_known"`.
     >
     > **Step 6.** Run `dbt test --select one_order_per_customer --warn-error`. **Expected:** `FAIL 308`, exit code 1.
     >
@@ -1530,7 +1530,7 @@ lessons:
     > ```bash
     > $ git restore .
     > $ git status --short          # must print nothing
-    > $ duckdb ../practice/practice.duckdb -c "drop view dbt_adnane.one_order_per_customer; drop schema dbt_adnane_dbt_test__audit cascade;"
+    > $ duckdb ../practice/practice.duckdb -c "drop view dbt_learner.one_order_per_customer; drop schema dbt_learner_dbt_test__audit cascade;"
     > ```
     >
   checkpoints:
@@ -1566,9 +1566,9 @@ lessons:
     22:10:36  2 of 16 FAIL 2 accepted_values_stg_jaffle_shop__orders_status__placed__shipped__completed  [FAIL 2 in 0.05s]
     22:10:36  5 of 16 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__customer_id__ref_stg_jaffle_shop__customers_  [WARN 1 in 0.04s]
     ...
-    22:10:36  7 of 16 SKIP relation dbt_adnane.fct_order_items ............................... [SKIP]
-    22:10:36  8 of 16 SKIP relation dbt_adnane.int_orders__enriched .......................... [SKIP]
-    22:10:36  9 of 16 SKIP relation dbt_adnane.fct_order_items_daily ......................... [SKIP]
+    22:10:36  7 of 16 SKIP relation dbt_learner.fct_order_items .............................. [SKIP]
+    22:10:36  8 of 16 SKIP relation dbt_learner.int_orders__enriched ......................... [SKIP]
+    22:10:36  9 of 16 SKIP relation dbt_learner.fct_order_items_daily ........................ [SKIP]
     ...
     22:10:36  Done. PASS=4 WARN=1 ERROR=1 SKIP=10 NO-OP=0 TOTAL=16
     ```

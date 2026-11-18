@@ -192,10 +192,10 @@ lessons:
     21:18:58  4 of 14 START unit_test stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars  [RUN]
     ...
     21:18:58  4 of 14 PASS stg_stripe__payments::test_stg_stripe__payments_cents_to_dollars .. [PASS in 0.16s]
-    21:18:58  5 of 14 START sql view model dbt_adnane.stg_stripe__payments ................... [RUN]
+    21:18:58  5 of 14 START sql view model dbt_learner.stg_stripe__payments .................. [RUN]
     ...
     21:18:58  9 of 14 PASS fct_orders::test_fct_orders_incremental_keeps_only_new_rows ....... [PASS in 0.04s]
-    21:18:58  10 of 14 START sql incremental model dbt_adnane.fct_orders ..................... [RUN]
+    21:18:58  10 of 14 START sql incremental model dbt_learner.fct_orders .................... [RUN]
     ```
 
     And here is the data-test side, from this chapter’s `nightly` build (you will run it in the lab of [Section 16.8](/app/lessons/c16-s08)): the two tests of `stg_jaffle_shop__customers` run as soon as the view exists, long before the marts.
@@ -203,7 +203,7 @@ lessons:
     **Result: dbt build –selector nightly (first lines)**
 
     ```text
-    21:09:14  1 of 28 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ........ [OK in 0.12s]
+    21:09:14  1 of 28 OK created sql view model dbt_learner.stg_jaffle_shop__customers ....... [OK in 0.12s]
     ...
     21:09:14  7 of 28 START test not_null_stg_jaffle_shop__customers_customer_id ............. [RUN]
     21:09:14  8 of 28 START test unique_stg_jaffle_shop__customers_customer_id ............... [RUN]
@@ -224,19 +224,19 @@ lessons:
     ```bash
     $ dbt build -s stg_stripe__payments+
     ...
-    22:14:25  1 of 12 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.08s]
+    22:14:25  1 of 12 OK created sql view model dbt_learner.stg_stripe__payments ............. [OK in 0.08s]
     22:14:25  2 of 12 START test demo_payment_check .......................................... [RUN]
     22:14:25  3 of 12 START test not_null_stg_stripe__payments_payment_id .................... [RUN]
     22:14:25  4 of 12 START test unique_stg_stripe__payments_payment_id ...................... [RUN]
     22:14:25  3 of 12 PASS not_null_stg_stripe__payments_payment_id .......................... [PASS in 0.04s]
     22:14:25  2 of 12 FAIL 1 demo_payment_check .............................................. [FAIL 1 in 0.04s]
     22:14:25  4 of 12 PASS unique_stg_stripe__payments_payment_id ............................ [PASS in 0.04s]
-    22:14:25  5 of 12 SKIP relation dbt_adnane.int_orders__enriched due to ephemeral model status 'skipped'  [ERROR SKIP]
-    22:14:25  6 of 12 SKIP relation dbt_adnane.int_orders__payment_methods_pivoted due to ephemeral model status 'skipped'  [ERROR SKIP]
-    22:14:25  7 of 12 SKIP relation dbt_adnane.fct_monthly_revenue ........................... [SKIP]
-    22:14:25  8 of 12 SKIP relation dbt_adnane.fct_orders .................................... [SKIP]
-    22:14:25  9 of 12 SKIP relation dbt_adnane.dim_customers ................................. [SKIP]
-    22:14:25  10 of 12 SKIP relation dbt_adnane.customer_segments ............................ [SKIP]
+    22:14:25  5 of 12 SKIP relation dbt_learner.int_orders__enriched due to ephemeral model status 'skipped'  [ERROR SKIP]
+    22:14:25  6 of 12 SKIP relation dbt_learner.int_orders__payment_methods_pivoted due to ephemeral model status 'skipped'  [ERROR SKIP]
+    22:14:25  7 of 12 SKIP relation dbt_learner.fct_monthly_revenue .......................... [SKIP]
+    22:14:25  8 of 12 SKIP relation dbt_learner.fct_orders ................................... [SKIP]
+    22:14:25  9 of 12 SKIP relation dbt_learner.dim_customers ................................ [SKIP]
+    22:14:25  10 of 12 SKIP relation dbt_learner.customer_segments ........................... [SKIP]
     22:14:25  11 of 12 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]
     22:14:25  12 of 12 SKIP test unique_customer_segments_customer_id ........................ [SKIP]
     ...
@@ -672,7 +672,7 @@ lessons:
 
     - `config.meta.owner:finance-team` reads a *nested* key: `fct_orders` overrides the folder value `analytics-engineering` with `finance-team` ([Chapter 10](/app/modules/c10-configuration)).
 
-    - `config.schema:marts` matches the *configured* value `+schema: marts`, not the schema name in the warehouse (which is `dbt_adnane` in dev with our `generate_schema_name` macro).
+    - `config.schema:marts` matches the *configured* value `+schema: marts`, not the schema name in the warehouse (which is `dbt_learner` in dev with our `generate_schema_name` macro).
 
     - `package:dbt_utils` selects nothing: the package brings macros and tests, but no models. With `-q`, an empty selection prints nothing at all.
 
@@ -1091,7 +1091,7 @@ lessons:
     ```bash
     $ dbt build -s stg_jaffle_shop__customers
     ...
-    22:14:08  1 of 4 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.10s]
+    22:14:08  1 of 4 OK created sql view model dbt_learner.stg_jaffle_shop__customers ........ [OK in 0.10s]
     22:14:08  2 of 4 START test not_null_stg_jaffle_shop__customers_customer_id .............. [RUN]
     22:14:08  3 of 4 START test unique_stg_jaffle_shop__customers_customer_id ................ [RUN]
     22:14:08  2 of 4 PASS not_null_stg_jaffle_shop__customers_customer_id .................... [PASS in 0.04s]
@@ -1274,7 +1274,7 @@ lessons:
     $ dbt compile --empty --inline "select count(*) from {{ source('jaffle_shop', 'orders') }} union all select count(*) from jaffle_shop.orders union all select count(*) from {{ ref('fct_orders').render() }}"
     ...
     Compiled inline node is:
-    select count(*) from (select * from "practice"."jaffle_shop"."orders" where false limit 0) union all select count(*) from jaffle_shop.orders union all select count(*) from "practice"."dbt_adnane"."fct_orders"
+    select count(*) from (select * from "practice"."jaffle_shop"."orders" where false limit 0) union all select count(*) from jaffle_shop.orders union all select count(*) from "practice"."dbt_learner"."fct_orders"
     ```
 
     Three inputs, three behaviours:
@@ -1285,7 +1285,7 @@ lessons:
 
     - `ref('fct_orders').render()`: `.render()` turns the reference into the plain relation name, so it is not limited. Use it when a hook or a statement needs the real object even during an empty run.
 
-    `{{ this }}` is not limited either. Compiled with `--empty`, the incremental filter of `fct_orders` still reads `select coalesce(max(loaded_at), …)` `from "practice"."dbt_adnane"."fct_orders"`, while its two `ref()` inputs get the `where false limit 0`.
+    `{{ this }}` is not limited either. Compiled with `--empty`, the incremental filter of `fct_orders` still reads `select coalesce(max(loaded_at), …)` `from "practice"."dbt_learner"."fct_orders"`, while its two `ref()` inputs get the `where false limit 0`.
 
     > [!TRAP]
     >
@@ -1405,10 +1405,10 @@ lessons:
     > ```text
     > 22:19:36  Unable to do partial parsing because profile has changed
     > ...
-    > 22:19:38  6 of 30 OK loaded seed file dbt_adnane.country_regions ......................... [INSERT 6 in 0.12s]
+    > 22:19:38  6 of 30 OK loaded seed file dbt_learner.country_regions ........................ [INSERT 6 in 0.12s]
     > ...
-    > 22:19:39  24 of 30 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 1.30s]
-    > 22:19:39  28 of 30 ERROR creating python table model dbt_adnane.customer_segments ........ [ERROR in 0.41s]
+    > 22:19:39  24 of 30 OK created sql microbatch model dbt_learner.fct_order_items_daily ..... [SUCCESS in 1.30s]
+    > 22:19:39  28 of 30 ERROR creating python table model dbt_learner.customer_segments ....... [ERROR in 0.41s]
     > 22:19:39  29 of 30 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]
     > 22:19:39  30 of 30 SKIP test unique_customer_segments_customer_id ........................ [SKIP]
     > ...
@@ -1449,7 +1449,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:20:03  1 of 3 OK created python table model dbt_adnane.customer_segments .............. [OK in 0.49s]
+    > 22:20:03  1 of 3 OK created python table model dbt_learner.customer_segments ............. [OK in 0.49s]
     > ...
     > 22:20:03  3 of 3 PASS unique_customer_segments_customer_id ............................... [PASS in 0.03s]
     > 22:20:03  2 of 3 PASS not_null_customer_segments_customer_id ............................. [PASS in 0.03s]
@@ -1461,7 +1461,7 @@ lessons:
     >
     > ```bash
     > $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show --inline "select (select count(*) from {{ source('jaffle_shop', 'orders') }}) as raw_orders, (select count(*) from {{ ref('stg_jaffle_shop__orders') }}) as stg_orders, (select count(*) from {{ ref('fct_orders') }}) as fct_orders, (select count(*) from {{ ref('country_regions') }}) as seed_rows"
-    > $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show -q --limit -1 --inline "select table_type, count(*) as n from information_schema.tables where table_schema = 'dbt_adnane' group by 1 order by 1"
+    > $ DBT_DUCKDB_PATH=../practice/empty_check.duckdb dbt show -q --limit -1 --inline "select table_type, count(*) as n from information_schema.tables where table_schema = 'dbt_learner' group by 1 order by 1"
     > ```
     >
     > *Result*
@@ -1609,12 +1609,12 @@ lessons:
     > $ mkdir -p ../practice/sample_copy && cp ../practice/practice.duckdb ../practice/sample_copy/practice.duckdb
     > ```
     >
-    > Why the same name? In DuckDB, the database name is the file name without `.duckdb`. Our views were created as `"practice"."dbt_adnane"…`. A copy called `sample_check.duckdb` would be the database `sample_check`, and every view inside it would point to a database that does not exist. We tried:
+    > Why the same name? In DuckDB, the database name is the file name without `.duckdb`. Our views were created as `"practice"."dbt_learner"…`. A copy called `sample_check.duckdb` would be the database `sample_check`, and every view inside it would point to a database that does not exist. We tried:
     >
     > *Result*
     >
     > ```text
-    > 22:18:27  2 of 2 ERROR creating sql view model dbt_adnane.int_orders__enriched ........... [ERROR in 0.02s]
+    > 22:18:27  2 of 2 ERROR creating sql view model dbt_learner.int_orders__enriched .......... [ERROR in 0.02s]
     > ...
     >   Binder Error: Catalog "practice" does not exist!
     > ```
@@ -1629,10 +1629,10 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:41:21  1 of 3 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ............ [OK in 0.04s]
+    > 22:41:21  1 of 3 OK created sql view model dbt_learner.stg_jaffle_shop__orders ........... [OK in 0.04s]
     > ...
-    > 22:41:21  3 of 3 OK created sql view model dbt_adnane.int_orders__enriched ............... [OK in 0.06s]
-    > 22:41:21  2 of 3 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.07s]
+    > 22:41:21  3 of 3 OK created sql view model dbt_learner.int_orders__enriched .............. [OK in 0.06s]
+    > 22:41:21  2 of 3 OK created sql table model dbt_learner.fct_order_items .................. [OK in 0.07s]
     > ...
     > 22:41:21  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3
     > ```
@@ -1641,7 +1641,7 @@ lessons:
     >
     > ```bash
     > $ dbt show -q --inline "select (select count(*) from {{ ref('stg_jaffle_shop__orders') }}) as stg_orders, (select count(*) from {{ ref('int_orders__enriched') }}) as int_orders, (select count(*) from {{ ref('fct_order_items') }}) as order_items, (select count(*) from {{ ref('fct_orders') }}) as fct_orders"
-    > $ dbt show -q --inline "select replace(view_name, 'stg_jaffle_shop__', '') as staging_view, sql ilike '%2026-01-05%' as keeps_filter from duckdb_views() where schema_name = 'dbt_adnane' and view_name in ('stg_jaffle_shop__orders', 'stg_jaffle_shop__customers') order by 1"
+    > $ dbt show -q --inline "select replace(view_name, 'stg_jaffle_shop__', '') as staging_view, sql ilike '%2026-01-05%' as keeps_filter from duckdb_views() where schema_name = 'dbt_learner' and view_name in ('stg_jaffle_shop__orders', 'stg_jaffle_shop__customers') order by 1"
     > ```
     >
     > **Expected result:**
@@ -1724,7 +1724,7 @@ lessons:
 
     $ dbt build --select staging tests/demo_always_fails.sql --fail-fast --threads 1
     ...
-    22:20:34  5 of 16 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.02s]
+    22:20:34  5 of 16 OK created sql view model dbt_learner.stg_stripe__payments ............. [OK in 0.02s]
     22:20:34  6 of 16 START test demo_always_fails ........................................... [RUN]
     22:20:34  6 of 16 FAIL 1 demo_always_fails ............................................... [FAIL 1 in 0.02s]
     22:20:34  7 of 16 START test not_null_stg_jaffle_shop__customers_customer_id ............. [RUN]
@@ -1746,18 +1746,18 @@ lessons:
     $ dbt run --select staging --threads 1
     ...
     22:20:48  Concurrency: 1 threads (target='dev')
-    22:20:48  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    22:20:48  1 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.14s]
-    22:20:48  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]
+    22:20:48  1 of 5 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    22:20:48  1 of 5 OK created sql view model dbt_learner.stg_jaffle_shop__customers ........ [OK in 0.14s]
+    22:20:48  2 of 5 START sql view model dbt_learner.stg_jaffle_shop__order_items ........... [RUN]
     ...
     $ dbt run --select staging --threads 8
     ...
     22:20:52  Concurrency: 8 threads (target='dev')
-    22:20:52  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    22:20:52  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]
-    22:20:52  3 of 5 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]
-    22:20:52  4 of 5 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]
-    22:20:52  5 of 5 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]
+    22:20:52  1 of 5 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    22:20:52  2 of 5 START sql view model dbt_learner.stg_jaffle_shop__order_items ........... [RUN]
+    22:20:52  3 of 5 START sql view model dbt_learner.stg_jaffle_shop__orders ................ [RUN]
+    22:20:52  4 of 5 START sql view model dbt_learner.stg_jaffle_shop__products .............. [RUN]
+    22:20:52  5 of 5 START sql view model dbt_learner.stg_stripe__payments ................... [RUN]
     ...
     ```
 
@@ -2063,7 +2063,7 @@ quiz:
     - '`dbt ls -s tag:finance+`'
     - '`dbt show -s tag:finance+`'
     - '`dbt build -s tag:finance+ --empty`'
-    prompt: Adnane wants to know which nodes `tag:finance+` selects, without building anything and without connecting to the warehouse. Which command should he use?
+    prompt: Sam wants to know which nodes `tag:finance+` selects, without building anything and without connecting to the warehouse. Which command should he use?
     answer:
     - 1
     explanation: '`dbt ls` parses and selects, never connects. A writes compiled files and may run metadata queries (and it does not show the list). C previews only one node and runs a query. D creates objects (empty) in the warehouse.'

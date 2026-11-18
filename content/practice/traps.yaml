@@ -399,7 +399,7 @@ traps:
   chapter: 10
   module: c10-configuration
   title: '`+schema: marts` builds the models in a schema called `marts`.'
-  body: 'The default `generate_schema_name` macro concatenates: `<target schema>_marts`, for example `dbt_adnane_marts` in dev and `prod_marts` in prod. Override the macro to change this.'
+  body: 'The default `generate_schema_name` macro concatenates: `<target schema>_marts`, for example `dbt_learner_marts` in dev and `prod_marts` in prod. Override the macro to change this.'
   where: Chapter 10
 - id: T49
   kind: top
@@ -535,7 +535,7 @@ traps:
   chapter: 13
   module: c13-snapshots
   title: 'In a YAML snapshot, `schema: snapshots` writes into a schema named `snapshots`.'
-  body: 'Since 1.9 the snapshot `schema` config goes through `generate_schema_name` like models: with dbt’s *default* macro, dev gives `dbt_adnane_snapshots` (our practice project overrides the macro, so it gives `dbt_adnane` in dev and `snapshots` in prod). The legacy `target_schema` set the exact schema.'
+  body: 'Since 1.9 the snapshot `schema` config goes through `generate_schema_name` like models: with dbt’s *default* macro, dev gives `dbt_learner_snapshots` (our practice project overrides the macro, so it gives `dbt_learner` in dev and `snapshots` in prod). The legacy `target_schema` set the exact schema.'
   where: Chapter 13
 - id: T66
   kind: top
@@ -999,7 +999,7 @@ traps:
   chapter: 18
   module: c18-data-tests
   title: '`store_failures` saves the failing rows next to my model.'
-  body: 'They go to a table named after the test, in a custom schema called `dbt_test__audit`, which goes through `generate_schema_name`: with the default macro you get `dbt_adnane_dbt_test__audit` in dev (our practice project’s own macro gives `dbt_adnane` in dev and `dbt_test__audit` in prod).'
+  body: 'They go to a table named after the test, in a custom schema called `dbt_test__audit`, which goes through `generate_schema_name`: with the default macro you get `dbt_learner_dbt_test__audit` in dev (our practice project’s own macro gives `dbt_learner` in dev and `dbt_test__audit` in prod).'
   where: Chapter 18
 - id: T124
   kind: top
@@ -1805,7 +1805,7 @@ traps:
 
     - the `target/` folder: where dbt writes its generated files. It has nothing to do with the two others.
 
-    Also: `target.name` is the name of the output (`dev`), not the schema (`dbt_adnane`); that is `target.schema` (trap T52).
+    Also: `target.name` is the name of the output (`dev`), not the schema (`dbt_learner`); that is `target.schema` (trap T52).
 - id: c06-t04
   kind: chapter
   topic: develop
@@ -1886,7 +1886,7 @@ traps:
   lesson: c07-s02
   lesson_title: '7.2 Sources: declaring the raw data'
   title: Two arguments, always
-  body: '`source(''orders'')` is wrong; you need `source(''jaffle_shop'', ''orders'')` (trap T38). `ref()` is different: it usually takes one argument, the model name (trap T37: the two functions are not interchangeable). **The schema defaults to the source name, not to your target schema** (trap T39). Without `schema:`, the source `stripe` is read from the schema `stripe`, never from `dbt_adnane`.'
+  body: '`source(''orders'')` is wrong; you need `source(''jaffle_shop'', ''orders'')` (trap T38). `ref()` is different: it usually takes one argument, the model name (trap T37: the two functions are not interchangeable). **The schema defaults to the source name, not to your target schema** (trap T39). Without `schema:`, the source `stripe` is read from the schema `stripe`, never from `dbt_learner`.'
 - id: c07-t02
   kind: chapter
   topic: develop
@@ -2136,7 +2136,7 @@ traps:
   lesson: c10-s07
   lesson_title: '10.7 Environment-aware code: target, vars and env_var'
   title: '`target.name` is not `target.schema` (T52)'
-  body: '`target.name` is the *label* of the output (`dev`); the schema is `target.schema` (`dbt_adnane`). Test `target.name` for environment logic. A related trap: a filter written as `if target.name == ''dev''` silently does nothing for a target called `development` or `default`; many teams write `if target.name != ''prod''` so that every non-production target is filtered.'
+  body: '`target.name` is the *label* of the output (`dev`); the schema is `target.schema` (`dbt_learner`). Test `target.name` for environment logic. A related trap: a filter written as `if target.name == ''dev''` silently does nothing for a target called `development` or `default`; many teams write `if target.name != ''prod''` so that every non-production target is filtered.'
 - id: c10-t07
   kind: chapter
   topic: develop
@@ -2414,7 +2414,7 @@ traps:
   lesson: c13-s03
   lesson_title: 13.3 Defining a snapshot in YAML
   title: '“`schema: snapshots` writes into a schema named `snapshots`.”'
-  body: 'Not with dbt’s default macro: since 1.9 the snapshot `schema` is a custom schema, so in dev you get `<target_schema>_snapshots` (we saw `dbt_adnane_snapshots`). Only the legacy config `target_schema` sets the exact schema for everybody ([Section 13.12](/app/lessons/c13-s12)). Trap T65 in [Chapter 27](/app/modules/c27-exam-strategy).'
+  body: 'Not with dbt’s default macro: since 1.9 the snapshot `schema` is a custom schema, so in dev you get `<target_schema>_snapshots` (we saw `dbt_learner_snapshots`). Only the legacy config `target_schema` sets the exact schema for everybody ([Section 13.12](/app/lessons/c13-s12)). Trap T65 in [Chapter 27](/app/modules/c27-exam-strategy).'
 - id: c13-t07
   kind: chapter
   topic: develop
@@ -2487,8 +2487,8 @@ traps:
     *Result*
 
     ```text
-    22:27:30  7 of 26 START snapshot dbt_adnane.customers_snapshot ........................... [RUN]
-    22:27:30  7 of 26 OK snapshotted dbt_adnane.customers_snapshot ........................... [OK in 0.22s]
+    22:27:30  7 of 26 START snapshot dbt_learner.customers_snapshot .......................... [RUN]
+    22:27:30  7 of 26 OK snapshotted dbt_learner.customers_snapshot .......................... [OK in 0.22s]
     ...
     22:27:30  Done. PASS=26 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=26
     ```
@@ -3090,7 +3090,7 @@ traps:
   lesson: c18-s03
   lesson_title: 18.3 Reading a failure and handling a known problem
   title: Where do stored failures go?
-  body: 'Not next to the model. The exam answer is the default: a schema with the suffix `_dbt_test__audit` (`dbt_adnane_dbt_test__audit` for our dev target), one table per test, named after the test. You can change the schema with the `schema` config of the test, and the name with `alias`. A project-level `generate_schema_name` changes the result, as in our project. Each new run **replaces** the table, even when the test passes, so it is not a history of failures (trap T123).'
+  body: 'Not next to the model. The exam answer is the default: a schema with the suffix `_dbt_test__audit` (`dbt_learner_dbt_test__audit` for our dev target), one table per test, named after the test. You can change the schema with the `schema` config of the test, and the name with `alias`. A project-level `generate_schema_name` changes the result, as in our project. Each new run **replaces** the table, even when the test passes, so it is not a history of failures (trap T123).'
 - id: c18-t05
   kind: chapter
   topic: tests
@@ -3592,7 +3592,7 @@ traps:
   lesson: c25-s01
   lesson_title: 25.1 Three environments, one project
   title: '`target.name` is not the schema'
-  body: '`target.name` is the name of the output (`dev`, `ci`, `prod`); `target.schema` is the schema of that output (`dbt_adnane`…). In the dbt platform you set the *target name* of a job (for example `prod`) in the job settings, and the one of your development credentials in your profile; if your project tests `target.name == ''prod''`, the production job must really use that name (trap T52).'
+  body: '`target.name` is the name of the output (`dev`, `ci`, `prod`); `target.schema` is the schema of that output (`dbt_learner`…). In the dbt platform you set the *target name* of a job (for example `prod`) in the job settings, and the one of your development credentials in your profile; if your project tests `target.name == ''prod''`, the production job must really use that name (trap T52).'
 - id: c25-t02
   kind: chapter
   topic: state
@@ -3646,7 +3646,7 @@ traps:
   lesson: c26-s01
   lesson_title: 26.1 The ShopFlow story
   title: 'Never run dbt *inside* the bible folder: it would write `target/` and `logs/` there.'
-  body: 'Never run dbt *inside* the bible folder: it would write `target/` and `logs/` there. If you want to *run* the solution, clone it into `~/dbt-course/shopflow_solution` and add a fourth output named `solution` (schema `dbt_solution`) to your profile. Otherwise the solution overwrites *your* models in schema `dbt_adnane`, because both projects use the same profile and the same database file.'
+  body: 'Never run dbt *inside* the bible folder: it would write `target/` and `logs/` there. If you want to *run* the solution, clone it into `~/dbt-course/shopflow_solution` and add a fourth output named `solution` (schema `dbt_solution`) to your profile. Otherwise the solution overwrites *your* models in schema `dbt_learner`, because both projects use the same profile and the same database file.'
 - id: c26-t03
   kind: chapter
   topic: state

@@ -247,7 +247,7 @@ lessons:
 
     > [!TRAP]
     >
-    > Never run dbt *inside* the bible folder: it would write `target/` and `logs/` there. If you want to *run* the solution, clone it into `~/dbt-course/shopflow_solution` and add a fourth output named `solution` (schema `dbt_solution`) to your profile. Otherwise the solution overwrites *your* models in schema `dbt_adnane`, because both projects use the same profile and the same database file.
+    > Never run dbt *inside* the bible folder: it would write `target/` and `logs/` there. If you want to *run* the solution, clone it into `~/dbt-course/shopflow_solution` and add a fourth output named `solution` (schema `dbt_solution`) to your profile. Otherwise the solution overwrites *your* models in schema `dbt_learner`, because both projects use the same profile and the same database file.
     >
 
     Four rules make the checkpoints reliable:
@@ -276,7 +276,7 @@ lessons:
     >
     > - In `~/dbt-course`, create the project with `dbt init shopflow_dbt --skip-profile-setup`.
     >
-    > - Add a profile `shopflow` to `~/.dbt/profiles.yml` with two outputs: `dev` (schema `dbt_adnane`) and `prod` (schema `prod`), both of type `duckdb`, 4 threads. The path must be `../shopflow-data/shopflow.duckdb` by default, but an environment variable `SHOPFLOW_DB_PATH` must be able to replace it.
+    > - Add a profile `shopflow` to `~/.dbt/profiles.yml` with two outputs: `dev` (schema `dbt_learner`) and `prod` (schema `prod`), both of type `duckdb`, 4 threads. The path must be `../shopflow-data/shopflow.duckdb` by default, but an environment variable `SHOPFLOW_DB_PATH` must be able to replace it.
     >
     > - In `dbt_project.yml`: use the profile `shopflow`; delete `models/example` *and* its config block.
     >
@@ -334,7 +334,7 @@ lessons:
 
     21:03:49  Connection:
     21:03:49    database: shopflow
-    21:03:49    schema: dbt_adnane
+    21:03:49    schema: dbt_learner
     21:03:49    path: ../shopflow-data/shopflow.duckdb
     ...
     21:03:49    Connection test: [OK connection ok]
@@ -631,8 +631,8 @@ lessons:
     **dbt seed**
 
     ```text
-    21:04:24  1 of 2 OK loaded seed file dbt_adnane.country_regions .......................... [INSERT 10 in 0.05s]
-    21:04:24  2 of 2 OK loaded seed file dbt_adnane.exchange_rates ........................... [INSERT 21 in 0.05s]
+    21:04:24  1 of 2 OK loaded seed file dbt_learner.country_regions ......................... [INSERT 10 in 0.05s]
+    21:04:24  2 of 2 OK loaded seed file dbt_learner.exchange_rates .......................... [INSERT 21 in 0.05s]
     21:04:24  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2
     ```
 
@@ -819,7 +819,7 @@ lessons:
 
     - The surrogate key macro takes a list of column names and returns a hash (MD5) of their values.
 
-    - Without your own `generate_schema_name`, `+schema: finance` creates `dbt_adnane_finance` (target schema + underscore + custom schema). Check the result without building prod: `dbt ls -s fct_orders --target prod --output json --output-keys name schema`.
+    - Without your own `generate_schema_name`, `+schema: finance` creates `dbt_learner_finance` (target schema + underscore + custom schema). Check the result without building prod: `dbt ls -s fct_orders --target prod --output json --output-keys name schema`.
 
     - A macro returns *text*. After every macro you write, run `dbt compile -s <model>` and read the compiled SQL (it is printed, and saved in `target/compiled/`).
 
@@ -902,9 +902,9 @@ lessons:
     {"name": "not_null_fct_orders_order_id", "schema": "dbt_test__audit"}
     {"name": "unique_fct_orders_order_id", "schema": "dbt_test__audit"}
 
-    {"name": "fct_orders", "schema": "dbt_adnane"}
-    {"name": "not_null_fct_orders_order_id", "schema": "dbt_adnane"}
-    {"name": "unique_fct_orders_order_id", "schema": "dbt_adnane"}
+    {"name": "fct_orders", "schema": "dbt_learner"}
+    {"name": "not_null_fct_orders_order_id", "schema": "dbt_learner"}
+    {"name": "unique_fct_orders_order_id", "schema": "dbt_learner"}
     ```
 
     The tests have a schema too: `dbt_test__audit`. It is used only when a test stores its failures (m06). Your macro sends it to the target schema in dev, and to `dbt_test__audit` in prod.
@@ -990,14 +990,14 @@ lessons:
     ```text
     21:05:24  13 of 99 FAIL 4 source_unique_shopflow_app_customers_customer_id ............... [FAIL 4 in 0.03s]
     21:05:24  15 of 99 FAIL 321 source_unique_web_analytics_events_event_id .................. [FAIL 321 in 0.03s]
-    21:05:24  42 of 99 SKIP relation dbt_adnane.stg_shopflow_app__customers .................. [SKIP]
-    21:05:24  44 of 99 SKIP relation dbt_adnane.stg_web_analytics__events .................... [SKIP]
-    21:05:24  56 of 99 SKIP relation dbt_adnane.fct_sessions ................................. [SKIP]
+    21:05:24  42 of 99 SKIP relation dbt_learner.stg_shopflow_app__customers ................. [SKIP]
+    21:05:24  44 of 99 SKIP relation dbt_learner.stg_web_analytics__events ................... [SKIP]
+    21:05:24  56 of 99 SKIP relation dbt_learner.fct_sessions ................................ [SKIP]
     21:05:24  59 of 99 FAIL 1 not_negative_stg_payments_provider__payments_amount ............ [FAIL 1 in 0.03s]
-    21:05:25  77 of 99 SKIP relation dbt_adnane.int_orders__enriched due to ephemeral model status 'skipped'  [ERROR SKIP]
-    21:05:25  80 of 99 SKIP relation dbt_adnane.dim_customers ................................ [SKIP]
-    21:05:25  81 of 99 SKIP relation dbt_adnane.fct_daily_revenue ............................ [SKIP]
-    21:05:25  82 of 99 SKIP relation dbt_adnane.fct_orders ................................... [SKIP]
+    21:05:25  77 of 99 SKIP relation dbt_learner.int_orders__enriched due to ephemeral model status 'skipped'  [ERROR SKIP]
+    21:05:25  80 of 99 SKIP relation dbt_learner.dim_customers ............................... [SKIP]
+    21:05:25  81 of 99 SKIP relation dbt_learner.fct_daily_revenue ........................... [SKIP]
+    21:05:25  82 of 99 SKIP relation dbt_learner.fct_orders .................................. [SKIP]
     ...
     21:05:25  Completed with 4 errors, 0 partial successes, and 0 warnings:
     ...
@@ -1065,7 +1065,7 @@ lessons:
     ```text
       See test failures:
       --------------------------------------------------------------
-      select * from "shopflow"."dbt_adnane"."orders_customer_exists"
+      select * from "shopflow"."dbt_learner"."orders_customer_exists"
       --------------------------------------------------------------
 
     | from_field |
@@ -1073,7 +1073,7 @@ lessons:
     |       9999 |
     ```
 
-    The four warnings are the four known data issues: 4 old customer rows, 321 duplicated events, 1 negative payment, 1 orphan order. The total net revenue of `fct_orders` is now 317 457.07 EUR (it was 317 454.65 before the fix: the 25.99 MAD are back). The stored failures went to `dbt_adnane` (not `dbt_test__audit`) because of your `generate_schema_name`.
+    The four warnings are the four known data issues: 4 old customer rows, 321 duplicated events, 1 negative payment, 1 orphan order. The total net revenue of `fct_orders` is now 317 457.07 EUR (it was 317 454.65 before the fix: the 25.99 MAD are back). The stored failures went to `dbt_learner` (not `dbt_test__audit`) because of your `generate_schema_name`.
 
     **dbt test -s stg_shopflow_app__orders (filtered)**
 
@@ -1147,7 +1147,7 @@ lessons:
     Failure in unit_test test_eur_conversion_uses_the_rate_of_the_order_month (models/intermediate/_int__unit_tests.yml)
       Compilation Error in model int_payments__per_order (models/intermediate/_int__unit_tests.yml)
       Not able to get columns for unit test 'int_payments__per_order' from relation
-      "shopflow"."dbt_adnane"."int_payments__per_order" because the relation doesn't exist
+      "shopflow"."dbt_learner"."int_payments__per_order" because the relation doesn't exist
     ```
 
     An ephemeral model has no relation, so dbt cannot read its columns. The rule: an ephemeral input must use `format: sql` (a `select … union all select …` that you write). With a wrong expected value (46.00 instead of 46.05), a unit test prints a diff (the arrow “→” of dbt is written `->` here):
@@ -1327,9 +1327,9 @@ lessons:
     **dbt run -s fct_events (first run, cut)**
 
     ```text
-    21:06:37  Batch 1 of 386 START batch 2025-10-01 of dbt_adnane.fct_events ....................... [RUN]
-    21:06:37  Batch 1 of 386 OK created batch 2025-10-01 of dbt_adnane.fct_events .................. [OK in 0.06s]
-    21:06:37  Batch 2 of 386 START batch 2025-10-02 of dbt_adnane.fct_events ....................... [RUN]
+    21:06:37  Batch 1 of 386 START batch 2025-10-01 of dbt_learner.fct_events ...................... [RUN]
+    21:06:37  Batch 1 of 386 OK created batch 2025-10-01 of dbt_learner.fct_events ................. [OK in 0.06s]
+    21:06:37  Batch 2 of 386 START batch 2025-10-02 of dbt_learner.fct_events ...................... [RUN]
     ...
     21:06:43  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
@@ -1351,7 +1351,7 @@ lessons:
     **logs/dbt.log**
 
     ```text
-    MERGE INTO "shopflow"."dbt_adnane"."fct_orders" AS DBT_INTERNAL_DEST
+    MERGE INTO "shopflow"."dbt_learner"."fct_orders" AS DBT_INTERNAL_DEST
         USING "fct_orders__dbt_tmp20261021204912514336" AS DBT_INTERNAL_SOURCE
         ON (DBT_INTERNAL_SOURCE.order_id = DBT_INTERNAL_DEST.order_id)
     WHEN MATCHED
@@ -1365,9 +1365,9 @@ lessons:
     **dbt run -s fct_events (normal run after day3)**
 
     ```text
-    21:06:56  Batch 1 of 3 OK created batch 2026-10-19 of dbt_adnane.fct_events .................... [OK in 0.07s]
-    21:06:56  Batch 2 of 3 OK created batch 2026-10-20 of dbt_adnane.fct_events .................... [OK in 0.01s]
-    21:06:56  Batch 3 of 3 OK created batch 2026-10-21 of dbt_adnane.fct_events .................... [OK in 0.01s]
+    21:06:56  Batch 1 of 3 OK created batch 2026-10-19 of dbt_learner.fct_events ................... [OK in 0.07s]
+    21:06:56  Batch 2 of 3 OK created batch 2026-10-20 of dbt_learner.fct_events ................... [OK in 0.01s]
+    21:06:56  Batch 3 of 3 OK created batch 2026-10-21 of dbt_learner.fct_events ................... [OK in 0.01s]
 
     | fct_events | stg_events |
     | ---------- | ---------- |
@@ -1383,10 +1383,10 @@ lessons:
     *Result*
 
     ```text
-    21:07:04  Batch 1 of 4 OK created batch 2025-12-30 of dbt_adnane.fct_events .................... [OK in 0.07s]
-    21:07:04  Batch 2 of 4 OK created batch 2025-12-31 of dbt_adnane.fct_events .................... [OK in 0.03s]
-    21:07:04  Batch 3 of 4 OK created batch 2026-01-01 of dbt_adnane.fct_events .................... [OK in 0.03s]
-    21:07:04  Batch 4 of 4 OK created batch 2026-01-02 of dbt_adnane.fct_events .................... [OK in 0.02s]
+    21:07:04  Batch 1 of 4 OK created batch 2025-12-30 of dbt_learner.fct_events ................... [OK in 0.07s]
+    21:07:04  Batch 2 of 4 OK created batch 2025-12-31 of dbt_learner.fct_events ................... [OK in 0.03s]
+    21:07:04  Batch 3 of 4 OK created batch 2026-01-01 of dbt_learner.fct_events ................... [OK in 0.03s]
+    21:07:04  Batch 4 of 4 OK created batch 2026-01-02 of dbt_learner.fct_events ................... [OK in 0.02s]
     21:07:04  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
 
@@ -1411,7 +1411,7 @@ lessons:
     | -------- | ------------------- | ------------------- |
     |      109 | 2025-12-24 06:04:26 | 2025-12-24 23:46:57 |
 
-    11:    select * from (select * from "shopflow"."dbt_adnane"."fct_events" where event_at >= '2025-12-24 00:00:00+00:00' and event_at < '2025-12-25 00:00:00+00:00')
+    11:    select * from (select * from "shopflow"."dbt_learner"."fct_events" where event_at >= '2025-12-24 00:00:00+00:00' and event_at < '2025-12-25 00:00:00+00:00')
     ```
 
     With `--sample="3 days"` the same model has 0 sessions (the last three days before today have no data). A normal `dbt run -s fct_sessions` brings back all 7 824 sessions.
@@ -1616,7 +1616,7 @@ lessons:
     {"name": "dim_customers", "version": 2, "latest_version": 2, "access": "public", "group": "marketing"}
     ```
 
-    **Relations named dim_customers* in dbt_adnane**
+    **Relations named dim_customers* in dbt_learner**
 
     ```text
     | table_name       |
@@ -1690,7 +1690,7 @@ lessons:
 
     ```text
     21:08:03  106 of 120 NO-OP exposure weekly_revenue_dashboard ............................. [NO-OP in 0.00s]
-    21:08:03  115 of 120 OK created python table model dbt_adnane.customer_rfm ............... [OK in 0.30s]
+    21:08:03  115 of 120 OK created python table model dbt_learner.customer_rfm .............. [OK in 0.30s]
     21:08:03  116 of 120 NO-OP exposure customer_segments_dashboard .......................... [NO-OP in 0.00s]
     21:08:03  Finished running 2 exposures, 2 incremental models, 2 seeds, 2 snapshots, 7 table models, 90 data tests, 4 unit tests, 11 view models in 0 hours 0 minutes and 2.30 seconds (2.30s).
     21:08:03  Done. PASS=114 WARN=4 ERROR=0 SKIP=0 NO-OP=2 TOTAL=120
@@ -1800,7 +1800,7 @@ lessons:
     ```text
     | table_schema      | n_relations |
     | ----------------- | ----------- |
-    | dbt_adnane        |          26 |
+    | dbt_learner       |          26 |
     | dbt_test__audit   |           1 |
     | finance           |           4 |
     | intermediate      |           2 |
@@ -1814,7 +1814,7 @@ lessons:
     | web_analytics     |           1 |
     ```
 
-    `intermediate` has 2 relations, not 3: the ephemeral model. `dbt_test__audit` holds the stored failures in prod. `dbt_adnane` has 26: in dev *everything* goes to one schema (the 25 relations of the project, seeds, snapshots and stored failures included), plus the old unversioned `dim_customers` of m10.
+    `intermediate` has 2 relations, not 3: the ephemeral model. `dbt_test__audit` holds the stored failures in prod. `dbt_learner` has 26: in dev *everything* goes to one schema (the 25 relations of the project, seeds, snapshots and stored failures included), plus the old unversioned `dim_customers` of m10.
 
     **On the feature branch: dbt ls -s state:modified –state prod-artifacts**
 
@@ -1852,7 +1852,7 @@ lessons:
     21:08:52  1 of 4 ERROR creating sql table model ci.fct_sessions .......................... [ERROR in 0.04s]
     21:08:52    Runtime Error in model fct_sessions (models/marts/marketing/fct_sessions.sql)
       Catalog Error: Table with name fct_events does not exist!
-      Did you mean "dbt_adnane.fct_events or marketing.fct_events"?
+      Did you mean "dbt_learner.fct_events or marketing.fct_events"?
     21:08:52  Done. PASS=0 WARN=0 ERROR=1 SKIP=3 NO-OP=0 TOTAL=4
     ```
 
@@ -1878,7 +1878,7 @@ lessons:
 
     ```text
     21:09:06  77 of 121 ERROR int_orders__enriched::test_eur_conversion_uses_the_rate_of_the_order_month  [ERROR in 0.13s]
-    21:09:06  80 of 121 SKIP relation dbt_adnane.int_orders__enriched ........................ [SKIP]
+    21:09:06  80 of 121 SKIP relation dbt_learner.int_orders__enriched ....................... [SKIP]
     21:09:06  100 of 121 SKIP exposure weekly_revenue_dashboard .............................. [SKIP]
         Binder Error: Values list "items_per_order" does not have a column named "order_totl"
         LINE 171:         coalesce(items_per_order.order_totl, 0)          as order_total,
@@ -2487,10 +2487,10 @@ quiz:
     type: single
     options:
     - '`finance`'
-    - '`dbt_adnane`'
-    - '`dbt_adnane_finance`'
-    - '`finance_dbt_adnane`'
-    prompt: 'Without your own `generate_schema_name`, the target schema is `dbt_adnane` and the marts/finance folder has `+schema: finance`. Where is `fct_orders` built?'
+    - '`dbt_learner`'
+    - '`dbt_learner_finance`'
+    - '`finance_dbt_learner`'
+    prompt: 'Without your own `generate_schema_name`, the target schema is `dbt_learner` and the marts/finance folder has `+schema: finance`. Where is `fct_orders` built?'
     answer:
     - 2
     explanation: The default macro concatenates target schema, underscore, custom schema. A needs an overridden macro (the ShopFlow one, in prod); B happens with the ShopFlow macro in dev; D does not exist.

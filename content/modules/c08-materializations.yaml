@@ -208,13 +208,13 @@ lessons:
     > - models.jaffle_dbt.intermediate
     > 22:07:16  Found 7 models, 10 data tests, 5 sources, 500 macros
     > ...
-    > 22:07:16  1 of 7 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
+    > 22:07:16  1 of 7 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
     > ...
-    > 22:07:16  5 of 7 OK created sql view model dbt_adnane.stg_stripe__payments ............... [OK in 0.02s]
-    > 22:07:16  6 of 7 START sql table model dbt_adnane.fct_orders ............................. [RUN]
-    > 22:07:16  6 of 7 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.04s]
-    > 22:07:16  7 of 7 START sql table model dbt_adnane.dim_customers .......................... [RUN]
-    > 22:07:16  7 of 7 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]
+    > 22:07:16  5 of 7 OK created sql view model dbt_learner.stg_stripe__payments .............. [OK in 0.02s]
+    > 22:07:16  6 of 7 START sql table model dbt_learner.fct_orders ............................ [RUN]
+    > 22:07:16  6 of 7 OK created sql table model dbt_learner.fct_orders ....................... [OK in 0.04s]
+    > 22:07:16  7 of 7 START sql table model dbt_learner.dim_customers ......................... [RUN]
+    > 22:07:16  7 of 7 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.02s]
     > 22:07:16
     > 22:07:16  Finished running 2 table models, 5 view models in 0 hours 0 minutes and 0.30 seconds (0.30s).
     > ...
@@ -226,7 +226,7 @@ lessons:
     > **Step 4.** Check what exists in the warehouse. Use the DuckDB CLI in read-only mode with `-c` (run one command and quit), so the file is not locked for long ([Chapter 2](/app/modules/c02-command-line)):
     >
     > ```bash
-    > $ duckdb -readonly ../practice/practice.duckdb -c "select table_name, table_type from information_schema.tables where table_schema = 'dbt_adnane' order by 1"
+    > $ duckdb -readonly ../practice/practice.duckdb -c "select table_name, table_type from information_schema.tables where table_schema = 'dbt_learner' order by 1"
     > ```
     >
     > **Expected result** (DuckDB draws nicer lines than this book):
@@ -258,13 +258,13 @@ lessons:
     > *Result*
     >
     > ```text
-    >       "practice"."dbt_adnane"."fct_orders__dbt_tmp"
-    > alter view "practice"."dbt_adnane"."fct_orders" rename to "fct_orders__dbt_backup"
-    > alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders"
-    >       drop view if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade
+    >       "practice"."dbt_learner"."fct_orders__dbt_tmp"
+    > alter view "practice"."dbt_learner"."fct_orders" rename to "fct_orders__dbt_backup"
+    > alter table "practice"."dbt_learner"."fct_orders__dbt_tmp" rename to "fct_orders"
+    >       drop view if exists "practice"."dbt_learner"."fct_orders__dbt_backup" cascade
     > ```
     >
-    > The first line is the end of `create table "practice"."dbt_adnane"."fct_orders__dbt_tmp" as (…)`. Then the old *view* is renamed to a backup, the new *table* takes the real name, and the backup view is dropped. [Section 8.3](/app/lessons/c08-s03) explains this pattern.
+    > The first line is the end of `create table "practice"."dbt_learner"."fct_orders__dbt_tmp" as (…)`. Then the old *view* is renamed to a backup, the new *table* takes the real name, and the backup view is dropped. [Section 8.3](/app/lessons/c08-s03) explains this pattern.
     >
     > Do not commit yet: the lab *Add an ephemeral intermediate model* ([Section 8.4](/app/lessons/c08-s04)) finishes the chapter’s changes.
     >
@@ -284,7 +284,7 @@ lessons:
     **logs/dbt.log (view model stg_jaffle_shop__orders)**
 
     ```sql
-    create view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" as (
+    create view "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_tmp" as (
         with
         source as (
             select * from "practice"."jaffle_shop"."orders"
@@ -292,10 +292,10 @@ lessons:
         renamed as ( ... )
         select * from renamed
     );
-    alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders" rename to "stg_jaffle_shop__orders__dbt_backup";
-    alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" rename to "stg_jaffle_shop__orders";
+    alter view "practice"."dbt_learner"."stg_jaffle_shop__orders" rename to "stg_jaffle_shop__orders__dbt_backup";
+    alter view "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_tmp" rename to "stg_jaffle_shop__orders";
     -- COMMIT
-    drop view if exists "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_backup" cascade;
+    drop view if exists "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_backup" cascade;
     ```
 
     And for the table `fct_orders` on its second run (it was already a table):
@@ -303,11 +303,11 @@ lessons:
     **logs/dbt.log (table model fct_orders, already a table)**
 
     ```sql
-    create table "practice"."dbt_adnane"."fct_orders__dbt_tmp" as ( with ... select * from final );
-    alter table "practice"."dbt_adnane"."fct_orders" rename to "fct_orders__dbt_backup";
-    alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders";
+    create table "practice"."dbt_learner"."fct_orders__dbt_tmp" as ( with ... select * from final );
+    alter table "practice"."dbt_learner"."fct_orders" rename to "fct_orders__dbt_backup";
+    alter table "practice"."dbt_learner"."fct_orders__dbt_tmp" rename to "fct_orders";
     -- COMMIT
-    drop table if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade;
+    drop table if exists "practice"."dbt_learner"."fct_orders__dbt_backup" cascade;
     ```
 
     Views and tables use the same four steps. We call it a **swap** *(FR: échange (remplacement en une seule étape))*:
@@ -319,13 +319,13 @@ lessons:
     *Result*
 
     ```text
-    22:09:38  1 of 1 ERROR creating sql table model dbt_adnane.fct_orders .................... [ERROR in 0.04s]
+    22:09:38  1 of 1 ERROR creating sql table model dbt_learner.fct_orders ................... [ERROR in 0.04s]
     ...
     22:09:38    Runtime Error in model fct_orders (models/marts/fct_orders.sql)
       Binder Error: Values list "orders" does not have a column named "statuss"
     ```
 
-    After the error, `select count(*) from dbt_adnane.fct_orders` still returned **300** (the old table), and no object with `__dbt_tmp` or `__dbt_backup` was left in the schema. (A DuckDB SQL error is a “Runtime Error … Binder Error”; on other warehouses you would read “Database Error”.)
+    After the error, `select count(*) from dbt_learner.fct_orders` still returned **300** (the old table), and no object with `__dbt_tmp` or `__dbt_backup` was left in the schema. (A DuckDB SQL error is a “Runtime Error … Binder Error”; on other warehouses you would read “Database Error”.)
 
     > [!DEEP]
     >
@@ -433,7 +433,7 @@ lessons:
 
     payments as (
 
-        select * from "practice"."dbt_adnane"."stg_stripe__payments"
+        select * from "practice"."dbt_learner"."stg_stripe__payments"
 
     ),
 
@@ -447,7 +447,7 @@ lessons:
     select * from successful
     ), orders as (
 
-        select * from "practice"."dbt_adnane"."stg_jaffle_shop__orders"
+        select * from "practice"."dbt_learner"."stg_jaffle_shop__orders"
 
     ),
 
@@ -489,7 +489,7 @@ lessons:
     **The warehouse does not know it.** A BI tool or an analyst who queries it gets an error:
 
     ```bash
-    $ duckdb -readonly ../practice/practice.duckdb -c "select count(*) from dbt_adnane.int_payments__successful"
+    $ duckdb -readonly ../practice/practice.duckdb -c "select count(*) from dbt_learner.int_payments__successful"
     ```
 
     *Result*
@@ -546,7 +546,7 @@ lessons:
     *Result*
 
     ```text
-    22:08:31  1 of 1 ERROR creating python table model dbt_adnane.py_payments ................ [ERROR in 0.15s]
+    22:08:31  1 of 1 ERROR creating python table model dbt_learner.py_payments ............... [ERROR in 0.15s]
     ...
       SyntaxError: invalid syntax
     ```
@@ -633,10 +633,10 @@ lessons:
     > ```text
     > 20:40:22  Found 8 models, 10 data tests, 5 sources, 500 macros
     > ...
-    > 20:40:22  6 of 7 START sql table model dbt_adnane.fct_orders ............................. [RUN]
-    > 20:40:22  6 of 7 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.05s]
-    > 20:40:22  7 of 7 START sql table model dbt_adnane.dim_customers .......................... [RUN]
-    > 20:40:22  7 of 7 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]
+    > 20:40:22  6 of 7 START sql table model dbt_learner.fct_orders ............................ [RUN]
+    > 20:40:22  6 of 7 OK created sql table model dbt_learner.fct_orders ....................... [OK in 0.05s]
+    > 20:40:22  7 of 7 START sql table model dbt_learner.dim_customers ......................... [RUN]
+    > 20:40:22  7 of 7 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.02s]
     > 20:40:22
     > 20:40:22  Finished running 2 table models, 5 view models in 0 hours 0 minutes and 0.30 seconds (0.30s).
     > ...
@@ -792,10 +792,10 @@ lessons:
     *Result*
 
     ```text
-      create view "practice"."dbt_adnane"."dim_customers__dbt_tmp" as (
-    alter table "practice"."dbt_adnane"."dim_customers" rename to "dim_customers__dbt_backup"
-    alter view "practice"."dbt_adnane"."dim_customers__dbt_tmp" rename to "dim_customers"
-          drop table if exists "practice"."dbt_adnane"."dim_customers__dbt_backup" cascade
+      create view "practice"."dbt_learner"."dim_customers__dbt_tmp" as (
+    alter table "practice"."dbt_learner"."dim_customers" rename to "dim_customers__dbt_backup"
+    alter view "practice"."dbt_learner"."dim_customers__dbt_tmp" rename to "dim_customers"
+          drop table if exists "practice"."dbt_learner"."dim_customers__dbt_backup" cascade
     ```
 
     dbt knew the old object was a table (it reads the warehouse catalog before building), so it renamed it with `alter table` and dropped it with `drop table`.
@@ -812,9 +812,9 @@ lessons:
     +--------------------------+------------+
     ```
 
-    An ephemeral model creates nothing, so dbt never looks at the old object. It stays, frozen at its last definition, and someone may still query it by mistake. We call it an **orphan relation** *(FR: relation orpheline)*: an object in the warehouse that no model manages any more. Drop it yourself (`drop view dbt_adnane.int_payments__successful;` in the DuckDB CLI, with dbt not running).
+    An ephemeral model creates nothing, so dbt never looks at the old object. It stays, frozen at its last definition, and someone may still query it by mistake. We call it an **orphan relation** *(FR: relation orpheline)*: an object in the warehouse that no model manages any more. Drop it yourself (`drop view dbt_learner.int_payments__successful;` in the DuckDB CLI, with dbt not running).
 
-    **Ephemeral → view or table**: the opposite direction is simple. We made `int_payments__successful` a `table` for one run: dbt created the table, and the compiled `fct_orders` no longer had a `__dbt__cte__`; its import CTE became `select * from "practice"."dbt_adnane"."int_payments__successful"`. As soon as a model has a relation, `ref()` points to that relation.
+    **Ephemeral → view or table**: the opposite direction is simple. We made `int_payments__successful` a `table` for one run: dbt created the table, and the compiled `fct_orders` no longer had a `__dbt__cte__`; its import CTE became `select * from "practice"."dbt_learner"."int_payments__successful"`. As soon as a model has a relation, `ref()` points to that relation.
 
     **Model deleted**: the same thing happens when you delete a model file. dbt does not drop anything; the old relation stays. You will do this clean-up in Chapter 9 after deleting the legacy model.
 
@@ -893,8 +893,8 @@ lessons:
     *Result*
 
     ```text
-    20:41:04  1 of 1 START sql materialized_view model dbt_adnane.mv_orders_by_status ........ [RUN]
-    20:41:04  1 of 1 ERROR creating sql materialized_view model dbt_adnane.mv_orders_by_status  [ERROR in 0.02s]
+    20:41:04  1 of 1 START sql materialized_view model dbt_learner.mv_orders_by_status ....... [RUN]
+    20:41:04  1 of 1 ERROR creating sql materialized_view model dbt_learner.mv_orders_by_status  [ERROR in 0.02s]
     ...
     20:41:04    Compilation Error in model mv_orders_by_status (models/marts/mv_orders_by_status.sql)
       `get_create_materialized_view_as_sql` has not been implemented for this adapter.
@@ -933,14 +933,14 @@ lessons:
     *Result*
 
     ```text
-    create view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" as (
-    alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders" rename to "stg_jaffle_shop__orders__dbt_backup"
-    alter view "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_tmp" rename to "stg_jaffle_shop__orders"
-    drop view if exists "practice"."dbt_adnane"."stg_jaffle_shop__orders__dbt_backup" cascade
+    create view "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_tmp" as (
+    alter view "practice"."dbt_learner"."stg_jaffle_shop__orders" rename to "stg_jaffle_shop__orders__dbt_backup"
+    alter view "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_tmp" rename to "stg_jaffle_shop__orders"
+    drop view if exists "practice"."dbt_learner"."stg_jaffle_shop__orders__dbt_backup" cascade
     create  table
-    alter table "practice"."dbt_adnane"."fct_orders" rename to "fct_orders__dbt_backup"
-    alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders"
-    drop table if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade
+    alter table "practice"."dbt_learner"."fct_orders" rename to "fct_orders__dbt_backup"
+    alter table "practice"."dbt_learner"."fct_orders__dbt_tmp" rename to "fct_orders"
+    drop table if exists "practice"."dbt_learner"."fct_orders__dbt_backup" cascade
     ...
     ```
 

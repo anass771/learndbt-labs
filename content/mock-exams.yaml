@@ -231,11 +231,11 @@ bank:
 - id: mock-1-q01
   type: single
   options:
-  - The warehouse has a view `dbt_adnane.int_payments__successful`, and `fct_orders` selects from this view.
+  - The warehouse has a view `dbt_learner.int_payments__successful`, and `fct_orders` selects from this view.
   - dbt creates a temporary table for `int_payments__successful` during the run, and drops it at the end of the run.
   - '`dbt run` fails, because an ephemeral model must be referenced by at least two models.'
   - There is no `int_payments__successful` object in the warehouse. The compiled SQL of `fct_orders` starts with `with __dbt__cte__int_payments__successful as (...)`.
-  prompt: In `jaffle_dbt`, the model `int_payments__successful` has `{{ config(materialized='ephemeral') }}` at the top of its file. Only `fct_orders` references it with `ref()`. Adnane runs `dbt run`, then looks in the warehouse and in the `target/` folder. Which statement is true?
+  prompt: In `jaffle_dbt`, the model `int_payments__successful` has `{{ config(materialized='ephemeral') }}` at the top of its file. Only `fct_orders` references it with `ref()`. Sam runs `dbt run`, then looks in the warehouse and in the `target/` folder. Which statement is true?
   answer:
   - 3
   explanation: |-
@@ -262,7 +262,7 @@ bank:
   - '`not_null` on `order_id`'
   - '`relationships` on `order_id`, with `to: ref(''stg_jaffle_shop__orders'')` and `field: order_id`'
   - a unit test with fixed input rows for `stg_stripe__payments`
-  prompt: 'The finance team gives Adnane two rules about `stg_stripe__payments`: (1) `payment_method` must only contain `credit_card`, `coupon`, `bank_transfer` or `gift_card`; (2) every `order_id` must exist in `stg_jaffle_shop__orders.order_id`. Which **two** built-in generic data tests express these two rules?'
+  prompt: 'The finance team gives Sam two rules about `stg_stripe__payments`: (1) `payment_method` must only contain `credit_card`, `coupon`, `bank_transfer` or `gift_card`; (2) every `order_id` must exist in `stg_jaffle_shop__orders.order_id`. Which **two** built-in generic data tests express these two rules?'
   answer:
   - 1
   - 3
@@ -340,7 +340,7 @@ bank:
     dim_customers              -> customer_segments
     ```
 
-    Adnane changes only the SQL of `stg_jaffle_shop__orders`. Then he runs:
+    Sam changes only the SQL of `stg_jaffle_shop__orders`. Then he runs:
 
     ```bash
     $ dbt ls -s state:modified+ --state prod-artifacts --resource-type model
@@ -381,7 +381,7 @@ bank:
   - '11           - accepted_values:'
   - '12               arguments:'
   - '13                 values: [credit_card, coupon, bank_transfer, gift_card]'
-  prompt: After Adnane edits `models/staging/stripe/_stripe__models.yml`, `dbt parse` stops with a `Parsing Error` for this file. Which line causes the error?
+  prompt: After Sam edits `models/staging/stripe/_stripe__models.yml`, `dbt parse` stops with a `Parsing Error` for this file. Which line causes the error?
   answer:
   - 8
   explanation: |-
@@ -418,12 +418,12 @@ bank:
 - id: mock-1-q07
   type: single
   options:
-  - 'dbt did not build the new version of `dim_customers`. Adnane must add `signup_date` with `data_type: date` to the YAML (or remove it from the SQL), then run the model again.'
+  - 'dbt did not build the new version of `dim_customers`. Sam must add `signup_date` with `data_type: date` to the YAML (or remove it from the SQL), then run the model again.'
   - dbt built the table with the new column and only printed a warning.
-  - The warehouse rejected a row because of a constraint. Adnane must remove the `not_null` constraint on `customer_id`.
-  - A contract only checks data types, so Adnane must cast `signup_date` to `varchar`.
+  - The warehouse rejected a row because of a constraint. Sam must remove the `not_null` constraint on `customer_id`.
+  - A contract only checks data types, so Sam must cast `signup_date` to `varchar`.
   prompt: |-
-    `dim_customers` has an enforced contract with 9 columns in its YAML file. Adnane adds the line `c.signup_date,` to the SELECT of `dim_customers.sql`, but he does not change the YAML. He runs `dbt run -s dim_customers`:
+    `dim_customers` has an enforced contract with 9 columns in its YAML file. Sam adds the line `c.signup_date,` to the SELECT of `dim_customers.sql`, but he does not change the YAML. He runs `dbt run -s dim_customers`:
 
     *Result*
 
@@ -465,7 +465,7 @@ bank:
   - The SQL is still sent to the warehouse, so a wrong column name still makes the model fail.
   - dbt still builds the tables and views of the models in the warehouse, with the right columns.
   - It is a cheap way to check, in CI, that every model compiles and runs, without reading the large input tables.
-  prompt: In the CI job of `jaffle_dbt`, Adnane runs `dbt build --empty`. For each statement, answer YES (true) or NO (false).
+  prompt: In the CI job of `jaffle_dbt`, Sam runs `dbt build --empty`. For each statement, answer YES (true) or NO (false).
   answer:
   - 1
   - 0
@@ -498,7 +498,7 @@ bank:
   - '`dim_customers`, `int_orders__enriched`, `fct_monthly_revenue` and `customer_segments`. `fct_orders` is still built.'
   - None. A failing test only changes the exit code; tests never cause models to be skipped.
   prompt: |-
-    Use the same model dependencies as in Question 4. The `not_null` test on `stg_jaffle_shop__customers.email` has the default severity (`error`). Five customers have no email. Adnane runs `dbt build` and sees:
+    Use the same model dependencies as in Question 4. The `not_null` test on `stg_jaffle_shop__customers.email` has the default severity (`error`). Five customers have no email. Sam runs `dbt build` and sees:
 
     *Result*
 
@@ -623,7 +623,7 @@ bank:
     {% endif %}
     ```
 
-    After the first load, some orders change status (for example, `placed` becomes `shipped`). The changed row gets a new `loaded_at`. Adnane wants **exactly one row per order**, with the latest status, without rebuilding the whole table at every run. Which configuration does this?
+    After the first load, some orders change status (for example, `placed` becomes `shipped`). The changed row gets a new `loaded_at`. Sam wants **exactly one row per order**, with the latest status, without rebuilding the whole table at every run. Which configuration does this?
   answer:
   - 3
   explanation: |-
@@ -650,7 +650,7 @@ bank:
   - 3 columns of the result contain NULL values.
   - 3 downstream models will be skipped because of this test.
   prompt: |-
-    Adnane writes this singular test:
+    Sam writes this singular test:
 
     **tests/assert_payments_match_order_totals.sql**
 
@@ -702,7 +702,7 @@ bank:
   - The table `order_items` is not declared in `_jaffle_shop__sources.yml`.
   - The project needs `dbt deps` before it can resolve `ref()` calls.
   prompt: |-
-    Adnane runs `dbt build` and gets this error immediately:
+    Sam runs `dbt build` and gets this error immediately:
 
     *Result*
 
@@ -785,7 +785,7 @@ bank:
   - It runs the failed model and the 6 skipped models.
   - If the previous command had finished without any error, `dbt retry` would have nothing to do.
   - '`dbt retry` only works after `dbt build`, not after `dbt run` or `dbt seed`.'
-  prompt: 'A `dbt run` of 12 models ended with `PASS=5 WARN=0 ERROR=1 SKIP=6`: `stg_stripe__payments` failed, and its 6 descendants were skipped. Adnane fixes the wrong column name in `stg_stripe__payments.sql` and runs `dbt retry`. For each statement, answer YES or NO.'
+  prompt: 'A `dbt run` of 12 models ended with `PASS=5 WARN=0 ERROR=1 SKIP=6`: `stg_stripe__payments` failed, and its 6 descendants were skipped. Sam fixes the wrong column name in `stg_stripe__payments.sql` and runs `dbt retry`. For each statement, answer YES or NO.'
   answer:
   - 1
   - 0
@@ -918,7 +918,7 @@ bank:
   - Run the unit test of `dim_customers`
   - Create the table `dim_customers`
   - Run the data tests of `stg_jaffle_shop__customers`
-  prompt: '`dim_customers` has one unit test (for its lifetime value logic) and a `unique` data test on `customer_id`. `stg_jaffle_shop__customers` has `unique` and `not_null` tests on `customer_id`. Adnane runs `dbt build -s +dim_customers`. Put these steps in the order dbt executes them.'
+  prompt: '`dim_customers` has one unit test (for its lifetime value logic) and a `unique` data test on `customer_id`. `stg_jaffle_shop__customers` has `unique` and `not_null` tests on `customer_id`. Sam runs `dbt build -s +dim_customers`. Put these steps in the order dbt executes them.'
   answer:
   - 1
   - 4
@@ -935,13 +935,13 @@ bank:
   - '5.3'
 - id: mock-1-q21
   type: fill
-  prompt: 'Adnane’s dev target uses `schema: dbt_adnane`. In `dbt_project.yml`, the `marts` folder has `+schema: marts`. The project does not override the macro `generate_schema_name`. After `dbt run -s fct_orders`, the table is in the schema \_\_\_\_\_\_.'
+  prompt: 'Sam’s dev target uses `schema: dbt_learner`. In `dbt_project.yml`, the `marts` folder has `+schema: marts`. The project does not override the macro `generate_schema_name`. After `dbt run -s fct_orders`, the table is in the schema \_\_\_\_\_\_.'
   answer: []
   extra:
     blanks:
-    - - dbt_adnane_marts
+    - - dbt_learner_marts
   explanation: |-
-    **Why.** The default macro `generate_schema_name` joins the target schema and the custom schema with an underscore: `dbt_adnane` + `_` + `marts`. The custom schema does not replace the target schema. With the prod target (`schema: prod`), the same model goes to `prod_marts`. Many teams override the macro to get exactly `marts` in production.
+    **Why.** The default macro `generate_schema_name` joins the target schema and the custom schema with an underscore: `dbt_learner` + `_` + `marts`. The custom schema does not replace the target schema. With the prod target (`schema: prod`), the same model goes to `prod_marts`. Many teams override the macro to get exactly `marts` in production.
 
     **Review:** [Chapter 10](/app/modules/c10-configuration)
   skills:
@@ -956,17 +956,17 @@ bank:
   - A table built by running the SQL of `fct_orders.sql` again in dev.
   - A view that selects everything from the production `fct_orders`.
   prompt: |-
-    DuckDB cannot do zero-copy cloning. Adnane’s dev schema is empty. He runs:
+    DuckDB cannot do zero-copy cloning. Sam’s dev schema is empty. He runs:
 
     ```bash
     $ dbt clone --state prod-artifacts
     ```
 
-    What does dbt create for `fct_orders` in the schema `dbt_adnane`?
+    What does dbt create for `fct_orders` in the schema `dbt_learner`?
   answer:
   - 3
   explanation: |-
-    **Why D is correct.** When the platform cannot do a zero-copy clone, `dbt clone` creates a simple pointer view. We ran it on DuckDB: `dbt_adnane.fct_orders` became a view defined as `SELECT * FROM practice.marts.fct_orders` (the production schema of the marts in our project). On Snowflake, Databricks or BigQuery, a production *table* would be cloned instead.
+    **Why D is correct.** When the platform cannot do a zero-copy clone, `dbt clone` creates a simple pointer view. We ran it on DuckDB: `dbt_learner.fct_orders` became a view defined as `SELECT * FROM practice.marts.fct_orders` (the production schema of the marts in our project). On Snowflake, Databricks or BigQuery, a production *table* would be cloned instead.
 
     **Why the others are wrong.**
 
@@ -989,7 +989,7 @@ bank:
   - '`customer_segments` fails with an error saying that the view materialization only supports SQL. The other models still run.'
   - '`dbt parse` fails, so no model runs at all.'
   prompt: |-
-    Adnane writes the Python model `models/marts/customer_segments.py`:
+    Sam writes the Python model `models/marts/customer_segments.py`:
 
     ```python
     def model(dbt, session):
@@ -1032,7 +1032,7 @@ bank:
   - 8        - ref('fct_monthly_revenue')
   - 9        - ref('dim_customers')
   - '10     owner:'
-  - '11       name: Adnane'
+  - '11       name: Sam'
   - '12       email: you@example.com'
   prompt: '`dbt parse` fails on `models/exposures.yml`. Which line is invalid?'
   answer:
@@ -1055,7 +1055,7 @@ bank:
   - '`--event-time-start "2025-03-01" --event-time-end "2025-06-01"` processes four batches: March, April, May and June.'
   - '`batch_size=''week''` is also a valid value.'
   prompt: |-
-    Adnane creates this microbatch model. The upstream model `stg_jaffle_shop__orders` has the config `event_time: order_date`.
+    Sam creates this microbatch model. The upstream model `stg_jaffle_shop__orders` has the config `event_time: order_date`.
 
     ```sql
     {{ config(
@@ -1106,7 +1106,7 @@ bank:
   - '`target/compiled/.../fct_orders.sql` contains `create table ... as`.'
   - dbt never writes compiled SQL for ephemeral models.
   - dbt writes `target/run` only when a model fails, to help debugging.
-  prompt: Adnane runs `dbt clean`, then `dbt compile`, then `dbt run -s fct_orders`. Which **two** statements are true?
+  prompt: Sam runs `dbt clean`, then `dbt compile`, then `dbt run -s fct_orders`. Which **two** statements are true?
   answer:
   - 0
   - 1
@@ -1152,7 +1152,7 @@ bank:
 - id: mock-1-q28
   type: matching
   options:
-  - Adnane edits the SELECT of `stg_jaffle_shop__orders`.
+  - Sam edits the SELECT of `stg_jaffle_shop__orders`.
   - He changes `+materialized` for the `intermediate` folder in `dbt_project.yml`.
   - 'He adds `alias: orders` under `config:` for `fct_orders` in `_marts__fct.yml`.'
   - He adds a new file `models/marts/fct_refunds.sql`.
@@ -1256,7 +1256,7 @@ bank:
 - id: mock-1-q31
   type: fill
   prompt: |-
-    `dim_customers` has an enforced contract. Adnane wants the warehouse to reject any row where `lifetime_value` is negative. Complete the constraint type.
+    `dim_customers` has an enforced contract. Sam wants the warehouse to reject any row where `lifetime_value` is negative. Complete the constraint type.
 
     ```yaml
     - name: lifetime_value
@@ -1285,7 +1285,7 @@ bank:
   - '`--sample` only applies to incremental models.'
   - dbt only filters a `ref()` or `source()` when the upstream node has an `event_time` config. None has one, so nothing is filtered.
   prompt: |-
-    No model and no source of `jaffle_dbt` has an `event_time` config. Adnane runs:
+    No model and no source of `jaffle_dbt` has an `event_time` config. Sam runs:
 
     ```bash
     $ dbt run -s stg_jaffle_shop__orders fct_orders --sample="3 days"
@@ -1326,11 +1326,11 @@ bank:
     ```text
     12 of 27 FAIL 5 not_null_stg_jaffle_shop__customers_email ...... [FAIL 5]
     15 of 27 WARN 1 relationships_stg_jaffle_shop__orders_customer_id__... [WARN 1]
-    23 of 27 OK created sql table model dbt_adnane.fct_orders ....... [OK]
-    24 of 27 SKIP relation dbt_adnane.dim_customers ................. [SKIP]
-    25 of 27 SKIP relation dbt_adnane.int_orders__enriched .......... [SKIP]
-    26 of 27 SKIP relation dbt_adnane.customer_segments ............. [SKIP]
-    27 of 27 SKIP relation dbt_adnane.fct_monthly_revenue ........... [SKIP]
+    23 of 27 OK created sql table model dbt_learner.fct_orders ...... [OK]
+    24 of 27 SKIP relation dbt_learner.dim_customers ................ [SKIP]
+    25 of 27 SKIP relation dbt_learner.int_orders__enriched ......... [SKIP]
+    26 of 27 SKIP relation dbt_learner.customer_segments ............ [SKIP]
+    27 of 27 SKIP relation dbt_learner.fct_monthly_revenue .......... [SKIP]
     Done. PASS=21 WARN=1 ERROR=1 SKIP=4 NO-OP=0 TOTAL=27
     ```
 
@@ -1489,7 +1489,7 @@ bank:
   - dbt compiles the model, runs its SELECT in the warehouse (it reads the upstream models), and prints 3 rows. The table is still missing afterwards.
   - dbt prints 3 rows saved in `target/run`, without connecting to the warehouse.
   prompt: |-
-    By mistake, Adnane drops the table `dbt_adnane.fct_monthly_revenue`. The upstream models still exist. He then runs:
+    By mistake, Sam drops the table `dbt_learner.fct_monthly_revenue`. The upstream models still exist. He then runs:
 
     ```bash
     $ dbt show -s fct_monthly_revenue --limit 3
@@ -1517,13 +1517,13 @@ bank:
 - id: mock-1-q39
   type: multiple
   options:
-  - '`fct_orders` is created in the dev schema `dbt_adnane`.'
+  - '`fct_orders` is created in the dev schema `dbt_learner`.'
   - dbt first builds `stg_jaffle_shop__orders` and `stg_stripe__payments` in dev.
   - In the compiled SQL, `ref('stg_jaffle_shop__orders')` points to the production relation, because no dev version exists.
   - '`--state` is optional: with `--defer` alone, dbt finds the production manifest in the warehouse.'
   - '`--defer` copies the production tables into the dev schema before the run.'
   prompt: |-
-    Adnane’s dev schema is empty. `prod-artifacts/` contains the production manifest, and every production model exists. He runs:
+    Sam’s dev schema is empty. `prod-artifacts/` contains the production manifest, and every production model exists. He runs:
 
     ```bash
     $ dbt run -s fct_orders --defer --state prod-artifacts
@@ -1534,7 +1534,7 @@ bank:
   - 0
   - 2
   explanation: |-
-    **Why A and C are correct.** The selected model is always built in your own target (`dbt_adnane`). For each `ref()` to a model that is *not* selected and has no relation in dev, `--defer` uses the production relation from the manifest. In our run, the compiled SQL read `"practice"."prod"."stg_jaffle_shop__orders"`.
+    **Why A and C are correct.** The selected model is always built in your own target (`dbt_learner`). For each `ref()` to a model that is *not* selected and has no relation in dev, `--defer` uses the production relation from the manifest. In our run, the compiled SQL read `"practice"."prod"."stg_jaffle_shop__orders"`.
 
     **Why the others are wrong.**
 
@@ -1564,7 +1564,7 @@ bank:
     blanks:
     - - this
   explanation: |-
-    **Why.** `{{ this }}` is the relation of the model being built, here the existing table `"practice"."dbt_adnane"."fct_orders"`. The subquery finds the most recent `loaded_at` already loaded, so the incremental run only reads newer rows. `{{ this }}` is the documented way for a model to point to its own table. A `ref()` to the model itself is wrong: when we tried it inside the `is_incremental()` block, the incremental run stopped with `dbt was unable to infer all dependencies for the model`.
+    **Why.** `{{ this }}` is the relation of the model being built, here the existing table `"practice"."dbt_learner"."fct_orders"`. The subquery finds the most recent `loaded_at` already loaded, so the incremental run only reads newer rows. `{{ this }}` is the documented way for a model to point to its own table. A `ref()` to the model itself is wrong: when we tried it inside the `is_incremental()` block, the incremental run stopped with `dbt was unable to infer all dependencies for the model`.
 
     **Review:** [Chapter 14](/app/modules/c14-incremental-microbatch)
   skills:
@@ -1804,7 +1804,7 @@ bank:
   - A teammate reviews and approves the pull request; it is merged into `main`.
   - Edit `fct_orders.sql` and run `dbt build -s fct_orders+` in the dev environment.
   - '`git add`, `git commit`, then `git push -u origin fix/fct-orders-amount`.'
-  prompt: Adnane must fix a bug in `fct_orders`. The team uses GitHub pull requests and a CI job. Put the steps in the recommended order.
+  prompt: Sam must fix a bug in `fct_orders`. The team uses GitHub pull requests and a CI job. Put the steps in the recommended order.
   answer:
   - 1
   - 3
@@ -1863,8 +1863,8 @@ bank:
   - '`from (select * from "practice"."jaffle_shop"."orders" where false limit 0)`'
   - '`from "practice"."jaffle_shop"."orders" limit 0`'
   - '`from "practice"."jaffle_shop"."orders" where 1 = 0`'
-  - '`from "practice"."dbt_adnane_empty"."orders"`'
-  prompt: Adnane runs `dbt run -s stg_jaffle_shop__orders --empty`. Which `from` clause does he see in `target/compiled` for this model?
+  - '`from "practice"."dbt_learner_empty"."orders"`'
+  prompt: Sam runs `dbt run -s stg_jaffle_shop__orders --empty`. Which `from` clause does he see in `target/compiled` for this model?
   answer:
   - 0
   explanation: |-
@@ -1890,7 +1890,7 @@ bank:
   - dbt skips the failed model and builds the 6 models that were skipped.
   - dbt prints “Nothing to do”, because no file changed since the last run.
   - dbt runs `stg_stripe__payments` again; it fails again, so its 6 descendants are skipped again.
-  prompt: 'Same situation as Question 16: a `dbt run` ended with `PASS=5 ERROR=1 SKIP=6` because of an error in `stg_stripe__payments`. This time, Adnane runs `dbt retry` **without fixing anything**. What happens?'
+  prompt: 'Same situation as Question 16: a `dbt run` ended with `PASS=5 ERROR=1 SKIP=6` because of an error in `stg_stripe__payments`. This time, Sam runs `dbt retry` **without fixing anything**. What happens?'
   answer:
   - 3
   explanation: |-
@@ -1951,7 +1951,7 @@ bank:
   - Renders the Jinja of `fct_orders` and writes the SELECT into `target/compiled`.
   - Reads `dbt_project.yml` and the profile (the connection details).
   - Wraps the SELECT in a `create table as` statement, writes it into `target/run` and executes it in the warehouse.
-  prompt: Adnane runs `dbt run -s fct_orders`. Put these steps in the order dbt performs them.
+  prompt: Sam runs `dbt run -s fct_orders`. Put these steps in the order dbt performs them.
   answer:
   - 3
   - 1
@@ -2028,7 +2028,7 @@ bank:
 
     - **B YES** — `where` filters the model before the test runs.
 
-    - **C YES** — the rows go to a table named after the test, in the custom schema `dbt_test__audit` passed through `generate_schema_name` (with the default macro: `dbt_adnane_dbt_test__audit`; the practice project’s own macro gives `dbt_adnane` in dev).
+    - **C YES** — the rows go to a table named after the test, in the custom schema `dbt_test__audit` passed through `generate_schema_name` (with the default macro: `dbt_learner_dbt_test__audit`; the practice project’s own macro gives `dbt_learner` in dev).
 
     - **D NO** — `limit` only limits how many failing rows are returned; the test still failed (`FAIL 2`).
 
@@ -2046,7 +2046,7 @@ bank:
   - '`dbt run -s fct_orders_monthly --event-time-start "2025-03-01"`'
   - '`dbt run -s fct_orders_monthly --event-time-start "2025-03-01" --event-time-end "2025-04-01"`'
   - '`dbt run -s fct_orders_monthly --sample="2025-03"`'
-  prompt: '`fct_orders_monthly` is the microbatch model of Question 25 (`batch_size=''month''`). A data problem in March 2025 was fixed upstream. Adnane wants to rebuild **only** the batch of March 2025. Which command does this?'
+  prompt: '`fct_orders_monthly` is the microbatch model of Question 25 (`batch_size=''month''`). A data problem in March 2025 was fixed upstream. Sam wants to rebuild **only** the batch of March 2025. Which command does this?'
   answer:
   - 2
   explanation: |-
@@ -2127,7 +2127,7 @@ bank:
   - The hard-coded version could not compile, because dbt forbids table names in SQL.
   - Models that use `source()` run faster, because dbt caches the raw tables.
   - dbt creates the raw table automatically if it does not exist.
-  prompt: 'An old staging model reads its raw data with a hard-coded name: `select ... from practice.jaffle_shop.orders`. Adnane replaces it with `{{ source(''jaffle_shop'', ''orders'') }}`. Which **two** benefits does he get?'
+  prompt: 'An old staging model reads its raw data with a hard-coded name: `select ... from practice.jaffle_shop.orders`. Sam replaces it with `{{ source(''jaffle_shop'', ''orders'') }}`. Which **two** benefits does he get?'
   answer:
   - 0
   - 1
@@ -2222,7 +2222,7 @@ bank:
     {%- endmacro %}
     ```
 
-    In `stg_stripe__payments.sql`, Adnane writes `{{ cents_to_dollars('amount') }} as amount`. What does this line become in the compiled SQL?
+    In `stg_stripe__payments.sql`, Sam writes `{{ cents_to_dollars('amount') }} as amount`. What does this line become in the compiled SQL?
   answer:
   - 3
   explanation: |-
@@ -2244,7 +2244,7 @@ bank:
 - id: mock-1-q61
   type: fill
   prompt: |-
-    In a CI job, Adnane wants to build only the modified models and their children, and to read unmodified parents from production. Complete the flag, then name the file inside `prod-artifacts/` that dbt compares with the current project.
+    In a CI job, Sam wants to build only the modified models and their children, and to read unmodified parents from production. Complete the flag, then name the file inside `prod-artifacts/` that dbt compares with the current project.
 
     ```bash
     $ dbt build -s state:modified+ --defer --_______ prod-artifacts
@@ -2298,7 +2298,7 @@ bank:
   - 'Keep one single entry: put the description in `_stripe__models.yml` and delete the entry in the new file.'
   - Run `dbt clean`, then `dbt parse` again.
   prompt: |-
-    `stg_stripe__payments` is already described in `_stripe__models.yml`. Adnane creates `models/marts/_marts__docs.yml` with a second entry `- name: stg_stripe__payments` to add a description. `dbt parse` fails:
+    `stg_stripe__payments` is already described in `_stripe__models.yml`. Sam creates `models/marts/_marts__docs.yml` with a second entry `- name: stg_stripe__payments` to add a description. `dbt parse` fails:
 
     *Result*
 
@@ -2335,7 +2335,7 @@ bank:
   - 'dbt ignores the constraints: they are only applied when the contract is enforced.'
   - '`dbt parse` fails, because constraints without a contract are invalid.'
   - dbt turns the constraints into data tests automatically.
-  prompt: Adnane adds `constraints:` (`not_null`, `check`) to the columns of a table model in its YAML file, but the model has no enforced contract. What happens at `dbt run`?
+  prompt: Sam adds `constraints:` (`not_null`, `check`) to the columns of a table model in its YAML file, but the model has no enforced contract. What happens at `dbt run`?
   answer:
   - 1
   explanation: |-
@@ -2362,7 +2362,7 @@ bank:
   - In `fct_orders.sql`, add `{{ is_positive('fct_orders', 'amount') }}`.
   - 'In `dbt_project.yml`, add `+is_positive: true` under the `marts` folder.'
   prompt: |-
-    Adnane wrote this custom generic test:
+    Sam wrote this custom generic test:
 
     **tests/generic/test_is_positive.sql**
 
@@ -5086,11 +5086,11 @@ bank:
   - ' 2|'
   - ' 3| select device_id, date_trunc(''day'', event_ts) as session_day,'
   - ' 4|   sum(watch_seconds) as watch_seconds'
-  - ' 5| from "streambox"."dbt_adnane"."stg_events__playback"'
+  - ' 5| from "streambox"."dbt_learner"."stg_events__playback"'
   - ' 6| group by 1, 2'
   - ' 7| ) select s.session_date, d.device_type, sum(s.watch_seconds) as watch_seconds'
   - ' 8| from __dbt__cte__int_device_sessions s'
-  - ' 9| join "streambox"."dbt_adnane"."stg_app__devices" d using (device_id)'
+  - ' 9| join "streambox"."dbt_learner"."stg_app__devices" d using (device_id)'
   - 10| group by 1, 2
   prompt: |-
     `dbt run -s fct_daily_watch` fails on DuckDB:
@@ -5376,13 +5376,13 @@ bank:
   - '4.1'
 - id: mock-3-q12
   type: fill
-  prompt: "A new source file contains only this (no `database`, `schema` or `identifier` key anywhere):\n\n**models/staging/_stripe_sources.yml**\n\n```yaml\nsources:\n  - name: stripe_billing\n    tables:\n      - name: invoices\n```\n\nThe target database is `streambox`, and the dev target schema is `dbt_adnane`. On DuckDB, `{{ source('stripe_billing', 'invoices') }}` compiles to  \n`\"streambox\".\"`\\_\\_\\_\\_\\_\\_`\".\"invoices\"`."
+  prompt: "A new source file contains only this (no `database`, `schema` or `identifier` key anywhere):\n\n**models/staging/_stripe_sources.yml**\n\n```yaml\nsources:\n  - name: stripe_billing\n    tables:\n      - name: invoices\n```\n\nThe target database is `streambox`, and the dev target schema is `dbt_learner`. On DuckDB, `{{ source('stripe_billing', 'invoices') }}` compiles to  \n`\"streambox\".\"`\\_\\_\\_\\_\\_\\_`\".\"invoices\"`."
   answer: []
   extra:
     blanks:
     - - stripe_billing
   explanation: |-
-    When a source has no `schema` key, dbt uses the *source name* as the schema, not the target schema. Without a `database` key it uses the target database, and without `identifier` the table name is the name used in `source()`. Our `dbt compile --inline` printed `"streambox"."stripe_billing"."invoices"`. Common mistake: writing the target schema `dbt_adnane`.
+    When a source has no `schema` key, dbt uses the *source name* as the schema, not the target schema. Without a `database` key it uses the target database, and without `identifier` the table name is the name used in `source()`. Our `dbt compile --inline` printed `"streambox"."stripe_billing"."invoices"`. Common mistake: writing the target schema `dbt_learner`.
 
     **Review:** [Chapter 7](/app/modules/c07-models-sources-dag) (declaring sources: database, schema, identifier)
   skills:
@@ -5489,14 +5489,14 @@ bank:
   - It prints “Nothing to do”, because the latest `run_results.json` now comes from the successful `dbt compile`.
   - It runs the whole original `dbt build` selection again, including the 4 nodes that passed.
   prompt: |-
-    Here is what happens on Adnane’s laptop, in this order:
+    Here is what happens on Sam’s laptop, in this order:
 
     ```bash
     $ dbt build -s +rpt_plan_mix
-    ... ERROR creating sql table model dbt_adnane.dim_subscribers ...
-    ... SKIP relation dbt_adnane.rpt_plan_mix ...
+    ... ERROR creating sql table model dbt_learner.dim_subscribers ..
+    ... SKIP relation dbt_learner.rpt_plan_mix ..
     Done. PASS=4 WARN=0 ERROR=1 SKIP=1 NO-OP=0 TOTAL=6
-    $ # Adnane fixes the typo in models/marts/dim_subscribers.sql
+    $ # Sam fixes the typo in models/marts/dim_subscribers.sql
     $ dbt compile -s dim_subscribers     # succeeds
     $ dbt retry
     ```
@@ -5656,7 +5656,7 @@ bank:
   options:
   - 'Add the line `-- depends_on: {{ ref(''stg_app__subscriptions'') }}` at the top of the model.'
   - Always run this model with `--full-refresh`.
-  - Replace the second `ref()` with the hard-coded name `dbt_adnane.stg_app__subscriptions`.
+  - Replace the second `ref()` with the hard-coded name `dbt_learner.stg_app__subscriptions`.
   - Wrap the whole `is_incremental()` block in `{% if execute %}` … `{% endif %}`.
   prompt: |-
     The model `fct_invoice_events` is:
@@ -5726,12 +5726,12 @@ bank:
   - '`tags: [''billing_checks'']`'
   extra:
     right:
-    - The failing rows are stored in the schema `dbt_adnane_qa` instead of `dbt_adnane_dbt_test__audit`.
+    - The failing rows are stored in the schema `dbt_learner_qa` instead of `dbt_learner_dbt_test__audit`.
     - The relation that stores the failures is called `short_plays` instead of the long generated test name.
     - The number of failures becomes the number of different devices among the failing rows.
     - The test can be selected with `--select tag:billing_checks`.
     - Nothing is stored for this test, although the project stores the failures of every test.
-  prompt: '`dbt_project.yml` contains `data_tests: +store_failures: true`. The custom generic test `min_watch_time` returns the rows of `stg_events__playback` whose `watch_seconds` is below `min_value`. Match each configuration of one of its instances with its effect (dev target schema `dbt_adnane`).'
+  prompt: '`dbt_project.yml` contains `data_tests: +store_failures: true`. The custom generic test `min_watch_time` returns the rows of `stg_events__playback` whose `watch_seconds` is below `min_value`. Match each configuration of one of its instances with its effect (dev target schema `dbt_learner`).'
   answer:
   - 4
   - 0
@@ -5741,7 +5741,7 @@ bank:
   explanation: |-
     - 1-e `store_failures_as: ephemeral`: the failures are not stored, even though the project sets `+store_failures: true` (our run created a table only for the other test). `table` and `view` are the two values that store the failures.
 
-    - 2-a `schema: qa`: the custom schema goes through `generate_schema_name`, so it became `dbt_adnane_qa`.
+    - 2-a `schema: qa`: the custom schema goes through `generate_schema_name`, so it became `dbt_learner_qa`.
 
     - 3-b `alias`: names the relation of the stored failures (`short_plays`).
 
@@ -5932,9 +5932,9 @@ bank:
   type: single
   options:
   - '\(1\) `snapshots`; (2) `snapshots`: the schema is used exactly as written, so all environments share one snapshot table.'
-  - '\(1\) `dbt_adnane`; (2) `analytics`: YAML snapshots always use the target schema and ignore `schema`.'
+  - '\(1\) `dbt_learner`; (2) `analytics`: YAML snapshots always use the target schema and ignore `schema`.'
   - 'Parsing Error: a snapshot needs `target_schema`.'
-  - '\(1\) `dbt_adnane_snapshots`; (2) `analytics_snapshots`: like for models, `schema` goes through `generate_schema_name`.'
+  - '\(1\) `dbt_learner_snapshots`; (2) `analytics_snapshots`: like for models, `schema` goes through `generate_schema_name`.'
   prompt: |-
     `snap_subscriptions` is a YAML snapshot:
 
@@ -5951,11 +5951,11 @@ bank:
           updated_at: updated_at
     ```
 
-    The project uses the default `generate_schema_name` macro. The dev target schema is `dbt_adnane`, and the prod target schema is `analytics`. In which schema is the snapshot table built (1) in dev and (2) in production?
+    The project uses the default `generate_schema_name` macro. The dev target schema is `dbt_learner`, and the prod target schema is `analytics`. In which schema is the snapshot table built (1) in dev and (2) in production?
   answer:
   - 3
   explanation: |-
-    Since dbt 1.9, snapshots use the normal `schema` config, and it works like for models: the default `generate_schema_name` adds the custom schema to the target schema. Our runs built `dbt_adnane_snapshots.snap_subscriptions` in dev and `analytics_snapshots.snap_subscriptions` in prod. The legacy config `target_schema: snapshots` behaves differently: it uses the name exactly (`snapshots`) in every environment.
+    Since dbt 1.9, snapshots use the normal `schema` config, and it works like for models: the default `generate_schema_name` adds the custom schema to the target schema. Our runs built `dbt_learner_snapshots.snap_subscriptions` in dev and `analytics_snapshots.snap_subscriptions` in prod. The legacy config `target_schema: snapshots` behaves differently: it uses the name exactly (`snapshots`) in every environment.
 
     - A: this is the behaviour of the legacy `target_schema`, not of `schema`.
 
@@ -6185,7 +6185,7 @@ bank:
 
     - D, NO: `dbt test --defer --state prod-artifacts` worked; the tests of a model missing in dev read the production relation.
 
-    - E, YES: without `--favor-state`, our compiled `dim_subscribers` read both staging models from `dbt_adnane`, where they existed; with `--favor-state`, it read them from `analytics`.
+    - E, YES: without `--favor-state`, our compiled `dim_subscribers` read both staging models from `dbt_learner`, where they existed; with `--favor-state`, it read them from `analytics`.
 
     **Review:** [Chapter 24](/app/modules/c24-state-defer-retry) (state comparison, defer, defer-state, favor-state)
   skills:
@@ -6418,7 +6418,7 @@ bank:
   - 'In `target/compiled/.../dim_subscribers.sql`: it contains the `create table` statement and the full error stack.'
   - 'Nowhere: you must run again with `--debug`, because debug messages are never written by default.'
   - 'In `target/manifest.json`: it stores the error message and the executed SQL of every node.'
-  prompt: The terminal only shows `ERROR creating sql table model dbt_adnane.dim_subscribers` and a short message. You want to see the exact SQL statements that dbt sent for this model, together with debug-level messages, *without running anything again*. Where do you look?
+  prompt: The terminal only shows `ERROR creating sql table model dbt_learner.dim_subscribers` and a short message. You want to see the exact SQL statements that dbt sent for this model, together with debug-level messages, *without running anything again*. Where do you look?
   answer:
   - 0
   explanation: |-
@@ -6893,7 +6893,7 @@ bank:
   - 'The events of the 2 days before the analyst’s query: the sample is a rolling window.'
   - 'No row: a sampled view expires at the end of the dbt run.'
   - 'Only the events from 2026-10-19 22:03 to 2026-10-21 22:03: the sample filter, with fixed timestamps, is part of the view definition until the view is rebuilt without `--sample`.'
-  prompt: '`stg_events__playback` is a view on the source `events.playback_events`, which has `event_time: event_ts`. At 22:03 UTC on 2026-10-21, Adnane runs `dbt run -s stg_events__playback --sample="2 days"` in dev. Three days later, an analyst queries `dbt_adnane.stg_events__playback`; nobody has run dbt since. What does the analyst see?'
+  prompt: '`stg_events__playback` is a view on the source `events.playback_events`, which has `event_time: event_ts`. At 22:03 UTC on 2026-10-21, Sam runs `dbt run -s stg_events__playback --sample="2 days"` in dev. Three days later, an analyst queries `dbt_learner.stg_events__playback`; nobody has run dbt since. What does the analyst see?'
   answer:
   - 3
   explanation: |-

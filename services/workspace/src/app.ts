@@ -15,7 +15,7 @@ import { config } from './config.js';
 import { getDriver, type Driver } from './drivers/index.js';
 import { getVersion, listVersions, readBlob, recentChanges, recordDeletion, recordVersion, scanAndRecord, sha256 } from './history.js';
 import { ownForSandbox, resetLab, setupLab } from './labs.js';
-import { assertLabId, assertWorkspaceId, homeDir, IGNORED_DIRS, isIgnoredFile, metaDir, resolveInside, toRel } from './paths.js';
+import { assertLabId, assertWorkspaceId, createInside, homeDir, IGNORED_DIRS, isIgnoredFile, metaDir, mkdirInside, readInside, resolveInside, toRel, writeInside } from './paths.js';
 import { validate } from './validator.js';
 import { lastActive, touch } from './activity.js';
 import { metrics } from './metrics.js';
@@ -178,7 +178,7 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     const full = resolveInside(req.wsId!, rel);
     if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return reply.code(404).send({ error: 'File not found' });
     if (fs.statSync(full).size > config.maxFileBytes) return reply.code(413).send({ error: 'File too large to open in the editor' });
-    const buf = fs.readFileSync(full);
+    const buf = readInside(req.wsId!, full);
     if (isBinary(buf)) return reply.code(415).send({ error: 'Binary file' });
     return { path: toRel(req.wsId!, full), content: buf.toString('utf8'), hash: sha256(buf), mtime: fs.statSync(full).mtimeMs };
   });
@@ -191,15 +191,13 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     const full = resolveInside(req.wsId!, rel);
     if (fs.existsSync(full) && fs.statSync(full).isDirectory()) return reply.code(400).send({ error: 'Path is a directory' });
     if (fs.existsSync(full) && base_hash && !force) {
-      const current = fs.readFileSync(full);
+      const current = readInside(req.wsId!, full);
       if (sha256(current) !== base_hash) {
         return reply.code(409).send({ error: 'File changed on disk', current: current.toString('utf8'), hash: sha256(current) });
       }
     }
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    const tmp = `${full}.ldl-tmp-${process.pid}`;
-    fs.writeFileSync(tmp, content);
-    fs.renameSync(tmp, full);
+    mkdirInside(req.wsId!, path.dirname(full));
+    writeInside(req.wsId!, full, content);
     ownForSandbox(driver, full);
     const buf = Buffer.from(content);
     const v = recordVersion(req.wsId!, toRel(req.wsId!, full), buf, 'editor');
@@ -210,10 +208,10 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     const { op, path: rel, to } = (req.body ?? {}) as { op: string; path: string; to?: string };
     const full = resolveInside(req.wsId!, rel);
     if (full === homeDir(req.wsId!)) return reply.code(400).send({ error: 'Cannot modify the workspace root' });
-    if (op === 'mkdir') { fs.mkdirSync(full, { recursive: true }); ownForSandbox(driver, full); return { ok: true }; }
+    if (op === 'mkdir') { mkdirInside(req.wsId!, full); ownForSandbox(driver, full); return { ok: true }; }
     if (op === 'create') {
       if (fs.existsSync(full)) return reply.code(409).send({ error: 'Already exists' });
-      fs.mkdirSync(path.dirname(full), { recursive: true }); fs.writeFileSync(full, ''); ownForSandbox(driver, full);
+      mkdirInside(req.wsId!, path.dirname(full)); createInside(req.wsId!, full); ownForSandbox(driver, full);
       return { ok: true };
     }
     if (!fs.existsSync(full)) return reply.code(404).send({ error: 'Not found' });
@@ -226,7 +224,7 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     if (op === 'rename') {
       const dest = resolveInside(req.wsId!, String(to ?? ''));
       if (fs.existsSync(dest)) return reply.code(409).send({ error: 'Destination exists' });
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      mkdirInside(req.wsId!, path.dirname(dest));
       fs.renameSync(full, dest);
       scanAndRecord(req.wsId!, toRel(req.wsId!, fs.statSync(dest).isDirectory() ? dest : path.dirname(dest)));
       return { ok: true };
@@ -251,9 +249,9 @@ export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {})
     if (!v) return reply.code(404).send({ error: 'Version not found' });
     const full = resolveInside(req.wsId!, v.path);
     const content = readBlob(req.wsId!, v.hash);
-    if (fs.existsSync(full)) recordVersion(req.wsId!, v.path, fs.readFileSync(full), 'terminal');
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, content);
+    if (fs.existsSync(full)) recordVersion(req.wsId!, v.path, readInside(req.wsId!, full), 'terminal');
+    mkdirInside(req.wsId!, path.dirname(full));
+    writeInside(req.wsId!, full, content);
     ownForSandbox(driver, full);
     recordVersion(req.wsId!, v.path, content, 'restore');
     return { ok: true, path: v.path, hash: sha256(content) };

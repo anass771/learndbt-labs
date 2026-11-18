@@ -413,6 +413,8 @@ describe('admin', () => {
   });
   it('edits content with versioning and restores a version', async () => {
     const as = await login('admin@learndbt.dev', 'admin1234');
+    // Names of Object methods are unknown entities, not a crash (Snyk: table name from the URL).
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal((await as('GET', `/api/admin/${name}`)).statusCode, 404, name);
     const before = (await as('GET', '/api/admin/lessons/c01-s01')).json().item;
     let r = await as('PUT', '/api/admin/lessons/c01-s01', { title: 'Edited title' });
     assert.equal(r.json().item.title, 'Edited title');

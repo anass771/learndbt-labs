@@ -121,7 +121,8 @@ export const ENTITIES: Record<string, Entity> = {
 const IDENT = /^[a-z0-9][a-z0-9._-]{0,80}$/i;
 
 export function adminRoutes(app: FastifyInstance, db: Db) {
-  const entity = (name: string) => ENTITIES[name];
+  // Own keys only: a name such as "constructor" in the URL is an unknown entity (404), not an Object method.
+  const entity = (name: string): Entity | undefined => (Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : undefined);
 
   const hydrate = (e: Entity, row: any) => {
     const out: any = { ...row };

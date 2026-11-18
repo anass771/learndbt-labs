@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.js';
-import { homeDir, IGNORED_DIRS, isIgnoredFile, metaDir } from './paths.js';
+import { homeDir, IGNORED_DIRS, isIgnoredFile, metaDir, readInside, resolveInside } from './paths.js';
 
 const dbs = new Map<string, DatabaseSync>();
 
@@ -86,8 +86,10 @@ export function recentChanges(ws: string, limit = 50) {
 
 /** Scans a folder and records versions for files changed outside the editor (terminal, dbt, git…). */
 export function scanAndRecord(ws: string, relRoot = '') {
-  const root = path.join(homeDir(ws), relRoot);
-  if (!fs.existsSync(root)) return 0;
+  // relRoot can come from the learner (a lab folder they may have replaced with a symlink): checked like any path.
+  let root: string;
+  try { root = resolveInside(ws, relRoot); } catch { return 0; }
+  if (!fs.existsSync(root) || fs.lstatSync(root).isSymbolicLink()) return 0;
   let changed = 0;
   const walk = (dir: string, depth: number) => {
     if (depth > 8) return;
@@ -101,7 +103,9 @@ export function scanAndRecord(ws: string, relRoot = '') {
         const st = fs.statSync(full);
         if (st.size > 512 * 1024) continue;
         const rel = path.relative(homeDir(ws), full).split(path.sep).join('/');
-        if (recordVersion(ws, rel, fs.readFileSync(full), 'terminal').recorded) changed++;
+        let buf: Buffer;
+        try { buf = readInside(ws, full); } catch { continue; }   // swapped for a symlink meanwhile: skipped
+        if (recordVersion(ws, rel, buf, 'terminal').recorded) changed++;
       }
     }
   };

@@ -28,10 +28,12 @@ function cookieToken(req: http.IncomingMessage) {
   return m ? decodeURIComponent(m.slice(COOKIE.length + 1)) : undefined;
 }
 
+/** Messages can come from Docker or an exception: escaped before going into the HTML page. */
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const page = (title: string, body: string, refresh = false) =>
-  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${refresh ? '<meta http-equiv="refresh" content="3">' : ''}<title>${title}</title>
+  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${refresh ? '<meta http-equiv="refresh" content="3">' : ''}<title>${esc(title)}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0e1f;color:#d7dbf5;font:15px/1.6 system-ui,sans-serif}main{max-width:460px;text-align:center;padding:24px}h1{font-size:19px;margin:0 0 8px}p{color:#8189b0}</style></head>
-<body><main><h1>${title}</h1><p>${body}</p></main></body></html>`;
+<body><main><h1>${esc(title)}</h1><p>${esc(body)}</p></main></body></html>`;
 
 export function createIdeProxy(driver: Driver) {
   const proxy = httpProxy.createProxyServer({ ws: true, xfwd: true, proxyTimeout: 0 });

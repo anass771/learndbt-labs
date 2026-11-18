@@ -3,7 +3,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import type { Driver } from './drivers/types.js';
 import { scanAndRecord } from './history.js';
-import { homeDir, labRel, metaDir, resolveInside } from './paths.js';
+import { copyInside, homeDir, labRel, metaDir, mkdirInside, resolveInside, writeInside } from './paths.js';
 
 /**
  * How a lab folder is created. `project` starts the lab from the book's reference project at a given tag
@@ -59,18 +59,18 @@ shopflow:
 const TAG = /^[a-z0-9_-]+$/;
 
 /** Writes the reference project at `tag` (and its data, profile and packages) into the lab folder. */
-function writeProject(dir: string, project: NonNullable<LabSetup['project']>) {
+function writeProject(ws: string, dir: string, project: NonNullable<LabSetup['project']>) {
   const cfg = PROJECTS[project.repo];
   if (!cfg || !TAG.test(project.tag)) throw new Error('Invalid reference project');
   const snap = JSON.parse(fs.readFileSync(path.join(config.contentDir, 'reference', project.repo, `${project.tag}.json`), 'utf8')) as { files: Record<string, string> };
   const write = (rel: string, content: string) => {
     const target = path.join(dir, rel);
     if (!target.startsWith(dir + path.sep)) throw new Error(`Unsafe path in reference project: ${rel}`);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, content);
+    mkdirInside(ws, path.dirname(target));
+    writeInside(ws, target, content);
   };
   for (const [rel, content] of Object.entries(snap.files)) write(rel, content);
-  fs.cpSync(path.join(config.contentDir, cfg.data), path.join(dir, 'practice'), { recursive: true });
+  copyInside(ws, path.join(config.contentDir, cfg.data), path.join(dir, 'practice'));
   if (!snap.files['profiles.yml']) write('profiles.yml', cfg.profile);
   const ignore = snap.files['.gitignore'] ?? '';
   if (!/practice\//.test(ignore)) write('.gitignore', `${ignore.trimEnd()}
@@ -101,19 +101,19 @@ export async function setupLab(driver: Driver, ws: string, lab: string, setup: L
   const rel = labRel(lab);
   const dir = resolveInside(ws, rel);
   if (fs.existsSync(dir) && fs.readdirSync(dir).length > 0) return { created: false, path: rel, log: '' };
-  fs.mkdirSync(dir, { recursive: true });
+  mkdirInside(ws, dir);
   const template = setup.template ?? 'empty';
   if (template !== 'empty') {
     if (!TEMPLATE.test(template)) throw new Error('Invalid template');
     const src = path.join(config.contentDir, 'templates', template);
     if (!fs.existsSync(src)) throw new Error(`Unknown template ${template}`);
-    fs.cpSync(src, dir, { recursive: true });
+    copyInside(ws, src, dir);
   }
-  if (setup.project) writeProject(dir, setup.project);
+  if (setup.project) writeProject(ws, dir, setup.project);
   for (const [file, content] of Object.entries(setup.files ?? {})) {
     const target = resolveInside(ws, `${rel}/${file}`);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, content);
+    mkdirInside(ws, path.dirname(target));
+    writeInside(ws, target, content);
   }
   ownForSandbox(driver, path.join(homeDir(ws), 'labs'));
   let log = '';

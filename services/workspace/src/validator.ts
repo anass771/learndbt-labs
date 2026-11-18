@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import YAML from 'yaml';
 import type { Driver } from './drivers/types.js';
-import { labRel, resolveInside } from './paths.js';
+import { labRel, readInside, resolveInside, writeInside } from './paths.js';
 
 export interface Check { type: string; label?: string; [k: string]: any }
 export interface CheckResult { ok: boolean; label: string; message: string }
@@ -57,7 +57,7 @@ async function manifest(ctx: Ctx) {
   const r = await ctx.driver.exec(ctx.ws, 'dbt parse --quiet --no-partial-parse', { cwd: ctx.rel, timeoutMs: 180_000 });
   if (r.code !== 0) { ctx.manifestError = `dbt parse failed:\n${tail(r.stdout + r.stderr)}`; return; }
   try {
-    ctx.manifest = JSON.parse(fs.readFileSync(resolveInside(ctx.ws, `${ctx.rel}/target/manifest.json`), 'utf8'));
+    ctx.manifest = JSON.parse(readInside(ctx.ws, resolveInside(ctx.ws, `${ctx.rel}/target/manifest.json`)).toString('utf8'));
   } catch (e) { ctx.manifestError = `Cannot read target/manifest.json: ${(e as Error).message}`; }
 }
 
@@ -73,7 +73,7 @@ async function sqlQuery(ctx: Ctx, query: string, db = 'northwind_dev.duckdb') {
 
 function readFile(ctx: Ctx, file: string) {
   const full = resolveInside(ctx.ws, `${ctx.rel}/${file}`);
-  return fs.existsSync(full) && fs.statSync(full).isFile() ? fs.readFileSync(full, 'utf8') : undefined;
+  return fs.existsSync(full) && fs.statSync(full).isFile() ? readInside(ctx.ws, full).toString('utf8') : undefined;
 }
 
 const sameValue = (actual: any, expected: any) => {
@@ -293,7 +293,7 @@ export async function validate(driver: Driver, ws: string, lab: string, checks: 
   // Snapshot run_results.json before any check runs a dbt command that would overwrite it.
   try {
     const p = resolveInside(ws, `${rel}/target/run_results.json`);
-    if (fs.existsSync(p)) ctx.runResults = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (fs.existsSync(p)) ctx.runResults = JSON.parse(readInside(ws, p).toString('utf8'));
   } catch { /* treated as missing */ }
   const backup = ctx.runResults ? JSON.stringify(ctx.runResults) : undefined;
   const results: CheckResult[] = [];
@@ -306,7 +306,7 @@ export async function validate(driver: Driver, ws: string, lab: string, checks: 
   }
   // Restore the learner's run_results.json so validation never changes what `dbt retry` would do.
   if (backup) {
-    try { fs.writeFileSync(resolveInside(ws, `${rel}/target/run_results.json`), backup); } catch { /* best effort */ }
+    try { writeInside(ws, resolveInside(ws, `${rel}/target/run_results.json`), backup); } catch { /* best effort */ }
   }
   return results;
 }

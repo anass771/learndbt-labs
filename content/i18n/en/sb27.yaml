@@ -1,0 +1,236 @@
+# Translation of sb27 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb27
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 7f8ff73b7f
+    t: 27.1 Why compare these five techniques?
+  intro/objectives/1:
+    h: f1429cf563
+    t: 27.2 The comparison, criterion by criterion
+  intro/objectives/2:
+    h: 6a5c638820
+    t: 27.3 The instructor's personal ranking
+  intro/objectives/3:
+    h: ca77f582d8
+    t: '27.4 The big picture: all the techniques in a real project'
+  intro/objectives/4:
+    h: cbe5cbf592
+    t: Check yourself
+  lessons/sb27-s00/body:
+    h: 38f121bdbb
+    t: This short chapter closes the part devoted to organizing complex queries. It puts the five techniques you have studied side by side, compares their strengths and weaknesses according to six criteria, then places the whole thing in the day-to-day of a real project.
+  lessons/sb27-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb27-s01/body:
+    h: 97565a3480
+    t: 'In a real project, a database is used for many analytical use cases, and analysts often write complex queries. If nothing is done to organize this code, several problems appear:
+
+
+      - **complexity**: long queries that are hard to read and maintain;
+
+      - **redundancy**: the same complicated logic is rewritten by several users;
+
+      - **performance**: some logic is slow to compute;
+
+      - **security**: everyone accesses the tables directly.
+
+
+      To address these, the course presented five techniques: two that live inside a query (**subquery** and **CTE**) and three that create objects in the database (**view**, **CTAS** table and **temporary table**). Comparing them tells you which one to choose depending on the situation.'
+  lessons/sb27-s01/title:
+    h: 7f8ff73b7f
+    t: 27.1 Why compare these five techniques?
+  lessons/sb27-s02/body:
+    h: 07e10527a3
+    t: '## 1. The type of storage
+
+
+      - **Subquery and CTE**: the intermediate result is placed in **memory** (in the cache), so that the main query can access it quickly.
+
+      - **Temporary table and CTAS**: the new table is written to **disk**.
+
+      - **View**: **no data storage**; only the query is saved.
+
+
+      ## 2. Lifetime
+
+
+      - **Subquery, CTE and temporary table**: **temporary** objects, which live for a short time.
+
+      - **CTAS and view**: **permanent** objects.
+
+
+      ## 3. When they are deleted
+
+
+      - **Subquery and CTE**: as soon as the **query finishes running**, the engine clears the cache.
+
+      - **Temporary table**: a little longer, until the **end of the session**.
+
+      - **CTAS and view**: never automatically; only when you ask for it with the DDL command `DROP`.
+
+
+      ## 4. Scope (who can access it?)
+
+
+      - **Subquery and CTE**: minimal scope, **a single query**, the one that contains them. No outside query can use them.
+
+      - **Temporary table, CTAS and view**: accessible from **several queries**.
+
+
+      ## 5. Reusability
+
+
+      - **Subquery**: the most limited; usable in **a single place of a single query**. If you need it elsewhere, you have to rewrite it.
+
+      - **CTE**: a little better; still a single query, but you can call it in **several places** of that query (in several joins, for example) without repeating the logic.
+
+      - **Temporary table**: **medium**; several queries can use it, but only during the session. After that, you have to recreate it.
+
+      - **CTAS and view**: **high**; always available, for several users and several queries. You do the work once and remove a lot of redundancy.
+
+
+      ## 6. Data freshness (always up to date?)
+
+
+      - **Subquery and CTE**: **always up to date**, because the logic is run on the fly, just before the main query reads the result.
+
+      - **Temporary table and CTAS**: **not necessarily up to date**; the query was run only once, and later changes to the source tables do not show up. To refresh, you have to drop and recreate the table.
+
+      - **View**: **always up to date**, since it stores nothing and fetches the data from the source tables each time it is queried.
+
+
+      ## Summary table
+
+
+      | Criterion | Subquery | CTE | Temporary table | CTAS | View |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Storage | memory | memory | disk | disk | none |
+
+      | Lifetime | temporary | temporary | temporary | permanent | permanent |
+
+      | Deletion | end of the query | end of the query | end of the session | `DROP` | `DROP` |
+
+      | Scope | one query | one query | several queries | several queries | several queries |
+
+      | Reusability | limited (1 place, 1 query) | limited (several places, 1 query) | medium (several queries, during the session) | high | high |
+
+      | Always up to date | yes | yes | no | no | yes |
+
+
+      ![Vue d''ensemble des cinq techniques : les barres montrent quelles techniques partagent la même caractéristique.](/bootcamp/figs/adv-051.png)
+
+
+      *Overview of the five techniques: the bars show which techniques share the same characteristic.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > A simple way to remember the table: subquery and CTE are tools **internal to a query** (memory, short-lived, always fresh); CTAS and temporary table are **physical copies** (disk, reusable, but frozen); the view stands apart, **permanent without storing anything**, so both reusable and always up to date.'
+  lessons/sb27-s02/title:
+    h: f1429cf563
+    t: 27.2 The comparison, criterion by criterion
+  lessons/sb27-s03/body:
+    h: 61d04899bc
+    t: 'The instructor ends the comparison with his order of preference in his own SQL projects:
+
+
+      1. **Views**: his favorite technique, reusable and always up to date.
+
+      2. **CTEs**: excellent, as long as you don''t chain more than five in the same query, otherwise the code becomes painful to read.
+
+      3. **Subqueries**.
+
+      4. **CTAS**: only when a view is too slow; he then switches to a physical table built from the query.
+
+      5. **Temporary tables**: the ones he uses least, rarely.'
+  lessons/sb27-s03/title:
+    h: 6a5c638820
+    t: 27.3 The instructor's personal ranking
+  lessons/sb27-s04/body:
+    h: 7edfaf8ce8
+    t: 'To sum up, the instructor tells how these techniques combine day to day. Let''s follow the story step by step.
+
+
+      1. **Creating the table.** A database administrator (or a data engineer) writes a DDL `CREATE TABLE` statement: a physical, empty table appears in the database.
+
+      2. **Filling it.** They then write an `INSERT` to load data into it.
+
+      3. **The analyst arrives.** A data scientist or analyst is given access to the table and writes her queries.
+
+      4. **Subquery.** Her logic is complex and has to be done in two steps: a first query prepares the data, the main query uses this intermediate result. She uses a subquery.
+
+      5. **CTE.** A piece of logic comes up several times in the query. Rather than writing a new subquery each time, she puts it in a CTE and uses it in several places of the main query. So far, everything happens inside a single query.
+
+      6. **View.** Her code is so useful that she wants her colleagues to benefit from it: she stores it in the database as a view. The other analysts query the view instead of rewriting the logic, and she herself can use it in her main query.
+
+      7. **CTAS.** She has another piece of logic, very useful to everyone but very slow (about 30 minutes). View or CTAS? For performance, she chooses CTAS: a physical table is generated, which all analysts can reuse, herself included.
+
+      8. **Temporary table.** Alongside this, a temporary table can be created from a table for one-off manipulations during the session.
+
+      9. **Final result.** The main query combines all these elements (table, intermediate results, view, CTAS table) to produce the final result delivered to the analyst.
+
+
+      ![Dans un projet réel, la requête principale combine sous-requêtes et CTE (internes à la requête) avec les objets de la base : tables, vues, tables CTAS et tables temporaires.](/bootcamp/figs/adv-052.png)
+
+
+      *In a real project, the main query combines subqueries and CTEs (internal to the query) with database objects: tables, views, CTAS tables and temporary tables.*
+
+
+      The lesson: in reality, you don''t only write `SELECT … FROM table`. Teams combine subqueries, CTEs, views, temporary tables and CTAS, each for a specific need. This chapter wraps up the study of techniques for organizing complex projects; the rest of the course covers **stored procedures**, that is, programmability in the database (parameters, variables, error handling).
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - Subquery and CTE: result in memory, deleted at the end of the query, usable in a single query, always up to date; the CTE is more reusable because you can call it in several places.
+
+      - Temporary table: stored on disk (`tempdb`), deleted at the end of the session, medium reusability, frozen data.
+
+      - CTAS: permanent table on disk, deleted only by `DROP`, highly reusable, but data frozen until it is recreated.
+
+      - View: permanent without any storage, highly reusable and always up to date.
+
+      - The instructor''s order of preference: views, CTEs (five at most per query), subqueries, CTAS (if the view is too slow), temporary tables (rarely).'
+  lessons/sb27-s04/title:
+    h: ca77f582d8
+    t: '27.4 The big picture: all the techniques in a real project'
+  lessons/sb27-s05/body:
+    h: 8c5cd70f2b
+    t: '1. **Among the five techniques, which ones store their result in memory, which ones on disk, and which one stores nothing?** Answer: memory: subquery and CTE; disk: temporary table and CTAS; nothing: the view.
+
+      2. **When is a temporary table deleted? And a CTE?** Answer: the temporary table at the end of the session; the CTE as soon as the query that contains it finishes running.
+
+      3. **Why is the CTE considered more reusable than the subquery, when both are limited to a single query?** Answer: the subquery is only used in one place, whereas the CTE can be referenced in several places of the same query without repeating its logic.
+
+      4. **Which techniques guarantee always up-to-date data? Why not the others?** Answer: subquery, CTE and view, because their logic is run each time they are used. Temporary table and CTAS ran their query only once: later changes do not show up in them.
+
+      5. **A piece of logic is used by the whole team and runs in 2 seconds. Which technique should you choose? And if it took 30 minutes?** Answer: a view (reusable and always up to date). At 30 minutes, after trying to optimize the query, a CTAS table refreshed, for example, every night.
+
+      6. **What is the only technique that is both permanent and stores no data?** Answer: the view.
+
+      7. **What rule does the instructor give for CTEs?** Answer: don''t go beyond about five CTEs in the same query, otherwise it becomes hard to read.
+
+      8. **In the real project story, who creates and fills the initial table, and with which statements?** Answer: the database administrator (or the data engineer), with `CREATE TABLE` then `INSERT`.'
+  lessons/sb27-s05/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 596e871da3
+    t: SQL Bootcamp — 27. Comparing the advanced techniques
+  summary:
+    h: f361493724
+    t: This short chapter closes the part devoted to organizing complex queries.
+  title:
+    h: 6fcf402a09
+    t: Comparing the advanced techniques

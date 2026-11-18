@@ -1,0 +1,703 @@
+# Translation of sb04 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb04
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 7bcce0ed4c
+    t: 4.1 The components of a SQL statement
+  intro/objectives/1:
+    h: ab7f65e801
+    t: 4.2 What is a query?
+  intro/objectives/2:
+    h: c7d2348c0d
+    t: 4.3 SELECT and FROM
+  intro/objectives/3:
+    h: 8bfa3bce72
+    t: '4.4 WHERE: filtering rows'
+  intro/objectives/4:
+    h: dde54ef8f2
+    t: '4.5 ORDER BY: sorting the result'
+  intro/objectives/5:
+    h: dd9abb209d
+    t: '4.6 GROUP BY: grouping and aggregating'
+  intro/objectives/6:
+    h: 01e51ed6f6
+    t: '4.7 HAVING: filtering after aggregation'
+  intro/objectives/7:
+    h: ad75087877
+    t: '4.8 DISTINCT: removing duplicates'
+  lessons/sb04-s00/body:
+    h: d0f44071fa
+    t: 'This chapter is the first one where you actually write SQL. Its goal: to know how to **ask the database a question** and understand, for every word you type, what the database does behind the scenes. The instructor always proceeds in the same way, and these notes follow the same plan: first the idea (what the clause is for), then the syntax, then the step-by-step execution on the `customers` table, and finally one or more exercises done in SQL Server Management Studio (SSMS).
+
+
+      Two tables from the `MyDatabase` database are used for all the examples. Keep them in front of you: all the results of the chapter come from them.
+
+
+      **Table** `customers` (5 customers, 4 columns):
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      **Table** `orders` (4 orders, 4 columns):
+
+
+      | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- |
+
+      | 1001 | 1 | 2021-01-11 | 35 |
+
+      | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+      | 1004 | 6 | 2021-08-31 | 10 |'
+  lessons/sb04-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb04-s01/body:
+    h: 26caa2b887
+    t: "Before writing any query, it helps to know the vocabulary: what the different \"pieces\" of a SQL text are called. The first slides of the chapter break down a small example statement:\n\n```sql\n-- Retrieve Customers Data\nSELECT\n    name,\n    LOWER(country)\nFROM customers\nWHERE country = 'Italy'\n```\n\n![Les composants d'une instruction SQL : commentaire, clauses, mots-clés, fonction, identifiants, opérateur et valeur.](/bootcamp/figs/deb-013.png)\n\n*The components of a SQL statement: comment, clauses, keywords, function, identifiers, operator and value.*\n\n| Component | In the example | Role |\n| --- | --- | --- |\n| **Statement** | The full text, from `SELECT` to `'Italy'` | A complete command sent to the database. It is the unit the database executes. |\n| **Comment** | `-- Retrieve Customers Data` | A note for humans. The database ignores it completely. |\n| **Clauses** | The `SELECT …` block, the `FROM …` block, the `WHERE …` block | The sections of the statement. Each one has a specific job (choosing the columns, naming the table, filtering…). |\n| **Keywords** | `SELECT`, `FROM`, `WHERE` (and `LOWER`) | The reserved words of the language, which SQL recognizes. The editor displays them in blue. |\n| **Function** | `LOWER(country)` | A built-in tool that receives a value and returns another one (here: the country in lowercase). |\n| **Identifiers** | `name`, `country`, `customers` | The names of the objects in **your** database: columns and tables. They are not words of the language. |\n| **Operator** | `=` | A symbol that compares or combines elements (here: \"is equal to\"). |\n| **Value** (literal) | `'Italy'` | A piece of data written \"hard-coded\" in the query. Text goes between single quotes; the editor displays it in red. |\n\n> [!TIP|Tip]\n>\n> The editor's colors help you find your way: blue for keywords, green for comments, red for text in quotes, black for your table and column names. If a word does not take the expected color, it is often a sign of a typo."
+  lessons/sb04-s01/title:
+    h: 7bcce0ed4c
+    t: 4.1 The components of a SQL statement
+  lessons/sb04-s02/body:
+    h: 10bb8610ea
+    t: '## Where SELECT fits among SQL commands
+
+
+      SQL commands fall into three main families. This chapter deals only with the first one; the other two are covered in the following chapters.
+
+
+      ![Les trois familles de commandes SQL. Ce chapitre ne traite que la première : interroger (DQL), avec la commande SELECT.](/bootcamp/figs/deb-014.png)
+
+
+      *The three families of SQL commands. This chapter covers only the first one: querying (DQL), with the SELECT command.*
+
+
+      - **DQL** (*Data Query Language*): a single command, `SELECT`, to **read** data.
+
+      - **DDL** (*Data Definition Language*): `CREATE`, `ALTER`, `DROP`, to define the **structure** (create, modify, delete tables).
+
+      - **DML** (*Data Manipulation Language*): `INSERT`, `UPDATE`, `DELETE`, to **modify the contents** of tables.
+
+
+      ## Asking your data a question
+
+
+      A reminder of the situation: the data is stored in **tables**, and the tables are in the **database**. On the other side, there is someone (you, a colleague, a manager) with a "business" question: what are the total sales? how many customers do we have? To get the answer, you have to fetch data from the database, and therefore speak to it in its language: SQL.
+
+
+      In practice, you write a **query** that contains a `SELECT` statement. Here is what happens next:
+
+
+      1. you write the query and run it;
+
+      2. the database receives the question and fetches the relevant data;
+
+      3. it prepares a **result** (a small table of rows and columns);
+
+      4. it sends this result back to you: that is the answer to your question.
+
+
+      ![Une requête est une question posée à la base : la base va chercher les données et renvoie un résultat, sans rien modifier.](/bootcamp/figs/deb-015.png)
+
+
+      *A query is a question asked of the database: the database fetches the data and returns a result, without modifying anything.*
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > A `SELECT` query only **reads**. It never modifies the data in the tables and does not change the structure of the database. So you can practice without any fear of breaking anything.
+
+
+      ## A query is made of clauses
+
+
+      A SQL query is made up of several sections called **clauses**. This is excellent news: each clause is a tool, and by combining them you can build a query suited to almost any question. The chapter presents them one by one:
+
+
+      | Clause / keyword | What it is for |
+
+      | --- | --- |
+
+      | `SELECT` | Choose the columns to display |
+
+      | `DISTINCT` | Remove duplicates |
+
+      | `TOP` | Limit the number of rows returned |
+
+      | `FROM` | Specify the table the data comes from |
+
+      | `JOIN` | Combine several tables (covered in a later chapter) |
+
+      | `WHERE` | Filter rows based on a condition |
+
+      | `GROUP BY` | Group rows and calculate aggregates |
+
+      | `HAVING` | Filter after aggregation |
+
+      | `ORDER BY` | Sort the result |
+
+
+      We start with the two clauses that, on their own, form the simplest possible query: `SELECT` and `FROM`.'
+  lessons/sb04-s02/title:
+    h: ab7f65e801
+    t: 4.2 What is a query?
+  lessons/sb04-s03/body:
+    h: 4a8c61d56c
+    t: "In the video, each concept is presented with the screen split in two: on one side the **syntax** of the query, on the other what SQL does **step by step** on the `customers` table. The instructor insists: he does not just want you to know how to write the code, he wants you to understand how SQL processes it.\n\n## Selecting everything: SELECT \\*\n\nThe simplest form consists of asking for everything.\n\n- `SELECT *`: the star means \"**all columns**\".\n- `FROM`: tells SQL **where to find the data**, that is, the name of the table.\n\n```sql\nSELECT *\nFROM nom_de_la_table\n```\n\nEvery query starts with `SELECT`. Then you write the star (you want to see everything), then the `FROM` keyword followed by the table name. That's it.\n\n**How SQL executes it:**\n\n1. `FROM` **first.** SQL fetches all the data of the table from the database and places it in a temporary result.\n2. `SELECT` **next.** SQL looks at which columns to keep. Since we wrote `*`, it keeps all of them.\n\nSo you get all the columns and all the rows of the table. Notice right away that the execution order (`FROM` then `SELECT`) is not the order in which you write: this will be a central point at the end of the chapter.\n\n## Preparing the editor: choosing the right database\n\nIn SSMS, before writing:\n\n1. Open a new query window (**New Query** button).\n\n2. In Object Explorer on the left, expand your database and then the tables folder, so that you have their names in front of you.\n\n3. **Check that you are connected to the right database.** There are two ways to do this:\n\n   - in the drop-down list at the top left of the toolbar, choose `MyDatabase`;\n   - or run the `USE` command followed by the database name: SQL then switches to that database.\n\n```sql\nUSE MyDatabase;\n```\n\n> [!WARNING|Warning]\n>\n> If the wrong database is selected (often `master` by default), SQL will not find the `customers` table and will display an error such as \"invalid object name\". First reflex when you get this kind of error: look at the active database.\n\n## Comments\n\nWhen you learn a language, you need to know very early on how to write **comments**: these are notes added to the code to explain what is going on. The database engine does not execute them; it ignores everything they contain. In the editor, a comment is displayed in **green**. There are two kinds:\n\n```sql\n-- Ceci est un commentaire sur une seule ligne\n/* Ceci\n   est un commentaire\n   sur plusieurs lignes\n*/\n```\n\n- **Single-line comment**: two dashes `--`, then the text. Everything that follows on the same line is ignored.\n- **Multi-line comment**: you open with `/*`, write on as many lines as you like (everything turns green), and close with `*/` to tell SQL the comment is over.\n\n## Demonstration 1: retrieving all customer data\n\n**Task.** Display all the customer data: all rows, all columns.\n\n**Reasoning.** The data is in the `customers` table. We want everything, so the star. The table name must be written **exactly** as it exists in the database.\n\n```sql run\n-- Retrieve All Customer Data\nSELECT *\nFROM customers\n```\n\n**Step-by-step execution.** 1) `FROM customers`: SQL loads the 5 rows of the table. 2) `SELECT *`: it keeps the 4 columns.\n\n**Result**: 4 columns, 5 rows.\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 5 | Peter | USA | 0 |\n\nYou have just asked the database a question with a query, and the database answered by returning the data in the results tab.\n\n## Demonstration 2: retrieving all orders\n\n**Task.** Display all the order data.\n\n```sql run\n-- Retrieve All Order Data\nSELECT *\nFROM orders\n```\n\n**Step-by-step execution.** Same mechanism: `FROM orders` loads the table, `SELECT *` keeps everything.\n\n**Result**: 4 columns again, but only 4 rows.\n\n| order_id | customer_id | order_date | sales |\n| --- | --- | --- | --- |\n| 1001 | 1 | 2021-01-11 | 35 |\n| 1002 | 2 | 2021-04-05 | 15 |\n| 1003 | 3 | 2021-06-18 | 20 |\n| 1004 | 6 | 2021-08-31 | 10 |\n\nWith two queries, you already know the contents of the database: **5 customers** who generated **4 orders**. It is the simplest form of query there is.\n\n## Selecting only a few columns\n\nOften you do not want to see everything: you want to be more precise and ask only for the useful columns. The syntax changes very little: instead of the star, you write a **list of columns separated by commas**, right after `SELECT`. The `FROM` does not change.\n\n```sql\nSELECT\n    colonne1,\n    colonne2\nFROM nom_de_la_table\n```\n\n**How SQL executes it:**\n\n1. `FROM`: as always, SQL retrieves all the data of the table.\n2. `SELECT`: SQL keeps only the columns listed (for example the first name and the country). All the columns not mentioned are excluded from the result.\n\nInstead of four columns, you only get two. You can think of `SELECT` as a **filter on columns**.\n\n![SQL charge d'abord toute la table (FROM), puis ne conserve que les colonnes citées dans SELECT ; les autres (en gris) sont écartées.](/bootcamp/figs/deb-016.png)\n\n*SQL first loads the whole table (FROM), then keeps only the columns listed in SELECT; the others (in gray) are discarded.*\n\n## Demonstration 3: first name, country and score of each customer\n\n**Task.** Display, for each customer, their first name, country and score (so 3 columns, not the whole table).\n\n**The instructor's method.** He starts with `SELECT * FROM customers` to see the whole table, then replaces the star with the list of columns, one per line: `first_name`, comma, `country`, comma, `score`. He then selects these lines and presses the **Tab** key to indent them to the right: the query is nicer to read.\n\n```sql run\n-- Retrieve each customer's name, country, and score.\nSELECT\n    first_name,\n    country,\n    score\nFROM customers\n```\n\n**Step-by-step execution.** 1) `FROM customers`: the 5 rows are loaded with their 4 columns. 2) `SELECT`: the `id` column, not listed, is removed; the other three are kept.\n\n**Result**: 3 columns, 5 rows.\n\n| first_name | country | score |\n| --- | --- | --- |\n| Maria | Germany | 350 |\n| John | USA | 900 |\n| Georg | UK | 750 |\n| Martin | Germany | 500 |\n| Peter | USA | 0 |\n\n> [!WARNING|Warning]\n>\n> A very common mistake: leaving a **comma after the last column** (here after `score`). SQL then expects to find another column after the comma; since it runs straight into `FROM`, it returns a syntax error. You need a comma **between** columns, never after the last one.\n\n**The order of the columns in the result is the order of your list.** If you move `country` to the end:\n\n```sql run\nSELECT\n    first_name,\n    score,\n    country\nFROM customers\n```\n\n| first_name | score | country |\n| --- | --- | --- |\n| Maria | 350 | Germany |\n| John | 900 | USA |\n| Georg | 750 | UK |\n| Martin | 500 | Germany |\n| Peter | 0 | USA |\n\nThe instructor then puts `country` back in the middle to match the task (remembering to remove the comma that has become the last one).\n\n> [!IDEA|Key takeaway]\n>\n> `SELECT` chooses the **columns** (`*` = all of them, or a comma-separated list); `FROM` names the **table**. SQL executes `FROM` first, `SELECT` next."
+  lessons/sb04-s03/title:
+    h: c7d2348c0d
+    t: 4.3 SELECT and FROM
+  lessons/sb04-s04/body:
+    h: '6597299562'
+    t: "## The idea\n\n`WHERE` is used to **filter data based on a condition**. Rows that meet the condition stay in the result; those that do not are removed. The condition can be any rule taken from your question: \"the score must be greater than 500\", \"the country must be Germany\", and so on.\n\n## The syntax\n\n```sql\nSELECT *\nFROM nom_de_la_table\nWHERE condition\n```\n\nYou start with `SELECT` (the columns you want), then `FROM` (the table), and **right after the** `FROM` you write `WHERE` followed by the condition.\n\n## Step-by-step execution\n\nLet's take the condition \"score greater than 500\":\n\n```sql run\nSELECT *\nFROM customers\nWHERE score > 500\n```\n\n1. `FROM`: SQL loads the 5 rows of `customers`.\n\n2. `WHERE`: SQL tests the condition **row by row**:\n\n   - Maria, 350: 350 is not greater than 500, the row is removed entirely;\n   - John, 900: condition met, the row stays;\n   - Georg, 750: condition met, the row stays;\n   - Martin, 500: 500 is not *strictly* greater than 500, the row is removed;\n   - Peter, 0: removed.\n\n3. `SELECT`: with the star, all the columns of the remaining rows are kept.\n\n![WHERE examine chaque ligne une à une : celles qui respectent la condition restent, les autres sont retirées du résultat.](/bootcamp/figs/deb-017.png)\n\n*WHERE examines each row one by one: those that meet the condition stay, the others are removed from the result.*\n\nResult: 2 customers out of 5.\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n\nIf, in the same query, you list only two columns (the first name and the country), SQL **also** removes columns: you get 2 columns and 2 rows. You are then filtering both the rows (with `WHERE`) and the columns (with `SELECT`).\n\n```sql run\nSELECT\n    first_name,\n    country\nFROM customers\nWHERE score > 500\n```\n\n| first_name | country |\n| --- | --- |\n| John | USA |\n| Georg | UK |\n\n## Demonstration 1: customers whose score is not 0\n\n**Task.** Display the customers whose score is not equal to zero.\n\n**Reasoning.** The task contains a condition: \"the score must not be equal to 0\". So we do not want all the customers; we need to filter. The instructor starts by running `SELECT * FROM customers` to look at the data: almost all the customers meet the condition, only the last one (Peter) has a score of 0.\n\nTo write a condition, you need three elements: a **column** (what the condition is about: `score`), an **operator** (here \"not equal to\", written `!=`) and a **value** (`0`).\n\n```sql run\n-- Retrieve customers with a score not equal to 0\nSELECT *\nFROM customers\nWHERE score != 0\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows loaded. 2) `WHERE score != 0`: the scores 350, 900, 750 and 500 are not 0, so these rows stay; Peter's score is 0, so his row is removed. 3) `SELECT *`: all columns.\n\n**Result**: 4 rows.\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n\n> [!TIP|Tip]\n>\n> No need to worry about the details of operators for now: a whole chapter later on is devoted to building conditions (comparisons, `AND`, `OR`, `BETWEEN`, `LIKE`…). Here, just remember the mechanics: `WHERE` after `FROM`, then a condition.\n\n## Demonstration 2: customers from Germany\n\n**Task.** Display only the customers who come from Germany.\n\n**Reasoning.** Condition: the customer's country must be equal to `Germany`. Looking at the full table, you spot two matching customers (Maria and Martin). The column is `country`, the operator is `=`, the value is `Germany`, written exactly as in the data.\n\nThe instructor first types `WHERE country = Germany` without quotes: the editor underlines the word in red, it is an error. In SQL, a value that contains **characters** (text, called a *character string* or *string*) must be placed **between two single quotes**, one at the start and one at the end. As soon as the quotes are added, the underline disappears and the value turns red: that is the color of strings.\n\n```sql run\n-- Retrieve customers from Germany\nSELECT *\nFROM customers\nWHERE country = 'Germany'\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `WHERE`: only the rows whose `country` is `Germany` (id 1 and 4) pass the filter. 3) `SELECT *`.\n\n**Result**: 2 rows.\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 4 | Martin | Germany | 500 |\n\n> [!WARNING|Warning]\n>\n> The quotes rule: a **numeric** value is written as is (`score != 0`); a **text** value is written between single quotes (`country = 'Germany'`). Without quotes, SQL thinks `Germany` is a column name and returns an error.\n\n## Demonstration 3: filtering rows and columns at the same time\n\n**Task.** Still for the customers from Germany, display only the first name and the country (neither the id nor the score).\n\nYou just replace the star with the list of columns you want:\n\n```sql run\n-- Retrieve the name and country of customers from Germany\nSELECT\n    first_name,\n    country\nFROM customers\nWHERE country = 'Germany'\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows, 4 columns. 2) `WHERE`: Maria and Martin remain. 3) `SELECT`: only `first_name` and `country` are kept.\n\n**Result**: 2 rows, 2 columns.\n\n| first_name | country |\n| --- | --- |\n| Maria | Germany |\n| Martin | Germany |\n\n> [!IDEA|Key takeaway]\n>\n> `WHERE` goes right after `FROM` and filters **rows**; `SELECT` filters **columns**. Execution order: `FROM`, then `WHERE`, then `SELECT`."
+  lessons/sb04-s04/title:
+    h: 8bfa3bce72
+    t: '4.4 WHERE: filtering rows'
+  lessons/sb04-s05/body:
+    h: 05c2f7c0c3
+    t: "## The idea\n\n`ORDER BY` is used to **sort** data. You have to choose between two sort directions:\n\n- `ASC` (*ascending*): from the smallest value to the largest;\n- `DESC` (*descending*): from the largest value to the smallest.\n\n## The syntax\n\n```sql\nSELECT *\nFROM nom_de_la_table\nORDER BY colonne ASC   -- ou DESC\n```\n\nAfter `ORDER BY`, you specify two things: the **column** used for sorting (for example `score`), then the **direction** (`ASC` or `DESC`).\n\n> [!TIP|Tip]\n>\n> If you do not write any direction, SQL sorts in **ascending** order by default (`ASC`), without an error. The instructor's advice, however, is to **always write it**: the query is clearer, and the person who rereads it may not know the default.\n\n## Step-by-step execution\n\n```sql run\nSELECT *\nFROM customers\nORDER BY score DESC\n```\n\n1. `FROM`: SQL retrieves the data, in the order in which it is stored.\n2. `ORDER BY`: SQL rearranges the rows by score, from highest to lowest. John (900) moves to first position, then Georg (750), Martin (500), Maria (350), and finally Peter (0).\n3. `SELECT`: all the columns are displayed.\n\n![ORDER BY score DESC déplace les lignes : le score le plus élevé (John, 900) passe en tête, le plus bas (Peter, 0) termine la liste.](/bootcamp/figs/deb-018.png)\n\n*ORDER BY score DESC moves the rows: the highest score (John, 900) goes to the top, the lowest (Peter, 0) ends the list.*\n\n## Demonstration 1: sorting by highest score first\n\n**Task.** Display all customers, sorted from the highest score to the lowest.\n\n**Reasoning.** \"All customers\": no filter, so no `WHERE`. By first running `SELECT * FROM customers`, you see the rows as they are stored: the scores are not in order (a low one, a high one, another high one, and so on). The task provides the two pieces of information `ORDER BY` needs: the column (\"by score\") and the direction (\"highest first\", so `DESC`).\n\n```sql run\n/* Retrieve all customers and\n   sort the results by the highest score first. */\nSELECT *\nFROM customers\nORDER BY score DESC\n```\n\n**Result.**\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 1 | Maria | Germany | 350 |\n| 5 | Peter | USA | 0 |\n\n## Demonstration 2: sorting by lowest score first\n\n**Task.** The opposite: the customer with the lowest score must appear first (so you expect to see id 5 at the top, since their score is 0).\n\nYou just reverse the direction: `ASC` instead of `DESC`.\n\n```sql run\n/* Retrieve all customers and\n   sort the results by the lowest score first. */\nSELECT *\nFROM customers\nORDER BY score ASC\n```\n\n**Result.**\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 5 | Peter | USA | 0 |\n| 1 | Maria | Germany | 350 |\n| 4 | Martin | Germany | 500 |\n| 3 | Georg | UK | 750 |\n| 2 | John | USA | 900 |\n\n## Nested sorting: sorting on several columns\n\n`ORDER BY` accepts several columns: this is called **nested sorting**. To understand why it is useful, let's first sort on a single column, the country:\n\n```sql run\n/* Retrieve all customers and\n   sort the results by the country. */\nSELECT *\nFROM customers\nORDER BY country ASC\n```\n\nFor text, \"ascending\" means **alphabetical order**: the two customers from Germany, then the one from the United Kingdom (*UK*), then the two from the United States (*USA*).\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 4 | Martin | Germany | 500 |\n| 3 | Georg | UK | 750 |\n| 2 | John | USA | 900 |\n| 5 | Peter | USA | 0 |\n\nLooking closely at this result, the instructor points out a flaw: the sort is not \"clean\". In the Germany block, the scores are in ascending order (350 then 500), whereas in the USA block they are in descending order (900 then 0). There is no logic: SQL received no instruction to break ties between rows of the same country. This problem appears whenever you sort on a column that contains **repeated values** (here, `Germany` twice and `USA` twice).\n\n> [!WARNING|Warning]\n>\n> When several rows have the same value in the sort column, their relative order is not guaranteed: it can vary from one run to the next. If this order matters, you must add a second sort column.\n\nTo refine, you add a second column to `ORDER BY`, separated by a comma. **Each column has its own sort direction**: you can perfectly well have `ASC` for the country and `DESC` for the score.\n\n```sql\nSELECT *\nFROM nom_de_la_table\nORDER BY colonne1 ASC, colonne2 DESC\n```\n\nSQL sorts first on the first column, then, **within each group of identical values**, it sorts on the second:\n\n- Germany: the two customers are swapped, Martin (500) moves ahead of Maria (350);\n- United Kingdom: only one row, nothing to do;\n- United States: already in the right order (900 then 0), nothing moves.\n\n![Tri imbriqué : la première colonne (country) forme des blocs, la seconde (score) ordonne les lignes à l'intérieur de chaque bloc.](/bootcamp/figs/deb-019.png)\n\n*Nested sorting: the first column (country) forms blocks, the second (score) orders the rows within each block.*\n\n## Demonstration 3: sorting by country, then by highest score\n\n**Task.** Display all customers sorted by country, then by descending score.\n\n**Building it step by step.** The instructor first writes `ORDER BY country ASC` and runs it: the countries are in the order Germany, UK, USA. The task adds \"then by highest score\": so he adds a comma, the `score` column and the `DESC` direction.\n\n```sql run\n/* Retrieve all customers and\n   sort the results by the country and then by the highest score. */\nSELECT *\nFROM customers\nORDER BY country ASC, score DESC\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `ORDER BY`: alphabetical sort on `country`, then, within each country, descending sort on `score`. 3) `SELECT *`.\n\n**Result.**\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 4 | Martin | Germany | 500 |\n| 1 | Maria | Germany | 350 |\n| 3 | Georg | UK | 750 |\n| 2 | John | USA | 900 |\n| 5 | Peter | USA | 0 |\n\n**The order of the columns in** `ORDER BY` **is decisive.** Since `score` comes after `country`, the country takes priority: John's 900 does not appear on the first row, because scores are only compared between customers of the same country. If you swap the two columns:\n\n```sql run\nSELECT *\nFROM customers\nORDER BY score DESC, country ASC\n```\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 1 | Maria | Germany | 350 |\n| 5 | Peter | USA | 0 |\n\nThis time SQL sorts by score first: 900 comes out on top. But since no score is repeated, the second column (`country`) has no ties left to break: it is useless and can be removed.\n\n> [!IDEA|Key takeaway]\n>\n> Nested sorting only makes sense if the first sort column contains **repetitions**; the second column is then used to order the tied rows.\n\n**Another illustration (bonus sketch from the slides).** Take four rows: Alex 90, Maria 50, Alex 30, Maria 80.\n\n| Requested sort | Resulting order |\n| --- | --- |\n| `ORDER BY score DESC` | Alex 90, Maria 80, Maria 50, Alex 30 |\n| `ORDER BY score ASC` | Alex 30, Maria 50, Maria 80, Alex 90 |\n| `ORDER BY name ASC, score DESC` | Alex 90, Alex 30, then Maria 80, Maria 50 |\n\n## Script exercise: filter, then sort\n\nThe course's query file contains an extra exercise that combines `WHERE` and `ORDER BY`.\n\n**Task.** Display the first name, country and score of the customers whose score is not 0, sorted from the highest score to the lowest.\n\n```sql run\nSELECT\n    first_name,\n    country,\n    score\nFROM customers\nWHERE score != 0\nORDER BY score DESC\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `WHERE score != 0`: Peter is removed, 4 rows remain. 3) `SELECT`: 3 columns are kept. 4) `ORDER BY score DESC`: descending sort. Note the writing order: `WHERE` before `ORDER BY`, which is always the last clause.\n\n**Result.**\n\n| first_name | country | score |\n| --- | --- | --- |\n| John | USA | 900 |\n| Georg | UK | 750 |\n| Martin | Germany | 500 |\n| Maria | Germany | 350 |"
+  lessons/sb04-s05/title:
+    h: dde54ef8f2
+    t: '4.5 ORDER BY: sorting the result'
+  lessons/sb04-s06/body:
+    h: 5e2f801981
+    t: "In the writing order of a query, `GROUP BY` goes **between** `WHERE` **and** `ORDER BY`.\n\n## The idea\n\n`GROUP BY` **combines rows that have the same value**: it \"squashes\" them together into a single, summarized row. In other words, it **aggregates one column based on another**. Typical example: finding the **total score per country**, that is, adding up all the scores of the same country. Whenever a question contains \"per…\" or \"for each…\", think of `GROUP BY`.\n\n## The syntax\n\n```sql run\nSELECT\n    country,          -- la catégorie\n    SUM(score)        -- l'agrégation\nFROM customers\nGROUP BY country\n```\n\nIn the `SELECT`, we want two columns:\n\n- a **category**: the column by which we group (here `country`);\n- an **aggregation**: a calculation applied to each group. The `SUM` function adds up the values of `score`.\n\nAfter the `FROM` comes `GROUP BY country`: SQL understands that it must group the data by country. Each country value will therefore appear **only once** in the result, together with its aggregate. The column listed after `GROUP BY` is the same as the category in the `SELECT`.\n\n## Step-by-step execution\n\n1. `FROM`: SQL loads the 5 rows.\n\n2. `GROUP BY country`: SQL identifies the rows that share the same country and merges them:\n\n   - **Germany**: two rows (350 and 500). The country can only appear once, so the two rows become one. What to do with the two scores? SQL looks at the aggregate function: `SUM`, so 350 + 500 = **850**;\n   - **USA**: two rows (900 and 0), merged: 900 + 0 = **900**;\n   - **UK**: a single row, nothing to merge: **750**.\n\n3. `SELECT`: the country and the total are displayed.\n\n![GROUP BY country fusionne les lignes qui partagent la même valeur de pays ; la fonction SUM additionne leurs scores.](/bootcamp/figs/deb-020.png)\n\n*GROUP BY country merges the rows that share the same country value; the SUM function adds up their scores.*\n\nYou start with 5 rows and end up with 3: **one row per distinct value** of the grouping column.\n\n**Another illustration (bonus sketch from the slides).** Six sales: Germany 10 and 30, USA 15 and 45, France 10 and 15. A `GROUP BY` on the country with `SUM` of the sales gives three rows:\n\n| country | total_sales |\n| --- | --- |\n| Germany | 40 |\n| USA | 60 |\n| France | 25 |\n\n## Demonstration 1: the total score of each country\n\n**Task.** Find the total score for each country.\n\n**The instructor's method.** He starts by simply selecting the columns he needs, to see the raw data:\n\n```sql run\nSELECT\n    country,\n    score\nFROM customers\n```\n\n| country | score |\n| --- | --- |\n| Germany | 350 |\n| USA | 900 |\n| UK | 750 |\n| Germany | 500 |\n| USA | 0 |\n\n\"For each country\": `country` is the grouping column, so `GROUP BY country`. The score cannot stay as it is; it has to be aggregated: `SUM(score)`.\n\n```sql run\nSELECT\n    country,\n    SUM(score)\nFROM customers\nGROUP BY country\n```\n\n| country | (No column name) |\n| --- | --- |\n| Germany | 850 |\n| UK | 750 |\n| USA | 900 |\n\nThree rows instead of five, because the `country` column contains three different values. (The display order of the countries is not guaranteed as long as you do not add an `ORDER BY`.)\n\n## Aliases: giving a column a name\n\nIn the previous result, the header of the second column shows \"**(No column name)**\". Explanation: these values no longer come directly from a column of the database; they are totals calculated by the query, so SQL does not know what to call this column.\n\nThe solution is the **alias**: a name you give to a column using the `AS` keyword, followed by the name of your choice.\n\n```sql run\n-- Find the total score for each country\nSELECT\n    country,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `GROUP BY country`: 3 groups, with the sum of the scores of each. 3) `SELECT`: the country and the sum are displayed, the sum being named `total_score`.\n\n**Result.**\n\n| country | total_score |\n| --- | --- |\n| Germany | 850 |\n| UK | 750 |\n| USA | 900 |\n\nImportant points about aliases:\n\n- an alias **exists only in the query** where it is written, and only for displaying the result;\n- it **does not rename anything in the database**;\n- it cannot be reused in another query;\n- you can rename any column, not just calculations: for example `country AS customer_country`.\n\n```sql run\nSELECT\n    country AS customer_country,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country\n```\n\n| customer_country | total_score |\n| --- | --- |\n| Germany | 850 |\n| UK | 750 |\n| USA | 900 |\n\n## The golden rule of GROUP BY\n\n> [!WARNING|Warning]\n>\n> Every column in the `SELECT` that is **not** inside an aggregate function must **also** appear in the `GROUP BY`. Each column of the `SELECT` is therefore either aggregated or a grouping column.\n\nSuppose you also want to see the first name next to the country and the total:\n\n```sql\n/* Ne fonctionne pas */\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country\n```\n\nSQL returns an **error**: `first_name` is neither aggregated nor used for grouping. SQL does not know what to do with it: for the \"Germany\" row, should it display Maria or Martin? This column only \"confuses\" it.\n\nIf you really want to see the first name, you can add it to the `GROUP BY`:\n\n```sql run\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country, first_name\n```\n\n| country | first_name | total_score |\n| --- | --- | --- |\n| Germany | Maria | 350 |\n| Germany | Martin | 500 |\n| UK | Georg | 750 |\n| USA | John | 900 |\n| USA | Peter | 0 |\n\nThe query works, but you get **5 rows** instead of 3. SQL now groups by the **combination** of country + first name, and there are five different combinations: nothing is merged anymore.\n\n> [!IDEA|Key takeaway]\n>\n> The number of rows in the result equals the number of **distinct combinations** of the `GROUP BY` columns. So you must choose these columns carefully. By removing `first_name` from the `SELECT` and the `GROUP BY`, you go back to grouping on a single column with three values: 3 rows.\n\n## Demonstration 2: total score and number of customers per country\n\n**Task.** Find, for each country, the total score **and** the total number of customers.\n\n**Reasoning.** The grouping stays the same (by country), but you now need two aggregations. Only the second one is missing: the `COUNT` function, which counts. You count the customers using their `id`, and name the result `total_customers`.\n\n```sql run\n-- Find the total score and total number of customers for each country\nSELECT\n    country,\n    SUM(score) AS total_score,\n    COUNT(id)  AS total_customers\nFROM customers\nGROUP BY country\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `GROUP BY country`: for each country, SQL adds up the scores and counts the ids (Germany: 350 + 500 and 2 customers; UK: 750 and 1 customer; USA: 900 + 0 and 2 customers). 3) `SELECT`: the three columns are displayed.\n\n**Result.**\n\n| country | total_score | total_customers |\n| --- | --- | --- |\n| Germany | 850 | 2 |\n| UK | 750 | 1 |\n| USA | 900 | 2 |\n\nSQL has no objection to `id`, even though this column is not in the `GROUP BY`: it is **aggregated** (by `COUNT`), so SQL knows how to combine it. An aggregated column does not need to be listed in the `GROUP BY`."
+  lessons/sb04-s06/title:
+    h: dd9abb209d
+    t: '4.6 GROUP BY: grouping and aggregating'
+  lessons/sb04-s07/body:
+    h: 8b0a2a33da
+    t: "## The idea\n\n`HAVING` is a second filter, but it acts **on groups that have already been aggregated**, not on the original rows. Direct consequence: it only makes sense together with a `GROUP BY`, and it is written right after it.\n\n## The syntax\n\nLet's go back to the total score per country, and decide to keep only the countries whose total exceeds 800:\n\n```sql run\nSELECT\n    country,\n    SUM(score)\nFROM customers\nGROUP BY country\nHAVING SUM(score) > 800\n```\n\nAs with `WHERE`, you write a condition. The difference lies in what it applies to: `GROUP BY` receives the grouping column (`country`), whereas `HAVING` receives the **aggregated column** (`SUM(score)`).\n\n## Step-by-step execution\n\n1. `FROM`: the 5 rows are loaded.\n2. `GROUP BY`: one row per country, with its total (Germany 850, USA 900, UK 750).\n3. `HAVING`: SQL tests each group. 850 exceeds 800: Germany stays. So does 900: the United States stays. 750 does not exceed 800: the United Kingdom is removed.\n4. `SELECT`: display.\n\n| country | (total) |\n| --- | --- |\n| Germany | 850 |\n| USA | 900 |\n\n## Why two filters? WHERE versus HAVING\n\nThe question comes naturally: since `WHERE` already filters, why a second clause? The answer fits in one word: **timing**.\n\n|   | `WHERE` | `HAVING` |\n| --- | --- | --- |\n| When? | **Before** aggregation | **After** aggregation |\n| What is filtered | The original rows of the table | The groups produced by `GROUP BY` |\n| Condition on… | A raw column (`score`) | An aggregate (`SUM(score)`, `AVG(score)`…) |\n| Position in the query | Between `FROM` and `GROUP BY` | After `GROUP BY` |\n\nTo see the difference clearly, let's put both filters in the same query. Both are about the score, but not the same one:\n\n```sql run\nSELECT\n    country,\n    SUM(score)\nFROM customers\nWHERE score > 400\nGROUP BY country\nHAVING SUM(score) > 800\n```\n\n1. `FROM`: 5 rows.\n2. `WHERE score > 400`: first filter, before any calculation. Maria (350) and Peter (0) are out. John, Georg and Martin remain.\n3. `GROUP BY country`: there is less data to group. Each country now has only one row, so nothing is really added up: Germany 500, UK 750, USA 900.\n4. `HAVING SUM(score) > 800`: second filter, on the totals. The United States passes (900). The United Kingdom is out (750). Germany is out too this time: without Maria's score, its total is only 500.\n5. `SELECT`: a single row.\n\n![WHERE filtre les lignes d'origine avant le regroupement ; HAVING filtre les groupes après l'agrégation. L'Allemagne, amputée de Maria, n'atteint plus 800.](/bootcamp/figs/deb-021.png)\n\n*WHERE filters the original rows before grouping; HAVING filters the groups after aggregation. Germany, without Maria, no longer reaches 800.*\n\n| country | (total) |\n| --- | --- |\n| USA | 900 |\n\nIn the first example, Germany passed the test thanks to its two customers. Here, the `WHERE` removed one of them before the calculation, and it fails the second filter. The two clauses are therefore not interchangeable.\n\n**Another illustration (bonus sketch from the slides).** With the six sales seen above (Germany 10 and 30, USA 15 and 45, France 10 and 15): a `WHERE sales > 10` eliminates the two sales of 10; grouping then gives Germany 30, USA 60, France 15; a `HAVING` requiring a total greater than 30 leaves only USA 60.\n\n## Demonstration: average score per country, with two conditions\n\n**Task.** Calculate the average score of each country, taking into account only customers whose score is not 0, and return only the countries whose average is greater than 430.\n\nThe task is dense. The right approach, recommended by the instructor, is to break it down and build the query in layers, running it at each step.\n\n**Step 1: look at the relevant data.** You need the country and the score; add the id to identify the customers.\n\n```sql run\nSELECT\n    id,\n    country,\n    score\nFROM customers\n```\n\n**Step 2: decide, for each condition, between** `WHERE` **and** `HAVING`**.**\n\n- \"customers whose score is not 0\": this is about the score **itself**, not an average. The filter must act before the calculation: `WHERE`.\n- \"countries whose **average** score exceeds 430\": this is about a calculated value. The filter must act after the calculation: `HAVING`.\n\n**Step 3: add the first filter.**\n\n```sql run\nSELECT\n    id,\n    country,\n    score\nFROM customers\nWHERE score != 0\n```\n\n| id | country | score |\n| --- | --- | --- |\n| 1 | Germany | 350 |\n| 2 | USA | 900 |\n| 3 | UK | 750 |\n| 4 | Germany | 500 |\n\n**Step 4: aggregate.** Replace `score` with `AVG(score)` (the function that calculates an average), give it the alias `avg_score`, and add `GROUP BY country` after the `WHERE`. You must also **remove** `id` from the `SELECT`: it is neither aggregated nor a grouping column, so the query would fail (golden rule from the previous section).\n\n```sql run\nSELECT\n    country,\n    AVG(score) AS avg_score\nFROM customers\nWHERE score != 0\nGROUP BY country\n```\n\n| country | avg_score |\n| --- | --- |\n| Germany | 425 |\n| UK | 750 |\n| USA | 900 |\n\nChecking the calculations: Germany (350 + 500) / 2 = 425; UK 750 / 1 = 750; USA 900 / 1 = 900, since Peter was excluded by the `WHERE`.\n\n**Step 5: add the second filter.** After the `GROUP BY`, write `HAVING` followed by the aggregated expression and the condition.\n\n```sql run\n/* Find the average score for each country\n   considering only customers with a score not equal to 0\n   and return only those countries with an average score greater than 430 */\nSELECT\n    country,\n    AVG(score) AS avg_score\nFROM customers\nWHERE score != 0\nGROUP BY country\nHAVING AVG(score) > 430\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `WHERE`: Peter is out, 4 rows. 3) `GROUP BY`: 3 groups with their averages 425, 750, 900. 4) `HAVING`: 425 is not greater than 430, Germany is out. 5) `SELECT`.\n\n**Result.**\n\n| country | avg_score |\n| --- | --- |\n| UK | 750 |\n| USA | 900 |\n\n> [!WARNING|Warning]\n>\n> In `HAVING`, you repeat the `AVG(score)` expression; you do not use the `avg_score` alias. SQL Server would reject the alias there, because `HAVING` is executed before `SELECT`, where the alias is created (see section 4.10).\n\n**Script variant, without the** `WHERE`**.** If you keep all the customers, Peter and his score of 0 enter the US average:\n\n```sql run\nSELECT\n    country,\n    AVG(score) AS avg_score\nFROM customers\nGROUP BY country\nHAVING AVG(score) > 430\n```\n\n| country | avg_score |\n| --- | --- |\n| UK | 750 |\n| USA | 450 |\n\nThe averages here are Germany 425, UK 750, USA (900 + 0) / 2 = 450. The same two countries pass the filter, but the US average has been halved: filtering beforehand or not changes the calculation itself.\n\n> [!IDEA|Key takeaway]\n>\n> To choose, ask yourself a single question: does the condition apply to a raw value from the table (`WHERE`) or to a result calculated per group (`HAVING`)?"
+  lessons/sb04-s07/title:
+    h: 01e51ed6f6
+    t: '4.7 HAVING: filtering after aggregation'
+  lessons/sb04-s08/body:
+    h: 0816d90119
+    t: 'Now let''s go back up to the very top of the query: `DISTINCT` is a keyword that sits **immediately after** `SELECT`, with nothing in between.
+
+
+      ## The idea and the syntax
+
+
+      A duplicate is a value that repeats in the result. `DISTINCT` guarantees that each value appears in it **only once**.
+
+
+      ```sql
+
+      SELECT DISTINCT colonne
+
+      FROM nom_de_la_table
+
+      ```
+
+
+      ## Step-by-step execution
+
+
+      Goal: the list of countries, without repetition.
+
+
+      1. `FROM`: the table is loaded.
+
+      2. `SELECT country`: only the country column is kept, i.e. five values: Germany, USA, UK, Germany, USA.
+
+      3. `DISTINCT`: SQL goes through these values and, for each one, checks whether it is already in the result. Germany: not yet, it goes in. USA: not yet, it goes in. UK: same. Germany a second time: already present, it is not added. USA a second time: same fate.
+
+
+      ![DISTINCT passe les valeurs en revue : une valeur déjà présente dans le résultat n''y est pas ajoutée une seconde fois.](/bootcamp/figs/deb-022.png)
+
+
+      *DISTINCT reviews the values: a value already present in the result is not added a second time.*
+
+
+      ## Demonstration: the unique list of countries
+
+
+      **Task.** Return the list of countries, each one only once.
+
+
+      Without `DISTINCT`, you get five rows with repetitions:
+
+
+      ```sql run
+
+      SELECT country
+
+      FROM customers
+
+      ```
+
+
+      | country |
+
+      | --- |
+
+      | Germany |
+
+      | USA |
+
+      | UK |
+
+      | Germany |
+
+      | USA |
+
+
+      With `DISTINCT`:
+
+
+      ```sql run
+
+      -- Return Unique list of all countries
+
+      SELECT DISTINCT country
+
+      FROM customers
+
+      ```
+
+
+      **Result**: three rows, all different.
+
+
+      | country |
+
+      | --- |
+
+      | Germany |
+
+      | UK |
+
+      | USA |
+
+
+      ## Do not overuse it
+
+
+      The instructor notices that many people add `DISTINCT` everywhere, "just in case". He advises against it, with an example:
+
+
+      ```sql run
+
+      SELECT DISTINCT id
+
+      FROM customers
+
+      ```
+
+
+      | id |
+
+      | --- |
+
+      | 1 |
+
+      | 2 |
+
+      | 3 |
+
+      | 4 |
+
+      | 5 |
+
+
+      If you remove `DISTINCT`, the result is exactly the same: the ids are already unique by nature. The keyword added nothing, but it still forced the database to compare all the values with each other to make sure.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `DISTINCT` is an **expensive** operation for the database (extra work, noticeable on large volumes). Use it only if you actually see repetitions and want to remove them. Adding it systematically as a precaution is bad practice.'
+  lessons/sb04-s08/title:
+    h: ad75087877
+    t: '4.8 DISTINCT: removing duplicates'
+  lessons/sb04-s09/body:
+    h: 050a1c54cd
+    t: '## The idea and the syntax
+
+
+      `TOP` is yet another form of filter: it **restricts the number of rows returned**. You decide how many rows you want to see. In other systems (MySQL, PostgreSQL…), the same need is covered by the `LIMIT` keyword; in SQL Server, it is `TOP`.
+
+
+      ```sql
+
+      SELECT TOP 3 *
+
+      FROM nom_de_la_table
+
+      ```
+
+
+      The keyword goes right after `SELECT`, followed by the desired number of rows; only then come the columns, and then the `FROM`.
+
+
+      ## Step-by-step execution
+
+
+      1. `FROM`: the data is loaded.
+
+      2. `SELECT`: the columns are chosen (all of them, with the star).
+
+      3. `TOP 3`: SQL counts the rows of the result (first, second, third) and then **cuts**. Everything after the third row is discarded.
+
+
+      ![TOP 3 ne teste aucune condition : SQL compte les lignes du résultat (1, 2, 3) puis coupe ; tout ce qui suit est écarté.](/bootcamp/figs/deb-023.png)
+
+
+      *TOP 3 tests no condition: SQL counts the rows of the result (1, 2, 3) and then cuts; everything after is discarded.*
+
+
+      The point to grasp: each row of a result has a **row number**, purely technical, provided by the database. This number has nothing to do with your data, and in particular nothing to do with the `id` column (which is part of the content). `TOP` relies only on these numbers: it evaluates **no condition**. Whatever the content of the result, it cuts at the requested position.
+
+
+      ## Demonstration 1: only three customers
+
+
+      **Task.** Display three customers, with no further detail.
+
+
+      No condition on the data is expressed: no need for `WHERE`. You simply want fewer rows.
+
+
+      ```sql run
+
+      -- Retrieve only 3 Customers
+
+      SELECT *
+
+      FROM customers
+
+      LIMIT 3
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > -- Retrieve only 3 Customers
+
+      > SELECT TOP 3 *
+
+      > FROM customers
+
+      > ```
+
+
+      **Step-by-step execution.** 1) `FROM`: 5 rows. 2) `SELECT *`. 3) `TOP 3`: cut after the third row.
+
+
+      **Result.**
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+
+      ## Demonstration 2: the top three scores
+
+
+      **Task.** Display the three customers with the highest scores.
+
+
+      This time you need to combine a sort and a limit. You proceed in two steps. First the descending sort on the score:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      ORDER BY score DESC
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      The best are now at the top. All that remains is to cut after the third row:
+
+
+      ```sql run
+
+      -- Retrieve the Top 3 Customers with the Highest Scores
+
+      SELECT *
+
+      FROM customers
+
+      ORDER BY score DESC
+
+      LIMIT 3
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > -- Retrieve the Top 3 Customers with the Highest Scores
+
+      > SELECT TOP 3 *
+
+      > FROM customers
+
+      > ORDER BY score DESC
+
+      > ```
+
+
+      **Step-by-step execution.** 1) `FROM`. 2) `SELECT *`. 3) `ORDER BY score DESC`: sort. 4) `TOP 3`: cut, applied **after** the sort, even though `TOP` is written at the very top.
+
+
+      **Result.**
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      You have just produced a real little analysis, a kind of "leaderboard". Combining `TOP` and `ORDER BY` enables so-called **Top N** analyses (the N best) and **Bottom N** analyses (the N last).
+
+
+      ## Demonstration 3: the two lowest scores
+
+
+      **Task.** Display the two customers with the lowest scores.
+
+
+      Same recipe, reversing the sort direction and replacing 3 with 2:
+
+
+      ```sql run
+
+      -- Retrieve the Lowest 2 Customers based on the score
+
+      SELECT *
+
+      FROM customers
+
+      ORDER BY score ASC
+
+      LIMIT 2
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > -- Retrieve the Lowest 2 Customers based on the score
+
+      > SELECT TOP 2 *
+
+      > FROM customers
+
+      > ORDER BY score ASC
+
+      > ```
+
+
+      **Result**: Peter and Maria.
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 5 | Peter | USA | 0 |
+
+      | 1 | Maria | Germany | 350 |
+
+
+      ## Demonstration 4: the two most recent orders
+
+
+      **Task.** Display the last two orders placed.
+
+
+      We switch tables: `orders`, which contains four orders. "The most recent" refers to the order date. A more recent date is a "larger" date: so you need to sort `order_date` in descending order.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM orders
+
+      ORDER BY order_date DESC
+
+      ```
+
+
+      | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- |
+
+      | 1004 | 6 | 2021-08-31 | 10 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+      | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 1001 | 1 | 2021-01-11 | 35 |
+
+
+      The first row is the company''s very latest order, the last row the oldest. Now add the limit:
+
+
+      ```sql run
+
+      -- Get the Two Most Recent Orders
+
+      SELECT *
+
+      FROM orders
+
+      ORDER BY order_date DESC
+
+      LIMIT 2
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > -- Get the Two Most Recent Orders
+
+      > SELECT TOP 2 *
+
+      > FROM orders
+
+      > ORDER BY order_date DESC
+
+      > ```
+
+
+      **Result.**
+
+
+      | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- |
+
+      | 1004 | 6 | 2021-08-31 | 10 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Without `ORDER BY`, `TOP` simply returns "whatever rows come first". As soon as the question contains "the best", "the most recent", "the lowest", the `ORDER BY` + `TOP` pair is essential.'
+  lessons/sb04-s09/title:
+    h: 71aee67dcd
+    t: '4.9 TOP: limiting the number of rows'
+  lessons/sb04-s10/body:
+    h: 4702db59c6
+    t: "You now know all the clauses. What remains is to put them together in a single query and understand two distinct things: in which order you must **write** them, and in which order SQL **executes** them. These are two different orders, and this is one of the most important points of the chapter.\n\n## The writing order (mandatory)\n\n```sql\nSELECT DISTINCT TOP 2\n    col1,\n    SUM(col2)\nFROM ma_table\nWHERE col = 10\nGROUP BY col1\nHAVING SUM(col2) > 30\nORDER BY col1 ASC\n```\n\n1. `SELECT`, always first;\n2. `DISTINCT`, right after `SELECT`;\n3. `TOP n`, right after `DISTINCT`;\n4. the list of columns, separated by commas;\n5. `FROM` and the table name;\n6. `WHERE`, directly after the `FROM`;\n7. `GROUP BY`, after the `WHERE`;\n8. `HAVING`, after the `GROUP BY`;\n9. `ORDER BY`, always last.\n\n> [!WARNING|Warning]\n>\n> This order is not a style convention: if you do not follow it (for example `WHERE` placed after `GROUP BY`), the database returns an error. No clause is mandatory apart from `SELECT`, but the ones you use must follow each other in this order.\n\n## Five ways to filter\n\nRereading this complete query, you notice that many of its elements reduce the result. The instructor counts five, each with its own logic:\n\n| What you filter | Tool | What the filter relies on |\n| --- | --- | --- |\n| The **columns** | `SELECT` (mandatory) | The list of columns you write: only those are displayed. |\n| The **duplicates** | `DISTINCT` | Uniqueness: each value only once. |\n| The **rows of the final result** | `TOP` | The row number only, without any condition. |\n| The **rows before aggregation** | `WHERE` | A condition on the original data. |\n| The **rows after aggregation** | `HAVING` | A condition on the aggregated values. |\n\n## The execution order (behind the scenes)\n\n![On écrit la requête dans un ordre (à gauche), mais SQL l'exécute dans un autre (à droite) : SELECT, écrit en premier, n'est traité qu'à la 5e étape.](/bootcamp/figs/deb-024.png)\n\n*You write the query in one order (left), but SQL executes it in another (right): SELECT, written first, is only processed at step 5.*\n\n1. `FROM`**.** SQL starts by fetching the data from the database. All the following steps work on this dataset.\n2. `WHERE`**.** Filtering the original rows comes before everything else, before any calculation: it defines the scope of the data. Some rows disappear.\n3. `GROUP BY`**.** On what remains, SQL merges the rows with the same value and calculates the requested aggregates.\n4. `HAVING`**.** The second filter applies to the groups: some are discarded, the others kept.\n5. `SELECT DISTINCT`**.** Only now does SQL keep the columns to display, discard the others and remove any duplicates.\n6. `ORDER BY`**.** The result is sorted by the specified column and direction.\n7. `TOP`**.** Always the very last step: on the final, sorted result, SQL counts the rows and cuts. With `TOP 2`, it keeps the first and the second, nothing else.\n\nStepping back: `SELECT` is the first word you type, but it is only processed in fifth position, almost at the end. And `TOP`, written on the first line, is executed last of all.\n\n> [!IDEA|Key takeaway]\n>\n> Writing: `SELECT` → `DISTINCT` → `TOP` → columns → `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `ORDER BY`. Execution: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT DISTINCT` → `ORDER BY` → `TOP`. Understanding the second order is what lets you build correct queries.\n\nThis order explains several behaviors seen in the chapter:\n\n- `WHERE` cannot contain an aggregate such as `SUM(score)`: at the time it runs, the groups do not exist yet;\n- `HAVING` does not know the aliases of the `SELECT`, since the `SELECT` comes after it;\n- `TOP` gives the \"best\" only if there is an `ORDER BY`, since it cuts a result that has already been sorted.\n\nWhen joins come into play (in a later chapter), they will be executed with the `FROM`, at the first step; the rest of the sequence will not change.\n\n## Wrap-up exercise: all the clauses together\n\n**Task** (last exercise of the script). Calculate the average score of each country, considering only customers whose score is not 0, keep only the countries whose average exceeds 430, and sort the result from the highest average to the lowest.\n\n```sql run\nSELECT\n    country,\n    AVG(score) AS avg_score\nFROM customers\nWHERE score != 0\nGROUP BY country\nHAVING AVG(score) > 430\nORDER BY AVG(score) DESC\n```\n\n**Step-by-step execution.**\n\n1. `FROM customers`: 5 rows.\n2. `WHERE score != 0`: Peter is removed, 4 rows.\n3. `GROUP BY country`: 3 groups, averages Germany 425, UK 750, USA 900.\n4. `HAVING AVG(score) > 430`: Germany is removed, 2 groups.\n5. `SELECT`: columns `country` and `avg_score`.\n6. `ORDER BY AVG(score) DESC`: USA (900) before UK (750).\n\n![La requête complète, étape par étape : filtrage des lignes, regroupement, filtrage des groupes, sélection des colonnes puis tri décroissant.](/bootcamp/figs/deb-025.png)\n\n*The complete query, step by step: filtering rows, grouping, filtering groups, selecting columns, then sorting in descending order.*\n\n**Result.**\n\n| country | avg_score |\n| --- | --- |\n| USA | 900 |\n| UK | 750 |"
+  lessons/sb04-s10/title:
+    h: 188f9083ef
+    t: 4.10 Writing order and execution order
+  lessons/sb04-s11/body:
+    h: 90f21b56ed
+    t: "The chapter ends with a few possibilities that are useful day to day, which the instructor then uses throughout the course.\n\n## Running several queries at once\n\nAn editor window is not limited to one query. You can write several in a row and run them all at once:\n\n```sql\nSELECT * FROM customers;\nSELECT * FROM orders;\n```\n\nSSMS then displays **two result grids**, one below the other: the first corresponds to the first query (5 customers), the second to the second query (4 orders). There are as many grids as there are queries.\n\nThe **semicolon** at the end of each query marks its end and acts as a separator. In SQL Server, it is optional; in other database systems, it becomes mandatory as soon as several queries are run together. Always adding it is therefore a good habit.\n\n## Displaying a static value (without a table)\n\nA query does not have to read a table. You can ask SQL to display a value you provide yourself, called a **static** or constant value. In this case, you do not write a `FROM`. It is very handy for practicing or for quickly testing something.\n\n```sql run\n-- Select a static or constant value without accessing any table\nSELECT 123 AS static_number\n```\n\n| static_number |\n| --- |\n| 123 |\n\n```sql run\nSELECT 'Hello' AS static_string\n```\n\n| static_string |\n| --- |\n| Hello |\n\nWithout an alias, the column would be displayed under the heading \"(No column name)\", as for an aggregate; hence the `AS`. And as always, text takes quotes, numbers do not.\n\n## Mixing database data and a static value\n\nYou can place a constant in the middle of real columns:\n\n```sql run\n-- Assign a constant value to a column in a query\nSELECT\n    id,\n    first_name,\n    'New Customer' AS customer_type\nFROM customers\n```\n\n**Step-by-step execution.** 1) `FROM`: 5 rows. 2) `SELECT`: SQL keeps `id` and `first_name`, then adds a third column in which it writes the same value on every row.\n\n**Result.**\n\n| id | first_name | customer_type |\n| --- | --- | --- |\n| 1 | Maria | New Customer |\n| 2 | John | New Customer |\n| 3 | Georg | New Customer |\n| 4 | Martin | New Customer |\n| 5 | Peter | New Customer |\n\nThe first two columns come from the stored data; the third comes only from the query. It is not saved anywhere in the database.\n\n## Running only part of the code\n\nA last tip, specific to the editor. Imagine this query:\n\n```sql run\nSELECT *\nFROM customers\nWHERE country = 'Germany'\n```\n\nYou want to look at all the customers again for a moment, without the filter. Rather than deleting the `WHERE` line, running the query, and then retyping it:\n\n1. **Select with the mouse** only the first two lines (`SELECT *` and `FROM customers`).\n2. Click **Execute** (or press F5).\n3. SQL runs only the highlighted text: you get the 5 customers, and your filter is still there for later.\n\nThe editor's rule: **if nothing is selected, the entire contents of the window are executed**; if a portion is selected, only that portion is, and the rest is ignored. This also lets you write a quick `SELECT * FROM orders` in the same window, highlight it and run it on its own, to take a quick look at another table.\n\n> [!WARNING|Warning]\n>\n> The highlighted portion must form a valid query. If you accidentally select half a line, SQL will return a syntax error.\n\nThe next chapter moves on from reading data to defining the structure of the database: DDL.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- A `SELECT` query asks the database a question and **never modifies anything**: it reads, that's all.\n- `SELECT` chooses the columns, `FROM` the table, `WHERE` filters the rows, `ORDER BY` sorts (`ASC` / `DESC`), `GROUP BY` groups and aggregates, `HAVING` filters the groups, `DISTINCT` removes duplicates, `TOP` limits the number of rows.\n- With `GROUP BY`, every column in the `SELECT` is either aggregated (`SUM`, `AVG`, `COUNT`) or present in the `GROUP BY`.\n- `WHERE` filters **before** aggregation, `HAVING` **after**.\n- Text is written between single quotes, numbers without; an alias (`AS`) lives only within the query.\n- Execution order: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT DISTINCT`, `ORDER BY`, `TOP`."
+  lessons/sb04-s11/title:
+    h: 824205aaa9
+    t: 4.11 Practical tips and features
+  lessons/sb04-s12/body:
+    h: ccd8c277cf
+    t: '1. **In** `SELECT first_name FROM customers WHERE country = ''UK''`**, identify a keyword, an identifier, an operator and a value.** Answer: keywords `SELECT`, `FROM`, `WHERE`; identifiers `first_name`, `customers`, `country`; operator `=`; value `''UK''`.
+
+      2. **Why does this query fail?** `SELECT first_name, country, FROM customers` Answer: because of the comma after the last column. SQL expects another column and finds `FROM`.
+
+      3. **Write the query that displays the first name and score of the customers from the United States. What is the result?** Answer: `SELECT first_name, score FROM customers WHERE country = ''USA''`. Two rows: John 900 and Peter 0.
+
+      4. **What does** `SELECT * FROM customers ORDER BY country DESC, score ASC` **return?** Answer: the ids in the order 5, 2, 3, 1, 4 (USA: Peter 0 then John 900; UK: Georg; Germany: Maria 350 then Martin 500).
+
+      5. **How many rows does** `SELECT country, COUNT(id) AS nb FROM customers GROUP BY country` **return, and which ones?** Answer: 3 rows: Germany 2, UK 1, USA 2.
+
+      6. **You want the countries whose total score exceeds 800.** `WHERE` **or** `HAVING` **? Write the query.** Answer: `HAVING`, because the condition applies to a total. `SELECT country, SUM(score) AS total_score FROM customers GROUP BY country HAVING SUM(score) > 800`. Result: Germany 850 and USA 900.
+
+      7. **Why does** `SELECT country, first_name, SUM(score) FROM customers GROUP BY country` **cause an error?** Answer: `first_name` is neither aggregated nor in the `GROUP BY`. You must remove it, or add it to the `GROUP BY` (you then get 5 rows).
+
+      8. **Write the query that returns the oldest order.** Answer: `SELECT TOP 1 * FROM orders ORDER BY order_date ASC`. Result: order 1001 of 2021-01-11.
+
+      9. **In which order does SQL execute** `SELECT`**,** `FROM`**,** `WHERE`**,** `ORDER BY` **and** `TOP` **?** Answer: `FROM`, `WHERE`, `SELECT`, `ORDER BY`, `TOP`.
+
+      10. **What does** `SELECT DISTINCT country FROM customers WHERE score > 400` **return?** Answer: the `WHERE` keeps John (USA), Georg (UK) and Martin (Germany); the three countries are already different, so 3 rows: Germany, UK, USA. Here `DISTINCT` removes nothing.'
+  lessons/sb04-s12/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 2546b734eb
+    t: 'SQL Bootcamp — 4. Querying data: SELECT'
+  summary:
+    h: 01a2e3269d
+    t: This chapter is the first one where you actually write SQL.
+  title:
+    h: e10ae86adf
+    t: 'Querying data: SELECT'

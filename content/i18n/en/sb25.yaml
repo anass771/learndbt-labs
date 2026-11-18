@@ -1,0 +1,379 @@
+# Translation of sb25 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb25
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 0bfd12931f
+    t: 25.1 The structure of a database
+  intro/objectives/1:
+    h: 75f5066b5a
+    t: 25.2 The three-level architecture of a database
+  intro/objectives/2:
+    h: f63b2d203e
+    t: 25.3 What is a view?
+  intro/objectives/3:
+    h: 1ecb85e98d
+    t: '25.4 Views and tables: the comparison'
+  intro/objectives/4:
+    h: 10055affc7
+    t: '25.5 First use case: centralizing complex logic'
+  intro/objectives/5:
+    h: 9cdcf2beb1
+    t: 25.6 Creating a view
+  intro/objectives/6:
+    h: 26176760ad
+    t: 25.7 Putting the view in the right schema
+  intro/objectives/7:
+    h: 0b84743e10
+    t: 25.8 Dropping a view
+  lessons/sb25-s00/body:
+    h: 33e4d1bb8b
+    t: 'This chapter opens the series devoted to the objects you can create in a database. Until now, we have mostly written "throwaway" queries: you type them, run them, read the result, and then they disappear with the editor tab. A **view** changes the game: it is a query that you save *in* the database, under a name, so that it becomes reusable by everyone as if it were a table. Before getting there, the instructor takes the time to place the view in the overall landscape of a SQL Server database: where it is stored, which level of abstraction it belongs to, and how it differs from a table. All the demonstrations use the `SalesDB` database and its `Sales` schema.'
+  lessons/sb25-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb25-s01/body:
+    h: d8a17bed6f
+    t: "To know where a view \"lives\", you first need to have SQL Server's hierarchical organization in mind. You can read it like a tree, from the most general to the most detailed.\n\n1. **The SQL server** (the SQL Server instance) is the root. It is the control center: it hosts several databases and makes them accessible.\n\n2. **The database** is a set of information organized and stored in a structured way. Each database is independent of the others and has its own data. Example: a `Sales` database for sales and an `HR` database for human resources; their contents have nothing to do with each other.\n\n3. **The schema** is a *logical* grouping of related objects inside a database. In a sales database, you could put everything about orders in an `orders` schema and everything about customers in a `customers` schema. The rule: objects that describe the same subject go under the same schema.\n\n4. **The objects** found in a schema:\n\n   - the **table**, the place where the data is *physically* stored, in rows and columns;\n   - the **view**, which has a structure (columns) like a table, but *no data* inside: to see data, you have to run the query hidden behind it;\n   - and other objects (procedures, functions…), represented by an ellipsis on the slide.\n\n5. **The components** of a table: columns, keys, constraints… A view, too, defines columns.\n\n6. **The lowest level**: for each column, a name and a data type.\n\n![La hiérarchie d'une base SQL Server : la vue est un objet rangé dans un schéma, au même niveau que la table.](/bootcamp/figs/adv-030.png)\n\n*The hierarchy of a SQL Server database: the view is an object stored in a schema, at the same level as the table.*\n\n## DDL, the toolbox for structure\n\nBuilding and evolving this hierarchy is the role of **DDL** (*Data Definition Language*), a small group of commands that act on the structure rather than on the data:\n\n- `CREATE` creates an object: database, schema, table, view…;\n- `ALTER` modifies an existing object;\n- `DROP` deletes an object.\n\nThese are exactly the commands we will use later to manage our views.\n\n## Finding the hierarchy in Object Explorer\n\nThe same organization can be seen in SQL Server Management Studio's Object Explorer:\n\n1. At the very top, the local server running on your machine.\n2. Expand the **Databases** folder: you will find `SalesDB` there (and any other installed databases, such as AdventureWorks).\n3. Expand `SalesDB`: the **Tables**, **Views**, etc. folders appear.\n4. In **Tables**, each name is prefixed: `Sales.Customers`, `Sales.Employees`… The `Sales` prefix is the **schema**; it does not appear as an intermediate folder in the tree, but in the object's full name. So you read: database `SalesDB` → schema `Sales` → table `Customers`.\n5. To see the list of schemas, open **Security → Schemas**. You will find much more than `Sales` there: SQL Server automatically creates system schemas when a database is created. One of them, `INFORMATION_SCHEMA`, contains catalog views (metadata) that list the columns, tables, views, and so on. The only schema created \"for the user\" in `SalesDB` is `Sales`.\n6. By expanding a table and then **Columns**, you reach the bottom of the hierarchy: each column (for example `CustomerID`) with its type and length.\n\n> [!TIP|Tip]\n>\n> The full name of an object is written `schéma.objet` (and even `base.schéma.objet`). Get into the habit of always specifying the schema, especially when creating a view: otherwise SQL Server puts it in the default schema (`dbo`)."
+  lessons/sb25-s01/title:
+    h: 0bfd12931f
+    t: 25.1 The structure of a database
+  lessons/sb25-s02/body:
+    h: 83c3b73e32
+    t: 'A second fundamental notion before talking about views: a database is described in **three levels of abstraction**. The higher you go, the more the technical details are hidden and the simpler it becomes to use.
+
+
+      ## The physical (or internal) level
+
+
+      This is the lowest level, where the data is actually written to the storage medium. Here you handle data files, partitions, logs, the catalog, blocks, caches… This level is the domain of the **database administrator** (DBA): they optimize performance, secure access, manage backups and restores, and tune the configuration. It is the most complex level; it requires real expertise.
+
+
+      ## The logical (or conceptual) level
+
+
+      One step up, you no longer ask *where* the bytes are stored but *how to organize* the data. This is the territory of application developers and data engineers: they create tables and their relationships, views, indexes to speed up queries, stored procedures and functions. In other words, they build the data model without worrying about physical storage, which they leave to the DBA. This level of abstraction lets them focus on the structure.
+
+
+      ## The view (or external) level
+
+
+      At the very top is what end users and applications see. Here you prepare views tailored to an audience or a purpose: a set of views for business analysts, another for a reporting tool such as Power BI, another for a given team… Users at this level have **only views**: no tables, indexes, procedures, files or partitions. The goal is simplicity: relevant data, ready to use.
+
+
+      ![Les trois niveaux d''abstraction : la complexité diminue et l''abstraction augmente en montant vers le niveau vue.](/bootcamp/figs/adv-031.png)
+
+
+      *The three levels of abstraction: complexity decreases and abstraction increases as you go up toward the view level.*
+
+
+      | Level | Other name | Who works there | What is handled there | Complexity |
+
+      | --- | --- | --- | --- | --- |
+
+      | View | External | End users, analysts, BI tools | Views only | Lowest |
+
+      | Logical | Conceptual | Developers, data engineers | Tables, relationships, views, indexes, procedures, functions | Medium |
+
+      | Physical | Internal | DBA | Files, partitions, logs, blocks, caches | Highest |
+
+
+      This architecture shows why views matter so much: on their own, they make up the highest level, the one through which data is exposed to the rest of the company.'
+  lessons/sb25-s02/title:
+    h: 75f5066b5a
+    t: 25.2 The three-level architecture of a database
+  lessons/sb25-s03/body:
+    h: dba8724b79
+    t: 'A view is a **virtual table** whose content is defined by the result of a query, without that result being stored in the database. Put more simply: a view is a **SQL query saved (persisted)** in the database, under a name.
+
+
+      Let''s compare with what we have been doing so far. Usually, you write a `SELECT` on a table and get a result back. A view, on the other hand, looks like a table (it has columns) but it is empty; instead of data, it carries a query. So the ordinary table is called a **physical table** and the view a **virtual table**.
+
+
+      What happens when you query a view?
+
+
+      1. The user writes `SELECT … FROM nom_de_la_vue`, exactly as for a table.
+
+      2. SQL Server triggers the query attached to the view.
+
+      3. This query reads the underlying physical tables.
+
+      4. Its result "fills" the view''s structure, then the user''s query is applied to it and the final result is returned.
+
+
+      So you query the view *directly*, but the tables *indirectly*. The view sits between the user and the actual data: it is an **abstraction layer**. And since nothing is kept in the view, its query is run again on **every** query; you therefore always get up-to-date data.
+
+
+      ![Interroger une vue revient à déclencher sa requête sur les tables physiques : la vue s''intercale entre vous et les données.](/bootcamp/figs/adv-032.png)
+
+
+      *Querying a view means triggering its query on the physical tables: the view sits between you and the data.*'
+  lessons/sb25-s03/title:
+    h: f63b2d203e
+    t: 25.3 What is a view?
+  lessons/sb25-s04/body:
+    h: b4530d80d2
+    t: 'The two objects look alike from the outside (you run a `SELECT` on them the same way), but their properties are almost opposite.
+
+
+      | Criterion | View | Table |
+
+      | --- | --- | --- |
+
+      | Storage | No persisted data; it presents the data of the underlying tables | Data physically stored |
+
+      | Maintenance | Easy: you simply rewrite the query | Hard: adding or removing a column requires a migration, costly on large volumes |
+
+      | Flexibility | Very flexible, can be changed in seconds | Hard to evolve |
+
+      | Performance | Slower: two queries run (yours and the view''s, sometimes complex) | Faster: the database directly returns the data it reads |
+
+      | Operations | Read-only (in the usage presented in the course) | Read and write |
+
+
+      The performance point deserves an explanation: a simple `SELECT` on a table returns the rows as soon as they are read. On a view, you first have to run the view''s query (joins, aggregations…), then apply the user''s query to that result. Querying a view is therefore always a bit more expensive than querying a table directly.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > The instructor presents the view as a read-only object: you use it to *read* data, not to write it. (In reality, SQL Server allows, under certain conditions, `INSERT`/`UPDATE` through a simple view based on a single table, but that is not the intended usage here and it is kept for special cases.)'
+  lessons/sb25-s04/title:
+    h: 1ecb85e98d
+    t: '25.4 Views and tables: the comparison'
+  lessons/sb25-s05/body:
+    h: 35efeef6d4
+    t: 'Why bother creating views? The main reason is to **store, once and for all, in the database, query logic used by several people**. You gain reusability and reduce the complexity of the project as a whole.
+
+
+      ## The problem: the same CTE rewritten by everyone
+
+
+      Imagine a database with two tables, `Orders` and `Customers`, and three analysts:
+
+
+      - the **financial analyst** writes a query whose CTE joins the two tables and aggregates with `SUM`; her main query then **ranks** the results (`RANK`);
+
+      - the **budget analyst** writes… exactly the same CTE (join + sum); only his main query changes: he calculates a `MAX` and a `MIN`;
+
+      - the **risk analyst** writes the same CTE yet again, then **compares** values in their main query.
+
+
+      All three start from scratch to prepare the same intermediate data. It is wasted time and pure redundancy: if the calculation rule changes, it will have to be fixed in three places, with the risk that the three versions drift apart.
+
+
+      ## The solution: a view as central logic
+
+
+      You take the first step (join + aggregation) out of the three queries and save it only once in the database as a view. Each analyst then queries the view instead of the physical tables and only writes their own step: the ranking for one, the max/min for another, the comparison for the third. Queries get shorter, everyone focuses on their analysis, and the shared business knowledge is centralized in the database.
+
+
+      ![Remplacer trois CTE identiques par une vue centrale réduit la redondance et la complexité du projet.](/bootcamp/figs/adv-033.png)
+
+
+      *Replacing three identical CTEs with a central view reduces redundancy and project complexity.*
+
+
+      ## View or CTE: how to choose?
+
+
+      A CTE and a view both serve to name a piece of logic, but not at the same scale:
+
+
+      | Criterion | View | CTE |
+
+      | --- | --- | --- |
+
+      | Reduced redundancy | Across **several** queries | Inside **a single** query |
+
+      | Reusability | By all queries, from all users | Only in the query that defines it |
+
+      | Lifetime of the logic | **Persisted** in the database | **Temporary**, calculated on the fly |
+
+      | Maintenance | To be managed: `CREATE`, `DROP`, updates | None: automatic cleanup at the end of the query |
+
+
+      A useful picture: a table *persists data*, a view *persists logic*. So the question to ask is: "is this logic important enough, and shared enough, to deserve being saved in the database?" If so, take it out of the CTE and make it a view. If it only makes sense in one specific query, stick with the CTE: it requires no upkeep, whereas a view is one more object to create, document, update and one day drop.'
+  lessons/sb25-s05/title:
+    h: 10055affc7
+    t: '25.5 First use case: centralizing complex logic'
+  lessons/sb25-s06/body:
+    h: 4ec2eab638
+    t: "## The syntax\n\nYou start from an ordinary query (`SELECT … FROM … WHERE …`) and wrap it in a DDL command:\n\n```sql\nCREATE VIEW nom_de_la_vue AS\n(\n    SELECT ...\n    FROM ...\n    WHERE ...\n)\n```\n\nThe form is reminiscent of a CTE: a name, the `AS` keyword, then the query in parentheses (the parentheses are optional in SQL Server, but the instructor adds them for readability). This asks the database to create an object whose content comes from this query.\n\n## Demonstration: monthly running total of sales, first with a CTE\n\n**Task.** Find the running total of sales, month by month.\n\n**Step 1: aggregate by month.** You bring each order date back to the first day of its month with `DATETRUNC(month, …)`, then sum the sales by month.\n\n```sql run\nSELECT\n    DATE_TRUNC('month', OrderDate) AS OrderMonth,\n    SUM(Sales)                  AS TotalSales\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', OrderDate)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     DATETRUNC(month, OrderDate) AS OrderMonth,\n>     SUM(Sales)                  AS TotalSales\n> FROM Sales.Orders\n> GROUP BY DATETRUNC(month, OrderDate);\n> ```\n\n| OrderMonth | TotalSales |\n| --- | --- |\n| 2025-01-01 | 105 |\n| 2025-02-01 | 195 |\n| 2025-03-01 | 80 |\n\nJanuary groups orders 1 to 4 (10 + 15 + 20 + 60), February orders 5 to 8 (25 + 50 + 30 + 90), March orders 9 and 10 (20 + 60). This is not a running total yet: you need a second step, hence a subquery or a CTE.\n\n**Step 2: the running total, in the main query.** You put the aggregation in a CTE `CTE_Monthly_Summary`, then calculate the running total with a window function: `SUM(TotalSales) OVER (ORDER BY OrderMonth)`, without `PARTITION BY` since you are accumulating over the whole period.\n\n```sql run\nWITH CTE_Monthly_Summary AS\n(\n    SELECT\n        DATE_TRUNC('month', OrderDate) AS OrderMonth,\n        SUM(Sales)                  AS TotalSales\n    FROM Sales.Orders\n    GROUP BY DATE_TRUNC('month', OrderDate)\n)\nSELECT\n    OrderMonth,\n    TotalSales,\n    SUM(TotalSales) OVER (ORDER BY OrderMonth) AS RunningTotal\nFROM CTE_Monthly_Summary\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> WITH CTE_Monthly_Summary AS\n> (\n>     SELECT\n>         DATETRUNC(month, OrderDate) AS OrderMonth,\n>         SUM(Sales)                  AS TotalSales\n>     FROM Sales.Orders\n>     GROUP BY DATETRUNC(month, OrderDate)\n> )\n> SELECT\n>     OrderMonth,\n>     TotalSales,\n>     SUM(TotalSales) OVER (ORDER BY OrderMonth) AS RunningTotal\n> FROM CTE_Monthly_Summary;\n> ```\n\n| OrderMonth | TotalSales | RunningTotal |\n| --- | --- | --- |\n| 2025-01-01 | 105 | 105 |\n| 2025-02-01 | 195 | 300 |\n| 2025-03-01 | 80 | 380 |\n\nThe running total adds to each month the total of all previous months: 105, then 105 + 195 = 300, then 300 + 80 = 380. For this single analysis, the CTE is perfectly sufficient.\n\n## Broadening the logic before turning it into a view\n\nBut a monthly sales summary interests a lot of people. Rather than letting everyone redo this aggregation, you decide to turn it into a view. Before that, you take the opportunity to broaden its scope so that it serves as many people as possible: you add the number of orders and the sum of quantities.\n\n```sql run\nSELECT\n    DATE_TRUNC('month', OrderDate) AS OrderMonth,\n    SUM(Sales)                  AS TotalSales,\n    COUNT(OrderID)              AS TotalOrders,\n    SUM(Quantity)               AS TotalQuantities\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', OrderDate)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     DATETRUNC(month, OrderDate) AS OrderMonth,\n>     SUM(Sales)                  AS TotalSales,\n>     COUNT(OrderID)              AS TotalOrders,\n>     SUM(Quantity)               AS TotalQuantities\n> FROM Sales.Orders\n> GROUP BY DATETRUNC(month, OrderDate);\n> ```\n\n| OrderMonth | TotalSales | TotalOrders | TotalQuantities |\n| --- | --- | --- | --- |\n| 2025-01-01 | 105 | 4 | 6 |\n| 2025-02-01 | 195 | 4 | 8 |\n| 2025-03-01 | 80 | 2 | 2 |\n\n## Creating the view\n\nYou copy this query into a new tab and wrap it in `CREATE VIEW`. The instructor adopts a naming convention: the `V_` prefix immediately signals that this is a view.\n\n```sql\nCREATE VIEW V_Monthly_Summary AS\n(\n    SELECT\n        DATETRUNC(month, OrderDate) AS OrderMonth,\n        SUM(Sales)                  AS TotalSales,\n        COUNT(OrderID)              AS TotalOrders,\n        SUM(Quantity)               AS TotalQuantities\n    FROM Sales.Orders\n    GROUP BY DATETRUNC(month, OrderDate)\n);\n```\n\nWhen you run it, no table is displayed: only a message saying that the command completed successfully. That is normal: it is not a `SELECT` but a DDL command; SQL Server simply reports whether the creation succeeded.\n\n## Finding and querying the view\n\n1. In Object Explorer, under `SalesDB`, right after the **Tables** folder, is the **Views** folder.\n2. The new view does not appear there right away: right-click → **Refresh** to see it.\n3. In a new tab, query it like any table:\n\n```sql\nSELECT * FROM V_Monthly_Summary;\n```\n\nThe result is exactly the four-column table above. You access the logic from a completely external query, without knowing anything about what it contains.\n\nThe monthly running total then becomes a single-step query, with no CTE or subquery:\n\n```sql\nSELECT\n    OrderMonth,\n    TotalSales,\n    SUM(TotalSales) OVER (ORDER BY OrderMonth) AS RunningTotal\nFROM V_Monthly_Summary;\n```\n\nThe result is identical to that of the CTE version (105, 300, 380). Compare the two ways of writing it: the CTE version chains two steps, while the view version goes straight to the analysis. This is exactly the benefit you are after: less complexity for whoever consumes the data."
+  lessons/sb25-s06/title:
+    h: 9cdcf2beb1
+    t: 25.6 Creating a view
+  lessons/sb25-s07/body:
+    h: 2a56175c80
+    t: "Looking at Object Explorer, you notice a detail: all our tables are called `Sales.xxx`, whereas the new view is called `dbo.V_Monthly_Summary`. When you create an object (table or view) without specifying a schema, SQL Server places it in the default schema `dbo`.\n\nTo choose the schema, you prefix the view name: `schéma.nom_vue`.\n\n```sql\nCREATE VIEW Sales.V_Monthly_Summary AS\n(\n    SELECT\n        DATETRUNC(month, OrderDate) AS OrderMonth,\n        SUM(Sales)                  AS TotalSales,\n        COUNT(OrderID)              AS TotalOrders,\n        SUM(Quantity)               AS TotalQuantities\n    FROM Sales.Orders\n    GROUP BY DATETRUNC(month, OrderDate)\n);\n```\n\nAfter refreshing the **Views** folder, you now see two views: `dbo.V_Monthly_Summary` (the first one) and `Sales.V_Monthly_Summary`, stored in the right place. Both can coexist because they are not in the same schema. The same principle applies to tables."
+  lessons/sb25-s07/title:
+    h: 26176760ad
+    t: 25.7 Putting the view in the right schema
+  lessons/sb25-s08/body:
+    h: 246ef7e795
+    t: 'We no longer need the view in the `dbo` schema. To drop a view, you use the DDL command `DROP VIEW` followed by its name (with the schema if it is not `dbo`):
+
+
+      ```sql
+
+      DROP VIEW V_Monthly_Summary;
+
+      ```
+
+
+      Since no schema was specified, it is the view in the default schema `dbo` that is targeted. The message confirms success, but Object Explorer only changes after a **Refresh**: the `dbo.V_Monthly_Summary` view is gone, and `Sales.V_Monthly_Summary` is still there. Dropping a view does not delete any data: only the definition (the query) and the metadata disappear; the tables remain intact.'
+  lessons/sb25-s08/title:
+    h: 0b84743e10
+    t: 25.8 Dropping a view
+  lessons/sb25-s09/body:
+    h: 95ec3f47db
+    t: "Suppose you want to change the query of `Sales.V_Monthly_Summary`, for example removing the `TotalQuantities` column to keep only three. If you modify the script and run `CREATE VIEW` again, SQL Server refuses: an object with this name already exists, and it does not replace anything on its own.\n\n> [!IDEA|Key takeaway]\n>\n> Other databases, such as PostgreSQL, offer `CREATE OR REPLACE VIEW`: you create the view, or replace it if it exists, without an error. SQL Server does not have this command in the form shown in the course.\n\n## Method 1: drop then recreate, in two steps\n\nYou first run `DROP VIEW Sales.V_Monthly_Summary;`, then the `CREATE VIEW` with the new logic. You destroy the view and then rebuild it.\n\n## Method 2: everything in a single run, with a T-SQL test\n\nTo do everything at once, you rely on **T-SQL** (Transact-SQL), SQL Server's own extension of SQL that adds programming features: variables, tests, and so on. The instructor does not go into this language here; he only shows the pattern to reuse:\n\n```sql\nIF OBJECT_ID('Sales.V_Monthly_Summary', 'V') IS NOT NULL\n    DROP VIEW Sales.V_Monthly_Summary;\nGO\nCREATE VIEW Sales.V_Monthly_Summary AS\nSELECT\n    DATETRUNC(month, OrderDate) AS OrderMonth,\n    SUM(Sales)                  AS TotalSales,\n    COUNT(OrderID)              AS TotalOrders\nFROM Sales.Orders\nGROUP BY DATETRUNC(month, OrderDate);\nGO\n```\n\nStep by step:\n\n1. `OBJECT_ID('Sales.V_Monthly_Summary', 'V')` queries the system catalog: it returns the ID of the object with this name (schema included) and of type `'V'` (view), or `NULL` if it does not exist.\n2. `IS NOT NULL`: if the view exists, `DROP VIEW` is run. If it is a brand-new view, there is nothing to drop and this step is skipped.\n3. `GO` marks the end of a batch: the T-SQL part is finished. This is necessary because `CREATE VIEW` must be the first statement in its batch.\n4. The `CREATE VIEW` recreates the view with the new logic.\n\nYou can run this script as many times as you like: it works whether or not the view exists. After refreshing, the view is still there, now with only three columns (`OrderMonth`, `TotalSales`, `TotalOrders`).\n\n> [!TIP|Tip]\n>\n> This is not shown in the video, but SQL Server also has `ALTER VIEW` (which replaces the definition of an existing view) and, since SQL Server 2016 SP1, `CREATE OR ALTER VIEW`, the direct equivalent of PostgreSQL's `CREATE OR REPLACE`.\n\nYou now know how to manage the entire life cycle of a view: create it, drop it and update its logic."
+  lessons/sb25-s09/title:
+    h: ed3dda81fd
+    t: 25.9 Changing a view's logic
+  lessons/sb25-s10/body:
+    h: df1a008230
+    t: 'Let''s go back to the database architecture to understand what the database engine really does at each stage of a view''s life. We follow three actors: a data engineer who creates the view (let''s call it `Top_N`), a data analyst who queries it, and the engine, which has a storage disk containing on one side the **user data** (the tables) and on the other the **system catalog** (the metadata).
+
+
+      ## 1. Creation
+
+
+      The data engineer sends her `CREATE VIEW`. The engine recognizes that it is a view and not a table. It writes two things to the system catalog: the view''s **metadata** (name, columns…) and the **text of the query** that defines it. This is the difference with a table, for which the catalog only keeps metadata. On the other hand, nothing is written to the user data area: no data is copied, neither to disk nor to the cache.
+
+
+      ## 2. Querying
+
+
+      The data analyst runs `SELECT … FROM Top_N`. The engine:
+
+
+      1. understands that it is dealing with a view and looks in the catalog not for data, but for the view''s **query**;
+
+      2. runs this query, which reads the physical table (for example `Orders`);
+
+      3. then runs the user''s query on that result;
+
+      4. returns the final result to the analyst.
+
+
+      So there really are **two queries** on each query of the view, the view''s query first, then the user''s, which explains why a view is slower than a table. The data always comes from a physical table, but the analyst only has access to the view, never to the table.
+
+
+      ## 3. Dropping
+
+
+      If the data engineer runs `DROP VIEW`, the engine erases the metadata *and* the query from the catalog. No user data is lost. Dropping a view is therefore harmless, unlike dropping a physical table such as `Orders`, which does destroy the data.
+
+
+      ![Une vue n''occupe que le catalogue système (métadonnées + requête) ; à chaque SELECT, le moteur relit la requête puis interroge la table physique.](/bootcamp/figs/adv-034.png)
+
+
+      *A view only occupies the system catalog (metadata + query); on each SELECT, the engine rereads the query and then queries the physical table.*'
+  lessons/sb25-s10/title:
+    h: '7432146577'
+    t: '25.10 Behind the scenes: how the engine executes a view'
+  lessons/sb25-s11/body:
+    h: ceccafc2a2
+    t: "In many companies, the analyst who is given access to a database discovers a difficult data model: dozens of tables with technical or cryptic names (such as `tbl_wrkfrc_dtl`, `tbl_prsnl_mstr`), endless columns, poorly documented relationships. To get anything out of it, you have to dive into the documentation, ask the experts and write multiple joins for the slightest analysis. For a non-developer, it is a nightmare. This model suits the application it was designed for very well, but as soon as the database is opened up to many analysis projects, you would have to explain to every user how to query it.\n\nThe common practice is therefore not to give direct access to this technical model. The developers, who know it well, create a few **user-friendly views**:\n\n- with clear names, in full English words, for both the views and the columns;\n- limited in number, so users do not have to join them together;\n- rich, that is, containing most of what analysts need.\n\nThe complex joins are written only once, by the experts, inside the views; users only need to write simple queries. In this way you build a kind of **data product** out of a complicated physical database.\n\n![La vue absorbe les jointures d'un modèle technique et expose un objet unique, au nom compréhensible.](/bootcamp/figs/adv-035.png)\n\n*The view absorbs the joins of a technical model and exposes a single object with an understandable name.*\n\n## Demonstration: a view that combines orders, products, customers and employees\n\n**Task.** Provide a view that brings together the details of the `Orders`, `Products`, `Customers` and `Employees` tables, so that users no longer have to join them themselves.\n\n**Step 1: start from the central table.** You begin with `SELECT * FROM Sales.Orders`: this is the table that links all the others (it contains `ProductID`, `CustomerID`, `SalesPersonID`). You then pick the columns carefully: `OrderID` (a unique identifier, useful), `OrderDate`, `Sales` and `Quantity`. The IDs `ProductID`, `CustomerID` and `SalesPersonID` are noted in a comment so you do not forget them, but they will not be displayed: an ID tells the user nothing, so you will replace it with the readable information from the related tables. Since several tables will be involved, you prefix each column with an alias (`o.` for `Orders`).\n\n**Step 2: add the products.** You join `Sales.Products` on `p.ProductID = o.ProductID` and display `Product` and `Category` instead of the ID. You choose a `LEFT JOIN`: with an `INNER JOIN`, an order without a match would disappear from the result, and you want to keep all the orders.\n\n**Step 3: add the customers.** You join `Sales.Customers` on `c.CustomerID = o.CustomerID`. Rather than two columns for first and last name, you concatenate them into a single one, `CustomerName` (a name chosen to distinguish it from the employee name to come), and rename `Country` to `CustomerCountry`. First attempt: the customer Mary has no last name, and since `'Mary' + ' ' + NULL` gives `NULL`, her full name disappears. So you protect each part with `COALESCE(…, '')`, which replaces a `NULL` with an empty string: if the last name is missing you at least keep the first name, and vice versa.\n\n**Step 4: add the employees.** The salesperson is identified by `SalesPersonID`, which you link to `e.EmployeeID` in `Sales.Employees`. You reuse the same protected concatenation (alias `e`) to get `SalesName`, and add `Department`.\n\n**Step 5: wrap it in the view**, without forgetting the `Sales` schema so it does not end up in `dbo`:\n\n```sql\nCREATE VIEW Sales.V_Order_Details AS\n(\n    SELECT\n        o.OrderID,\n        o.OrderDate,\n        p.Product,\n        p.Category,\n        COALESCE(c.FirstName, '') + ' ' + COALESCE(c.LastName, '') AS CustomerName,\n        c.Country                                                  AS CustomerCountry,\n        COALESCE(e.FirstName, '') + ' ' + COALESCE(e.LastName, '') AS SalesName,\n        e.Department,\n        o.Sales,\n        o.Quantity\n    FROM Sales.Orders AS o\n    LEFT JOIN Sales.Products AS p ON p.ProductID = o.ProductID\n    LEFT JOIN Sales.Customers AS c ON c.CustomerID = o.CustomerID\n    LEFT JOIN Sales.Employees AS e ON e.EmployeeID = o.SalesPersonID\n);\n```\n\nAfter a **Refresh** of the **Views** folder, `Sales.V_Order_Details` appears. You test it:\n\n```sql\nSELECT * FROM Sales.V_Order_Details;\n```\n\n| OrderID | OrderDate | Product | Category | CustomerName | CustomerCountry | SalesName | Department | Sales | Quantity |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | Bottle | Accessories | Kevin Brown | USA | Mary | Sales | 10 | 1 |\n| 2 | 2025-01-05 | Tire | Accessories | Mary | USA | Mary | Sales | 15 | 1 |\n| 3 | 2025-01-10 | Bottle | Accessories | Jossef Goldberg | Germany | Carol Baker | Sales | 20 | 2 |\n| 4 | 2025-01-20 | Gloves | Clothing | Jossef Goldberg | Germany | Mary | Sales | 60 | 2 |\n| 5 | 2025-02-01 | Caps | Clothing | Kevin Brown | USA | Carol Baker | Sales | 25 | 1 |\n| 6 | 2025-02-05 | Caps | Clothing | Mary | USA | Carol Baker | Sales | 50 | 2 |\n| 7 | 2025-02-15 | Tire | Accessories | Jossef Goldberg | Germany | Frank Lee | Marketing | 30 | 2 |\n| 8 | 2025-02-18 | Bottle | Accessories | Mark Schwarz | Germany | Mary | Sales | 90 | 3 |\n| 9 | 2025-03-10 | Bottle | Accessories | Kevin Brown | USA | Mary | Sales | 20 | 2 |\n| 10 | 2025-03-15 | Tire | Accessories | Mary | USA | Carol Baker | Sales | 60 | 0 |\n\n(\"Mary\" is actually `'Mary '`, with a trailing space, since her last name is replaced by an empty string.) The columns read in the order of the tables: first the order information, then the product, the customer, the salesperson, and finally the order measures. The result is wide, but everything is there: the user no longer needs to know how many tables exist or how to join them. This is a very common use of views."
+  lessons/sb25-s11/title:
+    h: ba7a0ab691
+    t: '25.11 Second use case: hiding complexity'
+  lessons/sb25-s12/body:
+    h: a5dfe46a3b
+    t: "Databases often contain sensitive information that cannot be shown to everyone. A good practice is to **protect data by means of views** before sharing it.\n\n## The problem without views\n\nTake an `Orders` table with four columns (A, B, C, D) and three rows. A manager, a data analyst and a student access it directly: they all have the same rights and see all the rows and all the columns. In a real project, this is unacceptable. You could create a copy of the table for each profile, but then you would have to keep all these tables in sync: a headache.\n\n## The solution: one view per profile\n\nYou remove everyone's direct access to the physical table and create one view per role:\n\n- `Orders_Managers`: all the rows and all the columns, since managers are allowed to see everything. Still going through a view keeps the door open: if you change your mind, you will only need to remove something from the view;\n- `Orders_Analysts`: all the rows, but only columns A, B and C; the sensitive column D is hidden. This is **column-level security**;\n- `Orders_Students`: you hide column D *and* some rows (for example row 3). You combine column-level security and **row-level security**.\n\nThese views are created in a few lines, without loading any data from one table to another.\n\n![Une vue par profil : on ne donne plus accès à la table, seulement à la vue adaptée au rôle.](/bootcamp/figs/adv-036.png)\n\n*One view per profile: access is no longer given to the table, only to the view suited to the role.*\n\n## Demonstration: a view for the European sales team\n\n**Task.** Provide the EU sales team with a view combining the details of all the tables, but excluding data related to the United States.\n\nThe first part is already done: it is the query of `V_Order_Details`. The problem is that this view shows *everything*. So you take the same query and simply add a filter on the customer's country:\n\n```sql\nCREATE VIEW Sales.V_Order_Details_EU AS\n(\n    SELECT\n        o.OrderID,\n        o.OrderDate,\n        p.Product,\n        p.Category,\n        COALESCE(c.FirstName, '') + ' ' + COALESCE(c.LastName, '') AS CustomerName,\n        c.Country                                                  AS CustomerCountry,\n        COALESCE(e.FirstName, '') + ' ' + COALESCE(e.LastName, '') AS SalesName,\n        e.Department,\n        o.Sales,\n        o.Quantity\n    FROM Sales.Orders AS o\n    LEFT JOIN Sales.Products AS p ON p.ProductID = o.ProductID\n    LEFT JOIN Sales.Customers AS c ON c.CustomerID = o.CustomerID\n    LEFT JOIN Sales.Employees AS e ON e.EmployeeID = o.SalesPersonID\n    WHERE c.Country != 'USA'\n);\n```\n\nBefore creating the view, the instructor runs the query on its own to check that the American orders have indeed disappeared. Then you create the view, refresh the **Views** folder (if it does not appear, refresh that folder directly) and test it:\n\n```sql\nSELECT * FROM Sales.V_Order_Details_EU;\n```\n\n| OrderID | OrderDate | Product | Category | CustomerName | CustomerCountry | SalesName | Department | Sales | Quantity |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 3 | 2025-01-10 | Bottle | Accessories | Jossef Goldberg | Germany | Carol Baker | Sales | 20 | 2 |\n| 4 | 2025-01-20 | Gloves | Clothing | Jossef Goldberg | Germany | Mary | Sales | 60 | 2 |\n| 7 | 2025-02-15 | Tire | Accessories | Jossef Goldberg | Germany | Frank Lee | Marketing | 30 | 2 |\n| 8 | 2025-02-18 | Bottle | Accessories | Mark Schwarz | Germany | Mary | Sales | 90 | 3 |\n\nOnly 4 orders out of 10 remain, all from German customers: the American rows are hidden, which is **row-level security**. If, in addition, you considered the `Department` column sensitive, you would only need to remove it from the view's `SELECT` to apply **column-level security**.\n\nYou now have two offerings: `V_Order_Details`, unfiltered, reserved for people allowed to see everything, and `V_Order_Details_EU`, limited to the European team's scope. Controlling who sees what becomes very simple.\n\n> [!WARNING|Warning]\n>\n> A `WHERE c.Country != 'USA'` condition also excludes rows where the country is `NULL` (a comparison with `NULL` is never true). Here no customer has a missing country, but on real data you have to decide consciously what happens to those rows. Also, the view only truly protects data if you remove users' direct access to the tables and grant them access only to the view (`GRANT SELECT` rights on the view)."
+  lessons/sb25-s12/title:
+    h: 53f0052e2d
+    t: '25.12 Third use case: data security'
+  lessons/sb25-s13/body:
+    h: '0087621e78'
+    t: 'When many users query your tables directly, any change to the physical model becomes risky. Do you want to split a table in two, rename a table, rename, add or remove columns? Every change breaks the queries, sometimes complex ones, of everyone who relies on these tables. The result: complaints, escalations, and the obligation to consult dozens of people before the slightest change. You have lost your freedom.
+
+
+      With views, the situation is reversed. You give users a view to consume, and you regain full freedom over the tables, on one condition: **update the view''s query** so that the exposed structure stays identical.
+
+
+      - A table is split in two? You add a join (or a `UNION`) in the view that rebuilds the original structure.
+
+      - An `ID` column is renamed `Key` in the table? In the view, you rename it back to `ID` with an alias.
+
+
+      Nobody notices that the physical model has changed. Exposing views rather than tables gives the developer the flexibility and agility to evolve their data model without breaking other people''s work.
+
+
+      ![La vue sert d''amortisseur : le modèle physique peut évoluer tant que la requête de la vue restitue la même structure.](/bootcamp/figs/adv-037.png)
+
+
+      *The view acts as a shock absorber: the physical model can evolve as long as the view''s query returns the same structure.*'
+  lessons/sb25-s13/title:
+    h: d74ce1dc50
+    t: '25.13 Fourth use case: flexibility and scalability'
+  lessons/sb25-s14/body:
+    h: 06bc49f493
+    t: "Tables are often designed in English: `Orders`, with columns that have English names. If an international team accesses the database, for example a large team in Germany and another in India, it can be useful to offer them a translated version of the model. You then create, on top of the same `Orders` table:\n\n- a German view, named `Bestellung` (\"order\"), whose columns are all renamed in German too;\n- a Hindi view, named after the Hindi word for \"order\", with columns in Hindi.\n\nEach team queries the view in its own language and understands the content of the database more easily. The translation boils down to a new view name and column aliases: no data is duplicated. The benefit of course depends on the number of users involved.\n\n```sql\n-- Esquisse (noms de colonnes à titre d'exemple)\nCREATE VIEW Sales.Bestellung AS\nSELECT\n    OrderID   AS BestellNr,\n    OrderDate AS Bestelldatum,\n    Sales     AS Umsatz\nFROM Sales.Orders;\n```"
+  lessons/sb25-s14/title:
+    h: e57e9b2593
+    t: '25.14 Fifth use case: offering the model in several languages'
+  lessons/sb25-s15/body:
+    h: b6bcceab49
+    t: 'This is the favorite use case of the instructor, a data warehouse specialist, and the one he recommends in every project of this kind.
+
+
+      ## The classic architecture (Inmon approach)
+
+
+      1. **The source systems**: the data is scattered across several systems (ERP, CRM, log files…).
+
+      2. **The data warehouse**: everything is extracted into a large central database, where the data is cleaned, integrated, historized… It is stored there in **physical tables**.
+
+      3. **The data marts**: connecting a reporting tool directly to the full warehouse would be too complex. So you split it into thematic subsets (by domain, by subject or by department): a *Sales* mart, a *Finance* mart… Each one serves a specific purpose, and all are fed by the warehouse.
+
+      4. **Reporting**: dashboards (Power BI, for example) connect to one or more marts.
+
+
+      ## Tables or views for data marts?
+
+
+      The good practice: build data marts with **views**. These are then called **virtual data marts**. The reasons:
+
+
+      - **Agility and speed of change**: marts concentrate a lot of business logic, which needs to be adjustable quickly;
+
+      - **Simplified maintenance**: no ETL or loading to build between the warehouse and the marts;
+
+      - **Single source of truth**: as soon as you copy data from one layer to another, maintenance becomes chaotic and requires strict quality monitoring. With views, the marts always reflect the current state of the warehouse;
+
+      - **Data consistency**, a critical issue in any data warehouse project.
+
+
+      ![Data warehouse en tables physiques, data marts construits en vues : la couche virtuelle reflète toujours l''entrepôt sans copie de données.](/bootcamp/figs/adv-038.png)
+
+
+      *Data warehouse in physical tables, data marts built as views: the virtual layer always reflects the warehouse without copying data.*'
+  lessons/sb25-s15/title:
+    h: fb60f2af03
+    t: '25.15 Sixth use case: virtual data marts in a data warehouse'
+  lessons/sb25-s16/body:
+    h: ebbd518a97
+    t: "- A view is a **virtual table** based on the result of a query, without storing data; you use it to **persist complex SQL logic** in the database.\n\n- **View versus CTE**: the view is preferable when the logic serves several queries; it reduces redundancy and complexity across the whole project, whereas the CTE only acts inside one query.\n\n- **View versus table**: the view is more flexible and easier to maintain since it stores nothing; the table remains faster.\n\n- Six use cases highlighted by the instructor:\n\n  1. centralizing complex, repeated business logic;\n  2. hiding the complexity of the physical model behind user-friendly views;\n  3. securing data by hiding sensitive columns or rows;\n  4. gaining flexibility to evolve tables without disrupting users;\n  5. offering the data model in several languages;\n  6. building virtual data marts in a data warehouse.\n\nThe next chapter will cover another way of materializing the result of a query: tables created from a query (CTAS) and temporary tables.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- A view = a named query saved in the catalog; it contains no data, and its query is run again on every query, hence results that are always up to date but a higher cost than a table.\n- Syntax: `CREATE VIEW schéma.nom AS (SELECT …)`; without a schema, the view lands in `dbo`. Dropping: `DROP VIEW schéma.nom`, with no data loss.\n- To change a view in SQL Server: `DROP` then `CREATE`, or the pattern `IF OBJECT_ID('schéma.nom', 'V') IS NOT NULL DROP VIEW …; GO` followed by `CREATE VIEW`.\n- Choose a view over a CTE when the logic is important and shared by several queries; otherwise the CTE, with no maintenance, is enough.\n- Views are used to centralize logic, hide complexity, secure data (columns with the `SELECT`, rows with the `WHERE`), absorb model changes, translate, and build virtual data marts."
+  lessons/sb25-s16/title:
+    h: 68027a3f98
+    t: 25.16 Recap
+  lessons/sb25-s17/body:
+    h: 552a7b2a1d
+    t: "1. **Does a view contain data? What happens when you run** `SELECT * FROM` **on a view?** No. The engine reads the view's query from the system catalog, runs it on the physical tables, then applies the user's query to that result before returning it.\n\n2. **In the three-level architecture, at which level are the views exposed to users, and who works at the physical level?** At the view (external) level, the most abstract one. The physical (internal) level is managed by the DBA.\n\n3. **Name three differences between a view and a table.** The table stores its data, the view does not; the view is easy to change, the table hard (migration); the table responds faster; the table is read/write, while the view is presented as read-only.\n\n4. **You created** `CREATE VIEW V_Test AS SELECT …`**. Which schema is it in? How do you place it in** `Sales` **?** In `dbo`, the default schema. You must write `CREATE VIEW Sales.V_Test AS …`.\n\n5. **You rerun a modified** `CREATE VIEW` **on an existing view. What happens, and how do you do it in a single run?** SQL Server returns an error because the object already exists. Solution:\n\n   ```sql\n   IF OBJECT_ID('Sales.V_Monthly_Summary', 'V') IS NOT NULL\n       DROP VIEW Sales.V_Monthly_Summary;\n   GO\n   CREATE VIEW Sales.V_Monthly_Summary AS ...\n   ```\n\n6. **Write a query that calculates the running total of monthly sales from** `Sales.V_Monthly_Summary`**. What is the running total in March 2025?** `SELECT OrderMonth, TotalSales, SUM(TotalSales) OVER (ORDER BY OrderMonth) AS RunningTotal FROM Sales.V_Monthly_Summary;` The running total in March is 105 + 195 + 80 = 380.\n\n7. **If you drop** `Sales.V_Order_Details`**, do you lose any orders?** No: only the query and the metadata are erased from the catalog. The `Orders`, `Customers`, etc. tables remain intact.\n\n8. **Why use** `LEFT JOIN` **and** `COALESCE` **in** `V_Order_Details` **?** `LEFT JOIN` so as not to lose any order even without a match in the other tables; `COALESCE(…, '')` because concatenating with a `NULL` gives `NULL` (the case of Mary, who has no last name).\n\n9. **Create a view for interns that shows only the orders of German customers, without the** `Sales` **or** `Department` **columns. Which types of security are you applying?**\n\n   ```sql\n   CREATE VIEW Sales.V_Order_Details_Interns AS\n   SELECT o.OrderID, o.OrderDate, p.Product, c.Country AS CustomerCountry, o.Quantity\n   FROM Sales.Orders AS o\n   LEFT JOIN Sales.Products AS p ON p.ProductID = o.ProductID\n   LEFT JOIN Sales.Customers AS c ON c.CustomerID = o.CustomerID\n   WHERE c.Country = 'Germany';\n   ```\n\n   Row-level security (the `WHERE`) and column-level security (sensitive columns left out of the `SELECT`). It returns orders 3, 4, 7 and 8.\n\n10. **Why are views recommended over tables for data marts?** They are faster to evolve, require no ETL between the warehouse and the marts, keep the data warehouse as the single source of truth and guarantee data consistency."
+  lessons/sb25-s17/title:
+    h: f494476639
+    t: 25.17 Check yourself
+  pdf_chapters/0:
+    h: 4315a0f67c
+    t: SQL Bootcamp — 25. Views
+  summary:
+    h: 12919b8b3f
+    t: This chapter opens the series devoted to the objects you can create in a database.
+  title:
+    h: efaa779edf
+    t: Views

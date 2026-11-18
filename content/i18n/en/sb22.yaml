@@ -1,0 +1,282 @@
+# Translation of sb22 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb22
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: a5d239d052
+    t: 22.1 From the ideal picture to the reality of projects
+  intro/objectives/1:
+    h: 0a75a14d14
+    t: 22.2 The challenges of working this way
+  intro/objectives/2:
+    h: 80a5c6d68f
+    t: 22.3 Five techniques to address them
+  intro/objectives/3:
+    h: f1a01d665b
+    t: 22.4 Database architecture, simplified
+  intro/objectives/4:
+    h: f22f9e5064
+    t: 22.5 What happens when you run a SELECT
+  intro/objectives/5:
+    h: cbe5cbf592
+    t: Check yourself
+  lessons/sb22-s00/body:
+    h: 71fafb6273
+    t: 'This section opens the "advanced" part of the course. Before studying subqueries, CTEs, views, temporary tables and CTAS one by one, the instructor takes a step back: why do you need these tools in a real data project, and what happens inside the server when a query is run? These two questions set the frame for everything that follows.'
+  lessons/sb22-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb22-s01/body:
+    h: 9e7b1d90d7
+    t: '## The simplified scenario
+
+
+      In the simplest view, a database is maintained by an **administrator (DBA)** who takes care of its structure, and a user sends it an SQL query. The server runs the query and returns a result that the user reads on screen. One request, one response: this is the mental model you have had so far in the course.
+
+
+      ## What happens in a real company
+
+
+      In a real project, the same database is queried by a crowd of people with different jobs, each with their own scripts, often long and complex:
+
+
+      - **business analysts** (for example a financial analyst, a risk manager) who write big blocks of SQL to produce their reports, each in their own department and for their own project;
+
+      - **a data engineer** who builds a **data warehouse**: a first script *extracts* the data from the database, a second one *transforms* it (filtering, cleaning, aggregating), a third one *loads* the result into the warehouse. This is the ETL pipeline (Extract, Transform, Load). The data warehouse is a special database that gathers data from several sources to make analysis and reporting easier; the whole forms a **business intelligence** system;
+
+      - **a data analyst** who in turn queries the warehouse, or prepares the data before loading it into a visualization tool such as Power BI;
+
+      - **a data scientist** who extracts and prepares data to train machine learning models;
+
+      - and **chained** queries: one analyst''s result becomes the input of another query that feeds a dashboard or an Excel export.
+
+
+      Everyone wants to answer questions from the same data, and the instructor insists: even this busy picture is still a simplification of what you see in the field.
+
+
+      ![Dans un vrai projet, de nombreux profils interrogent directement la même base, chacun avec ses scripts.](/bootcamp/figs/adv-001.png)
+
+
+      *In a real project, many profiles query the same database directly, each with their own scripts.*'
+  lessons/sb22-s01/title:
+    h: a5d239d052
+    t: 22.1 From the ideal picture to the reality of projects
+  lessons/sb22-s02/body:
+    h: 6a25ad88d6
+    t: 'When you look at this landscape from a little distance, several problems jump out:
+
+
+      | Challenge | What happens in practice |
+
+      | --- | --- |
+
+      | **Redundancy** | Nobody coordinates. When you compare the scripts side by side, you find the same logic rewritten again and again (same joins, same calculations). The effort is duplicated, and since not everyone has the same level in SQL, some versions of this logic are wrong. |
+
+      | **Performance** | Without optimization, everything is slow everywhere: loading the warehouse takes hours, the analyst''s query tens of minutes, preparing the report another half hour… Big, complex queries written without method cannot be fast. |
+
+      | **Complexity** | The physical model of the database was designed for an application, with many tables and relationships that only its developers understand. Analysts first have to decipher it and bombard the database team with questions ("how do I link table A to table B?", "where is this column?", "why are my numbers wrong?"). |
+
+      | **Hard maintenance** | Huge, duplicated and poorly understood queries are painful to fix and to evolve. |
+
+      | **Database stress** | Constantly running big queries, often with errors, loads the server to the point that it can go down. |
+
+      | **Security** | Giving every analyst direct access to the physical tables is not acceptable: you need to be able to protect tables, some columns, some rows. |'
+  lessons/sb22-s02/title:
+    h: 0a75a14d14
+    t: 22.2 The challenges of working this way
+  lessons/sb22-s03/body:
+    h: 8254ce627f
+    t: 'There are many remedies, but the course focuses on five SQL techniques, each of which will get its own section:
+
+
+      1. **subqueries**;
+
+      2. **CTEs** (*Common Table Expressions*);
+
+      3. **views**;
+
+      4. **temporary tables** (*temp tables*);
+
+      5. **CTAS** (*Create Table As Select*: creating a table from the result of a query).
+
+
+      To choose well between them, you need to know where each one "lives" in the server and what the database really does when you use them. Hence the detour through architecture.'
+  lessons/sb22-s03/title:
+    h: 80a5c6d68f
+    t: 22.3 Five techniques to address them
+  lessons/sb22-s04/body:
+    h: 111b7b95c9
+    t: '## Client side and server side
+
+
+      There are always two sides. The **client** is you: you write a query in a tool such as SSMS. The **server** is where the database lives. It contains several components, the most important of which is the **database engine**: the "brain" that receives each query and handles storing, reading and managing the data.
+
+
+      ## Two types of storage: disk and cache
+
+
+      |   | Disk (disk storage) | Cache |
+
+      | --- | --- | --- |
+
+      | Analogy | Your PC''s hard drive: long-term memory | Your PC''s RAM: short-term memory |
+
+      | Duration | Permanent, survives a system shutdown | Temporary, data does not stay there long |
+
+      | Capacity | Large | Limited to the most frequently used data |
+
+      | Speed | Slow for both reading and writing | Very fast |
+
+
+      This is a classic trade-off between speed, volume and retention time.
+
+
+      ## The three areas of the disk
+
+
+      On disk, the database spreads its information across three areas with very distinct roles.
+
+
+      **1. User data.** This is the main content: the business information that users care about. In `SalesDB`, these are the tables visible in the Object Explorer: `Sales.Customers`, `Sales.Employees`, `Sales.Orders`… A `SELECT * FROM Sales.Orders` displays user data. As a user, you generally do not worry about the rest of the database''s content.
+
+
+      **2. The system catalog.** This is the area where the database stores information about itself, a kind of architect''s blueprint that is constantly kept up to date. It contains the **metadata**, that is, "data about data". When you created `Sales.Customers` with its columns and then inserted five customers, those five rows are your data. But at the same time, the server recorded the description of the table: its name, the name of each column, its type, its length, whether it accepts NULL, etc. Each table thus has a "twin" that describes its structure, and you likewise find metadata about the schemas and the database itself.
+
+
+      This metadata does not appear in the Object Explorer, but you can query it through a hidden system schema, `INFORMATION_SCHEMA`, which exposes a set of ready-to-use views (`TABLES`, `COLUMNS`, `VIEWS`…). When you type `INFORMATION_SCHEMA.` in SSMS, autocomplete offers the list of these views.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      ```
+
+
+      The result has one row per column of each table in the database. Here is, among other columns, what you see for the `Customers` table (based on the `SalesDB` creation script):
+
+
+      | TABLE_SCHEMA | TABLE_NAME | COLUMN_NAME | ORDINAL_POSITION | DATA_TYPE | CHARACTER_MAXIMUM_LENGTH | IS_NULLABLE |
+
+      | --- | --- | --- | --- | --- | --- | --- |
+
+      | Sales | Customers | CustomerID | 1 | int | NULL | NO |
+
+      | Sales | Customers | FirstName | 2 | varchar | 50 | YES |
+
+      | Sales | Customers | LastName | 3 | varchar | 50 | YES |
+
+      | Sales | Customers | Country | 4 | varchar | 50 | YES |
+
+      | Sales | Customers | Score | 5 | int | NULL | YES |
+
+
+      You can see the order of the columns, their type, their size and whether they are mandatory or not. To simply get the list of tables, you just need to remove duplicate table names:
+
+
+      ```sql run
+
+      SELECT DISTINCT TABLE_NAME
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      ```
+
+
+      On a freshly created `SalesDB` database, you get the five tables `Customers`, `Employees`, `Orders`, `OrdersArchive` and `Products`. The video also shows a few forgotten test tables: this is precisely a practical use of the catalog, spotting what is lying around in the database so you can clean up. The catalog serves first and foremost the engine itself, which uses it to quickly find the structure of each table and each column.
+
+
+      **3. Temporary data.** This is a workspace the database uses for short-lived tasks, such as processing a query or sorting data; once the task is finished, the database cleans up this space. Temporary tables are not in `SalesDB`: in SSMS, you need to open **System Databases** → **tempdb** → **Temporary Tables**. The folder is empty as long as you have not created any temporary table; it will fill up in the section dedicated to them.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Locally, you have all the rights and can explore the system databases. In a real project, a user or a developer generally has no access to them: they are reserved for administrators.'
+  lessons/sb22-s04/title:
+    h: f1a01d665b
+    t: 22.4 Database architecture, simplified
+  lessons/sb22-s05/body:
+    h: 8cb7506339
+    t: 'Let''s take the `Orders` table: its rows are stored in the user data area, and its description in the catalog. From the client, you send:
+
+
+      ```sql run
+
+      SELECT * FROM Sales.Orders
+
+      ```
+
+
+      1. The query goes to the server and the engine takes charge of it.
+
+      2. The engine first checks whether the requested data is in the **cache**: if so, the response is very fast.
+
+      3. Here, it is not: so the engine fetches it from the **disk**, in the user data area.
+
+      4. The query is run and the result is sent back to the client, who sees the content of the table displayed.
+
+
+      ![Architecture simplifiée : le moteur cherche d''abord dans le cache, puis sur le disque (zone des données utilisateur), et renvoie le résultat au client.](/bootcamp/figs/adv-002.png)
+
+
+      *Simplified architecture: the engine looks in the cache first, then on the disk (user data area), and sends the result back to the client.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Keep this diagram in mind for the following sections: the big difference between subqueries, CTEs, views, temporary tables and CTAS lies precisely in where their result lives (in memory for the duration of the query, in the catalog as a definition, in tempdb or in the user data area).
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - In a real project, many profiles (analysts, data engineers, data scientists) query the same database with complex queries.
+
+      - This leads to redundancy, slowness, complexity, hard maintenance, server overload and security risks.
+
+      - Five techniques address this: subqueries, CTEs, views, temporary tables and CTAS.
+
+      - The engine reads the cache first (fast, temporary), otherwise the disk (slow, permanent).
+
+      - The disk contains three areas: user data, the system catalog (metadata, which you can query through `INFORMATION_SCHEMA`) and temporary data (`tempdb`).'
+  lessons/sb22-s05/title:
+    h: f22f9e5064
+    t: 22.5 What happens when you run a SELECT
+  lessons/sb22-s06/body:
+    h: 92a687c668
+    t: '1. **Name three problems that appear when many users each write their own queries on the database.** Answer: for example redundant logic, poor performance, the complexity of the model to understand (also: hard maintenance, database stress, security).
+
+      2. **What are the five techniques presented to address them?** Answer: subqueries, CTEs, views, temporary tables, CTAS.
+
+      3. **What is the difference between the cache and the disk?** Answer: the cache is fast but temporary and limited in size; the disk is slow but permanent and has a large capacity.
+
+      4. **What is metadata? Give an example.** Answer: data that describes other data, for example the `int` type of the `CustomerID` column or the fact that `Score` accepts NULL.
+
+      5. **Write a query that lists all the columns of the** `Orders` **table with their type.** Answer: `SELECT COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = ''Orders'';`
+
+      6. **Where do you find temporary tables in SSMS?** Answer: in System Databases → tempdb → Temporary Tables, and not in the user database.
+
+      7. **What does the engine do first when it receives a** `SELECT`**?** Answer: it checks whether the data is in the cache; if not, it reads it from the disk.'
+  lessons/sb22-s06/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 7cbc9bacb6
+    t: 'SQL Bootcamp — 22. Advanced SQL techniques: overview'
+  summary:
+    h: 29648c101a
+    t: This section opens the "advanced" part of the course.
+  title:
+    h: dc211220c7
+    t: 'Advanced SQL techniques: overview'

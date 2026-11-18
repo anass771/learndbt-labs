@@ -1,0 +1,257 @@
+# Translation of sb11 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb11
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 7c5b4f235d
+    t: 11.1 Why do we need functions?
+  intro/objectives/1:
+    h: 717a22a6ff
+    t: '11.2 The two main families: one row or several rows'
+  intro/objectives/2:
+    h: 2cb32c9d2b
+    t: 11.3 Nesting functions
+  intro/objectives/3:
+    h: 61dcae6d73
+    t: 11.4 Overview of the function categories
+  intro/objectives/4:
+    h: cbe5cbf592
+    t: Check yourself
+  lessons/sb11-s00/body:
+    h: b5102c8826
+    t: 'This short introductory chapter serves as a roadmap for the rest of the course: before studying functions one by one (strings, numbers, dates, NULL values, aggregates, windows), we define what a function is, distinguish the two main families and learn how to combine several functions together.'
+  lessons/sb11-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb11-s01/body:
+    h: 46d7f7230a
+    t: 'Once the data is stored in tables, the work is only beginning. Depending on the situation, you need to:
+
+
+      - **manipulate** values (change their form, extract a piece of them, combine them);
+
+      - **aggregate and analyze** the data to derive metrics, trends and reports from it;
+
+      - **clean** poor-quality data (stray spaces, missing values, inconsistent formats);
+
+      - **transform** the data to answer a specific question or prepare it for another step.
+
+
+      For all these tasks, SQL provides a central tool: the function.
+
+
+      ## Definition
+
+
+      A **function** is a block of code that is already written and shipped with the database engine. You give it one or more **input values**, it performs some processing, then it returns an **output value**. You don''t need to know how it is programmed inside: you just need to know its name, what it expects and what it returns.
+
+
+      ![Une fonction reçoit une entrée, la traite et renvoie un résultat.](/bootcamp/figs/int-039.png)
+
+
+      *A function receives an input, processes it and returns a result.*'
+  lessons/sb11-s01/title:
+    h: 7c5b4f235d
+    t: 11.1 Why do we need functions?
+  lessons/sb11-s02/body:
+    h: 9a3ed953d5
+    t: 'Every SQL function falls into one of two categories, depending on the amount of data it consumes to produce its result.
+
+
+      ## Single-row functions
+
+
+      They work on **a single value at a time** and return a single value. If you apply them to a column, they run separately for each row: row 1 gives one result, row 2 another, and so on. The number of rows in the result does not change. Example: `LOWER(''MARIA'')` returns `''maria''`. These are also called **row-level calculations**.
+
+
+      ## Multi-row functions
+
+
+      They receive **a set of values** (several rows) and summarize them into **a single value**. Example: `SUM` applied to the values 30, 10, 20 and 40 returns 100. Four rows go in, a single value comes out: this is an **aggregation**.
+
+
+      ![Fonction mono-ligne (LOWER) contre fonction multi-lignes (SUM).](/bootcamp/figs/int-040.png)
+
+
+      *Single-row function (LOWER) versus multi-row function (SUM).*
+
+
+      |   | Single-row | Multi-row |
+
+      | --- | --- | --- |
+
+      | Input | one value (one row) | a set of values (several rows) |
+
+      | Output | one value per row | one value for the whole set (or per group) |
+
+      | Number of rows in the result | unchanged | reduced (except window functions) |
+
+      | Examples | `LOWER`, `LEN`, `ROUND` | `SUM`, `AVG`, `COUNT` |'
+  lessons/sb11-s02/title:
+    h: 717a22a6ff
+    t: '11.2 The two main families: one row or several rows'
+  lessons/sb11-s03/body:
+    h: 7fced1b5b2
+    t: 'A single function is not always enough: you often have several successive operations to apply to the same value. The solution is to **nest** functions, that is, to place one function call inside another. This technique is not specific to SQL; you find it in every programming language.
+
+
+      ## The assembly line principle
+
+
+      Let''s take the value `''Maria''` and two operations:
+
+
+      1. extract the first two characters with `LEFT`: you get `''Ma''`;
+
+      2. convert this result to lowercase with `LOWER`: you get `''ma''`.
+
+
+      The intermediate value `''Ma''` plays a double role: it is the **output** of the first function and the **input** of the second. You can picture a factory where a part moves from one workstation to the next: each station receives what the previous one produced, transforms it, and passes it on to the next.
+
+
+      ![Deux fonctions enchaînées : LEFT puis LOWER.](/bootcamp/figs/int-041.png)
+
+
+      *Two chained functions: LEFT then LOWER.*
+
+
+      ## How to write it, step by step
+
+
+      You build the expression from the inside out:
+
+
+      1. You write the first function on its own: `LEFT(''Maria'', 2)`.
+
+      2. To apply a second operation to it, you write the name of the second function on the left and wrap everything before it in parentheses: `LOWER(LEFT(''Maria'', 2))`.
+
+      3. If you need a third operation, for example counting the characters, you do it again: `LEN(LOWER(LEFT(''Maria'', 2)))`.
+
+
+      ```sql run
+
+      SELECT LENGTH(LOWER(LEFT(''Maria'', 2))) AS resultat
+
+      -- LEFT(''Maria'', 2)  -> ''Ma''
+
+      -- LOWER(''Ma'')       -> ''ma''
+
+      -- LENGTH(''ma'')         -> 2
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT LEN(LOWER(LEFT(''Maria'', 2))) AS resultat;
+
+      > -- LEFT(''Maria'', 2)  -> ''Ma''
+
+      > -- LOWER(''Ma'')       -> ''ma''
+
+      > -- LEN(''ma'')         -> 2
+
+      > ```
+
+
+      ## Execution order
+
+
+      SQL always evaluates the **innermost** function **first**, then works its way outward. Here: `LEFT` first, then `LOWER`, and finally `LEN`, which returns `2`. So you read it from right to left (or from the center to the edges), the reverse of the writing order.
+
+
+      ![Fonctions imbriquées : l''exécution part du centre et se propage vers l''extérieur.](/bootcamp/figs/int-042.png)
+
+
+      *Nested functions: execution starts from the center and spreads outward.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To write a nested expression without getting lost, test each step separately in a `SELECT` (first `LEFT` on its own, then `LOWER(LEFT(...))`…), and count the parentheses: there must be as many closing ones as opening ones.'
+  lessons/sb11-s03/title:
+    h: 2cb32c9d2b
+    t: 11.3 Nesting functions
+  lessons/sb11-s04/body:
+    h: 79d24f0962
+    t: 'SQL offers hundreds of functions. To find your way around, they are split into subgroups, which the course will go through one by one.
+
+
+      ![Arborescence des fonctions SQL étudiées dans le cours.](/bootcamp/figs/int-043.png)
+
+
+      *Tree of the SQL functions studied in the course.*
+
+
+      - **Single-row functions**: **string** functions, **numeric** functions, **date and time** functions, **NULL handling** functions.
+
+      - **Multi-row functions**: the **simple aggregate functions** (`SUM`, `COUNT`, `AVG`…), which are the basics, and the more advanced **window functions** (also called analytic functions).
+
+
+      ## Who uses what?
+
+
+      The two families do not come into play at the same point in the work on the data:
+
+
+      - Single-row functions are mainly used to **prepare** the data: cleaning, correcting, transforming, formatting. This is the daily work of the **data engineer**, who builds clean, usable data.
+
+      - Multi-row functions are used to **analyze** this prepared data: totals, averages, rankings, comparisons. This is the tool for almost every task of the **data analyst**.
+
+
+      In other words, the first group feeds the second: you prepare with single-row functions, then aggregate with multi-row functions. Mastering both lets you do just about anything you want with your data.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - A function is a built-in block of code that takes one or more values as input and returns a result.
+
+      - Single-row functions: one value goes in, one value comes out, for each row (e.g. `LOWER`).
+
+      - Multi-row functions: several rows go in, a single value comes out (e.g. `SUM`).
+
+      - You can nest functions; the innermost one runs first and its output becomes the input of the next one.
+
+      - Single-row = strings, numbers, dates, NULL (data preparation); multi-row = aggregates and windows (analysis).'
+  lessons/sb11-s04/title:
+    h: 61dcae6d73
+    t: 11.4 Overview of the function categories
+  lessons/sb11-s05/body:
+    h: 42aa6c0df3
+    t: '1. **What is the difference between a single-row function and a multi-row function?** Answer: the first processes one value at a time and returns one result per row; the second summarizes a set of rows into a single value.
+
+      2. **Which family does** `SUM` **belong to? And** `UPPER` **?** Answer: `SUM` is multi-row (aggregation); `UPPER` is single-row (string function).
+
+      3. **What does** `LOWER(LEFT(''Maria'', 2))` **return?** Answer: `''ma''`: `LEFT` gives `''Ma''`, then `LOWER` converts it to lowercase.
+
+      4. **In** `LEN(LOWER(LEFT(''Maria'', 2)))`**, which function runs last, and what is the result?** Answer: `LEN`, the outermost one; the result is 2.
+
+      5. **Write an expression that converts** `''sql''` **to uppercase and then computes its length.** Answer: `LEN(UPPER(''sql''))`, which is 3.
+
+      6. **Name the four subgroups of single-row functions.** Answer: strings, numeric, dates and times, NULL handling.
+
+      7. **What are the two subgroups of multi-row functions?** Answer: simple aggregate functions and window (analytic) functions.'
+  lessons/sb11-s05/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 021d5a9c9d
+    t: SQL Bootcamp — 11. SQL functions
+  summary:
+    h: 7899f15302
+    t: 'This short introductory chapter serves as a roadmap for the rest of the course: before studying functions one by one (strings, numbers, dates, NULL values, aggregates, windows), we define what a funct'
+  title:
+    h: cf7f939a5e
+    t: SQL functions

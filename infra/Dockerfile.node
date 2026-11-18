@@ -8,7 +8,9 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY services/workspace/package.json services/workspace/
-RUN npm ci --workspace apps/api --workspace services/workspace --include-workspace-root
+# Production dependencies only: test and build tools (smtp-server, typescript, @types…) stay out of the image.
+# tsx is a production dependency: it runs the API and the Workspace Service.
+RUN npm ci --omit=dev --workspace apps/api --workspace services/workspace --include-workspace-root
 COPY content content
 COPY apps/api apps/api
 COPY services/workspace services/workspace

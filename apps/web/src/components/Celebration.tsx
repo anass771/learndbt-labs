@@ -18,7 +18,8 @@ export interface CelebrationData {
 type Listener = (c: CelebrationData[], badges: BadgeData[]) => void;
 const listeners = new Set<Listener>();
 /** Shows the congratulations (and the badges earned with them); badges alone are announced with a toast. */
-export const celebrate = (list?: CelebrationData[] | null, badges?: BadgeData[] | null) => {
+export const celebrate = (all?: CelebrationData[] | null, badges?: BadgeData[] | null) => {
+  const list = all?.filter((c) => c.kind !== 'lesson');   // finishing a lesson shows nothing; the chapter, lab, etc. still do
   if (list?.length || badges?.length) listeners.forEach((l) => l(list ?? [], badges ?? []));
 };
 

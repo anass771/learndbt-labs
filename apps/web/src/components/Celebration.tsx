@@ -97,9 +97,12 @@ function pickGif(c: CelebrationData) {
 }
 const gifUrl = (g: Gif) => (g.file ? `/celebrations/${g.file}` : `https://media.giphy.com/media/${g.id}/giphy.gif`);
 
+/** The animated GIF is kept for the big moments: a finished lab, a finished chapter (module) and above. Lessons and quizzes get the emoji only. */
+const GIF_KINDS = new Set<CelebrationData['kind']>(['lab', 'capstone', 'module', 'phase', 'plan']);
+
 function Sticker({ c, emoji }: { c: CelebrationData; emoji: string }) {
   const [gif] = useState(() => pickGif(c));
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>(GIF_KINDS.has(c.kind) ? 'loading' : 'failed');
   return (
     <div className="celebration-sticker">
       {state !== 'ready' && <div className="celebration-emoji" aria-hidden="true">{emoji}</div>}

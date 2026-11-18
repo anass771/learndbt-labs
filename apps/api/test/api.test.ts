@@ -309,7 +309,7 @@ describe('learning journey', () => {
     const en = (await as('GET', '/api/lessons/c00-s01')).json();
     assert.match(en.lesson.body_md, /^This book has one purpose/);
     assert.match(fr.lesson.body_md, /^Ce livre a un seul but/);
-    assert.equal(fr.lesson.title, '0.1 Bienvenue, Adnane');
+    assert.equal(fr.lesson.title, '0.1 Bienvenue');
     assert.ok(fr.translated && en.translated, 'chapter 0 exists in both languages');
     // The links and the code of the lesson are untouched.
     assert.ok(fr.lesson.body_md.includes('/app/lessons/c00-s07'));

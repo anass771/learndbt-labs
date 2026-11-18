@@ -1,0 +1,559 @@
+# Translation of sb30 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb30
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 3220c64120
+    t: 30.1 What is an index?
+  intro/objectives/1:
+    h: ec004431ab
+    t: 30.2 Overview of index types
+  intro/objectives/2:
+    h: 1e80620d10
+    t: '30.3 Without an index: data pages and the "heap" structure'
+  intro/objectives/3:
+    h: c2ef953294
+    t: 30.4 The clustered index
+  intro/objectives/4:
+    h: 13bddf1bb9
+    t: 30.5 The non-clustered index
+  intro/objectives/5:
+    h: 43abffb4bc
+    t: '30.6 Clustered or non-clustered index: the comparison'
+  intro/objectives/6:
+    h: 3193a2d73b
+    t: 30.7 Creating and dropping a clustered or non-clustered index
+  intro/objectives/7:
+    h: f0d6384fcf
+    t: 30.8 The composite index and the leftmost prefix rule
+  lessons/sb30-s00/body:
+    h: 598a067980
+    t: 'This chapter opens the part of the course dedicated to performance. You learn what an index is, how SQL Server physically arranges data on disk, how it builds its different types of indexes (clustered, non-clustered, columnstore, unique, filtered) and, above all, how to choose, monitor and maintain these indexes over time. The instructor insists on an idea that will come up again and again: an index is never free. It speeds up some operations and slows down others; the whole art is to find the right trade-off for the way the table is actually used.'
+  lessons/sb30-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb30-s01/body:
+    h: fa77fb2cea
+    t: 'An **index** is a **data structure** that the database builds next to (or around) a table to quickly find the rows you are looking for, without having to go through everything. Its only purpose is to speed up queries, and its value grows with the size of the table: on ten rows, you see no difference; on millions, it is often the difference between an instant response and a wait of several minutes.
+
+
+      ## Two analogies to pin down the idea
+
+
+      - **The index of a book.** To find a specific topic in a big book, you do not turn the pages one by one: you look at the index at the end, which points you straight to the right page number. A database index plays exactly this role for the rows of a table.
+
+      - **The map of a large hotel.** Imagine you are looking for room 5001 in a huge hotel with no signs at all: you would have to walk every floor and check every door. Fortunately, the rooms are numbered according to a system (building, floor, corridor) and the front desk hands you a map. By following the map and a few signs, you reach your room in a few minutes. The database needs the same kind of "map" to locate a row without inspecting everything.
+
+
+      ## The right question to ask first
+
+
+      If someone asks "how do I speed up my big table with indexes?", the instructor''s first answer is another question: **what exactly do you do with this table?** Do you look up specific values in it (finding a customer, an order)? Do you run heavy analyses with aggregations over millions of rows? Do you constantly write new rows to it? There are several families of indexes precisely because these uses are different: an index that is excellent for one can be useless, or even harmful, for another.'
+  lessons/sb30-s01/title:
+    h: 3220c64120
+    t: 30.1 What is an index?
+  lessons/sb30-s02/body:
+    h: 8806b1f265
+    t: 'The instructor sorts indexes into **three categories**, depending on the criterion you look at:
+
+
+      ![Les trois façons de classer les index présentées dans le cours.](/bootcamp/figs/adv-059.png)
+
+
+      *The three ways of classifying indexes presented in the course.*
+
+
+      1. **By structure**: how the database organizes the data and the references to it. Two types: the **clustered** index and the **non-clustered** index. These are the most important ones to understand.
+
+      2. **By storage**: how the data is physically written to disk. Two types: the **rowstore** index (row-based storage) and the **columnstore** index (column-based storage).
+
+      3. **By function**: a particular role added to the index. Two types: the **unique** index and the **filtered** index.
+
+
+      Each type has its strengths, but none is free: some speed up reading, others penalize inserts and updates less. The rest of the chapter details each type, how SQL Server builds it and how to create it.'
+  lessons/sb30-s02/title:
+    h: ec004431ab
+    t: 30.2 Overview of index types
+  lessons/sb30-s03/body:
+    h: fe0a34315c
+    t: 'Before seeing what an index brings, you need to understand how a table is stored when it has none.
+
+
+      ## What you see and what is actually stored
+
+
+      On the client side, a table looks like a spreadsheet: rows and columns. On disk, it is different. The data is written to a **data file** (extension `.mdf` for SQL Server), and this file is divided into blocks called **pages**. The file contains different kinds of pages: data pages, index pages, etc.
+
+
+      ## The page: the unit of storage
+
+
+      A **page** is the smallest unit of storage SQL Server works with: a fixed-size block of **8 KB**. It can hold table rows, metadata, index entries… A key point: SQL Server never reads an isolated "column" or "row" from disk; it always reads and writes **whole pages**, then uses the rows they contain. The two kinds of pages we are interested in here are the **data page** and the **index page**.
+
+
+      ## Anatomy of a data page
+
+
+      - **The header** (*page header*), of fixed size: 96 bytes. It contains metadata, in particular the page identifier, written `numéro_de_fichier:numéro_de_page`, for example `1:150` (file 1, page 150).
+
+      - **The row area**, of variable size: this is where the actual rows of the table are stored. SQL Server puts as many of them as possible in the page; the number depends on the size of a row. Very wide rows (many columns, long text) mean few rows per page, and therefore more pages to read. What is not used remains free space.
+
+      - **The offset array**, at the end of the page: a small directory that indicates at which position (in bytes from the start of the page) each row begins. Thanks to it, SQL Server reaches a specific row without rereading the whole page.
+
+
+      ![Une page de données de 8 Ko : en-tête, lignes, espace libre et tableau des décalages (la ligne 1 commence à l''octet 96, la ligne 2 à 118, la ligne 3 à 140).](/bootcamp/figs/adv-060.png)
+
+
+      *An 8 KB data page: header, rows, free space and offset array (row 1 starts at byte 96, row 2 at 118, row 3 at 140).*
+
+
+      ## A table without an index: the heap
+
+
+      Let''s take a `Customers` table of 20 customers and assume, for simplicity, that a page can hold five rows. Without an index, SQL Server stores the rows **in the order they arrive**: if you first insert customers 12, 5, 15, 6 and 7, they fill the first page in that order. When the page is full, it opens a new one for the next five, and so on until there are four pages. Result: the IDs are scattered with no order at all from one page to the next.
+
+
+      ![Une table « heap » de 20 clients répartis sur quatre pages, sans ordre. Pour trouver le client 14, SQL Server doit lire les quatre pages.](/bootcamp/figs/adv-061.png)
+
+
+      *A "heap" table of 20 customers spread over four pages, in no order. To find customer 14, SQL Server has to read all four pages.*
+
+
+      A table without a clustered index is therefore called a **heap**: the rows are stored in it in no particular order. This is not a flaw in itself:
+
+
+      - **Very fast writes**: SQL Server has nothing to sort or reorganize, it simply drops the new row wherever there is room.
+
+      - **Slow reads**: to find a value, it has no landmarks.
+
+
+      The instructor compares the heap to a drawer into which you throw your papers any old way: putting a paper away takes a second, but finding a specific document later forces you to dig through everything.
+
+
+      ## Reading from a heap: the full table scan
+
+
+      Let''s look for customer no. 14. SQL Server does not know where it is; so it loads page 1:100 and examines its five rows: nothing. It moves on to 1:101: nothing. Same for 1:102. Only in the fourth page, 1:103, after examining four more rows, does it finally find Sophia. Outcome: **four pages read and nineteen rows examined** for a single customer. This page-by-page, row-by-row pass is called a **full table scan**. On 20 rows, it is nothing; on hundreds of thousands or millions of rows, it is extremely expensive. This is precisely the problem indexes are there to solve.'
+  lessons/sb30-s03/title:
+    h: 1e80620d10
+    t: '30.3 Without an index: data pages and the "heap" structure'
+  lessons/sb30-s04/body:
+    h: 26ad65e2ca
+    t: '## Step 1: physically sorting the data
+
+
+      Let''s create a clustered index on the `ID` column of our customers. The first thing SQL Server does is **physically sort all the rows** by this column and rewrite them into the pages in that order: the first page contains customers 1 to 5, the second 6 to 10, the third 11 to 15, the last 16 to 20. The smallest values are in the first page, the largest in the last. If the data was stored any old way, everything has to be reordered from scratch.
+
+
+      ## Step 2: building a B-tree
+
+
+      Next, SQL Server builds a structure above the pages called a **B-tree** (*balanced tree*). It is a hierarchy shaped like an upside-down tree:
+
+
+      - at the top, a single **root node**;
+
+      - in the middle, one or more levels of **intermediate nodes**;
+
+      - at the bottom, the **leaf nodes**.
+
+
+      To find a value, you start from the root and go down from branch to branch: at each level, you rule out a large part of the data.
+
+
+      ![Le principe de l''arbre B : une racine, des niveaux intermédiaires, des feuilles.](/bootcamp/figs/adv-062.png)
+
+
+      *The principle of the B-tree: a root, intermediate levels, leaves.*
+
+
+      ## What each level contains in a clustered index
+
+
+      - **The leaves contain the data itself**: they are the sorted data pages. This is the main characteristic of the clustered index: the table *is* the leaf level of the index.
+
+      - **The intermediate nodes are index pages**. An index page does not contain complete rows, only **key → pointer** pairs to another page. For example, index page 1:200 says: "key 1 → page 1:100" and "key 6 → page 1:101", in other words "IDs 1 to 5 are in page 1:100, those from 6 to 10 in page 1:101". A second index page, 1:201, does the same for 11-15 (page 1:102) and 16-20 (page 1:103).
+
+      - **The root is also an index page** (1:300) that points to the intermediate pages: "IDs 1 to 10 → page 1:200", "IDs 11 to 20 → page 1:201".
+
+
+      An important remark: there is **not one pointer per row**, but one pointer per **group** of consecutive rows, per "bundle". It is this grouping (*cluster*) that gives the clustered index its name. It is only possible because the data is physically sorted.
+
+
+      ![Index cluster sur ID : les feuilles sont les pages de données triées. En rouge, le chemin suivi pour trouver le client 14 (racine → 1:201 → page 1:102).](/bootcamp/figs/adv-063.png)
+
+
+      *Clustered index on ID: the leaves are the sorted data pages. In red, the path followed to find customer 14 (root → 1:201 → page 1:102).*
+
+
+      ## Looking up customer 14 with the clustered index
+
+
+      1. SQL Server opens the root 1:300. 14 belongs to the 11-20 range: it follows the pointer to index page 1:201.
+
+      2. In 1:201, 14 lies between 11 and 15: the pointer leads to data page 1:102.
+
+      3. It opens 1:102 and finds row 14, Sophia, directly.
+
+
+      Three "hops" are enough, and **a single data page** is read, compared with four in the heap. You could object that three pages are still read in total. But reading an index page (simple key/pointer pairs) is much lighter than reading a data page full of complete rows. And above all, the gap widens with volume: in a heap, the number of pages read grows with the size of the table, whereas the depth of a B-tree stays very small even for millions of rows.'
+  lessons/sb30-s04/title:
+    h: c2ef953294
+    t: 30.4 The clustered index
+  lessons/sb30-s05/body:
+    h: c922a9320b
+    t: '## No change to the data
+
+
+      Let''s go back to our heap, with its customers stored any old way. If this time you create a **non-clustered** index on the ID, the big difference is that SQL Server **does not touch the data pages**: nothing is sorted or moved. It directly builds, alongside, a B-tree made up only of index pages.
+
+
+      ## The RID: the exact address of a row
+
+
+      The index pages at the leaf level contain, for each key value, a much more precise pointer than in the clustered index: the **RID** (*Row Identifier*). It has three parts:
+
+
+      - the **file** number;
+
+      - the **page** number;
+
+      - the **offset** of the row in the page.
+
+
+      For example `1:150:96` means "file 1, page 150, row starting at byte 96". SQL Server opens page 1:150 and, thanks to the offset, jumps straight to the right row without going through the rest of the page.
+
+
+      ![Le RID combine la page et le décalage : il mène directement à la ligne recherchée.](/bootcamp/figs/adv-064.png)
+
+
+      *The RID combines the page and the offset: it leads directly to the row you are looking for.*
+
+
+      ## Building the tree
+
+
+      1. **Leaf level**: SQL Server creates index pages containing **one pointer per value** (1 → 1:102:96, 2 → 1:101:140, 3 → 1:101:188, etc.). Unlike the clustered index, there is no longer one pointer per group, but one pointer per row. This type of index page is sometimes called a **row locator** page. Inside these pages, the keys are sorted; the data pages, however, stay unordered.
+
+      2. **Intermediate levels and root**: same principle as the clustered index. Index pages point to other index pages, this time for groups of keys (1-5 → page 1:200, 6-10 → page 1:201, etc.), then a root sits on top of everything.
+
+
+      The data pages are **not part** of the tree: they stay underneath, separate, and the tree only points to them.
+
+
+      ![Index non cluster sur ID : trois pages d''index sont lues (racine, intermédiaire, feuille), puis le RID mène à la bonne ligne de la page 1:103.](/bootcamp/figs/adv-065.png)
+
+
+      *Non-clustered index on ID: three index pages are read (root, intermediate, leaf), then the RID leads to the right row in page 1:103.*
+
+
+      ## Looking up customer 14 with the non-clustered index
+
+
+      1. Root 1:400: 14 is in the 11-20 range → page 1:301.
+
+      2. Intermediate page 1:301: 14 is between 11 and 15 → leaf page 1:202.
+
+      3. Leaf page 1:202: you read the entry "14 → 1:103:250".
+
+      4. SQL Server opens data page 1:103 and jumps straight to byte 250: it is Sophia.
+
+
+      Three index pages and then one data page: compared with the clustered index, there is **one more level** to cross, since the leaves are not the data but pointers to it. In return, the table has not been reorganized, and you can build several indexes of this type on the same table.'
+  lessons/sb30-s05/title:
+    h: 13bddf1bb9
+    t: 30.5 The non-clustered index
+  lessons/sb30-s06/body:
+    h: f96497b514
+    t: '## The book analogy
+
+
+      A book offers two navigation tools that match the two types of index well:
+
+
+      - the **table of contents**, at the beginning, is like the clustered index: it follows exactly the order in which the chapters are printed. The content of the book *is* arranged in that order;
+
+      - the **alphabetical index**, at the end, is like the non-clustered index: it is a separate, detailed list of keywords sorted alphabetically, each pointing to the exact page. The content of the book, however, is not arranged alphabetically: the index coexists with the text without reorganizing it.
+
+
+      ## The two structures side by side
+
+
+      ![Index cluster : les feuilles sont les données. Index non cluster : les feuilles sont des pages d''index qui pointent vers des données restées hors de l''arbre.](/bootcamp/figs/adv-066.png)
+
+
+      *Clustered index: the leaves are the data. Non-clustered index: the leaves are index pages that point to data kept outside the tree.*
+
+
+      In both cases, you start from a root and go down a B-tree of index pages. The difference is at the leaf level:
+
+
+      - **Clustered index**: the intermediate nodes point directly to **data pages**, which form the leaf level and are physically sorted.
+
+      - **Non-clustered index**: the intermediate nodes point to other **index pages**; it is these that point to the data. The tree is a separate structure, which contains no data and changes nothing physically.
+
+
+      ## Both together on the same table
+
+
+      In practice, a table often has both: a clustered index (which sorts the pages) and one or more non-clustered indexes. The leaves of a non-clustered index then point to the data pages of the clustered index; it does not matter to them whether these pages are sorted or not, they simply lead to the right row. So you have several different B-trees that all lead to the same data.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > You can create only **one clustered index per table**: the data can be physically sorted in only one way. On the other hand, you can create **as many non-clustered indexes as needed**, because they only store pointers; several lists of pointers can target the same pages.
+
+
+      The clustered index is, in a way, the **main** index of the table.
+
+
+      ## Comparison table
+
+
+      | Criterion | Clustered index | Non-clustered index |
+
+      | --- | --- | --- |
+
+      | Definition | Physically sorts the rows and stores them in the tree | Separate structure containing pointers to the data |
+
+      | Number per table | Only one | Several |
+
+      | Reading | Faster (no extra level) | Slower (one more level of index pages to cross) |
+
+      | Writing | Slower: each insert or update may force the rows to be reordered | Faster: the physical order is not touched, only pointers are added |
+
+      | Storage | More economical | Needs extra space for its index pages |
+
+      | Use cases | Unique column, rarely modified; range queries | Columns often used in filters and joins; looking up an exact value |
+
+
+      ## The read / write trade-off
+
+
+      For writing, the ranking is the reverse of the one for reading: the fastest is the **heap** (no structure to maintain), then the non-clustered index (new pointers to insert), and finally the clustered index (SQL Server must constantly make sure everything stays sorted and reorganize the pages if needed). You cannot have it all: what you gain in reading, you pay for in writing.
+
+
+      ## When to choose one or the other?
+
+
+      A good column for a clustered index has two qualities:
+
+
+      1. **unique** values;
+
+      2. and above all values that **rarely change**. A frequently updated column would force SQL Server to re-sort the data constantly, which is very expensive.
+
+
+      This is why the **primary key** is the ideal candidate: it is unique, you never modify it, and new values are usually added after the existing ones. The clustered index is also very efficient for **range queries** ("between this value and that one"), since the rows concerned are physically next to each other.
+
+
+      The non-clustered index suits columns that often appear in **search conditions** (`WHERE`), **join** columns that are not the primary key, and lookups of an **exact value**.'
+  lessons/sb30-s06/title:
+    h: 43abffb4bc
+    t: '30.6 Clustered or non-clustered index: the comparison'
+  lessons/sb30-s07/body:
+    h: 18a3458776
+    t: '## The syntax
+
+
+      ```sql
+
+      CREATE [CLUSTERED | NONCLUSTERED] INDEX nom_index
+
+      ON nom_table (colonne1, colonne2, ...);
+
+      ```
+
+
+      - The type (`CLUSTERED` or `NONCLUSTERED`) is **optional**. If it is omitted, SQL Server creates a **non-clustered** index: `CREATE INDEX` on its own is therefore equivalent to `CREATE NONCLUSTERED INDEX`.
+
+      - You then give the index a name, the table concerned after `ON`, then one or more columns in parentheses. An index on several columns is called a **composite index**.
+
+      - For each column, you can specify the sort direction: `ASC` (ascending, the default) or `DESC` (descending).
+
+
+      ```sql
+
+      CREATE CLUSTERED INDEX IX_Customers_ID ON Customers (ID);
+
+      CREATE NONCLUSTERED INDEX IX_Customers_City ON Customers (City);
+
+      -- Pas de type : index non cluster par défaut, composite, avec un sens de tri par colonne
+
+      CREATE INDEX IX_Customers_Name ON Customers (LastName ASC, FirstName DESC);
+
+      ```
+
+
+      ## Where do you see a table''s indexes?
+
+
+      In the SSMS Object Explorer, expand a table (for example `Sales.Customers` in `SalesDB`): it contains an **Indexes** folder. You already find an index there that nobody created explicitly: as soon as a column is declared the **primary key**, SQL Server automatically creates a **clustered index** on it (its name starts with `PK_` and it is marked *Clustered*). This makes sense: the primary key is almost always the best choice for the clustered index.
+
+
+      ## Demo 1: starting from a heap
+
+
+      To start from scratch, you copy the customers table into a new table, without any index, with `SELECT … INTO`:
+
+
+      ```sql
+
+      SELECT *
+
+      INTO Sales.DBCustomers
+
+      FROM Sales.Customers;
+
+      ```
+
+
+      `SELECT … INTO` creates the `Sales.DBCustomers` table and copies the five customers into it, but **carries over neither the primary key nor the indexes**. After refreshing the Object Explorer, the *Indexes* folder of the new table is empty: it is a heap. A query such as
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.DBCustomers
+
+      WHERE CustomerID = 1;
+
+      ```
+
+
+      does return Jossef Goldberg, but the execution plan shows that SQL Server had to **scan the whole table** (*Table Scan*) to find him.
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 |
+
+
+      ## Demo 2: creating the clustered index
+
+
+      ```sql
+
+      CREATE CLUSTERED INDEX idx_DBCustomers_CustomerID
+
+      ON Sales.DBCustomers (CustomerID);
+
+      ```
+
+
+      The execution is instant because the table has only five rows: SQL Server has almost nothing to reorder. After refreshing, the *Indexes* folder shows the new clustered index on `CustomerID`.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Adopt a naming convention and stick to it: `idx_` (or `IX_`) + table name + indexed column(s). When you later monitor dozens of indexes, the name alone will tell you which table and which columns each one relates to.
+
+
+      ## Demo 3: a second clustered index is rejected
+
+
+      ```sql
+
+      CREATE CLUSTERED INDEX idx_DBCustomers_FirstName
+
+      ON Sales.DBCustomers (FirstName);
+
+      ```
+
+
+      SQL Server returns an error saying that you cannot create more than one clustered index on the table. This is the rule seen above, checked in practice.
+
+
+      ## Demo 4: dropping an index
+
+
+      If you picked the wrong column, you first have to drop the existing index:
+
+
+      ```sql
+
+      DROP INDEX idx_DBCustomers_CustomerID
+
+      ON Sales.DBCustomers;
+
+      ```
+
+
+      After refreshing, the *Indexes* folder is empty again: the table is a heap once more. You could then create the clustered index on `FirstName`, but that would be a bad choice: a first name is not unique (several customers can have the same name) and it can be modified, which would force expensive re-sorts. So you recreate the clustered index on `CustomerID` with the command from demo 2.
+
+
+      ## Demo 5: non-clustered indexes for frequent searches
+
+
+      Suppose a query often looks up customers by last name and the table keeps growing:
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.DBCustomers
+
+      WHERE LastName = ''Brown'';
+
+      ```
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 2 | Kevin | Brown | USA | 900 |
+
+
+      You create a non-clustered index on `LastName`:
+
+
+      ```sql
+
+      CREATE NONCLUSTERED INDEX idx_DBCustomers_LastName
+
+      ON Sales.DBCustomers (LastName);
+
+      ```
+
+
+      In the *Indexes* folder, it appears as *Non-Unique, Non-Clustered* (the notion of uniqueness is covered later). And since a table can have several non-clustered indexes, you can add one for another frequent search, for example on the first name (`WHERE FirstName = ''Anna''`). The `NONCLUSTERED` keyword can then be omitted, since it is the default type:
+
+
+      ```sql
+
+      CREATE INDEX idx_DBCustomers_FirstName
+
+      ON Sales.DBCustomers (FirstName);
+
+      ```
+
+
+      After refreshing, SQL Server does show this new index as non-clustered.'
+  lessons/sb30-s07/title:
+    h: 3193a2d73b
+    t: 30.7 Creating and dropping a clustered or non-clustered index
+  lessons/sb30-s08/body:
+    h: 13a28443ad
+    t: "## Indexing several columns at once\n\nUntil now, each index covered a single column. But many search conditions combine several columns. Example: you often look for American customers with a score above 500.\n\n```sql\nSELECT *\nFROM Sales.DBCustomers\nWHERE Country = 'USA'\n  AND Score > 500;\n```\n\n| CustomerID | FirstName | LastName | Country | Score |\n| --- | --- | --- | --- | --- |\n| 2 | Kevin | Brown | USA | 900 |\n| 3 | Mary | NULL | USA | 750 |\n\n(Anna Adams is also in the USA, but her score is NULL: the comparison `Score > 500` is not true for her, so she is excluded.)\n\nTo speed up this query, you create a **composite index** containing both columns:\n\n```sql\nCREATE INDEX idx_DBCustomers_CountryScore\nON Sales.DBCustomers (Country, Score);\n```\n\nThe index sorts its entries first by `Country`, then, for the same country, by `Score`. The instructor insists: the **order of the columns in the index is crucial**. It must match the way your queries filter, starting with the column most often used as the entry point (here the country). Creating such an index is also a commitment: the queries that should benefit from it must filter on these columns accordingly; otherwise, you need to recreate the index in the other order.\n\n> [!WARNING|Warning]\n>\n> The instructor also shows the same query written with the conditions reversed (`WHERE Score > 500 AND Country = 'USA'`), claiming that it would not use the index. This needs to be qualified: in SQL Server, the optimizer does not take into account the order in which you write the conditions of a `WHERE` joined by `AND`; both versions are equivalent. What really matters is the order of the columns **in the index definition** and whether or not the query filters on the leading column. This is exactly what the leftmost prefix rule below expresses.\n\n## What if the query uses only one of the columns?\n\nA query that filters only on the country (`WHERE Country = 'USA'`) **can** use the `(Country, Score)` index: the country is the first column of the index, and the entries are sorted precisely by country. However, a query that filters only on the score (`WHERE Score > 500`) **cannot** use it efficiently for a lookup: the scores are only sorted within each country, there is no global order of scores into which you could \"jump\" directly.\n\n## The leftmost prefix rule\n\nA composite index can only be used if the query uses its columns **starting from the left, without gaps**. Let's take an index defined on the columns `(A, B, C, D)`:\n\n| Columns filtered by the query | Index used? | Why |\n| --- | --- | --- |\n| A | Yes | A is the first column |\n| A, B | Yes | continuous prefix |\n| A, B, C | Yes | continuous prefix |\n| B alone | No | the leading column A is missing |\n| A, C | No (not fully) | B is skipped: only the A part is used |\n| A, B, D | No (not fully) | C is skipped: D does not benefit from the index |\n\n![La règle du préfixe gauche pour un index composite sur (A, B, C, D).](/bootcamp/figs/adv-067.png)\n\n*The leftmost prefix rule for a composite index on (A, B, C, D).*\n\n> [!TIP|Tip]\n>\n> Think of a phone book sorted by last name and then first name: it is perfect for looking up \"Dupont\", or \"Dupont Marie\", but useless for finding all the \"Marie\"s, whatever their last name. That is the leftmost prefix rule in one picture."
+  lessons/sb30-s08/title:
+    h: f0d6384fcf
+    t: 30.8 The composite index and the leftmost prefix rule
+  pdf_chapters/0:
+    h: 7a07e8b25f
+    t: SQL Bootcamp — 30. Indexes
+  summary:
+    h: 6e8eb97377
+    t: This chapter opens the part of the course dedicated to performance.
+  title:
+    h: 69c2ef294e
+    t: Indexes

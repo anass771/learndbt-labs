@@ -193,6 +193,214 @@ units:
   lessons/sb14-s09/title:
     h: 456db82959
     t: 14.9 Comparing the extraction functions and choosing the right one
+  lessons/sb14-s10/body:
+    h: 0b7069762e
+    t: 'Second category: `FORMAT`, `CONVERT` and `CAST`. Before using them, you need to understand what a **date format** is, and distinguish two operations that are often confused: **formatting** and **converting** (*casting*).
+
+
+      ## What is a date format?
+
+
+      A value like `2025-08-20 18:55:45` mixes digits and separator characters (dashes, space, colons). Its shape can be described by a "code" made of **format specifiers**: each letter represents a component, and repeating the letter sets the number of digits.
+
+
+      ![Chaque composante a son spécificateur ; l''ensemble forme le format de la valeur.](/bootcamp/figs/int-062.png)
+
+
+      *Each component has its specifier; together they form the format of the value.*
+
+
+      - `yyyy`: four-digit year; `MM`: two-digit month; `dd`: two-digit day;
+
+      - `HH`: hour on the 24-hour clock (uppercase); `mm`: minutes; `ss`: seconds.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Specifiers are **case-sensitive**. `MM` (uppercase) means month, `mm` (lowercase) means minutes. Likewise, `HH` is the hour on the 24-hour clock and `hh` the hour on the 12-hour clock. A case mistake gives a wrong result without any error message.
+
+
+      ## One date, several standards
+
+
+      There is no single way to write a date around the world:
+
+
+      | Standard | Format | August 20, 2025 |
+
+      | --- | --- | --- |
+
+      | International (ISO 8601) | `yyyy-MM-dd` | 2025-08-20 |
+
+      | United States | `MM-dd-yyyy` | 08-20-2025 |
+
+      | Europe | `dd-MM-yyyy` | 20-08-2025 |
+
+
+      The European format is exactly the reverse of the international format. **SQL Server** stores and displays dates following the international standard: always the year, then the month, then the day. It is also the safest format for hard-coding a date in a query (`''2025-08-20''`).
+
+
+      ## Formatting or converting?
+
+
+      - **Formatting** means changing the **appearance** of a value. Starting from `2025-08-20`, `FORMAT` with the pattern `MM/dd/yy` gives `08/20/25`; with `MMM yyyy`, it gives `Aug 2025`. `CONVERT` also formats, but using a **style number**: style 6 gives `20 Aug 25`, style 112 gives `20250820`. You can also format numbers: `1234567.89` becomes `1,234,567.89` (`N`), `$1,234,567.89` (`C`) or a percentage (`P`). In every case, the result of formatting is a **string**.
+
+      - **Converting** (casting) means changing the **data type**: the string `''123''` becomes the number 123; a date becomes a string; a string `''2025-08-20''` becomes a real date. The functions are `CAST` (the best known, standard) and `CONVERT` (specific to SQL Server).
+
+
+      ![Formater modifie l''aspect et produit du texte ; convertir modifie le type de donnée.](/bootcamp/figs/int-063.png)
+
+
+      *Formatting changes the appearance and produces text; converting changes the data type.*'
+  lessons/sb14-s10/title:
+    h: dabb33bbdb
+    t: '14.10 Formatting and conversion: the basics'
+  lessons/sb14-s11/body:
+    h: 82f748b695
+    t: "## Syntax\n\n```text\nFORMAT(valeur, format [, culture])\n```\n\n- **value**: a date, a datetime or a number;\n- **format**: the desired pattern, in single quotes, for example `'dd/MM/yyyy'`;\n- **culture** (optional): a country or region code, for example `'ja-JP'` or `'fr-FR'`, to display the value according to local conventions (month names, separators…). Without a culture, SQL Server uses `'en-US'`.\n\n```text\nFORMAT(OrderDate, 'dd/MM/yyyy')            -- usage le plus courant\nFORMAT(OrderDate, 'dd/MM/yyyy', 'ja-JP')   -- avec une culture\nFORMAT(1234.56, 'D', 'fr-FR')              -- un nombre, culture française\n```\n\nThe culture parameter is rarely used in projects: you almost always stick to the first two arguments.\n\n## Demonstration 1: playing with specifiers\n\n```sql\nSELECT\n    OrderID,\n    CreationTime,\n    FORMAT(CreationTime, 'MM-dd-yyyy') AS USA_Format,\n    FORMAT(CreationTime, 'dd-MM-yyyy') AS EURO_Format,\n    FORMAT(CreationTime, 'dd')         AS dd,\n    FORMAT(CreationTime, 'ddd')        AS ddd,\n    FORMAT(CreationTime, 'dddd')       AS dddd,\n    FORMAT(CreationTime, 'MM')         AS MM,\n    FORMAT(CreationTime, 'MMM')        AS MMM,\n    FORMAT(CreationTime, 'MMMM')       AS MMMM\nFROM Sales.Orders;\n```\n\n| OrderID | CreationTime | USA_Format | EURO_Format | dd | ddd | dddd | MM | MMM | MMMM |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 01-01-2025 | 01-01-2025 | 01 | Wed | Wednesday | 01 | Jan | January |\n| 2 | 2025-01-05 23:22:04 | 01-05-2025 | 05-01-2025 | 05 | Sun | Sunday | 01 | Jan | January |\n| 3 | 2025-01-10 18:24:08 | 01-10-2025 | 10-01-2025 | 10 | Fri | Friday | 01 | Jan | January |\n| … | … | … | … | … | … | … | … | … | … |\n| 10 | 2025-03-16 23:25:15 | 03-16-2025 | 16-03-2025 | 16 | Sun | Sunday | 03 | Mar | March |\n\nYou can see the logic of repeating letters:\n\n- `dd`: the day on two digits, with a leading zero (01, 05…); `ddd`: the abbreviated day name (Wed); `dddd`: the full name (Wednesday);\n- `MM`: the month on two digits; `MMM`: abbreviated name (Jan); `MMMM`: full name (January).\n\nOn their own, these patterns look like extraction, but their real strength is that they combine into a complete format, as in the `USA_Format` and `EURO_Format` columns. On the first row (January 1), the two formats happen to coincide; row 2 clearly shows the day/month swap.\n\n## Demonstration 2: building a custom format\n\n**Task.** Display `CreationTime` in the form `Day Wed Jan Q1 2025 12:34:56 PM`.\n\nThis unusual format is a good exercise in building step by step, concatenating pieces with the `+` operator:\n\n1. The word `Day` and the space after it do not depend on the date: it is a fixed string, `'Day '`.\n2. The abbreviated day, a space and the abbreviated month fit in a single pattern: `FORMAT(CreationTime, 'ddd MMM')`.\n3. Next comes `Q1`. The \"Q\" is fixed (`' Q'`, with the space in front), but `FORMAT` has no specifier for the quarter: you go back to the extraction functions. Since you are assembling text, you use `DATENAME(quarter, CreationTime)`, which already returns a string.\n4. A space, then the year and the time in a final pattern: `yyyy`, space, `hh:mm:ss` (lowercase `hh` for the 12-hour clock), space, and `tt` for the AM/PM indicator.\n\n```sql\nSELECT\n    OrderID,\n    CreationTime,\n    'Day ' + FORMAT(CreationTime, 'ddd MMM') +\n    ' Q' + DATENAME(quarter, CreationTime) + ' ' +\n    FORMAT(CreationTime, 'yyyy hh:mm:ss tt') AS CustomFormat\nFROM Sales.Orders;\n```\n\n| OrderID | CreationTime | CustomFormat |\n| --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | Day Wed Jan Q1 2025 12:34:56 PM |\n| 2 | 2025-01-05 23:22:04 | Day Sun Jan Q1 2025 11:22:04 PM |\n| 3 | 2025-01-10 18:24:08 | Day Fri Jan Q1 2025 06:24:08 PM |\n| 4 | 2025-01-20 05:50:33 | Day Mon Jan Q1 2025 05:50:33 AM |\n| 5 | 2025-02-01 14:02:41 | Day Sat Feb Q1 2025 02:02:41 PM |\n| … | … | … |\n\n> [!TIP|Tip]\n>\n> For a complex format, proceed piece by piece and run the query after each addition: you immediately see if a space is missing or a specifier is wrong.\n\n## Demonstration 3: formatting before aggregating\n\n**Task.** Count the orders by month, displaying the month as `Jan 25`.\n\nGrouping by raw `OrderDate` would give 10 rows of one order each (one date per day). By grouping on the formatted value, all the dates of the same month produce the same text and are grouped together:\n\n```sql\nSELECT\n    FORMAT(OrderDate, 'MMM yy') AS OrderDate,\n    COUNT(*)                    AS TotalOrders\nFROM Sales.Orders\nGROUP BY FORMAT(OrderDate, 'MMM yy');\n```\n\n| OrderDate | TotalOrders |\n| --- | --- |\n| Jan 25 | 4 |\n| Feb 25 | 4 |\n| Mar 25 | 2 |\n\nIt is the same principle as aggregating by date part, but with full control over the label displayed in the report. (The course script applies the same query to `CreationTime`, with the same result.)\n\n## Real-world use case: standardizing formats\n\nIn a data project, information arrives from various sources: CSV files, API calls, other databases. Each one may write dates its own way (`20/08/25`, `20.08.2025`, `20 Aug 2025`…). Before analyzing, you **clean**: you bring all these dates to **a single standard format** in the central storage, and the reports then rely on that single format. This is a classic data preparation task.\n\n![Cas d'usage : des sources aux formats hétérogènes ramenées à un format standard avant l'analyse.](/bootcamp/figs/int-064.png)\n\n*Use case: sources with heterogeneous formats brought to a standard format before analysis.*\n\n## The available specifiers\n\nThe script `10b_Date_Time_Date_Formats.sql` lists all the date and time specifiers applied to `GETDATE()`; run it to see a live example of each. Here are the essentials (examples for August 20, 2025 at 18:55:45, culture `en-US`):\n\n| Specifier | Meaning | Example |\n| --- | --- | --- |\n| `D` | long date | Wednesday, August 20, 2025 |\n| `d` | short date | 8/20/2025 |\n| `dd` / `ddd` / `dddd` | day on 2 digits / abbreviated name / full name | 20 / Wed / Wednesday |\n| `M` / `MM` | month without / with leading zero (on its own, `M` displays \"month day\") | August 20 / 08 |\n| `MMM` / `MMMM` | abbreviated / full month name | Aug / August |\n| `yy` / `yyyy` | year on 2 / 4 digits | 25 / 2025 |\n| `hh` / `HH` | hour on the 12-hour / 24-hour clock | 06 / 18 |\n| `m` / `mm` | minutes without / with leading zero | 55 / 55 |\n| `s` / `ss` | seconds without / with leading zero | 45 / 45 |\n| `f`, `ff`, `fff` | tenths, hundredths, thousandths of a second | 0, 00, 000 |\n| `t` / `tt` | AM/PM indicator on 1 / 2 characters | P / PM |\n\n> [!WARNING|Warning]\n>\n> A **single** letter is a \"standard\" pattern, not a specifier: `FORMAT(x, 'd')` gives the short date, `'M'` or `'m'` give \"August 20\", `'s'` gives a sortable date `2025-08-20T18:55:45`, `'t'` the short time. The values in the table for `m`, `s`, `f` and `t` are obtained when these letters appear inside a longer pattern (for example `'H:m:s'`).\n\n## Formatting numbers\n\n`FORMAT` also works with numbers (script `10a_Date_Time_Number_Formats.sql`):\n\n| Format | Meaning | Query | Result |\n| --- | --- | --- | --- |\n| `N` | default numeric (thousands separator, 2 decimals) | `FORMAT(1234.56, 'N')` | 1,234.56 |\n| `P` | percentage | `FORMAT(1234.56, 'P')` | 123,456.00% |\n| `C` | currency | `FORMAT(1234.56, 'C')` | $1,234.56 |\n| `E` | scientific notation | `FORMAT(1234.56, 'E')` | 1.234560E+003 |\n| `F` | fixed point | `FORMAT(1234.56, 'F')` | 1234.56 |\n| `N0` / `N1` / `N2` | 0, 1 or 2 decimals | `FORMAT(1234.56, 'N0')` | 1,235 / 1,234.6 / 1,234.56 |\n| `N` + `'de-DE'` | German conventions | `FORMAT(1234.56, 'N', 'de-DE')` | 1.234,56 |\n\nFinally, the script `10d_Date_Time_Culture_Formats.sql` shows, for a series of cultures (`en-US`, `en-GB`, `fr-FR`, `de-DE`, `es-ES`, `zh-CN`, `ja-JP`…), how the same number and the same date (format `'D'`) are displayed depending on the country: in `fr-FR`, for example, the long date is written in French and the number uses a decimal comma.\n\n> [!WARNING|Warning]\n>\n> `FORMAT` always returns **text**. A formatted date no longer sorts chronologically (\"Apr\" comes before \"Jan\") and no longer lends itself to date calculations. Keep formatting for the final display."
+  lessons/sb14-s11/title:
+    h: e7f8bc5689
+    t: '14.11 FORMAT: presenting a date (or a number) your way'
+  lessons/sb14-s12/body:
+    h: f4b407f796
+    t: "`CONVERT` is a SQL Server-specific function that does two things in one: it **changes the data type** of a value and, if you want, applies a presentation **style** to it.\n\n## Syntax\n\n```text\nCONVERT(type_cible, valeur [, style])\n```\n\n- **target_type** first: `INT`, `VARCHAR`, `DATE`… (the reverse of the order in `CAST`);\n- **value**: what you want to convert;\n- **style** (optional): a number designating a predefined format; without a style, SQL Server uses style 0, that is, its standard presentation.\n\n```text\nCONVERT(INT, '123')                 -- texte → entier\nCONVERT(VARCHAR, OrderDate, 34)     -- date → texte au style 34\n```\n\n## Demonstration\n\n```sql\nSELECT\n    CONVERT(INT, '123')                AS [String to Int CONVERT],\n    CONVERT(DATE, '2025-08-20')        AS [String to Date CONVERT],\n    CreationTime,\n    CONVERT(DATE, CreationTime)        AS [Datetime to Date CONVERT],\n    CONVERT(VARCHAR, CreationTime, 32) AS [USA Std. Style:32],\n    CONVERT(VARCHAR, CreationTime, 34) AS [EURO Std. Style:34]\nFROM Sales.Orders;\n```\n\nThe aliases are written in **square brackets**: this lets you use spaces and punctuation in the column name. It is only a name, not a function. What SQL does, column by column:\n\n1. `'123'` (text) becomes the integer 123: visually identical, but usable in a calculation;\n2. `'2025-08-20'` (text) becomes a real value of type `DATE`;\n3. `CreationTime` (`DATETIME2`) becomes a `DATE`: all the time information is lost;\n4. `CreationTime` becomes text (`VARCHAR`), formatted with style 32 (US: month-day-year);\n5. same with style 34 (European: day-month-year).\n\n| String to Int | String to Date | CreationTime | Datetime to Date | USA Std. Style:32 | EURO Std. Style:34 |\n| --- | --- | --- | --- | --- | --- |\n| 123 | 2025-08-20 | 2025-01-01 12:34:56 | 2025-01-01 | 01-01-2025 | 01-01-2025 |\n| 123 | 2025-08-20 | 2025-01-05 23:22:04 | 2025-01-05 | 01-05-2025 | 05-01-2025 |\n| 123 | 2025-08-20 | 2025-01-10 18:24:08 | 2025-01-10 | 01-10-2025 | 10-01-2025 |\n| … | … | … | … | … | … |\n\n(10 rows, one per order; the first two columns are repeated constants.) The last two columns are no longer dates but strings: `CONVERT` has **cast and formatted** at the same time.\n\n## The main styles\n\nStyles fall into three families: dates only, times only, datetimes. Here is a selection, for the value `2025-12-30 00:38:54.840`:\n\n| Style | Format | Example | Style | Format | Example |\n| --- | --- | --- | --- | --- | --- |\n| 1 | mm/dd/yy | 12/30/25 | 101 | mm/dd/yyyy | 12/30/2025 |\n| 3 | dd/mm/yy | 30/12/25 | 103 | dd/mm/yyyy | 30/12/2025 |\n| 4 | dd.mm.yy | 30.12.25 | 104 | dd.mm.yyyy | 30.12.2025 |\n| 6 | dd Mon yy | 30 Dec 25 | 106 | dd Mon yyyy | 30 Dec 2025 |\n| 12 | yymmdd | 251230 | 112 | yyyymmdd | 20251230 |\n| 23 | yyyy-mm-dd | 2025-12-30 | 32 | mm-dd-yyyy | 12-30-2025 |\n| 34 | dd-mm-yyyy | 30-12-2025 | 8 / 108 | hh:mm:ss | 00:38:54 |\n| 114 | hh:mm:ss:nnn | 00:38:54:840 | 20 / 120 | yyyy-mm-dd hh:mm:ss | 2025-12-30 00:38:54 |\n| 21 / 121 | yyyy-mm-dd hh:mm:ss.nnn | 2025-12-30 00:38:54.840 | 126 | yyyy-mm-ddThh:mm:ss.nnn | 2025-12-30T00:38:54.840 |\n\n> [!TIP|Tip]\n>\n> Memory aid: for many styles, adding 100 switches the year from 2 to 4 digits (1 → 101, 3 → 103, 6 → 106, 12 → 112)."
+  lessons/sb14-s12/title:
+    h: dc2d45d904
+    t: '14.12 CONVERT: changing the type, and the style along the way'
+  lessons/sb14-s13/body:
+    h: 1caf0d1328
+    t: "`CAST` does only one thing: convert a value from one data type to another. Its syntax is special: the two elements are not separated by a comma but by the keyword `AS`, which reads almost like a sentence: \"turn this value *into* this type\".\n\n```text\nCAST(valeur AS type_cible)\nCAST('123' AS INT)\nCAST('2025-08-20' AS DATE)\n```\n\nThere is no third argument: `CAST` offers **no style option**. The result always follows SQL Server's standard presentation.\n\n## Demonstration\n\n```sql run\nSELECT\n    CAST('123' AS INT)              AS \"String to Int\",\n    CAST(123 AS VARCHAR)            AS \"Int to String\",\n    CAST('2025-08-20' AS DATE)      AS \"String to Date\",\n    CAST('2025-08-20' AS TIMESTAMP) AS \"String to Datetime\",\n    CreationTime,\n    CAST(CreationTime AS DATE)      AS \"Datetime to Date\"\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     CAST('123' AS INT)              AS [String to Int],\n>     CAST(123 AS VARCHAR)            AS [Int to String],\n>     CAST('2025-08-20' AS DATE)      AS [String to Date],\n>     CAST('2025-08-20' AS DATETIME2) AS [String to Datetime],\n>     CreationTime,\n>     CAST(CreationTime AS DATE)      AS [Datetime to Date]\n> FROM Sales.Orders;\n> ```\n\n| String to Int | Int to String | String to Date | String to Datetime | CreationTime | Datetime to Date |\n| --- | --- | --- | --- | --- | --- |\n| 123 | 123 | 2025-08-20 | 2025-08-20 00:00:00.0000000 | 2025-01-01 12:34:56 | 2025-01-01 |\n| 123 | 123 | 2025-08-20 | 2025-08-20 00:00:00.0000000 | 2025-01-05 23:22:04 | 2025-01-05 |\n| … | … | … | … | … | … |\n\n- `'123'` → 123: from text to integer; and the other way round, the integer 123 becomes the text `'123'`;\n- `'2025-08-20'` → `DATE`: a real date;\n- `'2025-08-20'` → `DATETIME2`: the string contains no time, so SQL fills the time part with zeros;\n- `CreationTime` → `DATE`: you remove the time you do not need, to keep only the date."
+  lessons/sb14-s13/title:
+    h: 04f81aba31
+    t: '14.13 CAST: type conversion, simple and standard'
+  lessons/sb14-s14/body:
+    h: 9fbd9a1077
+    t: '| Function | Change the type (casting) | Change the appearance (formatting) |
+
+      | --- | --- | --- |
+
+      | `CAST` | from any type to any type | not possible |
+
+      | `CONVERT` | from any type to any type | dates and times only (by style number) |
+
+      | `FORMAT` | to text only | dates, times **and** numbers (by pattern, with culture) |
+
+
+      In other words: `CAST` to convert, simply and portably; `CONVERT` when you want to convert while taking advantage of a ready-made date style; `FORMAT` when the goal is display, including for numbers. The primary purpose of `FORMAT` is not to change the type: it returns text because a presentation is, by nature, text.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > If the question is "which *type*?", think `CAST`/`CONVERT`. If the question is "which *appearance*?", think `FORMAT` (or `CONVERT` with a style for a date).'
+  lessons/sb14-s14/title:
+    h: c0b148d62f
+    t: '14.14 CAST, CONVERT or FORMAT: comparison'
+  lessons/sb14-s15/body:
+    h: 79877f0d68
+    t: "Third category: **date calculations**. `DATEADD` adds (or subtracts) a certain number of years, months, days… to a date. Let's start from August 20, 2025:\n\n![DATEADD : la même fonction sert à avancer ou à reculer dans le temps.](/bootcamp/figs/int-065.png)\n\n*DATEADD: the same function moves forward or backward in time.*\n\n## Syntax\n\n```text\nDATEADD(partie, intervalle, date)\nDATEADD(year, 2, OrderDate)     -- deux ans plus tard\nDATEADD(month, -4, OrderDate)   -- quatre mois plus tôt\n```\n\nThree arguments: the **part** to vary (`year`, `month`, `day`…), the **interval** (how many units) and the starting **date**. There is no \"DATESUBTRACT\": to go back, you simply pass a **negative** interval.\n\n## Demonstration\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    (OrderDate + INTERVAL (-10) DAY) AS TenDaysBefore,\n    (OrderDate + INTERVAL (3) MONTH) AS ThreeMonthsLater,\n    (OrderDate + INTERVAL (2) YEAR)  AS TwoYearsLater\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     OrderDate,\n>     DATEADD(day, -10, OrderDate) AS TenDaysBefore,\n>     DATEADD(month, 3, OrderDate) AS ThreeMonthsLater,\n>     DATEADD(year, 2, OrderDate)  AS TwoYearsLater\n> FROM Sales.Orders;\n> ```\n\n| OrderID | OrderDate | TenDaysBefore | ThreeMonthsLater | TwoYearsLater |\n| --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | 2024-12-22 | 2025-04-01 | 2027-01-01 |\n| 2 | 2025-01-05 | 2024-12-26 | 2025-04-05 | 2027-01-05 |\n| 3 | 2025-01-10 | 2024-12-31 | 2025-04-10 | 2027-01-10 |\n| 4 | 2025-01-20 | 2025-01-10 | 2025-04-20 | 2027-01-20 |\n| 5 | 2025-02-01 | 2025-01-22 | 2025-05-01 | 2027-02-01 |\n| 6 | 2025-02-05 | 2025-01-26 | 2025-05-05 | 2027-02-05 |\n| 7 | 2025-02-15 | 2025-02-05 | 2025-05-15 | 2027-02-15 |\n| 8 | 2025-02-18 | 2025-02-08 | 2025-05-18 | 2027-02-18 |\n| 9 | 2025-03-10 | 2025-02-28 | 2025-06-10 | 2027-03-10 |\n| 10 | 2025-03-15 | 2025-03-05 | 2025-06-15 | 2027-03-15 |\n\nSQL handles month and year changes by itself: going back 10 days from January 1, 2025 takes you to December 2024, and from March 10 you land on February 28 (2025 has no February 29)."
+  lessons/sb14-s15/title:
+    h: 0517e89b0d
+    t: '14.15 DATEADD: adding or subtracting an interval'
+  lessons/sb14-s16/body:
+    h: 6a11946469
+    t: "`DATEDIFF` (for *difference*) returns the number of units (years, months, days…) between two dates. Example: an order placed on August 20, 2025 and shipped on February 1, 2026.\n\n![DATEDIFF entre deux dates, selon la partie choisie.](/bootcamp/figs/int-066.png)\n\n*DATEDIFF between two dates, depending on the chosen part.*\n\n## Syntax\n\n```text\nDATEDIFF(partie, date_debut, date_fin)\nDATEDIFF(year, OrderDate, ShipDate)\nDATEDIFF(day,  OrderDate, ShipDate)\n```\n\nYou give the part, then the **earlier** date (the start) and the **later** date (the end). In business logic, you order first and ship afterwards: `OrderDate` is the start, `ShipDate` the end. If you swap the two dates, the result becomes negative.\n\n> [!WARNING|Warning]\n>\n> `DATEDIFF` counts the number of **boundaries** crossed (passing January 1 for `year`, the 1st of the month for `month`), not complete durations. Between August 20, 2025 and February 1, 2026, only five and a half months have passed, yet `DATEDIFF(year, …)` returns 1 (a January 1 was crossed) and `DATEDIFF(month, …)` returns 6. Same thing between December 31 and January 1: one day apart, but a \"1 year\" difference.\n\n## Task 1: calculating the employees' age\n\nThe `Sales.Employees` table does not contain an age, but a birth date (`BirthDate`). The age is the number of years between birth and today: the start date is `BirthDate`, the end date is provided by `GETDATE()`.\n\n```sql run\nSELECT\n    EmployeeID,\n    BirthDate,\n    DATE_DIFF('year', BirthDate, current_timestamp::timestamp) AS Age\nFROM Sales.Employees\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     EmployeeID,\n>     BirthDate,\n>     DATEDIFF(year, BirthDate, GETDATE()) AS Age\n> FROM Sales.Employees;\n> ```\n\n| EmployeeID | BirthDate | Age (run in 2026) |\n| --- | --- | --- |\n| 1 | 1988-12-05 | 38 |\n| 2 | 1972-11-25 | 54 |\n| 3 | 1986-01-05 | 40 |\n| 4 | 1977-02-10 | 49 |\n| 5 | 1982-02-11 | 44 |\n\nThe result depends on the year in which you run it: the instructor, in 2024, got ages two years lower. Because of the boundary rule, an employee whose birthday has not yet passed this year is counted one year too old (employee 1, born in December, would still be 37 in November 2026). For an exact age, you need to subtract 1 when this year's birthday has not yet been reached.\n\n## Task 2: average shipping time per month\n\nYou proceed in two steps. First, the shipping time of each order, in days:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ShipDate,\n    DATE_DIFF('day', OrderDate, ShipDate) AS DaysToShip\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     OrderDate,\n>     ShipDate,\n>     DATEDIFF(day, OrderDate, ShipDate) AS DaysToShip\n> FROM Sales.Orders;\n> ```\n\n| OrderID | OrderDate | ShipDate | DaysToShip |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 | 2025-01-05 | 4 |\n| 2 | 2025-01-05 | 2025-01-10 | 5 |\n| 3 | 2025-01-10 | 2025-01-25 | 15 |\n| 4 | 2025-01-20 | 2025-01-25 | 5 |\n| 5 | 2025-02-01 | 2025-02-05 | 4 |\n| 6 | 2025-02-05 | 2025-02-10 | 5 |\n| 7 | 2025-02-15 | 2025-02-27 | 12 |\n| 8 | 2025-02-18 | 2025-02-27 | 9 |\n| 9 | 2025-03-10 | 2025-03-15 | 5 |\n| 10 | 2025-03-15 | 2025-03-20 | 5 |\n\nThen you wrap the calculation in `AVG` and group by order month (the identifier disappears, since you are aggregating):\n\n```sql run\nSELECT\n    MONTH(OrderDate)                        AS OrderMonth,\n    AVG(DATE_DIFF('day', OrderDate, ShipDate)) AS AvgShip\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     MONTH(OrderDate)                        AS OrderMonth,\n>     AVG(DATEDIFF(day, OrderDate, ShipDate)) AS AvgShip\n> FROM Sales.Orders\n> GROUP BY MONTH(OrderDate);\n> ```\n\n| OrderMonth | AvgShip |\n| --- | --- |\n| 1 | 7 |\n| 2 | 7 |\n| 3 | 5 |\n\nJanuary: (4 + 5 + 15 + 5) / 4 = 29 / 4; February: 30 / 4; March: 10 / 2. Since `DATEDIFF` returns integers, `AVG` performs an integer division and truncates 7.25 and 7.5 to 7.\n\n> [!TIP|Tip]\n>\n> For a decimal average, convert before aggregating: `AVG(CAST(DATEDIFF(day, OrderDate, ShipDate) AS FLOAT))` would give 7.25 / 7.5 / 5.\n\n## Task 3: analyzing the gaps between orders\n\n**Task.** Find the number of days between each order and the previous order.\n\nYou have the date of the current order, but not that of the previous one. To fetch the value from the row before, you use the window function `LAG` (covered in detail in the chapter on window functions), sorting the orders by date:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate                                                          AS CurrentOrderDate,\n    LAG(OrderDate) OVER (ORDER BY OrderDate)                           AS PreviousOrderDate,\n    DATE_DIFF('day', LAG(OrderDate) OVER (ORDER BY OrderDate), OrderDate) AS NrOfDays\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     OrderDate                                                          AS CurrentOrderDate,\n>     LAG(OrderDate) OVER (ORDER BY OrderDate)                           AS PreviousOrderDate,\n>     DATEDIFF(day, LAG(OrderDate) OVER (ORDER BY OrderDate), OrderDate) AS NrOfDays\n> FROM Sales.Orders;\n> ```\n\nSteps: (1) `LAG` provides the date of the previous order; (2) that previous date is the **start** of the interval, the current date is its **end**; (3) `DATEDIFF(day, …)` counts the days between the two. You copy the entire `LAG(…) OVER (…)` expression inside `DATEDIFF`.\n\n| OrderID | CurrentOrderDate | PreviousOrderDate | NrOfDays |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 | NULL | NULL |\n| 2 | 2025-01-05 | 2025-01-01 | 4 |\n| 3 | 2025-01-10 | 2025-01-05 | 5 |\n| 4 | 2025-01-20 | 2025-01-10 | 10 |\n| 5 | 2025-02-01 | 2025-01-20 | 12 |\n| 6 | 2025-02-05 | 2025-02-01 | 4 |\n| 7 | 2025-02-15 | 2025-02-05 | 10 |\n| 8 | 2025-02-18 | 2025-02-15 | 3 |\n| 9 | 2025-03-10 | 2025-02-18 | 20 |\n| 10 | 2025-03-15 | 2025-03-10 | 5 |\n\nThe first order has no previous one: `LAG` returns `NULL`, and any calculation with `NULL` gives `NULL`. This kind of study is called **time gap analysis**: very useful in business to measure how regularly a customer buys, for example."
+  lessons/sb14-s16/title:
+    h: 4a8236fd7d
+    t: '14.16 DATEDIFF: measuring the gap between two dates'
+  lessons/sb14-s17/body:
+    h: 7de1859c47
+    t: "Last category, the simplest: **validation**. `ISDATE(valeur)` returns **1** if SQL Server can interpret the value as a date, **0** otherwise. You usually pass it a string, but you can also pass it a number.\n\n```text\nISDATE('2025-08-20')   -- 1\nISDATE(2025)           -- 1 : une année seule est acceptée\n```\n\n## Demonstration: several attempts\n\n```sql\nSELECT\n    ISDATE('123')        AS DateCheck1,\n    ISDATE('2025-08-20') AS DateCheck2,\n    ISDATE('20-08-2025') AS DateCheck3,\n    ISDATE('2025')       AS DateCheck4,\n    ISDATE('08')         AS DateCheck5;\n```\n\n| DateCheck1 | DateCheck2 | DateCheck3 | DateCheck4 | DateCheck5 |\n| --- | --- | --- | --- | --- |\n| 0 | 1 | 0 | 1 | 0 |\n\n- `'123'` is not a date → 0;\n- `'2025-08-20'` follows the standard format → 1;\n- `'20-08-2025'` (day first): SQL does not recognize this format → 0, even though a human clearly sees a date;\n- `'2025'`: SQL interprets it as January 1, 2025 → 1;\n- `'08'`: a month on its own is not enough → 0.\n\n> [!WARNING|Warning]\n>\n> `ISDATE` only recognizes the formats SQL Server understands, and the result for ambiguous formats (day/month) depends on the session's language and `DATEFORMAT` settings. The ISO format `yyyy-MM-dd` remains the safest.\n\n## Use case: converting data of doubtful quality\n\nImagine a column of dates stored as text, one value of which is incomplete (`'2025-08'`). You want to convert it to a real `DATE` type. A direct attempt:\n\n```sql\nSELECT CAST(OrderDate AS DATE) AS OrderDate\nFROM (\n    SELECT '2025-08-20' AS OrderDate UNION\n    SELECT '2025-08-21' UNION\n    SELECT '2025-08-23' UNION\n    SELECT '2025-08'\n) AS t;\n```\n\n… fails: SQL Server returns a conversion error, because a single invalid value is enough to block the whole query. With four rows, you quickly find the culprit; with millions, it is another story.\n\n**Solution in three steps.**\n\n1. Set the `CAST` aside and display the result of `ISDATE` next to each value: you spot the faulty row (0).\n2. Allow the conversion only when the test equals 1, using a `CASE WHEN`; otherwise, return `NULL` (no `ELSE`) or an easy-to-spot dummy value.\n3. For the quality audit, filter with `WHERE ISDATE(OrderDate) = 0` to list all the invalid values.\n\n```sql\nSELECT\n    OrderDate,\n    ISDATE(OrderDate) AS IsValidDate,\n    CASE\n        WHEN ISDATE(OrderDate) = 1 THEN CAST(OrderDate AS DATE)\n        ELSE '9999-01-01'\n    END               AS NewOrderDate\nFROM (\n    SELECT '2025-08-20' AS OrderDate UNION\n    SELECT '2025-08-21' UNION\n    SELECT '2025-08-23' UNION\n    SELECT '2025-08'\n) AS t\n-- WHERE ISDATE(OrderDate) = 0\n```\n\n| OrderDate | IsValidDate | NewOrderDate |\n| --- | --- | --- |\n| 2025-08 | 0 | 9999-01-01 |\n| 2025-08-20 | 1 | 2025-08-20 |\n| 2025-08-21 | 1 | 2025-08-21 |\n| 2025-08-23 | 1 | 2025-08-23 |\n\nNo more errors: the valid values are converted, the invalid value gets the dummy date `9999-01-01` (or `NULL` if you remove the `ELSE`). By uncommenting the `WHERE`, you would keep only the `'2025-08'` row. So `ISDATE` serves both to **prepare** data before analysis and to **detect** quality problems.\n\n> [!TIP|Tip]\n>\n> A very distant dummy date (year 9999) stands out in a report or a sort, which makes it easier to spot the rows to fix."
+  lessons/sb14-s17/title:
+    h: dd88555ef2
+    t: '14.17 ISDATE: checking that a value is a date'
+  lessons/sb14-s18/body:
+    h: 9cc5a014ac
+    t: 'Thirteen functions, four families:
+
+
+      | Category | Function | Role | Result type |
+
+      | --- | --- | --- | --- |
+
+      | Extraction | `DAY`, `MONTH`, `YEAR` | day, month, year | INT |
+
+      | `DATEPART(partie, d)` | any part (week, quarter…) | INT |   |
+
+      | `DATENAME(partie, d)` | name of the part (August, Wednesday) | text |   |
+
+      | `DATETRUNC(partie, d)` | truncate to a level of detail | datetime |   |
+
+      | `EOMONTH(d)` | last day of the month | DATE |   |
+
+      | Uses: aggregating (reports by year, month…) and filtering (prefer the numeric functions). |   |   |   |
+
+      | Start of month: `CAST(DATETRUNC(month, d) AS DATE)`. |   |   |   |
+
+      | Format and conversion | `FORMAT(v, motif [, culture])` | appearance of dates and numbers | text |
+
+      | `CONVERT(type, v [, style])` | change the type + date style | chosen type |   |
+
+      | `CAST(v AS type)` | change the type, without style | chosen type |   |
+
+      | Calculations | `DATEADD(partie, n, d)` | add / subtract an interval | date |
+
+      | `DATEDIFF(partie, début, fin)` | gap between two dates (boundaries crossed) | INT |   |
+
+      | Validation | `ISDATE(v)` | is the value a date? | 1 or 0 |
+
+
+      Not to mention `GETDATE()`, the current date and time, which you constantly combine with the others (age, seniority, lead times). The next chapter covers the functions dedicated to `NULL` values.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - A date has three components (year, month, day), and so does a time (hour, minute, second); together they are called `DATETIME`/`DATETIME2` in SQL Server (timestamp elsewhere), with a hierarchy from the year down to the second.
+
+      - To extract: `DAY`/`MONTH`/`YEAR` for common cases, `DATEPART` for the other parts (numbers), `DATENAME` for readable labels (text), `DATETRUNC` to change granularity while keeping a date, `EOMONTH` for the end of the month.
+
+      - To filter, compare numbers (`MONTH(OrderDate) = 2`) rather than names; to aggregate, put the same expression in the `SELECT` and the `GROUP BY`.
+
+      - Format specifiers are case-sensitive (`MM` month, `mm` minutes; `HH` 24-hour, `hh` 12-hour); SQL Server follows the ISO standard `yyyy-MM-dd`.
+
+      - `CAST` changes the type, `CONVERT` changes the type and can apply a date style, `FORMAT` always produces text but also formats numbers.
+
+      - `DATEADD` moves forward or backward (negative interval); `DATEDIFF` counts the boundaries between a start date and an end date; `ISDATE` + `CASE WHEN` lets you convert doubtful data without errors.'
+  lessons/sb14-s18/title:
+    h: e8924d5499
+    t: 14.18 Chapter summary
+  lessons/sb14-s19/body:
+    h: 09979c6266
+    t: '1. **What is the result type of** `DATENAME(year, ''2025-08-20'')` **? And of** `DATEPART(year, ''2025-08-20'')` **?** Answer: both display 2025, but `DATENAME` returns a string and `DATEPART` an integer.
+
+      2. **What does** `DATETRUNC(month, ''2025-08-20 18:55:45'')` **return?** Answer: `2025-08-01 00:00:00`: the year and month are kept, the day goes back to 01 and the time to 00:00:00.
+
+      3. **Write a query that counts the orders in** `Sales.Orders` **by quarter.** Answer: `SELECT DATEPART(quarter, OrderDate) AS Q, COUNT(*) AS Nb FROM Sales.Orders GROUP BY DATEPART(quarter, OrderDate);` gives a single row (1, 10), since all the orders are in the first quarter.
+
+      4. **How do you get the first day of the month of a date as a** `DATE` **?** Answer: `CAST(DATETRUNC(month, d) AS DATE)`. A variant without DATETRUNC: `DATEADD(day, 1, EOMONTH(d, -1))`, the day after the end of the previous month.
+
+      5. **What does** `FORMAT(CAST(''2025-08-20 18:55:45'' AS DATETIME2), ''dd/mm/yyyy'')` **give? Why?** Answer: `20/55/2025`, because lowercase `mm` means minutes; you had to write `''dd/MM/yyyy''` to get 20/08/2025.
+
+      6. **What is the difference between** `CAST` **and** `CONVERT` **?** Answer: both change the type; `CONVERT` (specific to SQL Server, type first) also accepts a style number to format dates, for example `CONVERT(VARCHAR, d, 103)` → 20/08/2025.
+
+      7. **Display for each order the payment due date, set at 30 days after** `OrderDate`**.** Answer: `SELECT OrderID, OrderDate, DATEADD(day, 30, OrderDate) AS DueDate FROM Sales.Orders;` (for example 2025-01-31 for order 1).
+
+      8. **What is the value of** `DATEDIFF(year, ''2024-12-31'', ''2025-01-01'')` **? What can you conclude?** Answer: 1, even though only one day separates the two dates: `DATEDIFF` counts the boundaries crossed, not full years.
+
+      9. **Why does** `AVG(DATEDIFF(day, OrderDate, ShipDate))` **give 7 for January instead of 7.25?** Answer: `DATEDIFF` returns integers and the average of integers is truncated; you need to convert to `FLOAT` or `DECIMAL` before `AVG`.
+
+      10. **How do you convert to** `DATE` **a text column containing a few invalid values, without the query failing?** Answer: `CASE WHEN ISDATE(col) = 1 THEN CAST(col AS DATE) END`; the invalid values become `NULL`, and `WHERE ISDATE(col) = 0` lets you list them.'
+  lessons/sb14-s19/title:
+    h: cbe5cbf592
+    t: Check yourself
   pdf_chapters/0:
     h: 41ececc292
     t: SQL Bootcamp — 14. Date and time functions

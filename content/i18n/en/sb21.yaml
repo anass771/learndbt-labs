@@ -1,0 +1,392 @@
+# Translation of sb21 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb21
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 34d4c50ab6
+    t: '21.1 The principle: reading the value of another row'
+  intro/objectives/1:
+    h: 59a10ac49e
+    t: '21.2 LEAD and LAG: looking ahead, looking back'
+  intro/objectives/2:
+    h: ea45682b93
+    t: '21.3 Use case: month-over-month (MoM) analysis'
+  intro/objectives/3:
+    h: e412335a64
+    t: '21.4 Use case: customer loyalty and the gap between orders'
+  intro/objectives/4:
+    h: 30ce6350d3
+    t: '21.5 FIRST_VALUE and LAST_VALUE: the ends of the window'
+  intro/objectives/5:
+    h: 1320d708ea
+    t: 21.6 Fixing LAST_VALUE with a custom frame
+  intro/objectives/6:
+    h: 6e2b8a9f9d
+    t: '21.7 Use case: extreme values and the gap to the extreme'
+  intro/objectives/7:
+    h: 6ca9c47340
+    t: '21.8 Summary: value functions and their uses'
+  lessons/sb21-s00/body:
+    h: b52eda1d63
+    t: 'After the aggregate functions and the ranking functions used with `OVER()`, here is the third family of window functions: **value functions**, also called **analytic functions**. They do not calculate anything by themselves: they are used to **fetch the value of another row** (the previous one, the next one, the first or the last one in the window) and place it next to the current row. Once both values are on the same row, you can compare them, subtract them, compute a percentage… without a join or a complicated subquery.'
+  lessons/sb21-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb21-s01/body:
+    h: 530fa0d8b1
+    t: 'Take a small list of months and sales figures, sorted chronologically. Imagine that SQL goes through this list row by row and is stopped on one specific row, the **current row**. From this position, four natural questions arise:
+
+
+      - How much did we sell **before** (the previous month, or two months earlier)? That is the role of `LAG()`.
+
+      - How much do we sell **after** (the next month, or two months later)? That is the role of `LEAD()`.
+
+      - What is the value of the **very first row** of the list? That is `FIRST_VALUE()`.
+
+      - What is the value of the **very last row**? That is `LAST_VALUE()`.
+
+
+      In each case, the result is simply copied onto the current row, in a new column. The benefit is immediate: you see "this month" and "the month before" on a single row, and the comparison becomes a simple subtraction.
+
+
+      ![Depuis la ligne courante (avril), chaque fonction de valeur va lire une autre ligne et en recopie la valeur à côté.](/bootcamp/figs/int-114.png)
+
+
+      *From the current row (April), each value function reads another row and copies its value alongside.*
+
+
+      As with the ranking functions, everything relies on an **order**: you can only talk about the "previous row", the "next row", the "first" or the "last" row if the data is sorted. Here, the sort is on the month. That is why the `ORDER BY` in `OVER()` is mandatory for these four functions.
+
+
+      ## The syntax rules of the four functions
+
+
+      The four functions fall into two pairs: `LEAD`/`LAG` on one side, `FIRST_VALUE`/`LAST_VALUE` on the other. Their requirements are not identical, so it is better to know them one by one.
+
+
+      | Element | LEAD / LAG | FIRST_VALUE / LAST_VALUE |
+
+      | --- | --- | --- |
+
+      | Arguments | `(expression, offset, défaut)`: only the expression is mandatory | `(expression)` only, mandatory |
+
+      | Expression type | Any (number, text, date…) | Any |
+
+      | `PARTITION BY` | Optional | Optional |
+
+      | `ORDER BY` | **Mandatory** | **Mandatory** |
+
+      | Frame (`ROWS`/`RANGE`) | **Not allowed** (as with ranking) | Optional; **strongly recommended** for `LAST_VALUE` |
+
+
+      Unlike aggregate functions, which only accept numbers for `SUM` or `AVG`, value functions accept any column type: you can just as well fetch the date of the previous order as the name of the next customer. The only absolute common point between the four functions is the mandatory sort.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > There is no single rule for the whole family: `LEAD`/`LAG` forbid the frame, `FIRST_VALUE`/`LAST_VALUE` allow it (and `LAST_VALUE` almost always needs it). On the other hand, they all require an `ORDER BY`.'
+  lessons/sb21-s01/title:
+    h: 34d4c50ab6
+    t: '21.1 The principle: reading the value of another row'
+  lessons/sb21-s02/body:
+    h: ea28abe453
+    t: 'The two functions are mirror images of each other:
+
+
+      - `LEAD()` returns a value taken from a row **located after** the current row in the window (the "next month");
+
+      - `LAG()` returns a value taken from a row **located before** the current row (the "previous month").
+
+
+      A memory aid: *lead* means "to lead, to be in front"; *lag* means "to be late, to trail behind".
+
+
+      ## The three arguments
+
+
+      ```text
+
+      LEAD(Sales, 2, 10) OVER (PARTITION BY ProductID ORDER BY OrderDate)
+
+      ```
+
+
+      ![Anatomie d''un appel à LEAD (identique pour LAG).](/bootcamp/figs/int-115.png)
+
+
+      *Anatomy of a call to LEAD (identical for LAG).*
+
+
+      1. **The expression** (mandatory): the column whose value you want. Any type works: sales, a name, a date…
+
+      2. **The offset** (optional): the number of rows to move from the current row. With `LEAD(Sales, 2)`, SQL skips two rows down; with `LAG(Sales, 2)`, two rows up. If you specify nothing, the offset is **1**: the immediately adjacent row.
+
+      3. **The default value** (optional): sometimes the targeted row does not exist (you ask for the next month while you are on the last month). In that case, SQL normally returns `NULL`. If you prefer another value (0, 10…), you give it as the third argument and SQL will use it instead of `NULL`.
+
+
+      Then comes the usual `OVER()` clause: `PARTITION BY` to split the data into independent groups (optional), and `ORDER BY` to specify what "previous" and "next" mean (mandatory). No `ROWS`/`RANGE` frame is accepted.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > To pass a default value, you must also write the offset: the arguments are positional. `LAG(Sales, 1, 0)` is correct; you cannot skip the second argument to give only the third.
+
+
+      ## Step-by-step execution: LEAD and LAG side by side
+
+
+      Take four months: January 20, February 10, March 30, April 5. You compute the next month''s sales and the previous month''s sales in parallel:
+
+
+      ```text
+
+      LEAD(Sales) OVER (ORDER BY Month)   -- ventes du mois suivant
+
+      LAG(Sales)  OVER (ORDER BY Month)   -- ventes du mois précédent
+
+      ```
+
+
+      SQL sorts the rows by month and then processes them one by one:
+
+
+      1. **January.** The next row is February: `LEAD` brings back 10. There is no row before January: `LAG` returns `NULL`.
+
+      2. **February.** Next = March, so 30; previous = January, so 20.
+
+      3. **March.** Next = April, so 5; previous = February, so 10.
+
+      4. **April.** Nothing after: `LEAD` returns `NULL`. Previous = March, so 30.
+
+
+      ![LEAD remonte la valeur de la ligne suivante, LAG descend celle de la ligne précédente ; les extrémités donnent NULL.](/bootcamp/figs/int-116.png)
+
+
+      *LEAD brings up the value of the next row, LAG brings down the value of the previous row; the ends give NULL.*
+
+
+      This gives a simple rule: **with LEAD, it is the last row that stays empty** (there is nothing after it); **with LAG, it is the first one** (there is nothing before it). The first row always has a LEAD, the last one always has a LAG.
+
+
+      ## With an offset and a default value
+
+
+      Same dataset, but now you want the sales **two months later** and **two months earlier**, displaying 0 rather than `NULL` when the row does not exist:
+
+
+      ```text
+
+      LEAD(Sales, 2, 0) OVER (ORDER BY Month)   -- ventes dans deux mois
+
+      LAG(Sales, 2, 0)  OVER (ORDER BY Month)   -- ventes il y a deux mois
+
+      ```
+
+
+      1. **January.** Two rows down is March: 30. Two rows up, there is nothing: instead of `NULL`, SQL uses the default, 0.
+
+      2. **February.** Two months later = April: 5. There is indeed a month before February, but not two: 0.
+
+      3. **March.** Only one month remains after March, not two: 0. Two months before = January: 20.
+
+      4. **April.** Nothing after: 0. Two months before = February: 10.
+
+
+      | Month | Sales | LEAD(Sales, 2, 0) | LAG(Sales, 2, 0) |
+
+      | --- | --- | --- | --- |
+
+      | Jan | 20 | 30 | 0 |
+
+      | Feb | 10 | 5 | 0 |
+
+      | Mar | 30 | 0 | 20 |
+
+      | Apr | 5 | 0 | 10 |
+
+
+      With an offset of 2, it is therefore the **first two** rows (for LAG) or the **last two** (for LEAD) that have no value to fetch.'
+  lessons/sb21-s02/title:
+    h: 59a10ac49e
+    t: '21.2 LEAD and LAG: looking ahead, looking back'
+  lessons/sb21-s03/body:
+    h: 5879aa836b
+    t: "The favorite playground of `LEAD` and `LAG` is **comparison over time**, what is called **time series analysis**: observing how an activity evolves to identify trends and recurring patterns. Two questions keep coming back from decision-makers:\n\n| Analysis | Comparison | What it is for |\n| --- | --- | --- |\n| **YoY** (*Year-over-Year*) | year N vs year N-1 | Measuring the overall growth or decline of the activity over the long term. |\n| **MoM** (*Month-over-Month*) | month M vs month M-1 | Tracking short-term trends and spotting seasonality. |\n\n## Task\n\n*Analyze month-over-month performance by computing the percentage change in sales between the current month and the previous month.*\n\nYou can only compare what you have already computed: you first need the total sales of each month, then place the previous month's total next to it, and only then compute the difference. So you build the query in steps.\n\n## Step 1: the raw data\n\n```sql run\nSELECT OrderID, OrderDate, Sales\nFROM Sales.Orders\n```\n\nYou get the 10 orders of `SalesDB`, dated to the day (from January 1 to March 15, 2025). But you reason at the month level: you need to extract the month from the date with the `MONTH()` function (date functions have their own chapter later on).\n\n```sql run\nSELECT OrderID, OrderDate, MONTH(OrderDate) AS OrderMonth, Sales\nFROM Sales.Orders\n```\n\nThe new column contains 1, 2 or 3 (January, February, March).\n\n## Step 2: the total for each month\n\n```sql run\nSELECT\n    MONTH(OrderDate) AS OrderMonth,\n    SUM(Sales)       AS CurrentMonthSales\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```\n\n| OrderMonth | CurrentMonthSales |\n| --- | --- |\n| 1 | 105 |\n| 2 | 195 |\n| 3 | 80 |\n\n(January: 10 + 15 + 20 + 60; February: 25 + 50 + 30 + 90; March: 20 + 60.) You now have the first half of the comparison.\n\n## Step 3: the previous month's total, on the same row\n\nYou add `LAG` directly to the grouped query. An important point: the expression passed to `LAG` is the aggregate `SUM(Sales)` itself, because the window function runs **after** the `GROUP BY`, on the rows already aggregated (one per month).\n\n```sql run\nSELECT\n    MONTH(OrderDate)                                 AS OrderMonth,\n    SUM(Sales)                                       AS CurrentMonthSales,\n    LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```\n\n| OrderMonth | CurrentMonthSales | PreviousMonthSales |\n| --- | --- | --- |\n| 1 | 105 | NULL |\n| 2 | 195 | 105 |\n| 3 | 80 | 195 |\n\nJanuary has no previous month, hence `NULL`; February gets January's 105, March gets February's 195. Without any join, each row now contains the two figures to compare.\n\n## Step 4: the absolute change\n\nYou cannot reuse the `PreviousMonthSales` alias in the same `SELECT`: so you wrap the query in a **subquery** and compute outside it.\n\n```sql run\nSELECT\n    *,\n    CurrentMonthSales - PreviousMonthSales AS MoM_Change\nFROM (\n    SELECT\n        MONTH(OrderDate)                                 AS OrderMonth,\n        SUM(Sales)                                       AS CurrentMonthSales,\n        LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\n    FROM Sales.Orders\n    GROUP BY MONTH(OrderDate)\n) AS MonthlySales\n```\n\nResult: `NULL` for January (nothing to compare), **+90** for February (sales are growing), **−115** for March (a sharp drop: March is a bad month).\n\n## Step 5: the percentage change\n\nThe task asks for a percentage: change ÷ previous month's sales × 100. A first attempt gives **0** everywhere… Both columns are integers (`INT`), so SQL Server performs an **integer division**: 90 / 105 is 0, and 0 × 100 stays 0. You just need to convert one of the operands to a decimal number with `CAST(... AS FLOAT)`, then round to one decimal place with `ROUND(..., 1)`.\n\n```sql run\nSELECT\n    *,\n    CurrentMonthSales - PreviousMonthSales AS MoM_Change,\n    ROUND(\n        CAST((CurrentMonthSales - PreviousMonthSales) AS FLOAT)\n        / PreviousMonthSales * 100, 1\n    ) AS MoM_Perc\nFROM (\n    SELECT\n        MONTH(OrderDate)                                 AS OrderMonth,\n        SUM(Sales)                                       AS CurrentMonthSales,\n        LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\n    FROM Sales.Orders\n    GROUP BY MONTH(OrderDate)\n) AS MonthlySales\n```\n\n| OrderMonth | CurrentMonthSales | PreviousMonthSales | MoM_Change | MoM_Perc |\n| --- | --- | --- | --- | --- |\n| 1 | 105 | NULL | NULL | NULL |\n| 2 | 195 | 105 | 90 | 85.7 |\n| 3 | 80 | 195 | -115 | -59 |\n\nFebruary grows by 85.7% compared with January, March falls by 59% compared with February. This is exactly what is called a MoM analysis.\n\n> [!WARNING|Warning]\n>\n> Division of two integers = truncated integer result. As soon as a ratio or a percentage suspiciously shows 0, convert at least one operand (`CAST(x AS FLOAT)` or `CAST(x AS DECIMAL(10,2))`).\n\n> [!TIP|Tip]\n>\n> For a YoY analysis, the logic is identical: you group by `YEAR(OrderDate)` and compare with `LAG(SUM(Sales)) OVER (ORDER BY YEAR(OrderDate))`. If the data covers several years, a serious MoM analysis must group by year *and* month, otherwise the Januaries of several years would be added together."
+  lessons/sb21-s03/title:
+    h: ea45682b93
+    t: '21.3 Use case: month-over-month (MoM) analysis'
+  lessons/sb21-s04/body:
+    h: d4a0188dfb
+    t: "The second major use of `LEAD`/`LAG`: **customer retention analysis**, that is, the study of customers' buying behavior and loyalty. A customer who comes back quickly and often is a loyal customer; the company has every interest in identifying them to better meet their needs. Technically, it is a **time gap analysis**: you measure the delay between two successive events of the same entity.\n\n## Task\n\n*To analyze loyalty, rank customers by the average number of days between their orders.* The lower the average, the more often the customer comes back, and the better their rank.\n\n## Step 1: look at each customer's orders\n\n```sql run\nSELECT OrderID, CustomerID, OrderDate\nFROM Sales.Orders\nORDER BY CustomerID, OrderDate\n```\n\nCustomer 1, for example, ordered on January 10 and then on January 20: a 10-day gap. To subtract two dates, they must be on the **same row**. You could do a self-join, but `LEAD` does it much more simply: on each order, you fetch the date of the **next order by the same customer**.\n\n## Step 2: the date of the next order\n\n```sql run\nSELECT\n    OrderID,\n    CustomerID,\n    OrderDate                                                         AS CurrentOrder,\n    LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder\nFROM Sales.Orders\nORDER BY CustomerID, OrderDate\n```\n\nThe `PARTITION BY CustomerID` is essential: each customer is analyzed separately, and the \"next order\" must never belong to another customer. The `ORDER BY OrderDate` defines the chronological direction.\n\nIn each partition, the last order has no next one: `NextOrder` is `NULL`. Customer 4, who placed only one order, therefore has a single row with `NULL`.\n\n## Step 3: the number of days until the next order\n\nThe `DATEDIFF(unité, date_début, date_fin)` function (covered in the chapter on dates) computes the gap between two dates in the requested unit, here `day`. You give it the current date and the complete `LEAD` expression:\n\n```sql run\nSELECT\n    OrderID,\n    CustomerID,\n    OrderDate                                                         AS CurrentOrder,\n    LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n    DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)) AS DaysUntilNextOrder\nFROM Sales.Orders\nORDER BY CustomerID, OrderDate\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CustomerID,\n>     OrderDate                                                         AS CurrentOrder,\n>     LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n>     DATEDIFF(\n>         day,\n>         OrderDate,\n>         LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)\n>     ) AS DaysUntilNextOrder\n> FROM Sales.Orders\n> ORDER BY CustomerID, OrderDate;\n> ```\n\n| OrderID | CustomerID | CurrentOrder | NextOrder | DaysUntilNextOrder |\n| --- | --- | --- | --- | --- |\n| 3 | 1 | 2025-01-10 | 2025-01-20 | 10 |\n| 4 | 1 | 2025-01-20 | 2025-02-15 | 26 |\n| 7 | 1 | 2025-02-15 | NULL | NULL |\n| 1 | 2 | 2025-01-01 | 2025-02-01 | 31 |\n| 5 | 2 | 2025-02-01 | 2025-03-10 | 37 |\n| 9 | 2 | 2025-03-10 | NULL | NULL |\n| 2 | 3 | 2025-01-05 | 2025-02-05 | 31 |\n| 6 | 3 | 2025-02-05 | 2025-03-15 | 38 |\n| 10 | 3 | 2025-03-15 | NULL | NULL |\n| 8 | 4 | 2025-02-18 | NULL | NULL |\n\n![LEAD relie chaque commande à la suivante du même client ; DATEDIFF mesure l'écart, puis AVG fait la moyenne.](/bootcamp/figs/int-117.png)\n\n*LEAD links each order to the next one by the same customer; DATEDIFF measures the gap, then AVG computes the average.*\n\n## Step 4: the average per customer\n\nYou put the previous query in a subquery (without its `ORDER BY`, which is useless and even forbidden in a subquery without `TOP`) and aggregate by customer:\n\n```sql run\nSELECT\n    CustomerID,\n    AVG(DaysUntilNextOrder) AS AvgDays\nFROM (\n    SELECT\n        OrderID,\n        CustomerID,\n        OrderDate AS CurrentOrder,\n        LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n        DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)) AS DaysUntilNextOrder\n    FROM Sales.Orders\n) AS CustomerOrdersWithNext\nGROUP BY CustomerID\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     CustomerID,\n>     AVG(DaysUntilNextOrder) AS AvgDays\n> FROM (\n>     SELECT\n>         OrderID,\n>         CustomerID,\n>         OrderDate AS CurrentOrder,\n>         LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n>         DATEDIFF(day, OrderDate,\n>                  LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)) AS DaysUntilNextOrder\n>     FROM Sales.Orders\n> ) AS CustomerOrdersWithNext\n> GROUP BY CustomerID;\n> ```\n\nYou go down to 4 rows, one per customer. `AVG` ignores `NULL` values: customer 1 → (10 + 26) / 2 = 18; customer 2 → (31 + 37) / 2 = 34; customer 3 → (31 + 38) / 2 = 34 (`DATEDIFF` returns an integer, so the average is an integer: 34.5 becomes 34); customer 4 → `NULL` (no measurable gap).\n\n## Step 5: the ranking\n\nYou add `RANK()` at the same level as the `GROUP BY`, sorted by ascending average (smallest gaps first):\n\n```text\nRANK() OVER (ORDER BY AVG(DaysUntilNextOrder)) AS RankAvg\n```\n\nSurprise: customer 4 comes **first**. Indeed, SQL Server treats `NULL` as the smallest value in an ascending sort. From a business point of view this is absurd: you know nothing about their loyalty, they ordered only once. Two solutions: exclude them from the ranking (filter out null averages), or replace their `NULL` with a huge value to push them to the end of the list. The course keeps the second, with `COALESCE`:\n\n```sql run\nSELECT\n    CustomerID,\n    AVG(DaysUntilNextOrder) AS AvgDays,\n    RANK() OVER (ORDER BY COALESCE(AVG(DaysUntilNextOrder), 999999)) AS RankAvg\nFROM (\n    SELECT\n        OrderID,\n        CustomerID,\n        OrderDate                                                         AS CurrentOrder,\n        LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n        DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)) AS DaysUntilNextOrder\n    FROM Sales.Orders\n) AS CustomerOrdersWithNext\nGROUP BY CustomerID\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     CustomerID,\n>     AVG(DaysUntilNextOrder) AS AvgDays,\n>     RANK() OVER (ORDER BY COALESCE(AVG(DaysUntilNextOrder), 999999)) AS RankAvg\n> FROM (\n>     SELECT\n>         OrderID,\n>         CustomerID,\n>         OrderDate                                                         AS CurrentOrder,\n>         LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder,\n>         DATEDIFF(\n>             day,\n>             OrderDate,\n>             LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)\n>         ) AS DaysUntilNextOrder\n>     FROM Sales.Orders\n> ) AS CustomerOrdersWithNext\n> GROUP BY CustomerID;\n> ```\n\n| CustomerID | AvgDays | RankAvg (without COALESCE) | RankAvg (with COALESCE) |\n| --- | --- | --- | --- |\n| 1 | 18 | 2 | 1 |\n| 2 | 34 | 3 | 2 |\n| 3 | 34 | 3 | 2 |\n| 4 | NULL | 1 | 4 |\n\nCustomer 1 is the most loyal (one order every 18 days on average); customers 2 and 3 share rank 2 with the same average, and `RANK` then skips rank 3; customer 4 brings up the rear. The company now knows where to focus its loyalty efforts.\n\n> [!TIP|Tip]\n>\n> Replacing `NULL` with 999999 is a handy but somewhat artificial shortcut. A cleaner way is to sort first on \"is the average null?\" and then on the average: `ORDER BY CASE WHEN AVG(DaysUntilNextOrder) IS NULL THEN 1 ELSE 0 END, AVG(DaysUntilNextOrder)` (a technique seen with the NULL functions)."
+  lessons/sb21-s04/title:
+    h: e412335a64
+    t: '21.4 Use case: customer loyalty and the gap between orders'
+  lessons/sb21-s05/body:
+    h: 303eacc577
+    t: 'The second pair of functions does not move by a fixed number of rows: it targets the edges of the window directly.
+
+
+      - `FIRST_VALUE(expr)` returns the value of the **first row** of the window (according to the chosen sort);
+
+      - `LAST_VALUE(expr)` returns the value of the **last row** of the window.
+
+
+      Their syntax is shorter than that of `LEAD`/`LAG`: a single argument (the expression, mandatory, of any type), an optional `PARTITION BY`, a mandatory `ORDER BY`, and an allowed `ROWS`/`RANGE` frame. This last point, harmless in appearance, is precisely what makes the difference between the two functions.
+
+
+      ## Step-by-step execution with the default frame
+
+
+      Let''s go back to January 20, February 10, March 30, April 5, and ask for the sales of the first and last month, without specifying a frame:
+
+
+      ```text
+
+      FIRST_VALUE(Sales) OVER (ORDER BY Month)
+
+      LAST_VALUE(Sales)  OVER (ORDER BY Month)
+
+      ```
+
+
+      A reminder from the chapter on window aggregate functions: as soon as there is an `ORDER BY` in `OVER()` and no explicit frame, SQL applies the default frame `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. The start of the frame is fixed on the first row; the end follows the current row. The frame therefore **grows** with each row.
+
+
+      1. **January.** Frame = {January}. First value: 20. Last value: 20.
+
+      2. **February.** Frame = {January, February}. First: 20. Last: 10.
+
+      3. **March.** Frame = {January → March}. First: 20. Last: 30.
+
+      4. **April.** Frame = {January → April}. First: 20. Last: 5.
+
+
+      | Month | Sales | FIRST_VALUE (default) | LAST_VALUE (default) |
+
+      | --- | --- | --- | --- |
+
+      | Jan | 20 | 20 | 20 |
+
+      | Feb | 10 | 20 | 10 |
+
+      | Mar | 30 | 20 | 30 |
+
+      | Apr | 5 | 20 | 5 |
+
+
+      `FIRST_VALUE` works perfectly: the first row of the frame is always January, so you read 20 everywhere. `LAST_VALUE`, however, is useless here: the last row of the frame is… the current row itself, so the column simply copies `Sales`. You expected 5 (April) on every row.
+
+
+      ![Pour chaque ligne courante, la barre colorée montre le cadre. LAST_VALUE prend la dernière case de la barre : avec le cadre par défaut, c''est la ligne courante elle-même.](/bootcamp/figs/int-118.png)
+
+
+      *For each current row, the colored bar shows the frame. LAST_VALUE takes the last cell of the bar: with the default frame, it is the current row itself.*
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `LAST_VALUE` is the only window function that does not give the expected effect with the default frame. With an `ORDER BY` and no explicit frame, it returns the value of the current row (or of the last row tied with it). You must **always** give it a frame that extends to the end of the window.'
+  lessons/sb21-s05/title:
+    h: 30ce6350d3
+    t: '21.5 FIRST_VALUE and LAST_VALUE: the ends of the window'
+  lessons/sb21-s06/body:
+    h: 8e28c1d135
+    t: "The solution is to reverse the logic of the frame: start from the current row and go to the end of the window.\n\n```text\nLAST_VALUE(Sales) OVER (\n    ORDER BY Month\n    ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING\n)\n```\n\nThis time, it is the end of the frame that is fixed (always the last row, April) and the start that follows the current row. The frame **shrinks** as the rows go by:\n\n1. **January.** Frame = {January → April}: last value 5.\n2. **February.** Frame = {February → April}: 5.\n3. **March.** Frame = {March, April}: 5.\n4. **April.** The current row is also the last one; frame = {April}: 5.\n\nYou do get 5 everywhere. You can also write `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` (the whole window): the last row of the frame is then also the last row of the window, and the result is identical.\n\n> [!TIP|Tip]\n>\n> A practical rule for the frame: do not specify it for `FIRST_VALUE` (the default is fine), never specify it for `LEAD`/`LAG` (it is not allowed), but always specify it for `LAST_VALUE`."
+  lessons/sb21-s06/title:
+    h: 1320d708ea
+    t: 21.6 Fixing LAST_VALUE with a custom frame
+  lessons/sb21-s07/body:
+    h: 76fbe138a9
+    t: "## Task\n\n*Find the lowest and the highest sale of each product, then compute the gap between each sale and the lowest sale of its product.*\n\n## Step 1: the data\n\n```sql run\nSELECT OrderID, ProductID, Sales\nFROM Sales.Orders\n```\n\nThe 10 orders involve four products: 101 (4 orders), 102 (3), 104 (2) and 105 (1).\n\n## Step 2: the lowest sale with FIRST_VALUE\n\n\"For each product\" calls for a `PARTITION BY ProductID`. For the first row to be the smallest sale, you sort by `Sales` in ascending order (the default):\n\n```text\nFIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales) AS LowestSales\n```\n\nSQL forms four windows, sorts each one from the smallest to the largest sale and copies the first value onto every row: 10 for product 101, 15 for 102, 25 for 104, 60 for 105.\n\n## Step 3: the highest sale with LAST_VALUE\n\nYou copy the same window with `LAST_VALUE`… and fall back into the trap of the previous section: the column simply reproduces `Sales` (for example 10, 20, 20, 90 for product 101 instead of 90 everywhere). So you add the frame:\n\n```text\nLAST_VALUE(Sales) OVER (\n    PARTITION BY ProductID\n    ORDER BY Sales\n    ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING\n) AS HighestSales\n```\n\nThis time, you get 90 for product 101, 60 for 102, 50 for 104, 60 for 105.\n\n## Three ways to get the maximum\n\nThe instructor admits he does not use `LAST_VALUE` for this kind of need. He prefers to **reverse the sort** and keep `FIRST_VALUE`: if you sort by descending sales, the first row is the largest sale, and the default frame works perfectly well.\n\n```sql\n-- 1) LAST_VALUE + cadre explicite\nLAST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales\n                        ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) AS HighestSales,\n-- 2) FIRST_VALUE avec le tri inversé : pas de cadre à écrire\nFIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS HighestSales2,\n-- 3) Agrégat de fenêtre : pas même besoin de trier\nMAX(Sales) OVER (PARTITION BY ProductID) AS HighestSales3\n```\n\nThe three columns are identical. Likewise, the lowest sale can also be obtained with `MIN(Sales) OVER (PARTITION BY ProductID)`. For simple extremes, `MIN`/`MAX` are the most direct; `FIRST_VALUE`/`LAST_VALUE` become essential when you want a value from **another column** than the sort column (for example the date of the largest sale: `FIRST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales DESC)`), which `MAX` cannot do.\n\n## Step 4: the gap to the lowest sale\n\nOnce the extreme is placed on each row, the comparison is a simple subtraction:\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    FIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales) AS LowestSales,\n    LAST_VALUE(Sales) OVER (\n        PARTITION BY ProductID\n        ORDER BY Sales\n        ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING\n    ) AS HighestSales,\n    Sales - FIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales) AS SalesDifference\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | Sales | LowestSales | HighestSales | SalesDifference |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 101 | 10 | 10 | 90 | 0 |\n| 3 | 101 | 20 | 10 | 90 | 10 |\n| 9 | 101 | 20 | 10 | 90 | 10 |\n| 8 | 101 | 90 | 10 | 90 | 80 |\n| 2 | 102 | 15 | 15 | 60 | 0 |\n| 7 | 102 | 30 | 15 | 60 | 15 |\n| 10 | 102 | 60 | 15 | 60 | 45 |\n| 5 | 104 | 25 | 25 | 50 | 0 |\n| 6 | 104 | 50 | 25 | 50 | 25 |\n| 4 | 105 | 60 | 60 | 60 | 0 |\n\n(Orders 3 and 9 have the same sale, so their relative order may vary.) Order 8 (90) is 80 units above the smallest sale of product 101, while order 3 is only 10 above it: it is close to the floor. Comparing each value with an extreme of its group is a classic form of **comparative analysis**."
+  lessons/sb21-s07/title:
+    h: 6e2b8a9f9d
+    t: '21.7 Use case: extreme values and the gap to the extreme'
+  lessons/sb21-s08/body:
+    h: f9fa20b9e3
+    t: 'Value (or analytic) functions give access, from the current row, to the value of another row. They allow calculations that would otherwise require self-joins or correlated subqueries, with a short and readable query.
+
+
+      ![Les quatre fonctions de valeur et les trois grandes familles d''analyses qu''elles servent.](/bootcamp/figs/int-119.png)
+
+
+      *The four value functions and the three major families of analyses they serve.*
+
+
+      | Rule | Detail |
+
+      | --- | --- |
+
+      | Expression | Any data type (number, text, date). |
+
+      | `ORDER BY` | Mandatory for all four functions. |
+
+      | Frame | Not allowed for LEAD/LAG; optional for FIRST_VALUE (keep the default); must be defined for LAST_VALUE. |
+
+
+      The three uses seen in the chapter are questions found in almost every company: **are we growing or declining** compared with the previous month or year (time series)? **How often do customers come back** (time gaps, retention)? **Where does each value stand** relative to the highest and lowest of its group (comparative analysis)?
+
+
+      This chapter closes the tour of window functions (aggregate, ranking, value) and, with it, the intermediate level of the course: filtering, combining and transforming data with the main SQL functions. Next come the advanced techniques, starting with subqueries.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - `LAG` reads a previous row, `LEAD` a following row; default offset 1, default value `NULL` (customizable as the 3rd argument).
+
+      - With `LAG`, the first row of each partition has no value; with `LEAD`, it is the last one.
+
+      - All four functions require an `ORDER BY`; `LEAD`/`LAG` refuse any frame.
+
+      - `LAST_VALUE` with the default frame returns the current row: you must add `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING` (or use `FIRST_VALUE` with the reversed sort).
+
+      - A window function can take an aggregate as an argument (`LAG(SUM(Sales))`) because it runs after the `GROUP BY`.
+
+      - Typical uses: MoM/YoY, delays between orders (loyalty), gap to the extremes; remember `CAST` to avoid integer division.'
+  lessons/sb21-s08/title:
+    h: 6ca9c47340
+    t: '21.8 Summary: value functions and their uses'
+  lessons/sb21-s09/body:
+    h: 77fcc36fd7
+    t: '1. **What does** `LAG(Sales)` **return on the first row of a partition, and why?** Answer: `NULL`, because no row comes before the first one; you can replace this `NULL` with a default value, for example `LAG(Sales, 1, 0)`.
+
+      2. **With the sales 20, 10, 30, 5 (January to April), what is** `LEAD(Sales, 2, 0) OVER (ORDER BY Month)` **for February?** Answer: 5 (April''s sales, two rows down).
+
+      3. **Why is the following query rejected:** `LAG(Sales) OVER (ORDER BY OrderDate ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)`**?** Answer: `LEAD` and `LAG` do not accept a frame clause; it is the offset that determines the targeted row.
+
+      4. **In the MoM analysis, why did the first percentage calculation give 0?** Answer: the columns are of type `INT`, so SQL Server performs an integer division (90 / 105 = 0); you must convert an operand with `CAST(... AS FLOAT)`.
+
+      5. **Write a query that gives, for each month, the total sales and those of the next month.** Answer: `SELECT MONTH(OrderDate) AS OrderMonth, SUM(Sales) AS MonthSales, LEAD(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS NextMonthSales FROM Sales.Orders GROUP BY MONTH(OrderDate);` → (1, 105, 195), (2, 195, 80), (3, 80, NULL).
+
+      6. **In the loyalty analysis, what would happen if you forgot** `PARTITION BY CustomerID`**?** Answer: the "next order" would be that of any customer in the global date order; the computed gaps would mix several customers and would make no sense.
+
+      7. **Why was customer 4 ranked first before adding** `COALESCE`**?** Answer: they have only one order, their average is `NULL`, and SQL Server places `NULL` values first in an ascending sort.
+
+      8. **What does** `LAST_VALUE(Sales) OVER (ORDER BY Month)` **return, and how do you fix it?** Answer: the value of the current row (the default frame stops at `CURRENT ROW`); you add `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`.
+
+      9. **Give two other ways to get the largest sale of each product without** `LAST_VALUE`**.** Answer: `FIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales DESC)` and `MAX(Sales) OVER (PARTITION BY ProductID)`.
+
+      10. **For order 7 (product 102, sales 30), compute the gap to the product''s highest sale.** Answer: the highest sale of product 102 is 60, so 30 − 60 = −30 (with `Sales - MAX(Sales) OVER (PARTITION BY ProductID)`).'
+  lessons/sb21-s09/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 396ff1e2db
+    t: 'SQL Bootcamp — 21. Window functions: value functions'
+  summary:
+    h: 853d76b965
+    t: 'After the aggregate functions and the ranking functions used with OVER(), here is the third family of window functions: value functions, also called analytic functions.'
+  title:
+    h: 9c79945274
+    t: 'Window functions: value functions'

@@ -3,6 +3,7 @@ import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { LandingHeader, LandingFooter, Shot } from './LandingChrome';
 import { DEMO } from './demoData';
+import PromoVideo from '../../components/PromoVideo';
 
 const DEMO_COUNT = DEMO.reduce((n, g) => n + g.items.length, 0);
 import { tx } from '../../i18n/tx';
@@ -80,6 +81,11 @@ export default function Landing() {
           {domains.map((d) => <span className="l-chip" key={d.id}><b>{String(d.code).padStart(2, '0')}</b> {d.name} · {d.weight} %</span>)}
         </div></div></div>
       )}
+
+      <section id="video" style={{ paddingBottom: 0 }}><div className="l-wrap">
+        <div className="sh c"><span className="kick">{t('See it first')}</span><h2>{tx('The platform, {0}', <em>{t('in four minutes.')}</em>)}</h2></div>
+        <PromoVideo />
+      </div></section>
 
       <section className="demo" id="demo"><div className="l-wrap">
         <div className="sh c"><span className="kick">{t('The platform in action')}</span><h2>{tx('This is what you do, {0}', <em>{t('day after day.')}</em>)}</h2><p className="sub">{t('Real screenshots of the platform: you already know where you are heading.')}</p></div>

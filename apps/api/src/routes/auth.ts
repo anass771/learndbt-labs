@@ -98,6 +98,9 @@ export function authRoutes(app: FastifyInstance, db: Db) {
     return { ok: true };
   });
 
+  /** nginx auth_request for the lesson videos: only a signed-in, active learner may stream them. */
+  app.get('/api/auth/check', { preHandler: requireUser }, async (_req, reply) => reply.code(204).send());
+
   app.get('/api/auth/me', { preHandler: requireAuth }, async (req) => {
     const u = db.get('SELECT * FROM users WHERE id = ?', req.user!.id);
     return { user: publicUser(u) };

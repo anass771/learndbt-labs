@@ -128,7 +128,9 @@ export default function LessonPage() {
           const video = lessonVideo(id!, getLocale());
           return video && (
             <figure className="lesson-video" key={video.src}>
-              <video controls preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
+              {/* No download button, no "Save video as…" menu, no picture-in-picture: the video stays in the lesson. */}
+              <video controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback
+                onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
               <figcaption><Icon name="play" size={14} /> {tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
             </figure>
           );

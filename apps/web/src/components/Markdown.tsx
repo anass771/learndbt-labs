@@ -3,7 +3,8 @@ import { buildMatcher, markTerms, useTerms } from '../lib/terms';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
+import { EN_FIGS } from '../lib/bootcampFigsEn';
 // The SQL runner (and DuckDB-WASM) is loaded only on pages that have runnable SQL.
 const SqlCell = lazy(() => import('./SqlRunner').then((m) => ({ default: m.SqlCell })));
 
@@ -79,7 +80,10 @@ md.use({
     },
     image(token: Tokens.Image) {
       // Book diagrams (served from /book/figs) are shown inline; other images stay plain images.
-      const src = token.href ?? '';
+      let src = token.href ?? '';
+      // SQL Bootcamp diagrams are drawn in French; the English course shows the English redraw when there is one.
+      const fig = src.match(/^\/bootcamp\/figs\/([\w-]+)\.png$/);
+      if (fig && getLocale() === 'en' && EN_FIGS.has(fig[1])) src = `/bootcamp/figs/en/${fig[1]}.png`;
       if (!/^\/(book\/figs\/[\w.-]+\.svg|[\w./-]+\.(png|svg|jpe?g|gif|webp))$/.test(src)) return esc(token.text ?? '');
       return `<figure class="figure"><img src="${esc(src)}" alt="${esc(token.text || 'Diagram')}" loading="lazy" decoding="async"></figure>`;
     },

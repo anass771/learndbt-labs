@@ -102,6 +102,7 @@ python3 scripts/book/convert.py      # chapitres → content/modules/cNN-*.yaml,
 python3 scripts/book/check.py        # contrôle de cohérence de toutes les questions
 python3 scripts/book/extras.py       # pièges, glossaire FR, fiches mémo → content/practice/*.yaml (après convert.py)
 npx tsx scripts/book/sql/expected.ts # labs SQL du chapitre 4 → content/practice/sql.yaml (résultats attendus)
+python3 scripts/book/build-materials.py  # dossier ~/dbt-bible du livre → apps/web/public/downloads/dbt-bible.zip (après un changement de content/reference)
 ```
 
 **SQL dans le navigateur (chapitre 4).** La base d'exercice du livre (`content/templates/practice`) tourne dans le

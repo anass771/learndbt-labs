@@ -141,7 +141,7 @@ lessons:
 
     ```text
     Compilation Error
-      dbt found two resources with the database representation ""practice"."dbt_adnane"."country_regions"".
+      dbt found two resources with the database representation ""practice"."dbt_learner"."country_regions"".
       dbt cannot create two resources with identical database representations. To fix this,
       change the configuration of one of these resources:
       - model.jaffle_dbt.country_regions (models/country_regions.sql)
@@ -169,8 +169,8 @@ lessons:
     20:52:23
     20:52:23  Concurrency: 4 threads (target='dev')
     20:52:23
-    20:52:23  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]
-    20:52:23  1 of 1 OK loaded seed file dbt_adnane.country_regions .......................... [INSERT 6 in 0.04s]
+    20:52:23  1 of 1 START seed file dbt_learner.country_regions ............................. [RUN]
+    20:52:23  1 of 1 OK loaded seed file dbt_learner.country_regions ......................... [INSERT 6 in 0.04s]
     20:52:23
     20:52:23  Finished running 1 seed in 0 hours 0 minutes and 0.11 seconds (0.11s).
     20:52:23
@@ -179,12 +179,12 @@ lessons:
     20:52:23  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
 
-    Line by line: `Found ... 1 seed` (dbt counts seeds as nodes); `START seed file dbt_adnane.country_regions` (the table goes to your target schema, like a model); `OK loaded seed file ... [INSERT 6 ...]` (6 rows loaded). `dbt seed` only loads seeds: no model is built and no test is run.
+    Line by line: `Found ... 1 seed` (dbt counts seeds as nodes); `START seed file dbt_learner.country_regions` (the table goes to your target schema, like a model); `OK loaded seed file ... [INSERT 6 ...]` (6 rows loaded). `dbt seed` only loads seeds: no model is built and no test is run.
 
     You can check the result without leaving dbt. `dbt show --inline` runs any query:
 
     ```bash
-    $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = 'dbt_adnane' and table_name = 'country_regions' order by ordinal_position"
+    $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = 'dbt_learner' and table_name = 'country_regions' order by ordinal_position"
     ```
 
     *Result*
@@ -203,11 +203,11 @@ lessons:
 
     The statements are in `target/run/jaffle_dbt/seeds/country_regions.csv` and in `logs/dbt.log`:
 
-    - **First load:** `create table "practice"."dbt_adnane"."country_regions" ("country" varchar,"region" varchar,"currency" varchar)`, then the rows are loaded.
+    - **First load:** `create table "practice"."dbt_learner"."country_regions" ("country" varchar,"region" varchar,"currency" varchar)`, then the rows are loaded.
 
-    - **Every later `dbt seed`:** `truncate table "practice"."dbt_adnane"."country_regions";` then the rows are loaded again. The table itself is kept: views that read it keep working. The output still says `INSERT 6`.
+    - **Every later `dbt seed`:** `truncate table "practice"."dbt_learner"."country_regions";` then the rows are loaded again. The table itself is kept: views that read it keep working. The output still says `INSERT 6`.
 
-    How the rows are loaded depends on the adapter. dbt-duckdb uses DuckDB’s fast CSV reader: `COPY "practice"."dbt_adnane"."country_regions" FROM '.../seeds/country_regions.csv' (FORMAT CSV, HEADER TRUE, DELIMITER ',')`. Many other adapters (Postgres, Redshift, Snowflake…) use dbt’s default: dbt reads the CSV itself (with the Python library *agate*) and sends batches of `insert into ... values (...)`. That is why big seeds are slow: one more reason to keep them small.
+    How the rows are loaded depends on the adapter. dbt-duckdb uses DuckDB’s fast CSV reader: `COPY "practice"."dbt_learner"."country_regions" FROM '.../seeds/country_regions.csv' (FORMAT CSV, HEADER TRUE, DELIMITER ',')`. Many other adapters (Postgres, Redshift, Snowflake…) use dbt’s default: dbt reads the CSV itself (with the Python library *agate*) and sends batches of `insert into ... values (...)`. That is why big seeds are slow: one more reason to keep them small.
 
     The “create, then truncate and reload” logic is dbt’s *default* seed logic, used by dbt-duckdb, Postgres, Redshift and others. A few adapters replace some steps: dbt-bigquery, for example, drops the table and reloads it with a BigQuery load job at every `dbt seed`. The exam expects the default behaviour, so this chapter teaches it.
 
@@ -254,7 +254,7 @@ lessons:
 
     ```text
     ...
-    22:14:31  Random sample of table: dbt_adnane.country_regions
+    22:14:31  Random sample of table: dbt_learner.country_regions
     22:14:31  --------------------------------------------------
     | country        | region        | currency |
     | -------------- | ------------- | -------- |
@@ -306,12 +306,12 @@ lessons:
     > ```bash
     > $ dbt seed
     > $ dbt show --select country_regions
-    > $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = 'dbt_adnane' and table_name = 'country_regions' order by ordinal_position"
+    > $ dbt show --inline "select column_name, data_type from information_schema.columns where table_schema = 'dbt_learner' and table_name = 'country_regions' order by ordinal_position"
     > ```
     >
     > **Step 4.** Run `dbt seed` again, then `dbt run -s country_regions`.
     >
-    > **Expected result.** Step 3: `OK loaded seed file dbt_adnane.country_regions ... [INSERT 6 ...]`, six rows, and three `VARCHAR` columns. Step 4: `dbt seed` prints `INSERT 6` again (the table was truncated and reloaded, not duplicated: `dbt show` still finds 6 rows); `dbt run -s country_regions` prints `Nothing to do`.
+    > **Expected result.** Step 3: `OK loaded seed file dbt_learner.country_regions .. [INSERT 6 ...]`, six rows, and three `VARCHAR` columns. Step 4: `dbt seed` prints `INSERT 6` again (the table was truncated and reloaded, not duplicated: `dbt show` still finds 6 rows); `dbt run -s country_regions` prints `Nothing to do`.
     >
   checkpoints:
   - c12-q02
@@ -371,7 +371,7 @@ lessons:
     **Result: dbt seed (no full refresh), then the type of zip_code**
 
     ```text
-    22:15:02  1 of 1 OK loaded seed file dbt_adnane.demo_stores .............................. [INSERT 2 in 0.04s]
+    22:15:02  1 of 1 OK loaded seed file dbt_learner.demo_stores ............................. [INSERT 2 in 0.04s]
     | zip_code | t       |
     | -------- | ------- |
     |     1234 | INTEGER |
@@ -383,7 +383,7 @@ lessons:
     **Result: dbt seed –full-refresh, then the type of zip_code**
 
     ```text
-    22:15:09  1 of 1 OK loaded seed file dbt_adnane.demo_stores .............................. [CREATE 2 in 0.05s]
+    22:15:09  1 of 1 OK loaded seed file dbt_learner.demo_stores ............................. [CREATE 2 in 0.05s]
     | zip_code | t       |
     | -------- | ------- |
     | 01234    | VARCHAR |
@@ -416,7 +416,7 @@ lessons:
     | shipped | expediee |
     ```
 
-    **`schema`.** A seed goes to the target schema by default. With `+schema: seeds`, the name goes through `generate_schema_name`, like a model. With the macro of our project (Chapter 10) we tested it: `{{ ref('country_regions') }}` compiled to `"practice"."dbt_adnane"."country_regions"` in dev and to `"practice"."seeds"."country_regions"` with `--target prod`. With dbt’s default macro it would be `dbt_adnane_seeds`.
+    **`schema`.** A seed goes to the target schema by default. With `+schema: seeds`, the name goes through `generate_schema_name`, like a model. With the macro of our project (Chapter 10) we tested it: `{{ ref('country_regions') }}` compiled to `"practice"."dbt_learner"."country_regions"` in dev and to `"practice"."seeds"."country_regions"` with `--target prod`. With dbt’s default macro it would be `dbt_learner_seeds`.
 
     > [!TRAP]
     >
@@ -462,8 +462,8 @@ lessons:
     *Result*
 
     ```text
-    20:53:01  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]
-    20:53:01  1 of 1 ERROR loading seed file dbt_adnane.country_regions ...................... [ERROR in 0.03s]
+    20:53:01  1 of 1 START seed file dbt_learner.country_regions ............................. [RUN]
+    20:53:01  1 of 1 ERROR loading seed file dbt_learner.country_regions ..................... [ERROR in 0.03s]
     ...
     20:53:01  Failure in seed country_regions (seeds/country_regions.csv)
     20:53:01    Runtime Error in seed country_regions (seeds/country_regions.csv)
@@ -485,8 +485,8 @@ lessons:
 
     ```text
     ...
-    20:53:03  1 of 1 START seed file dbt_adnane.country_regions .............................. [RUN]
-    20:53:03  1 of 1 OK loaded seed file dbt_adnane.country_regions .......................... [CREATE 6 in 0.04s]
+    20:53:03  1 of 1 START seed file dbt_learner.country_regions ............................. [RUN]
+    20:53:03  1 of 1 OK loaded seed file dbt_learner.country_regions ......................... [CREATE 6 in 0.04s]
     ...
     20:53:03  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
@@ -599,14 +599,14 @@ lessons:
 
     ```text
     ...
-    22:14:16  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.04s]
+    22:14:16  1 of 1 ERROR creating sql table model dbt_learner.dim_customers ................ [ERROR in 0.04s]
     ...
     22:14:16  Failure in model dim_customers (models/marts/dim_customers.sql)
     22:14:16    Runtime Error in model dim_customers (models/marts/dim_customers.sql)
       Catalog Error: Table with name country_regions does not exist!
       Did you mean "fct_orders"?
 
-      LINE 26:     select * from "practice"."dbt_adnane"."country_regions"
+      LINE 26:     select * from "practice"."dbt_learner"."country_regions"
                                  ^
     22:14:16
     22:14:16    compiled code at target/compiled/jaffle_dbt/models/marts/dim_customers.sql
@@ -644,14 +644,14 @@ lessons:
 
     ```text
     ...
-    20:52:36  1 of 4 START seed file dbt_adnane.country_regions .............................. [RUN]
-    20:52:36  1 of 4 OK loaded seed file dbt_adnane.country_regions .......................... [INSERT 6 in 0.04s]
+    20:52:36  1 of 4 START seed file dbt_learner.country_regions ............................. [RUN]
+    20:52:36  1 of 4 OK loaded seed file dbt_learner.country_regions ......................... [INSERT 6 in 0.04s]
     20:52:36  2 of 4 START test not_null_country_regions_country ............................. [RUN]
     20:52:36  3 of 4 START test unique_country_regions_country ............................... [RUN]
     20:52:36  2 of 4 PASS not_null_country_regions_country ................................... [PASS in 0.07s]
     20:52:36  3 of 4 PASS unique_country_regions_country ..................................... [PASS in 0.06s]
-    20:52:36  4 of 4 START sql table model dbt_adnane.dim_customers .......................... [RUN]
-    20:52:36  4 of 4 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.05s]
+    20:52:36  4 of 4 START sql table model dbt_learner.dim_customers ......................... [RUN]
+    20:52:36  4 of 4 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.05s]
     20:52:36
     20:52:36  Finished running 1 seed, 1 table model, 2 data tests in 0 hours 0 minutes and 0.24 seconds (0.24s).
     ...
@@ -702,7 +702,7 @@ lessons:
     > $ dbt compile -s dim_customers
     > ```
     >
-    > Find the line `select * from "practice"."dbt_adnane"."country_regions"` in the compiled SQL: `ref()` only gave the name of the seed table. If you had skipped `dbt seed` in the first lab, `dbt run -s dim_customers` would now fail with the `Catalog Error` shown above.
+    > Find the line `select * from "practice"."dbt_learner"."country_regions"` in the compiled SQL: `ref()` only gave the name of the seed table. If you had skipped `dbt seed` in the first lab, `dbt run -s dim_customers` would now fail with the `Catalog Error` shown above.
     >
     > **Step 3.** Build the seed and everything downstream, then the whole project:
     >
@@ -814,13 +814,13 @@ lessons:
 
     monthly_revenue as (
 
-        select * from "practice"."dbt_adnane"."fct_monthly_revenue"
+        select * from "practice"."dbt_learner"."fct_monthly_revenue"
 
     ),
 
     country_regions as (
 
-        select * from "practice"."dbt_adnane"."country_regions"
+        select * from "practice"."dbt_learner"."country_regions"
 
     )
 
@@ -1000,7 +1000,7 @@ lessons:
     > $ git diff ref-ch11 ref-ch12 --stat
     > ```
     >
-    > **Expected result.** Step 1: the compiled SQL contains `"practice"."dbt_adnane"."fct_monthly_revenue"`; `ls` shows `audit_fct_monthly_revenue.sql` (compiled by `dbt show` in Chapter 11; if you ran `dbt clean` since, a plain `dbt compile` brings it back) and `revenue_by_region.sql`; `dbt run` says `Nothing to do`; `dbt show` prints the four rows above (Europe 153 orders, 2,523.7). Step 2: `ERROR loading seed file` (the sniffer finds 4 columns, the table has 3), then `CREATE 6` with `--full-refresh`. Step 3: `CREATE 6`, then `Done. PASS=24`. Step 4, before the commit:
+    > **Expected result.** Step 1: the compiled SQL contains `"practice"."dbt_learner"."fct_monthly_revenue"`; `ls` shows `audit_fct_monthly_revenue.sql` (compiled by `dbt show` in Chapter 11; if you ran `dbt clean` since, a plain `dbt compile` brings it back) and `revenue_by_region.sql`; `dbt run` says `Nothing to do`; `dbt show` prints the four rows above (Europe 153 orders, 2,523.7). Step 2: `ERROR loading seed file` (the sniffer finds 4 columns, the table has 3), then `CREATE 6` with `--full-refresh`. Step 3: `CREATE 6`, then `Done. PASS=24`. Step 4, before the commit:
     >
     > *Result*
     >

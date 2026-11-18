@@ -1,0 +1,233 @@
+# Translation of sb28 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb28
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 79a9c7c6de
+    t: '28.1 The principle: "the usual"'
+  intro/objectives/1:
+    h: b29ee55323
+    t: 28.2 Stored procedure or simple query?
+  intro/objectives/2:
+    h: 8b2615297a
+    t: 28.3 Stored procedure or Python code?
+  intro/objectives/3:
+    h: '2537334790'
+    t: 28.4 The two-step syntax
+  intro/objectives/4:
+    h: 68e7ba0b7e
+    t: 28.5 A first procedure, step by step
+  intro/objectives/5:
+    h: 4b3bb21112
+    t: 28.6 Making the procedure dynamic with parameters
+  intro/objectives/6:
+    h: 7998dac8cb
+    t: 28.7 Default value of a parameter
+  intro/objectives/7:
+    h: c974640af5
+    t: 28.8 Several queries in the same procedure
+  lessons/sb28-s00/body:
+    h: d8abb05653
+    t: 'Until now, every query we have written was a one-off command: you write it, run it, read the result, and you''re done. In a real project, however, many tasks keep coming back: the same report every Monday, the same data cleanup every night, the same series of inserts and updates. This chapter presents the tool SQL Server offers to save these tasks once and for all in the database: the **stored procedure**. We will start from a simple report query and turn it, step by step, into a small complete program with parameters, variables, conditional logic and error handling. All the demos use the `SalesDB` database.
+
+
+      ```sql
+
+      USE SalesDB;
+
+      GO
+
+      ```
+
+
+      A reminder of the data in the `Sales.Customers` table, which most of the chapter is about:
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 |
+
+      | 2 | Kevin | Brown | USA | 900 |
+
+      | 3 | Mary | NULL | USA | 750 |
+
+      | 4 | Mark | Schwarz | Germany | 500 |
+
+      | 5 | Anna | Adams | USA | NULL |'
+  lessons/sb28-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb28-s01/body:
+    h: 6449eee7eb
+    t: 'The instructor opens the chapter with an everyday image. At the coffee shop, the customer without a routine has to spell out their order on every visit: large coffee, coconut milk, no sugar, extra whipped cream… and start over the next day, word for word. The regular customer, on the other hand, just says "the usual": the barista already knows the whole recipe and prepares it without having it repeated. A stored procedure plays exactly the role of this "the usual": you describe the sequence of statements once, you give it a name, and then all you have to do is call that name.
+
+
+      ## The problem with scripts passed from hand to hand
+
+
+      Let''s go back to the world of databases, with its two sides: the **client** (the tool where you write queries) and the **server** (the database). Imagine a recurring task that consists of running an `INSERT`, then an `UPDATE`, then a `SELECT` every day. As long as you are around, you run the three scripts yourself in the right order. But if you go on vacation, you have to hand these files to a colleague, explaining: "first this one, then that one, finally the last one". This opens the door to human error: a forgotten script, an update run before the insert, an outdated version of the file…
+
+
+      The stored procedure solves this problem by grouping all these statements into a single object, with a name, and above all by **saving it on the server side**, inside the database. The statements no longer live in files on everyone''s computer: they are stored in the database itself. To run the task, anyone (you, a colleague, an application) sends a single, very short command, `EXEC` followed by the name of the procedure. The server then finds the procedure and runs all its statements **in the order they were written, from top to bottom**, then sends back to the client the results produced by the `SELECT` statements.
+
+
+      ![Les instructions sont stockées dans la base ; le client n''envoie qu''un appel EXEC et récupère les résultats.](/bootcamp/figs/adv-053.png)
+
+
+      *The statements are stored in the database; the client only sends an EXEC call and gets the results back.*
+
+
+      The benefit is twofold: there are no more scripts to copy or pass along, and the order of the steps is guaranteed since it is fixed in the procedure. When you come back from vacation, the instructions left to your colleagues fit in one line: "run the procedure".'
+  lessons/sb28-s01/title:
+    h: 79a9c7c6de
+    t: '28.1 The principle: "the usual"'
+  lessons/sb28-s02/body:
+    h: ceb06af802
+    t: 'A classic query (`SELECT … FROM … WHERE …`) is a single request: you ask the database a question, it answers, and the exchange is over. A stored procedure is more like a **program**: a single call triggers several statements and therefore several exchanges with the database, one after the other. And as in any programming language (the instructor compares it to Python code), you find the usual developer tools in it:
+
+
+      - **loops**, to repeat a task;
+
+      - **flow control** (`IF … ELSE`), to follow different paths depending on a condition;
+
+      - **parameters** and **variables**, to make the code dynamic and reusable;
+
+      - **error handling**, to decide yourself what happens when something fails.
+
+
+      |   | Simple SQL query | Stored procedure |
+
+      | --- | --- | --- |
+
+      | Nature | A one-off request | A small program |
+
+      | Statements | Only one | Several, run in order |
+
+      | Exchanges with the database | One round trip | Several interactions in a single call |
+
+      | Logic | None (you describe the desired result) | Parameters, variables, IF/ELSE, loops, TRY/CATCH |
+
+      | Storage | In a file or the editor, on the client side | In the database, on the server side |
+
+
+      The flip side: you are no longer just writing queries, you are programming. It is more powerful and more reusable, but also more complex to write and maintain.'
+  lessons/sb28-s02/title:
+    h: b29ee55323
+    t: 28.2 Stored procedure or simple query?
+  lessons/sb28-s03/body:
+    h: 93ef27c2b6
+    t: 'There is a common alternative: putting the same SQL statements in a Python program (or another language) that runs on another server and sends the queries to the database. Both approaches have their arguments.
+
+
+      | Stored procedure (in the database) | Python code (outside the database) |
+
+      | --- | --- |
+
+      | **No network trip**: the code is already on the database server. An external program has to establish a connection, which goes through the network and can slightly degrade performance. | **Flexibility**: you combine SQL with all the possibilities of the language (libraries, functions, data structures). |
+
+      | **Pre-compiled**: the database already knows the code, has checked its syntax and can prepare its execution (the execution plan in particular). With external code, the database only discovers the queries when they arrive. | **Version control**: the code fits naturally into versioning tools (Git, etc.). |
+
+      | **Complex logic**: a complicated business rule is much easier to write in Python than in T-SQL, where it would take many awkward lines. |   |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Here the instructor gives a very strong personal opinion, drawn from his experience: in a large-scale data project, he advises against building the logic on stored procedures as soon as you can use Python. He has seen many projects of this kind end in chaos: procedures that are hard to debug and hard to test. On platforms like Databricks or Snowflake, driving the project in Python is, in his view, the best way. Stored procedures remain perfectly acceptable for a small project (a few tables), or when you only have a database server and no other platform.
+
+
+      This takes nothing away from the value of learning the tool: you come across it in a huge number of existing databases, and building it step by step, like a mini-project, is an excellent exercise. That is what we do now.'
+  lessons/sb28-s03/title:
+    h: 8b2615297a
+    t: 28.3 Stored procedure or Python code?
+  lessons/sb28-s04/body:
+    h: 8ee2ece0b1
+    t: "A stored procedure is always handled in two distinct steps.\n\n1. **The definition**: you create the procedure with `CREATE PROCEDURE`, followed by its name, the keyword `AS`, then a `BEGIN … END` block. These two words clearly mark the start and end of the procedure body; between them, you put as many SQL statements as you want (`SELECT`, `INSERT`, `UPDATE`…).\n2. **The execution** (the call): you write `EXEC` (short for `EXECUTE`) followed by the name of the procedure. SQL Server fetches the definition and runs all the statements it contains.\n\n```sql\n-- 1. Définition (une seule fois)\nCREATE PROCEDURE NomProcedure AS\nBEGIN\n    -- instructions SQL\nEND\n-- 2. Exécution (autant de fois que nécessaire)\nEXEC NomProcedure;\n```\n\n> [!TIP|Tip]\n>\n> `CREATE PROCEDURE` can be shortened to `CREATE PROC`, and `EXEC` is the abbreviation of `EXECUTE`: both forms are equivalent."
+  lessons/sb28-s04/title:
+    h: '2537334790'
+    t: 28.4 The two-step syntax
+  lessons/sb28-s05/body:
+    h: 1d38cdfb5e
+    t: "The approach suggested by the instructor has three steps: write and test the query, turn it into a procedure, then call that procedure.\n\n## Step 1: write the query\n\n**Task:** for customers from the United States, find the total number of customers and their average score.\n\n```sql run\nSELECT\n    COUNT(*)   AS TotalCustomers,\n    AVG(Score) AS AvgScore\nFROM Sales.Customers\nWHERE Country = 'USA'\n```\n\nThe `WHERE` keeps only customers 2, 3 and 5. `COUNT(*)` counts these three rows. `AVG(Score)`, like all aggregate functions, ignores Anna's `NULL`: it computes (900 + 750) / 2 = 825.\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 3 | 825 |\n\nNow suppose this small report is presented every week in a meeting. So you have to run it again regularly. The \"do-it-yourself\" solution is to save the text of the query in a file (for example a `.sql` or text file on your computer), then copy and paste it into the editor each time. It works, but it is tedious and fragile. The stored procedure avoids this juggling.\n\n## Step 2: turn the query into a procedure\n\nSimply wrap the query with the header `CREATE PROCEDURE … AS BEGIN` and the final `END`:\n\n```sql\nCREATE PROCEDURE GetCustomerSummary AS\nBEGIN\n    SELECT\n        COUNT(*)   AS TotalCustomers,\n        AVG(Score) AS AvgScore\n    FROM Sales.Customers\n    WHERE Country = 'USA';\nEND\nGO\n```\n\nRunning this block returns no result: SQL Server simply **saves** the procedure in the database (message \"Commands completed successfully\"). To find it in the SSMS interface:\n\n1. in the *Object Explorer*, expand the `SalesDB` database;\n2. open the **Programmability** folder (you will also find functions, database triggers… there);\n3. open the **Stored Procedures** subfolder (right-click then *Refresh* if it does not appear yet): `dbo.GetCustomerSummary` is listed there.\n\n> [!IDEA|Key takeaway]\n>\n> Since no schema is specified in the name, the procedure is created in the user's default schema, usually `dbo`. You could write `CREATE PROCEDURE Sales.GetCustomerSummary` to put it in the `Sales` schema.\n\n## Step 3: call the procedure\n\n```sql\nEXEC GetCustomerSummary;\n```\n\nYou get exactly the same result as the original query (3 customers, average score 825). From now on, there is no need to keep the query on your computer or to copy it: the logic lives in the database, and one line is enough to produce the report."
+  lessons/sb28-s05/title:
+    h: 68e7ba0b7e
+    t: 28.5 A first procedure, step by step
+  lessons/sb28-s06/body:
+    h: 9daeddbe1d
+    t: "## The symptom: duplicated code\n\nA new request comes in: produce the same report for German customers. Naive reflex: copy the query, replace `'USA'` with `'Germany'`, and create a second procedure.\n\n```sql\nCREATE PROCEDURE GetCustomerSummaryGermany AS\nBEGIN\n    SELECT\n        COUNT(*)   AS TotalCustomers,\n        AVG(Score) AS AvgScore\n    FROM Sales.Customers\n    WHERE Country = 'Germany';\nEND\nGO\nEXEC GetCustomerSummaryGermany;\n```\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 2 | 425 |\n\n(Customers 1 and 4: (350 + 500) / 2 = 425.) It works, and the Object Explorer now shows two procedures. But the instructor insists on a general programming principle: **as soon as you catch yourself repeating the same code, there is a smarter way to do it**. Comparing the two procedures, you can see that they only differ by a fixed (\"hard-coded\") value in the filter. This is exactly what a parameter lets you replace.\n\n## What is a parameter?\n\nA parameter is a placeholder in the procedure definition, which the person calling it fills in at execution time. The procedure then adapts to the value it receives. You declare it right after the name of the procedure:\n\n- its name must start with `@` (this is how SQL Server recognizes a parameter): here `@Country`, but you can choose any name;\n- it is followed by a **data type**, exactly like a column in a `CREATE TABLE`: `NVARCHAR(50)` is more than enough for a country name.\n\nThen replace the fixed value with `@Country` in the query. The parameter can in fact be used anywhere in the procedure body, including in the `SELECT`.\n\n## Changing an existing procedure: ALTER\n\nThe `GetCustomerSummary` procedure already exists: running a `CREATE` again would cause an error (the object already exists). To change its definition, replace `CREATE` with `ALTER`:\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS\nBEGIN\n    SELECT\n        COUNT(*)   AS TotalCustomers,\n        AVG(Score) AS AvgScore\n    FROM Sales.Customers\n    WHERE Country = @Country;\nEND\nGO\n```\n\nWhen called, the procedure now expects a value. You provide it by naming the parameter:\n\n```sql\nEXEC GetCustomerSummary @Country = 'Germany';\n```\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 2 | 425 |\n\n```sql\nEXEC GetCustomerSummary @Country = 'USA';\n```\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 3 | 825 |\n\nThe value entered at call time is passed to the parameter, which is itself injected into the filter. A single procedure is now enough for all countries: it has become reusable, flexible and dynamic. The Germany-specific procedure therefore has no reason to exist anymore; you remove it with `DROP PROCEDURE`:\n\n```sql\nDROP PROCEDURE GetCustomerSummaryGermany;\n```\n\n> [!TIP|Tip]\n>\n> You can also pass the value by position, without naming the parameter (`EXEC GetCustomerSummary 'Germany';`). The named form, used in the course, remains more readable, especially when a procedure has several parameters."
+  lessons/sb28-s06/title:
+    h: 4b3bb21112
+    t: 28.6 Making the procedure dynamic with parameters
+  lessons/sb28-s07/body:
+    h: 6962ab90f6
+    t: "If the US report is by far the most requested, it becomes tedious to type `@Country = 'USA'` on every call. You can then give the parameter a **default value**, by adding `= 'USA'` after its type:\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) = 'USA' AS\nBEGIN\n    -- Rapport : synthèse des clients\n    SELECT\n        COUNT(*)   AS TotalCustomers,\n        AVG(Score) AS AvgScore\n    FROM Sales.Customers\n    WHERE Country = @Country;\nEND\nGO\n```\n\nMake sure you understand the meaning of this `= 'USA'`: it does not fix the country once and for all. It means \"if the caller provides no value, use `'USA'`\". The following three calls show it:\n\n| Call | Value used | Result |\n| --- | --- | --- |\n| `EXEC GetCustomerSummary;` | 'USA' (default) | 3 \\| 825 |\n| `EXEC GetCustomerSummary @Country = 'USA';` | 'USA' (provided) | 3 \\| 825 |\n| `EXEC GetCustomerSummary @Country = 'Germany';` | 'Germany' (provided) | 2 \\| 425 |\n\nThe value passed by the user always **takes precedence** over the default value."
+  lessons/sb28-s07/title:
+    h: 7998dac8cb
+    t: 28.7 Default value of a parameter
+  lessons/sb28-s08/body:
+    h: c4342f9e26
+    t: "The main point of a procedure, remember, is to chain several statements. Let's add a second report.\n\n**Task:** find the total number of orders and total sales for a given country. The country does not exist in `Sales.Orders`: you have to join the customers table to be able to filter. First test the query on its own, for the United States:\n\n```sql run\nSELECT\n    COUNT(OrderID) AS TotalOrders,\n    SUM(Sales)     AS TotalSales\nFROM Sales.Orders AS o\nJOIN Sales.Customers AS c\n    ON c.CustomerID = o.CustomerID\nWHERE c.Country = 'USA'\n```\n\nThe American customers (2, 3 and 5) placed orders 1, 5, 9 (customer 2: 10 + 25 + 20) and 2, 6, 10 (customer 3: 15 + 50 + 60); Anna (5) ordered nothing and disappears with the inner join.\n\n| TotalOrders | TotalSales |\n| --- | --- |\n| 6 | 180 |\n\nRather than creating a second procedure, add this query after the first one, replacing `'USA'` with the parameter, of course:\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) = 'USA' AS\nBEGIN\n    -- Requête 1 : nombre de clients et score moyen\n    SELECT\n        COUNT(*)   AS TotalCustomers,\n        AVG(Score) AS AvgScore\n    FROM Sales.Customers\n    WHERE Country = @Country;\n    -- Requête 2 : nombre de commandes et total des ventes\n    SELECT\n        COUNT(OrderID) AS TotalOrders,\n        SUM(Sales)     AS TotalSales\n    FROM Sales.Orders AS o\n    JOIN Sales.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = @Country;\nEND\nGO\n```\n\n> [!TIP|Tip]\n>\n> End each statement of a procedure with a semicolon. SQL Server does not require it (except in special cases such as a CTE following another statement), but it clearly marks the end of one query and the start of the next, which becomes valuable when queries are long (CTE, `UNION`…).\n\nA call now produces **two result grids** in SSMS, one per `SELECT`, in the order they were written:\n\n```sql\nEXEC GetCustomerSummary;   -- USA par défaut\n```\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 3 | 825 |\n\n| TotalOrders | TotalSales |\n| --- | --- |\n| 6 | 180 |\n\n```sql\nEXEC GetCustomerSummary @Country = 'Germany';\n```\n\n| TotalCustomers | AvgScore |\n| --- | --- |\n| 2 | 425 |\n\n| TotalOrders | TotalSales |\n| --- | --- |\n| 4 | 200 |\n\n(Germany: orders 3, 4, 7 from customer 1 for 20 + 60 + 30, and order 8 from customer 4 for 90, i.e. 4 orders and 200.) Nothing forces you to stick to `SELECT` statements: you can add `INSERT`, `UPDATE`, `DELETE`, any statement. SQL Server always runs them one by one, from top to bottom."
+  lessons/sb28-s08/title:
+    h: c974640af5
+    t: 28.8 Several queries in the same procedure
+  lessons/sb28-s09/body:
+    h: 4ba05bfa71
+    t: "## Parameter or variable?\n\nA **variable** is also a named placeholder that holds a value, but its role is different from that of a parameter:\n\n|   | Parameter | Variable |\n| --- | --- | --- |\n| Where the value comes from | Outside: the person or application calling the procedure | Inside: the procedure code itself |\n| Where it is declared | In the header, after the procedure name | In the body, with `DECLARE` |\n| What it is for | Adapting the procedure to the caller's request | Keeping a value in memory to reuse it later, passing it from one place in the code to another |\n\n## The need: a report in sentence form\n\nYou no longer want the first query to return a result grid; instead you want a text message such as \"Total Customers from Germany: 2\" and \"Average Score from Germany: 425\". In T-SQL, the `PRINT` statement displays text in the **Messages** tab of SSMS (and not in the results tab). A first, fully hard-coded draft would be:\n\n```sql\nPRINT('Total Customers from Germany:2');\nPRINT('Average Score from Germany:425');\n```\n\nObviously, these sentences would become wrong as soon as the data changes, or as soon as you call the procedure for another country. Two things need to be made dynamic: the country name and the two numbers.\n\n**The country** is easy: it is already in the parameter `@Country`. You cut the character string and glue it back together with the concatenation operator `+`: `'Total Customers from ' + @Country + ':' + …`. In the editor, the color changes: the text between single quotes is a constant, `@Country` is a dynamic value.\n\n**The numbers** pose another problem: they are calculated by the query itself, not provided by the caller. A parameter is therefore not suitable: this is the role of variables.\n\n## The three steps of a variable\n\n1. **Declare** the variable with `DECLARE`, its `@…` name and its type. SQL Server then reserves an empty slot in memory. By convention, all declarations are grouped at the start of the procedure, right after the `BEGIN`. The type follows from what you are going to store in it: `COUNT(*)` gives an integer, hence `INT`; for an average, the instructor chooses `FLOAT`. Several variables can be declared in the same `DECLARE`, separated by commas.\n2. **Assign a value**. Here, the value comes from the query: you write `@TotalCustomers = COUNT(*)` in the `SELECT`. A variable written *before* the expression, followed by `=`, receives the result (whereas a name written *after* the expression would be an alias). Important consequence: the query no longer returns a result, its only role is now to fill the variables. So you must **remove the aliases** (`AS TotalCustomers`…), which no longer make sense.\n3. **Use** the variable wherever you need it: in a `PRINT`, in a following query, in a condition… It is often used to pass information from one query to another; here, it is used in the messages.\n\n> [!WARNING|Warning]\n>\n> `PRINT` only displays text. Concatenating an integer or a decimal number directly to a string causes a conversion error (SQL Server tries to convert the text to a number). So you must explicitly convert numeric variables with `CAST(… AS NVARCHAR)`. `@Country`, already a text type, does not need conversion.\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) = 'USA' AS\nBEGIN\n    -- Déclaration des variables\n    DECLARE @TotalCustomers INT, @AvgScore FLOAT;\n    -- Requête 1 : remplit les variables (plus de grille de résultats)\n    SELECT\n        @TotalCustomers = COUNT(*),\n        @AvgScore       = AVG(Score)\n    FROM Sales.Customers\n    WHERE Country = @Country;\n    PRINT('Total Customers from ' + @Country + ':' + CAST(@TotalCustomers AS NVARCHAR));\n    PRINT('Average Score from ' + @Country + ':' + CAST(@AvgScore AS NVARCHAR));\n    -- Requête 2 : nombre de commandes et total des ventes\n    SELECT\n        COUNT(OrderID) AS TotalOrders,\n        SUM(Sales)     AS TotalSales\n    FROM Sales.Orders AS o\n    JOIN Sales.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = @Country;\nEND\nGO\n```\n\n**Running with the default value** (`EXEC GetCustomerSummary;`): the *Results* tab now contains only one grid, that of the second query (6 orders, 180). The *Messages* tab shows:\n\n```sql\nTotal Customers from USA:3\nAverage Score from USA:825\n```\n\n**Running for Germany** (`EXEC GetCustomerSummary @Country = 'Germany';`): one grid (4 orders, 200) and the messages:\n\n```sql\nTotal Customers from Germany:2\nAverage Score from Germany:425\n```\n\n> [!IDEA|Key takeaway]\n>\n> Parameter and variable names both start with `@`. What distinguishes them is where they are declared (header or `DECLARE`) and therefore where their value comes from. A variable only exists while the batch is running: it disappears at the end of the procedure."
+  lessons/sb28-s09/title:
+    h: 08a6060c9b
+    t: 28.9 Variables
+  lessons/sb28-s10/body:
+    h: 7798b2f2d6
+    t: "## The scenario: cleaning before aggregating\n\nOur report calculates an average score, but the `Score` column contains a `NULL` (Anna, in the USA). `NULL`s distort how aggregations are read: `AVG` simply ignores them, so the average only covers two customers out of three. In this scenario, we decide that a missing score means zero. Before producing the reports, the procedure will therefore start with a data **preparation and cleanup** step, which is a common practice in SQL projects.\n\nThe logic is as follows: check whether there are `NULL` scores for the requested country. If so, replace them with 0. If not, there is nothing to do.\n\n![Contrôle de flux : on ne met à jour la table que si des NULL existent réellement, puis on produit les rapports dans tous les cas.](/bootcamp/figs/adv-054.png)\n\n*Flow control: the table is only updated if NULLs actually exist, then the reports are produced in all cases.*\n\n## The IF … ELSE syntax\n\nEach branch is a block delimited by `BEGIN … END`:\n\n```sql\nIF condition\nBEGIN\n    -- exécuté si la condition est vraie\nEND\nELSE\nBEGIN\n    -- exécuté si la condition est fausse\nEND\n```\n\n## Building the condition with EXISTS\n\nTo find out whether there are `NULL`s, first write a small check query and test it on its own:\n\n```sql run\nSELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = 'USA'\n```\n\nFor the United States, it returns one row (simply containing `1`, since the content does not matter): so there is at least one `NULL`. With `'Germany'`, it returns nothing: no missing scores among German customers. All you need to do is wrap this query in `EXISTS ( … )`, which is true as soon as the subquery returns at least one row, and false otherwise. Of course, replace `'USA'` with `@Country`.\n\nIn the \"true\" branch, display a message and then update the table. In the \"false\" branch, there is no need to touch the data: just display a message.\n\n> [!WARNING|Warning]\n>\n> The condition of the `UPDATE` is essential: without `WHERE Score IS NULL AND Country = @Country`, the update would overwrite the scores of **all** customers with 0.\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) = 'USA' AS\nBEGIN\n    DECLARE @TotalCustomers INT, @AvgScore FLOAT;\n    /* Préparation et nettoyage des données */\n    IF EXISTS (SELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = @Country)\n    BEGIN\n        PRINT('Updating NULL Scores to 0');\n        UPDATE Sales.Customers\n        SET Score = 0\n        WHERE Score IS NULL AND Country = @Country;\n    END\n    ELSE\n    BEGIN\n        PRINT('No NULL Scores found');\n    END;\n    /* Génération des rapports */\n    SELECT\n        @TotalCustomers = COUNT(*),\n        @AvgScore       = AVG(Score)\n    FROM Sales.Customers\n    WHERE Country = @Country;\n    PRINT('Total Customers from ' + @Country + ':' + CAST(@TotalCustomers AS NVARCHAR));\n    PRINT('Average Score from ' + @Country + ':' + CAST(@AvgScore AS NVARCHAR));\n    SELECT\n        COUNT(OrderID) AS TotalOrders,\n        SUM(Sales)     AS TotalSales\n    FROM Sales.Orders AS o\n    JOIN Sales.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = @Country;\nEND\nGO\n```\n\n> [!TIP|Tip]\n>\n> Why not run the `UPDATE` every time, without checking? Because that would waste resources: on a large table, an update (even one with no effect) has to scan the data and take locks on every run. Checking first with `EXISTS`, which stops at the first row found, is much more economical: you only modify the table when it is really necessary.\n\n## Execution\n\n**First call for the United States** (`EXEC GetCustomerSummary;`): the condition is true (Anna has a `NULL` score), the first branch runs. Messages:\n\n```sql\nUpdating NULL Scores to 0\nTotal Customers from USA:3\nAverage Score from USA:550\n```\n\nAnna's score is now 0 in the table, and the average covers all three customers: (900 + 750 + 0) / 3 = 550, instead of 825 before. The orders grid stays unchanged (6, 180).\n\n**Call for Germany**: no `NULL`, so the `ELSE` branch runs.\n\n```sql\nNo NULL Scores found\nTotal Customers from Germany:2\nAverage Score from Germany:425\n```\n\n> [!IDEA|Key takeaway]\n>\n> The cleanup is a **permanent** change to the table. A second call for the United States would therefore display \"No NULL Scores found\", since the `NULL` has already been fixed. Our procedure is no longer a simple query but a mini-program, like a small ETL job: first prepare the data, then produce the reports. In a real project, with many tables, these procedures can become very large."
+  lessons/sb28-s10/title:
+    h: d5a506db80
+    t: 28.10 Controlling the flow with IF … ELSE
+  lessons/sb28-s11/body:
+    h: 6f02336ae7
+    t: "In programming, error handling is essential: it lets you decide yourself what happens when a statement fails, instead of putting up with the default behavior. You can, for example, display a clear and structured message, roll back or delete inconsistent data, or write the incident to a log table.\n\n## Principle and syntax\n\nThe mechanism relies on two consecutive blocks:\n\n- `BEGIN TRY … END TRY`: this is where you put the \"normal\" code, the code that might fail. The name says exactly what it does: you *try* to run this code.\n- `BEGIN CATCH … END CATCH`: plan B. If an error occurs while the `TRY` block is running, SQL Server abandons the rest of that block and jumps immediately to the `CATCH` block. If there is no error, the `CATCH` block is simply ignored.\n\n```sql\nBEGIN TRY\n    -- instructions susceptibles de provoquer une erreur\nEND TRY\nBEGIN CATCH\n    -- instructions de traitement de l'erreur\nEND CATCH\n```\n\n![Déroulement d'un TRY … CATCH : le bloc CATCH ne s'exécute que si une erreur survient dans le bloc TRY.](/bootcamp/figs/adv-055.png)\n\n*How a TRY … CATCH unfolds: the CATCH block only runs if an error occurs in the TRY block.*\n\n## Causing an error for the demo\n\nTo see the mechanism at work, an error is deliberately slipped into the second query: a division by zero, `1/0`.\n\n```sql\n    SELECT\n        COUNT(OrderID) AS TotalOrders,\n        SUM(Sales)     AS TotalSales,\n        1/0            AS FaultyCalculation -- erreur volontaire\n    FROM Sales.Orders AS o\n    JOIN Sales.Customers AS c\n        ON c.CustomerID = o.CustomerID\n    WHERE c.Country = @Country;\n```\n\nWithout error handling, the procedure call ends with the standard SQL Server error message, displayed in red in the *Messages* tab: error 8134, \"Divide by zero error encountered\", with the procedure name and the line number. The `PRINT` messages produced before the error still appear, but the orders grid is not returned.\n\n> [!IDEA|Key takeaway]\n>\n> In the course script, the `1/0` line is already in the IF/ELSE version (section 5 of the file `22_Stored_Procedures.sql`): this is what lets you observe the raw error before adding the `TRY … CATCH`.\n\n## Adding TRY … CATCH to the procedure\n\nAll the procedure code (preparation and reports) goes into the `TRY` block: open `BEGIN TRY` right after the first `BEGIN`, and close it with `END TRY` right before the last `END`. Then add the `CATCH` block, in which you build a custom error message using the system functions that describe the caught error:\n\n| Function | What it returns | Type |\n| --- | --- | --- |\n| `ERROR_MESSAGE()` | The error text (e.g. \"Divide by zero error encountered.\") | text |\n| `ERROR_NUMBER()` | The error number (8134 for a division by zero) | integer: needs converting |\n| `ERROR_SEVERITY()` | The severity level | integer: needs converting |\n| `ERROR_STATE()` | The state (additional code) | integer: needs converting |\n| `ERROR_LINE()` | The number of the line that caused the error | integer: needs converting |\n| `ERROR_PROCEDURE()` | The name of the procedure (or trigger) where the error occurred | text (NULL outside a procedure) |\n\nAs with variables, anything numeric must be converted to text with `CAST` before being concatenated in a `PRINT`. `ERROR_PROCEDURE()` is already text; the course script wraps it in `ISNULL(…, 'N/A')` as a precaution, because it is `NULL` if the error does not come from a procedure (and concatenating with `NULL` gives `NULL`, hence an empty message).\n\n```sql\n    BEGIN CATCH\n        PRINT('An error occurred.');\n        PRINT('Error Message: ' + ERROR_MESSAGE());\n        PRINT('Error Number: ' + CAST(ERROR_NUMBER() AS NVARCHAR));\n        PRINT('Error Severity: ' + CAST(ERROR_SEVERITY() AS NVARCHAR));\n        PRINT('Error State: ' + CAST(ERROR_STATE() AS NVARCHAR));\n        PRINT('Error Line: ' + CAST(ERROR_LINE() AS NVARCHAR));\n        PRINT('Error Procedure: ' + ISNULL(ERROR_PROCEDURE(), 'N/A'));\n    END CATCH;\n```\n\n**Execution** (`EXEC GetCustomerSummary;`, after the cleanup from the previous section): no more red error, and no result grid, since the faulty query was interrupted. In the *Messages* tab, you first read what the `TRY` block had time to produce, then the custom error report:\n\n```sql\nNo NULL Scores found\nTotal Customers from USA:3\nAverage Score from USA:550\nAn error occurred.\nError Message: Divide by zero error encountered.\nError Number: 8134\nError Severity: 16\nError State: 1\nError Line: …   (numéro de la ligne contenant 1/0)\nError Procedure: …   (nom de la procédure GetCustomerSummary)\n```\n\nYou thus have full control over what is communicated when there is a problem: the nature of the error, its line and the procedure involved, valuable information when dozens of procedures call one another.\n\n> [!WARNING|Warning]\n>\n> The `CATCH` does not undo what has already been run in the `TRY`: if the cleanup `UPDATE` took place before the error, it stays applied. To cancel a set of changes in case of failure, you have to put them in a transaction (`BEGIN TRANSACTION` … `COMMIT`, and `ROLLBACK` in the `CATCH`), a concept that goes beyond the scope of this lesson."
+  lessons/sb28-s11/title:
+    h: d053af6bf3
+    t: 28.11 Handling errors with TRY … CATCH
+  lessons/sb28-s12/body:
+    h: 13f9508192
+    t: "The procedure has grown a lot. Before considering it finished, the instructor formats it so that it stays readable:\n\n1. **Indentation by level.** Everything between the first `BEGIN` and the last `END` is indented by one tab; the content of the `TRY` block by one more tab, and likewise for the `CATCH` block; and so on for each `BEGIN … END` of the `IF` and the `ELSE`. Each `END` ends up aligned with its `BEGIN`.\n2. **Splitting into commented steps.** Banner comments, underlined with a line of `=` (or any other character), separate step 1 (data preparation and cleanup), step 2 (generating the summary reports) and error handling.\n3. **One comment per query** explaining what it calculates.\n4. Don't forget to **remove the deliberate error** `1/0`, then run the `ALTER` one last time to save the final version.\n\n```sql\nALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) = 'USA' AS\nBEGIN\n    BEGIN TRY\n        -- Déclaration des variables\n        DECLARE @TotalCustomers INT, @AvgScore FLOAT;\n        -- ===============================================\n        -- Étape 1 : préparation et nettoyage des données\n        -- ===============================================\n        IF EXISTS (SELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = @Country)\n        BEGIN\n            PRINT('Updating NULL Scores to 0');\n            UPDATE Sales.Customers\n            SET Score = 0\n            WHERE Score IS NULL AND Country = @Country;\n        END\n        ELSE\n        BEGIN\n            PRINT('No NULL Scores found');\n        END;\n        -- ===============================================\n        -- Étape 2 : génération des rapports de synthèse\n        -- ===============================================\n        -- Nombre total de clients et score moyen pour le pays\n        SELECT\n            @TotalCustomers = COUNT(*),\n            @AvgScore       = AVG(Score)\n        FROM Sales.Customers\n        WHERE Country = @Country;\n        PRINT('Total Customers from ' + @Country + ':' + CAST(@TotalCustomers AS NVARCHAR));\n        PRINT('Average Score from ' + @Country + ':' + CAST(@AvgScore AS NVARCHAR));\n        -- Nombre total de commandes et total des ventes pour le pays\n        SELECT\n            COUNT(OrderID) AS TotalOrders,\n            SUM(Sales)     AS TotalSales\n        FROM Sales.Orders AS o\n        JOIN Sales.Customers AS c\n            ON c.CustomerID = o.CustomerID\n        WHERE c.Country = @Country;\n    END TRY\n    BEGIN CATCH\n        -- ===============================================\n        -- Gestion des erreurs\n        -- ===============================================\n        PRINT('An error occurred.');\n        PRINT('Error Message: ' + ERROR_MESSAGE());\n        PRINT('Error Number: ' + CAST(ERROR_NUMBER() AS NVARCHAR));\n        PRINT('Error Line: ' + CAST(ERROR_LINE() AS NVARCHAR));\n        PRINT('Error Procedure: ' + ISNULL(ERROR_PROCEDURE(), 'N/A'));\n    END CATCH;\nEND\nGO\n```\n\nYou get a complete, \"professional\" procedure: parameterized, organized in steps, protected by error handling and easy to reread. On its own, it illustrates everything programmability brings to SQL.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- A stored procedure groups several SQL statements under a name, saved on the server side; you define it with `CREATE PROCEDURE … AS BEGIN … END`, change it with `ALTER`, remove it with `DROP` and call it with `EXEC`.\n- The statements run in order, from top to bottom; each `SELECT` produces its own result grid, each `PRINT` a message.\n- **Parameters** (`@Country NVARCHAR(50) = 'USA'`) come from the caller and can have a default value; **variables** (`DECLARE`) live inside the procedure: declare, assign, use.\n- `IF EXISTS (…) BEGIN … END ELSE BEGIN … END` lets you run a task only when it is needed.\n- `BEGIN TRY … END TRY BEGIN CATCH … END CATCH` catches errors; the functions `ERROR_MESSAGE()`, `ERROR_NUMBER()`, `ERROR_LINE()`, `ERROR_PROCEDURE()`… describe the error. Any number must go through `CAST` to be concatenated with text.\n- The instructor's opinion: handy for small projects or when there is no other platform, but to be avoided for building a large data project, where Python offers flexibility, versioning and ease of testing."
+  lessons/sb28-s12/title:
+    h: 0dbfec0980
+    t: 28.12 Organizing and documenting the code
+  lessons/sb28-s13/body:
+    h: d6428390ef
+    t: '1. **What is the difference between a query saved in a .sql file and a stored procedure?** Answer: the file stays on the client side and has to be reopened, copied, passed along; the procedure is saved in the database (on the server side), and anyone with access to it runs it with `EXEC`, with the guarantee that the statements run in the intended order.
+
+      2. **Name two advantages of a stored procedure over external Python code, and two advantages of Python.** Answer: procedure: no network connection to establish, pre-compiled code known to the database. Python: flexibility, version control, complex logic that is easier to write.
+
+      3. **You have already created** `GetCustomerSummary` **and you want to add a parameter to it. Which keyword do you use instead of** `CREATE` **?** Answer: `ALTER PROCEDURE`; a new `CREATE` would fail because the object already exists.
+
+      4. **With the definition** `@Country NVARCHAR(50) = ''USA''`**, what does** `EXEC GetCustomerSummary @Country = ''Germany'';` **return (version with only the first query)?** Answer: 2 customers, average score 425: the value provided takes precedence over the default value.
+
+      5. **Why do you need to remove the aliases when you write** `SELECT @TotalCustomers = COUNT(*) …` **?** Answer: the query no longer returns columns, it only serves to fill the variables; an alias no longer makes sense (and SQL Server forbids mixing variable assignment and data retrieval in the same `SELECT`).
+
+      6. **What happens with** `PRINT(''Total: '' + @TotalCustomers);` **if** `@TotalCustomers` **is an** `INT` **?** Answer: a conversion error, as SQL Server tries to convert the text to an integer. You need to write `CAST(@TotalCustomers AS NVARCHAR)`.
+
+      7. **Write the condition that tests whether there is at least one order without a ship date in** `Sales.Orders`**.** Answer: `IF EXISTS (SELECT 1 FROM Sales.Orders WHERE ShipDate IS NULL)` (in SalesDB, it would be false: all orders have a `ShipDate`).
+
+      8. **Why test with** `IF EXISTS` **before the** `UPDATE` **instead of running the** `UPDATE` **every time?** Answer: to avoid consuming resources needlessly on a large table; you only modify when it is necessary.
+
+      9. **An error occurs in the** `TRY` **block at the third statement. Are the first two rolled back? Is the fourth one run?** Answer: the first two stay applied (unless a transaction is rolled back), the fourth is not run: SQL Server jumps straight to the `CATCH` block.
+
+      10. **Which function returns the name of the procedure where the error occurred, and why wrap it in** `ISNULL` **?** Answer: `ERROR_PROCEDURE()`; it is `NULL` if the error does not come from a procedure, and concatenating `NULL` would make the whole message `NULL`.'
+  lessons/sb28-s13/title:
+    h: 15e6263ab2
+    t: 28.13 Check yourself
+  pdf_chapters/0:
+    h: '85568597e3'
+    t: SQL Bootcamp — 28. Stored procedures
+  summary:
+    h: f74dc2913f
+    t: 'Until now, every query we have written was a one-off command: you write it, run it, read the result, and you''re done.'
+  title:
+    h: 8535dcfc09
+    t: Stored procedures

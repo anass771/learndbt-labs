@@ -10,7 +10,7 @@ import { celebrate } from '../components/Celebration';
 import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../components/ui';
 
 import { tx } from '../i18n/tx';
-import { t, tn } from '../i18n';
+import { getLocale, t, tn } from '../i18n';
 import { lessonVideo } from '../lib/lessonVideos';
 // Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
 // chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
@@ -125,10 +125,12 @@ export default function LessonPage() {
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
         {(() => {
-          const video = lessonVideo(id!);
+          const video = lessonVideo(id!, getLocale());
           return video && (
-            <figure className="lesson-video" key={id}>
-              <video controls preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
+            <figure className="lesson-video" key={video.src}>
+              {/* No download button, no "Save video as…" menu, no picture-in-picture: the video stays in the lesson. */}
+              <video controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback
+                onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
               <figcaption><Icon name="play" size={14} /> {tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
             </figure>
           );

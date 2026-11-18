@@ -569,7 +569,7 @@ lessons:
 
     - `target: dev` is the **default** target: the one dbt uses when you do not say otherwise. It must be the name of one of the outputs.
 
-    - `schema` is where your models will be built in this target. In development each person has their own schema (`dbt_adnane`), so that two developers never overwrite each other’s tables.
+    - `schema` is where your models will be built in this target. In development each person has their own schema (`dbt_learner`), so that two developers never overwrite each other’s tables.
 
     - `threads` is the number of models dbt may build *at the same time* ([Section 6.8](/app/lessons/c06-s08)).
 
@@ -584,7 +584,7 @@ lessons:
         dev:
           type: duckdb
           path: ../practice/practice.duckdb   # relative: ALWAYS run dbt from the jaffle_dbt folder
-          schema: dbt_adnane
+          schema: dbt_learner
           threads: 4
         prod:
           type: duckdb
@@ -599,9 +599,9 @@ lessons:
 
     - Line 6: for DuckDB the “connection” is a file path. `../practice/practice.duckdb` is *relative*: it is read from the folder where you type the command. From `~/dbt-course/jaffle_dbt`, `..` is `~/dbt-course`, so the path points to `~/dbt-course/practice/practice.duckdb`. That is why we always run dbt from the project folder.
 
-    - There is no `database:` line. DuckDB names the database after the file, without the extension: `practice`. So your models will be called `"practice"."dbt_adnane"."<model>"` (database.schema.name, [Chapter 1](/app/modules/c01-data-world)).
+    - There is no `database:` line. DuckDB names the database after the file, without the extension: `practice`. So your models will be called `"practice"."dbt_learner"."<model>"` (database.schema.name, [Chapter 1](/app/modules/c01-data-world)).
 
-    - Line 7: in `dev`, models go to the schema `dbt_adnane`; dbt creates it if needed.
+    - Line 7: in `dev`, models go to the schema `dbt_learner`; dbt creates it if needed.
 
     - Lines 9–13: a second target, `prod`, in the same file but another schema. We will use it in Chapters 19, 23 and 24. On a real warehouse, `prod` would usually use another database and a service account.
 
@@ -618,12 +618,12 @@ lessons:
         dev:
           type: snowflake
           account: ab12345.eu-west-1        # your Snowflake account identifier
-          user: adnane
+          user: learner
           password: "{{ env_var('DBT_ENV_SECRET_SNOWFLAKE_PASSWORD') }}"
           role: transformer
           database: analytics
           warehouse: transforming
-          schema: dbt_adnane
+          schema: dbt_learner
           threads: 8
     ```
 
@@ -691,7 +691,7 @@ lessons:
     >
     > - the `target/` folder: where dbt writes its generated files. It has nothing to do with the two others.
     >
-    > Also: `target.name` is the name of the output (`dev`), not the schema (`dbt_adnane`); that is `target.schema` (trap T52).
+    > Also: `target.name` is the name of the output (`dev`), not the schema (`dbt_learner`); that is `target.schema` (trap T52).
     >
 
     > [!TRAP]
@@ -755,7 +755,7 @@ lessons:
     >
     > 20:35:32  Connection:
     > 20:35:32    database: practice
-    > 20:35:32    schema: dbt_adnane
+    > 20:35:32    schema: dbt_learner
     > 20:35:32    path: ../practice/practice.duckdb
     > ...
     > 20:35:32  Registered adapter: duckdb=1.11.0
@@ -839,10 +839,10 @@ lessons:
     20:35:41
     20:35:41  Concurrency: 4 threads (target='dev')
     20:35:41
-    20:35:41  1 of 2 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]
-    20:35:41  1 of 2 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.05s]
-    20:35:41  2 of 2 START sql view model dbt_adnane.my_second_dbt_model ..................... [RUN]
-    20:35:41  2 of 2 OK created sql view model dbt_adnane.my_second_dbt_model ................ [OK in 0.02s]
+    20:35:41  1 of 2 START sql table model dbt_learner.my_first_dbt_model .................... [RUN]
+    20:35:41  1 of 2 OK created sql table model dbt_learner.my_first_dbt_model ............... [OK in 0.05s]
+    20:35:41  2 of 2 START sql view model dbt_learner.my_second_dbt_model .................... [RUN]
+    20:35:41  2 of 2 OK created sql view model dbt_learner.my_second_dbt_model ............... [OK in 0.02s]
     20:35:41
     20:35:41  Finished running 1 table model, 1 view model in 0 hours 0 minutes and 0.15 seconds (0.15s).
     20:35:41
@@ -857,7 +857,7 @@ lessons:
 
     - Line 6: the target and the number of threads. With 4 threads dbt can build up to 4 independent models at the same time.
 
-    - Lines 8–11: one START and one OK line per model. `sql table model` = a SQL model materialized as a table; `dbt_adnane.my_first_dbt_model` = schema and name of the object created. The second model starts only after the first one is finished, even with 4 threads, because it refs it.
+    - Lines 8–11: one START and one OK line per model. `sql table model` = a SQL model materialized as a table; `dbt_learner.my_first_dbt_model` = schema and name of the object created. The second model starts only after the first one is finished, even with 4 threads, because it refs it.
 
     - Line 17: the summary. `PASS` = succeeded, `ERROR` = failed, `SKIP` = not run because a parent failed, `NO-OP` = nothing to do for that node (for example an ephemeral model). The exit code is 0 when everything passed ([Chapter 2](/app/modules/c02-command-line)).
 
@@ -872,8 +872,8 @@ lessons:
     22:09:11
     22:09:11  Concurrency: 1 threads (target='dev')
     22:09:11
-    22:09:11  1 of 1 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]
-    22:09:11  1 of 1 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.06s]
+    22:09:11  1 of 1 START sql table model dbt_learner.my_first_dbt_model .................... [RUN]
+    22:09:11  1 of 1 OK created sql table model dbt_learner.my_first_dbt_model ............... [OK in 0.06s]
     ...
     22:09:11  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
@@ -942,7 +942,7 @@ lessons:
     Look in the warehouse. You can ask dbt itself, with `dbt show --inline` and any SQL (no need to open the DuckDB CLI):
 
     ```bash
-    (.venv) $ dbt show --inline "select table_schema, table_name, table_type from information_schema.tables where table_schema = 'dbt_adnane'"
+    (.venv) $ dbt show --inline "select table_schema, table_name, table_type from information_schema.tables where table_schema = 'dbt_learner'"
     ```
 
     *Result*
@@ -951,11 +951,11 @@ lessons:
     Previewing inline node:
     | table_schema | table_name          | table_type |
     | ------------ | ------------------- | ---------- |
-    | dbt_adnane   | my_first_dbt_model  | BASE TABLE |
-    | dbt_adnane   | my_second_dbt_model | VIEW       |
+    | dbt_learner  | my_first_dbt_model  | BASE TABLE |
+    | dbt_learner  | my_second_dbt_model | VIEW       |
     ```
 
-    dbt created the schema `dbt_adnane`, one table and one view: exactly what the configs asked for.
+    dbt created the schema `dbt_learner`, one table and one view: exactly what the configs asked for.
 - id: c06-s09
   title: 6.9 Inside target/ and logs/
   kind: course
@@ -1001,7 +1001,7 @@ lessons:
       "unique_id": "model.jaffle_dbt.my_second_dbt_model",
       "resource_type": "model",
       "database": "practice",
-      "schema": "dbt_adnane",
+      "schema": "dbt_learner",
       "name": "my_second_dbt_model",
       "original_file_path": "models/example/my_second_dbt_model.sql",
       "depends_on": {
@@ -1026,23 +1026,23 @@ lessons:
     -- Use the `ref` function to select from other models
 
     select *
-    from "practice"."dbt_adnane"."my_first_dbt_model"
+    from "practice"."dbt_learner"."my_first_dbt_model"
     where id = 1
     ```
 
     **target/run/jaffle_dbt/models/example/my_second_dbt_model.sql**
 
     ```sql
-      create view "practice"."dbt_adnane"."my_second_dbt_model__dbt_tmp" as (
+      create view "practice"."dbt_learner"."my_second_dbt_model__dbt_tmp" as (
         -- Use the `ref` function to select from other models
 
     select *
-    from "practice"."dbt_adnane"."my_first_dbt_model"
+    from "practice"."dbt_learner"."my_first_dbt_model"
     where id = 1
       );
     ```
 
-    - In `compiled/`, the Jinja is gone: `{{ ref('my_first_dbt_model') }}` became the full name `"practice"."dbt_adnane"."my_first_dbt_model"`, in the schema of the *current* target. This is the code you copy into a SQL editor to debug a model (Chapter 22).
+    - In `compiled/`, the Jinja is gone: `{{ ref('my_first_dbt_model') }}` became the full name `"practice"."dbt_learner"."my_first_dbt_model"`, in the schema of the *current* target. This is the code you copy into a SQL editor to debug a model (Chapter 22).
 
     - In `run/`, the same `select` is wrapped in `create view … as ( … );`. This is what the warehouse received.
 
@@ -1061,7 +1061,7 @@ lessons:
 
     ```text
     20:35:41.815157 [debug] [Thread-1 (]: Began running node model.jaffle_dbt.my_first_dbt_model
-    20:35:41.815492 [info ] [Thread-1 (]: 1 of 2 START sql table model dbt_adnane.my_first_dbt_model ..................... [RUN]
+    20:35:41.815492 [info ] [Thread-1 (]: 1 of 2 START sql table model dbt_learner.my_first_dbt_model .................... [RUN]
     20:35:41.815948 [debug] [Thread-1 (]: Began compiling node model.jaffle_dbt.my_first_dbt_model
     20:35:41.819543 [debug] [Thread-1 (]: Writing injected SQL for node "model.jaffle_dbt.my_first_dbt_model"
     20:35:41.820263 [debug] [Thread-1 (]: Began executing node model.jaffle_dbt.my_first_dbt_model
@@ -1072,20 +1072,20 @@ lessons:
     20:35:41.848734 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {"app": "dbt", "dbt_version": "1.11.16", "profile_name": "jaffle_dbt", "target_name": "dev", "node_id": "model.jaffle_dbt.my_first_dbt_model"} */
 
         create  table
-          "practice"."dbt_adnane"."my_first_dbt_model__dbt_tmp"
+          "practice"."dbt_learner"."my_first_dbt_model__dbt_tmp"
         ...
         );
     ...
     20:35:41.852757 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {"app": "dbt", "dbt_version": "1.11.16", "profile_name": "jaffle_dbt", "target_name": "dev", "node_id": "model.jaffle_dbt.my_first_dbt_model"} */
-    alter table "practice"."dbt_adnane"."my_first_dbt_model__dbt_tmp" rename to "my_first_dbt_model"
+    alter table "practice"."dbt_learner"."my_first_dbt_model__dbt_tmp" rename to "my_first_dbt_model"
     ...
     20:35:41.861344 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: COMMIT
     ...
     20:35:41.865477 [debug] [Thread-1 (]: On model.jaffle_dbt.my_first_dbt_model: /* {"app": "dbt", "dbt_version": "1.11.16", "profile_name": "jaffle_dbt", "target_name": "dev", "node_id": "model.jaffle_dbt.my_first_dbt_model"} */
 
-          drop table if exists "practice"."dbt_adnane"."my_first_dbt_model__dbt_backup" cascade
+          drop table if exists "practice"."dbt_learner"."my_first_dbt_model__dbt_backup" cascade
     ...
-    20:35:41.868193 [info ] [Thread-1 (]: 1 of 2 OK created sql table model dbt_adnane.my_first_dbt_model ................ [OK in 0.05s]
+    20:35:41.868193 [info ] [Thread-1 (]: 1 of 2 OK created sql table model dbt_learner.my_first_dbt_model ............... [OK in 0.05s]
     20:35:41.868519 [debug] [Thread-1 (]: Finished running node model.jaffle_dbt.my_first_dbt_model
     ```
 
@@ -1124,7 +1124,7 @@ lessons:
     22:09:30  Finished cleaning all paths.
     ```
 
-    It never touches the warehouse: your table and view are still in `dbt_adnane`. Use it when `target/` seems out of date or too big; the next command recreates it.
+    It never touches the warehouse: your table and view are still in `dbt_learner`. Use it when `target/` seems out of date or too big; the next command recreates it.
 
     > [!LAB|Hands-on lab: Run the starter project and explore what dbt wrote]
     >
@@ -1238,8 +1238,8 @@ lessons:
     Previewing inline node:
     | table_schema | table_name          | table_type |
     | ------------ | ------------------- | ---------- |
-    | dbt_adnane   | my_first_dbt_model  | BASE TABLE |
-    | dbt_adnane   | my_second_dbt_model | VIEW       |
+    | dbt_learner  | my_first_dbt_model  | BASE TABLE |
+    | dbt_learner  | my_second_dbt_model | VIEW       |
     ```
 
     Drop them yourself. In a team, old objects that nobody builds any more are a real problem: dashboards keep reading stale data without any error.
@@ -1255,7 +1255,7 @@ lessons:
   title: 6.12 Put the project under Git
   kind: course
   minutes: 15
-  body: "Your project is code, so it goes into Git from the first day ([Chapter 3](/app/modules/c03-git)). `dbt init` already wrote a `.gitignore`:\n\n**.gitignore (created by dbt init)**\n\n```text\ntarget/\ndbt_packages/\nlogs/\n```\n\nThese three folders are *generated*: they are rebuilt by dbt commands, they change at every run, and `target/` can contain compiled SQL with real data values. They never go into Git. `profiles.yml` is not in the project folder at all, so it cannot be committed by mistake.\n\n> [!TRAP]\n>\n> `.gitignore` only protects files that Git does not track yet (trap T12). If you once committed `target/`, adding it to `.gitignore` is not enough: run `git rm -r --cached target`, then commit. And if you ever keep a `profiles.yml` inside the project (for CI, Chapter 25), it must contain no secret: only `env_var()` calls.\n>\n\n> [!LAB|Hands-on lab: Remove the examples, commit, push and compare with the reference]\n>\n> **Exam objectives:** 1.6, CP0-GIT\n>\n> 1.  Delete the examples and check the warning:\n>\n> ```bash\n> (.venv) $ rm -r models/example\n> (.venv) $ dbt run\n> ```\n>\n>     **Expected:** the warning `There are 1 unused configuration paths: - models.jaffle_dbt.example`, then `Nothing to do.`\n>\n> 2.  Edit `dbt_project.yml` (`code dbt_project.yml`): delete every line below `# Full documentation: …` (line 27), that is the empty line 28, the comment `# In this example config, we tell dbt…` and the `models:` block. In VS Code, select from the start of line 28 to the end of the file and press `Delete`. (VS Code still shows a number 28 on an empty line afterwards: that is only the end of line 27, keep it.) The file now ends with:\n>\n> ```yaml\n> clean-targets:         # directories to be removed by `dbt clean`\n>   - \"target\"\n>   - \"dbt_packages\"\n>\n>\n> # Configuring models\n> # Full documentation: https://docs.getdbt.com/docs/configuring-models\n> ```\n>\n> 3.  Run `dbt run` again. **Expected:** no warning, `Nothing to do. Try checking your model configs and model specification args`. Run `dbt debug`. **Expected:** `All checks passed!`\n>\n> 4.  Drop the two old relations. Open the CLI, run the SQL, and quit (remember the lock):\n>\n> ```bash\n> (.venv) $ duckdb ../practice/practice.duckdb\n> D drop view dbt_adnane.my_second_dbt_model;\n> D drop table dbt_adnane.my_first_dbt_model;\n> D .quit\n> ```\n>\n> 5.  Create the repository and look at its status (your global Git settings from [Chapter 3](/app/modules/c03-git) give the branch name `main`):\n>\n> ```bash\n> (.venv) $ git init\n> Initialized empty Git repository in /Users/mac/dbt-course/jaffle_dbt/.git/\n> (.venv) $ git status\n> ```\n>\n> *Result*\n>\n> ```text\n> On branch main\n>\n> No commits yet\n>\n> Untracked files:\n>   (use \"git add <file>...\" to include in what will be committed)\n> \t.gitignore\n> \tREADME.md\n> \tanalyses/\n> \tdbt_project.yml\n> \tmacros/\n> \tseeds/\n> \tsnapshots/\n> \ttests/\n>\n> nothing added to commit but untracked files present (use \"git add\" to track)\n> ```\n>\n>     `target/` and `logs/` are not listed: `.gitignore` works. `models/` is not listed either, because it is empty now (Git ignores empty folders); it will appear in [Chapter 7](/app/modules/c07-models-sources-dag).\n>\n> 6.  First commit:\n>\n> ```bash\n> (.venv) $ git add .\n> (.venv) $ git commit -m \"Create jaffle_dbt project with dbt init\"\n> ```\n>\n> *Result*\n>\n> ```text\n> [main (root-commit) 5874d4b] Create jaffle_dbt project with dbt init\n>  8 files changed, 46 insertions(+)\n>  create mode 100644 .gitignore\n>  create mode 100644 README.md\n>  create mode 100644 analyses/.gitkeep\n>  create mode 100644 dbt_project.yml\n>  create mode 100644 macros/.gitkeep\n>  create mode 100644 seeds/.gitkeep\n>  create mode 100644 snapshots/.gitkeep\n>  create mode 100644 tests/.gitkeep\n> ```\n>\n>     (Your commit hash will be different.)\n>\n> 7.  **Push to GitHub (recommended).** On GitHub, create an *empty* private repository called `jaffle_dbt` (no README, no `.gitignore`, no licence), exactly as in [Chapter 3](/app/modules/c03-git), then connect and push (replace `adnane-data` with your user name):\n>\n> ```bash\n> (.venv) $ git remote add origin https://github.com/adnane-data/jaffle_dbt.git\n> (.venv) $ git push -u origin main\n> To https://github.com/adnane-data/jaffle_dbt.git\n>  * [new branch]      main -> main\n> branch 'main' set up to track 'origin/main'.\n> ```\n>\n>     With the `gh` tool of [Chapter 3](/app/modules/c03-git), one command does both steps (create and push): `gh repo create jaffle_dbt --private --source=. --remote=origin --push`.\n>\n> 8.  **Compare with the reference.** The bible contains the finished project, with one Git tag per chapter. Connect it as a second remote and fetch its tags under the prefix `ref-` (your own tags and commits stay untouched):\n>\n> ```bash\n> (.venv) $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n> (.venv) $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> From /Users/mac/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt\n>  * [new tag]         ch06       -> ref-ch06\n>  * [new tag]         ch07       -> ref-ch07\n>  ...\n> (.venv) $ git diff ref-ch06 --stat\n> ```\n>\n>     **Expected result:** `git diff ref-ch06 --stat` prints **nothing**: your project is identical to the reference at the end of Chapter 6. If it prints a file name, run `git diff ref-ch06` to see the difference (often a forgotten line in `dbt_project.yml`). We made the two classic mistakes on purpose: an empty line left at the end gives `dbt_project.yml | 1 +`; one character too many deleted gives `| 2 +-` and ` No newline at end of file`. Both are harmless for dbt; fix them if you want a perfectly empty diff. In later chapters you will repeat only the last command, with the new tag.\n>\n>     Two remarks about this remote. First, it is **read-only for you**: never push to it (a plain `git push` goes to `origin`, your GitHub repository). Second, you add it only once. Some later chapters show the `git remote add reference …` line again for readers who skipped this step; if Git answers `error: remote reference already exists.`, simply go on with the next command.\n>\n> **Expected final state:** `git log --oneline` shows one commit; `dbt debug` passes; the schema `dbt_adnane` is empty; `git status` says `nothing to commit, working tree clean`.\n>\n"
+  body: "Your project is code, so it goes into Git from the first day ([Chapter 3](/app/modules/c03-git)). `dbt init` already wrote a `.gitignore`:\n\n**.gitignore (created by dbt init)**\n\n```text\ntarget/\ndbt_packages/\nlogs/\n```\n\nThese three folders are *generated*: they are rebuilt by dbt commands, they change at every run, and `target/` can contain compiled SQL with real data values. They never go into Git. `profiles.yml` is not in the project folder at all, so it cannot be committed by mistake.\n\n> [!TRAP]\n>\n> `.gitignore` only protects files that Git does not track yet (trap T12). If you once committed `target/`, adding it to `.gitignore` is not enough: run `git rm -r --cached target`, then commit. And if you ever keep a `profiles.yml` inside the project (for CI, Chapter 25), it must contain no secret: only `env_var()` calls.\n>\n\n> [!LAB|Hands-on lab: Remove the examples, commit, push and compare with the reference]\n>\n> **Exam objectives:** 1.6, CP0-GIT\n>\n> 1.  Delete the examples and check the warning:\n>\n> ```bash\n> (.venv) $ rm -r models/example\n> (.venv) $ dbt run\n> ```\n>\n>     **Expected:** the warning `There are 1 unused configuration paths: - models.jaffle_dbt.example`, then `Nothing to do.`\n>\n> 2.  Edit `dbt_project.yml` (`code dbt_project.yml`): delete every line below `# Full documentation: …` (line 27), that is the empty line 28, the comment `# In this example config, we tell dbt…` and the `models:` block. In VS Code, select from the start of line 28 to the end of the file and press `Delete`. (VS Code still shows a number 28 on an empty line afterwards: that is only the end of line 27, keep it.) The file now ends with:\n>\n> ```yaml\n> clean-targets:         # directories to be removed by `dbt clean`\n>   - \"target\"\n>   - \"dbt_packages\"\n>\n>\n> # Configuring models\n> # Full documentation: https://docs.getdbt.com/docs/configuring-models\n> ```\n>\n> 3.  Run `dbt run` again. **Expected:** no warning, `Nothing to do. Try checking your model configs and model specification args`. Run `dbt debug`. **Expected:** `All checks passed!`\n>\n> 4.  Drop the two old relations. Open the CLI, run the SQL, and quit (remember the lock):\n>\n> ```bash\n> (.venv) $ duckdb ../practice/practice.duckdb\n> D drop view dbt_learner.my_second_dbt_model;\n> D drop table dbt_learner.my_first_dbt_model;\n> D .quit\n> ```\n>\n> 5.  Create the repository and look at its status (your global Git settings from [Chapter 3](/app/modules/c03-git) give the branch name `main`):\n>\n> ```bash\n> (.venv) $ git init\n> Initialized empty Git repository in /Users/mac/dbt-course/jaffle_dbt/.git/\n> (.venv) $ git status\n> ```\n>\n> *Result*\n>\n> ```text\n> On branch main\n>\n> No commits yet\n>\n> Untracked files:\n>   (use \"git add <file>...\" to include in what will be committed)\n> \t.gitignore\n> \tREADME.md\n> \tanalyses/\n> \tdbt_project.yml\n> \tmacros/\n> \tseeds/\n> \tsnapshots/\n> \ttests/\n>\n> nothing added to commit but untracked files present (use \"git add\" to track)\n> ```\n>\n>     `target/` and `logs/` are not listed: `.gitignore` works. `models/` is not listed either, because it is empty now (Git ignores empty folders); it will appear in [Chapter 7](/app/modules/c07-models-sources-dag).\n>\n> 6.  First commit:\n>\n> ```bash\n> (.venv) $ git add .\n> (.venv) $ git commit -m \"Create jaffle_dbt project with dbt init\"\n> ```\n>\n> *Result*\n>\n> ```text\n> [main (root-commit) 5874d4b] Create jaffle_dbt project with dbt init\n>  8 files changed, 46 insertions(+)\n>  create mode 100644 .gitignore\n>  create mode 100644 README.md\n>  create mode 100644 analyses/.gitkeep\n>  create mode 100644 dbt_project.yml\n>  create mode 100644 macros/.gitkeep\n>  create mode 100644 seeds/.gitkeep\n>  create mode 100644 snapshots/.gitkeep\n>  create mode 100644 tests/.gitkeep\n> ```\n>\n>     (Your commit hash will be different.)\n>\n> 7.  **Push to GitHub (recommended).** On GitHub, create an *empty* private repository called `jaffle_dbt` (no README, no `.gitignore`, no licence), exactly as in [Chapter 3](/app/modules/c03-git), then connect and push (replace `learner-data` with your user name):\n>\n> ```bash\n> (.venv) $ git remote add origin https://github.com/learner-data/jaffle_dbt.git\n> (.venv) $ git push -u origin main\n> To https://github.com/learner-data/jaffle_dbt.git\n>  * [new branch]      main -> main\n> branch 'main' set up to track 'origin/main'.\n> ```\n>\n>     With the `gh` tool of [Chapter 3](/app/modules/c03-git), one command does both steps (create and push): `gh repo create jaffle_dbt --private --source=. --remote=origin --push`.\n>\n> 8.  **Compare with the reference.** The bible contains the finished project, with one Git tag per chapter. Connect it as a second remote and fetch its tags under the prefix `ref-` (your own tags and commits stay untouched):\n>\n> ```bash\n> (.venv) $ git remote add reference ~/dbt-bible/labs/practice-project/jaffle_dbt\n> (.venv) $ git fetch --no-tags reference \"refs/tags/*:refs/tags/ref-*\"\n> From /Users/you/dbt-bible/labs/practice-project/jaffle_dbt\n>  * [new tag]         ch06       -> ref-ch06\n>  * [new tag]         ch07       -> ref-ch07\n>  ...\n> (.venv) $ git diff ref-ch06 --stat\n> ```\n>\n>     **Expected result:** `git diff ref-ch06 --stat` prints **nothing**: your project is identical to the reference at the end of Chapter 6. If it prints a file name, run `git diff ref-ch06` to see the difference (often a forgotten line in `dbt_project.yml`). We made the two classic mistakes on purpose: an empty line left at the end gives `dbt_project.yml | 1 +`; one character too many deleted gives `| 2 +-` and ` No newline at end of file`. Both are harmless for dbt; fix them if you want a perfectly empty diff. In later chapters you will repeat only the last command, with the new tag.\n>\n>     Two remarks about this remote. First, it is **read-only for you**: never push to it (a plain `git push` goes to `origin`, your GitHub repository). Second, you add it only once. Some later chapters show the `git remote add reference …` line again for readers who skipped this step; if Git answers `error: remote reference already exists.`, simply go on with the next command.\n>\n> **Expected final state:** `git log --oneline` shows one commit; `dbt debug` passes; the schema `dbt_learner` is empty; `git status` says `nothing to commit, working tree clean`.\n>\n"
   checkpoints:
   - c06-q06
 - id: c06-s13
@@ -1271,7 +1271,7 @@ lessons:
 
     2.  **Connection.** You choose the warehouse type (Snowflake, BigQuery, Databricks, Redshift, Postgres…) and fill in the shared settings, for example the Snowflake account identifier, the database and the warehouse. This replaces the shared part of an output in `profiles.yml`.
 
-    3.  **Development credentials.** Each developer enters *personal* credentials for development: user name and password (or key, or OAuth), the development **schema** (the platform proposes `dbt_` followed by your first initial and last name, like our `dbt_adnane`), the **target name** (`default` unless you change it) and the number of **threads** (4 is suggested). A **Test connection** button plays the role of `dbt debug`. You find these settings later under *Your profile → Credentials*.
+    3.  **Development credentials.** Each developer enters *personal* credentials for development: user name and password (or key, or OAuth), the development **schema** (the platform proposes `dbt_` followed by your first initial and last name, like our `dbt_learner`), the **target name** (`default` unless you change it) and the number of **threads** (4 is suggested). A **Test connection** button plays the role of `dbt debug`. You find these settings later under *Your profile → Credentials*.
 
     4.  **Repository.** The project needs a Git repository. Choices: a **managed repository** *(FR: dépôt géré)* hosted by dbt (fine for a trial, but limited, for example for CI), or a repository in GitHub, GitLab or Azure DevOps connected through an integration (the normal choice in companies), or any Git URL with a deploy key.
 
@@ -1514,11 +1514,11 @@ quiz:
   - id: c06-q08
     type: single
     options:
-    - 'dbt builds in `dbt_adnane`, because `target: dev` in the file always wins.'
+    - 'dbt builds in `dbt_learner`, because `target: dev` in the file always wins.'
     - dbt builds in `prod`, using the settings of the `prod` output, for this command only.
     - 'dbt changes `target: dev` to `target: prod` in `profiles.yml`.'
     - 'dbt fails: `--target` only works in the dbt platform.'
-    prompt: '`profiles.yml` has `target: dev` and two outputs, `dev` (schema `dbt_adnane`) and `prod` (schema `prod`). You type `dbt run --target prod`. What happens?'
+    prompt: '`profiles.yml` has `target: dev` and two outputs, `dev` (schema `dbt_learner`) and `prod` (schema `prod`). You type `dbt run --target prod`. What happens?'
     answer:
     - 1
     explanation: '`--target` chooses the output for one command. A: the file only gives the default. C: dbt never edits `profiles.yml`. D: `--target` is a dbt Core flag.'
@@ -1686,7 +1686,7 @@ quiz:
     - '4      dev:'
     - '5        type: duckdb'
     - '6        path: ../practice/practice.duckdb'
-    - '7        schema: dbt_adnane'
+    - '7        schema: dbt_learner'
     - '8        threads: 4'
     prompt: '`dbt debug` fails with `Profile loading failed`. Which line of this `profiles.yml` is the cause?'
     answer:

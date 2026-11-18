@@ -430,7 +430,7 @@ lessons:
     DESCRIBE (select * from (
             with
     customers as (
-        select * from "practice"."dbt_adnane"."stg_jaffle_shop__customers"
+        select * from "practice"."dbt_learner"."stg_jaffle_shop__customers"
     ...
     select * from final
         ) as __dbt_sbq
@@ -457,7 +457,7 @@ lessons:
 
     ```text
        create  table
-         "practice"."dbt_adnane"."dim_customers__dbt_tmp"
+         "practice"."dbt_learner"."dim_customers__dbt_tmp"
      (
        customer_id integer not null primary key,
        first_name varchar,
@@ -466,7 +466,7 @@ lessons:
        constraint lifetime_value_not_negative check (lifetime_value >= 0)
        )
     ;
-       insert into "practice"."dbt_adnane"."dim_customers__dbt_tmp"
+       insert into "practice"."dbt_learner"."dim_customers__dbt_tmp"
      (
          customer_id ,
          ...
@@ -533,7 +533,7 @@ lessons:
     *Result*
 
     ```text
-    22:16:39  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.05s]
+    22:16:39  1 of 1 ERROR creating sql table model dbt_learner.dim_customers ................ [ERROR in 0.05s]
     ...
       Compilation Error in model dim_customers (models/marts/dim_customers.sql)
       Contracted models require data_type to be defined for each column. Please ensure that the column name and data_type are defined within the YAML configuration for the ['country'] column(s).
@@ -864,8 +864,8 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:10:53  1 of 1 START sql table model dbt_adnane.dim_customers .......................... [RUN]
-    > 21:10:54  1 of 1 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.13s]
+    > 21:10:53  1 of 1 START sql table model dbt_learner.dim_customers ......................... [RUN]
+    > 21:10:54  1 of 1 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.13s]
     > ...
     > 21:10:54  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > ```
@@ -884,7 +884,7 @@ lessons:
     >
     > ```text
     >     create  table
-    >       "practice"."dbt_adnane"."dim_customers__dbt_tmp"
+    >       "practice"."dbt_learner"."dim_customers__dbt_tmp"
     >   (
     >     customer_id integer not null primary key,
     >     first_name varchar,
@@ -899,7 +899,7 @@ lessons:
     >     constraint lifetime_value_not_negative check (lifetime_value >= 0)
     >     )
     >  ;
-    >     insert into "practice"."dbt_adnane"."dim_customers__dbt_tmp"
+    >     insert into "practice"."dbt_learner"."dim_customers__dbt_tmp"
     >   (
     >       customer_id ,
     >       first_name ,
@@ -909,7 +909,7 @@ lessons:
     > **Step 4.** Ask DuckDB which constraints exist on the table (the helper of the bible; you can also use `duckdb -readonly`, but close it before the next dbt command):
     >
     > ```bash
-    > $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "select constraint_type, constraint_text from duckdb_constraints() where schema_name = 'dbt_adnane' and table_name = 'dim_customers' order by 1, 2"
+    > $ python -I ~/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "select constraint_type, constraint_text from duckdb_constraints() where schema_name = 'dbt_learner' and table_name = 'dim_customers' order by 1, 2"
     > ```
     >
     > **Expected result** (three NOT NULL: `customer_id`, `number_of_orders`, `lifetime_value`):
@@ -948,7 +948,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:11:11  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.05s]
+    > 21:11:11  1 of 1 ERROR creating sql table model dbt_learner.dim_customers ................ [ERROR in 0.05s]
     > ...
     > 21:11:11  Failure in model dim_customers (models/marts/dim_customers.sql)
     > 21:11:11    Compilation Error in model dim_customers (models/marts/dim_customers.sql)
@@ -977,7 +977,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:11:17  1 of 1 ERROR creating sql table model dbt_adnane.dim_customers ................. [ERROR in 0.07s]
+    > 21:11:17  1 of 1 ERROR creating sql table model dbt_learner.dim_customers ................ [ERROR in 0.07s]
     > ...
     > 21:11:17    Runtime Error in model dim_customers (models/marts/dim_customers.sql)
     >   Constraint Error: CHECK constraint failed on table dim_customers__dbt_tmp with expression CHECK((lifetime_value >= 0))
@@ -1141,8 +1141,8 @@ lessons:
     *Result*
 
     ```text
-    22:14:33  2 of 2 OK created sql table model dbt_adnane.dim_customers_v2 .................. [OK in 0.12s]
-    22:14:33  1 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.12s]
+    22:14:33  2 of 2 OK created sql table model dbt_learner.dim_customers_v2 ................. [OK in 0.12s]
+    22:14:33  1 of 2 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.12s]
     ```
 
     (We did not keep this in the project: our only consumers are dbt nodes, which use `ref`.)
@@ -1175,7 +1175,7 @@ lessons:
       Pin to  v1: {{ ref('jaffle_dbt', 'dim_customers', v='1') }}
 
     Compiled inline node is:
-    select * from "practice"."dbt_adnane"."dim_customers_v1"
+    select * from "practice"."dbt_learner"."dim_customers_v1"
     ```
 
     > [!TRAP]
@@ -1341,10 +1341,10 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:11:57  1 of 2 START sql table model dbt_adnane.dim_customers_v1 ....................... [RUN]
-    > 21:11:57  2 of 2 START sql table model dbt_adnane.dim_customers_v2 ....................... [RUN]
-    > 21:11:57  1 of 2 OK created sql table model dbt_adnane.dim_customers_v1 .................. [OK in 0.14s]
-    > 21:11:57  2 of 2 OK created sql table model dbt_adnane.dim_customers_v2 .................. [OK in 0.15s]
+    > 21:11:57  1 of 2 START sql table model dbt_learner.dim_customers_v1 ...................... [RUN]
+    > 21:11:57  2 of 2 START sql table model dbt_learner.dim_customers_v2 ...................... [RUN]
+    > 21:11:57  1 of 2 OK created sql table model dbt_learner.dim_customers_v1 ................. [OK in 0.14s]
+    > 21:11:57  2 of 2 OK created sql table model dbt_learner.dim_customers_v2 ................. [OK in 0.15s]
     > ...
     > jaffle_dbt.marts.dim_customers.v1
     > jaffle_dbt.marts.dim_customers.v2
@@ -1360,7 +1360,7 @@ lessons:
     > $ dbt show --inline "select customer_id, full_name, lifetime_value from {{ ref('dim_customers', v=2) }} order by customer_id" --limit 3
     > ```
     >
-    > **Expected result:** the first command prints the “unpinned reference” message shown above and compiles to `dim_customers_v1`; the second compiles to `"practice"."dbt_adnane"."dim_customers_v2"`; the third shows:
+    > **Expected result:** the first command prints the “unpinned reference” message shown above and compiles to `dim_customers_v1`; the second compiles to `"practice"."dbt_learner"."dim_customers_v2"`; the third shows:
     >
     > *Result*
     >
@@ -1397,7 +1397,7 @@ lessons:
     > jaffle_dbt.marts.dim_customers.v1
     > ...
     > Compiled inline node is:
-    > select * from "practice"."dbt_adnane"."dim_customers_v2"
+    > select * from "practice"."dbt_learner"."dim_customers_v2"
     > ```
     >
     > From now on, `customer_segments` (which calls `dbt.ref("dim_customers")`) reads v2. It only uses `number_of_orders` and `lifetime_value`, so the change does not hurt it. Check it with `dbt build --select dim_customers+` (expected: `Done. PASS=5`, the two versions, the Python model and its two tests).
@@ -1423,15 +1423,15 @@ lessons:
     > **Step 9 (clean up the demo).** Put the date back to `2027-06-30`, delete `models/marts/demo_uses_v1.sql`, drop its table and parse:
     >
     > ```bash
-    > $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "drop table dbt_adnane.demo_uses_v1"
+    > $ python -I ~/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "drop table dbt_learner.demo_uses_v1"
     > $ dbt parse
     > ```
     >
     > **Step 10 (the stale relation).** List the `dim_customers` relations, then drop the old one that nothing updates any more:
     >
     > ```bash
-    > $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "select table_name from information_schema.tables where table_schema = 'dbt_adnane' and table_name like 'dim_customers%' order by 1"
-    > $ python -I ~/Documents/Adnane/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "drop table dbt_adnane.dim_customers"
+    > $ python -I ~/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "select table_name from information_schema.tables where table_schema = 'dbt_learner' and table_name like 'dim_customers%' order by 1"
+    > $ python -I ~/dbt-bible/tools/run_sql.py --db ../practice/practice.duckdb "drop table dbt_learner.dim_customers"
     > ```
     >
     > **Expected result** of the first command:
@@ -1455,7 +1455,7 @@ lessons:
     > $ dbt build
     > $ git add .
     > $ git commit -m "Governance: groups, access, contract and constraints on dim_customers, versions v1/v2"
-    > $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # once only
+    > $ git remote add reference ~/dbt-bible/labs/practice-project/jaffle_dbt   # once only
     > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
     > $ git diff ref-ch17 --stat
     > ```

@@ -150,8 +150,8 @@ lessons:
     **Result: dbt run –select stg_jaffle_shop__customers (bug 3)**
 
     ```text
-    22:17:52  1 of 1 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    22:17:52  1 of 1 ERROR creating sql view model dbt_adnane.stg_jaffle_shop__customers ..... [ERROR in 0.03s]
+    22:17:52  1 of 1 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    22:17:52  1 of 1 ERROR creating sql view model dbt_learner.stg_jaffle_shop__customers .... [ERROR in 0.03s]
     22:17:52
     22:17:52  Finished running 1 view model in 0 hours 0 minutes and 0.16 seconds (0.16s).
     22:17:52
@@ -195,7 +195,7 @@ lessons:
   kind: course
   minutes: 35
   body: |
-    The reference project comes with nine *bug files*, in the folder `labs/practice-project/bugs/` of the bible (`~/Documents/Adnane/dbt-bible`). Each one is a tiny Git patch (a file that describes a change of one to three lines). `git apply <file>` adds the bug to your project, `git apply -R <file>` removes it again. Every message below was produced by these patches on dbt-core 1.11.16 with dbt-duckdb 1.11.0. You will apply them yourself in Lab [22.2.6](/app/lessons/c22-s02).
+    The reference project comes with nine *bug files*, in the folder `labs/practice-project/bugs/` of the bible (`~/dbt-bible`). Each one is a tiny Git patch (a file that describes a change of one to three lines). `git apply <file>` adds the bug to your project, `git apply -R <file>` removes it again. Every message below was produced by these patches on dbt-core 1.11.16 with dbt-duckdb 1.11.0. You will apply them yourself in Lab [22.2.6](/app/lessons/c22-s02).
 
     | **Bug file** | **What it breaks**                                     |
     |:-------------|:-------------------------------------------------------|
@@ -245,8 +245,8 @@ lessons:
     **Result: dbt run -s stg_stripe__payments (unknown macro, throwaway test)**
 
     ```text
-    22:31:38  1 of 1 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]
-    22:31:38  1 of 1 ERROR creating sql view model dbt_adnane.stg_stripe__payments ........... [ERROR in 0.01s]
+    22:31:38  1 of 1 START sql view model dbt_learner.stg_stripe__payments ................... [RUN]
+    22:31:38  1 of 1 ERROR creating sql view model dbt_learner.stg_stripe__payments .......... [ERROR in 0.01s]
     ...
     22:31:38  Failure in model stg_stripe__payments (models/staging/stripe/stg_stripe__payments.sql)
     22:31:38    Compilation Error in model stg_stripe__payments (models/staging/stripe/stg_stripe__payments.sql)
@@ -529,7 +529,7 @@ lessons:
     > $ cd ~/dbt-course/jaffle_dbt
     > $ source ../.venv/bin/activate
     > $ git status --short          # nothing printed = clean
-    > $ B=~/Documents/Adnane/dbt-bible/labs/practice-project/bugs
+    > $ B=~/dbt-bible/labs/practice-project/bugs
     > $ ls $B
     > ```
     >
@@ -610,7 +610,7 @@ lessons:
     22:17:52.374118 [debug] [Thread-1 (]: On model.jaffle_dbt.stg_jaffle_shop__customers: BEGIN
     22:17:52.375597 [debug] [Thread-1 (]: On model.jaffle_dbt.stg_jaffle_shop__customers: /* {"app": "dbt", "dbt_version": "1.11.16", "profile_name": "jaffle_dbt", "target_name": "dev", "node_id": "model.jaffle_dbt.stg_jaffle_shop__customers"} */
 
-      create view "practice"."dbt_adnane"."stg_jaffle_shop__customers__dbt_tmp" as (
+      create view "practice"."dbt_learner"."stg_jaffle_shop__customers__dbt_tmp" as (
         with
     ...
             lower(emial) as email,
@@ -675,7 +675,7 @@ lessons:
     ```text
      1
      2
-     3    create view "practice"."dbt_adnane"."stg_jaffle_shop__customers__dbt_tmp" as (
+     3    create view "practice"."dbt_learner"."stg_jaffle_shop__customers__dbt_tmp" as (
      4      with
     14      select
     15          id as customer_id,
@@ -829,7 +829,7 @@ lessons:
     > **Step 1.** Add bug 3 and run the model:
     >
     > ```bash
-    > $ B=~/Documents/Adnane/dbt-bible/labs/practice-project/bugs
+    > $ B=~/dbt-bible/labs/practice-project/bugs
     > $ git apply $B/03-database-error-bad-column.patch
     > $ dbt run -s stg_jaffle_shop__customers
     > ```
@@ -863,7 +863,7 @@ lessons:
     > $ dbt show -s stg_jaffle_shop__customers --limit 3
     > ```
     >
-    > **Expected result:** `1 of 1 OK created sql view model dbt_adnane.stg_jaffle_shop__customers`, then the three rows (Lina Brown, Yasmine Bernard, Ali Fischer) shown in [Section 22.3.3](/app/lessons/c22-s03). `git status --short` prints nothing.
+    > **Expected result:** `1 of 1 OK created sql view model dbt_learner.stg_jaffle_shop__customers`, then the three rows (Lina Brown, Yasmine Bernard, Ali Fischer) shown in [Section 22.3.3](/app/lessons/c22-s03). `git status --short` prints nothing.
     >
     > **Step 6 (optional).** Do Step 4 with bug 8 (`08-semicolon-at-end.patch`, model `stg_jaffle_shop__products`). The compiled file runs without error in the DuckDB CLI and prints the 12 products: a dbt problem, not a SQL problem. Remove the bug afterwards.
     >
@@ -946,7 +946,7 @@ lessons:
     >
     > ```bash
     > $ git switch -c fix/products-semicolon
-    > $ B=~/Documents/Adnane/dbt-bible/labs/practice-project/bugs
+    > $ B=~/dbt-bible/labs/practice-project/bugs
     > $ git apply $B/08-semicolon-at-end.patch
     > $ git status --short
     > ```
@@ -964,14 +964,14 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:23:25  1 of 12 START sql view model dbt_adnane.stg_jaffle_shop__products .............. [RUN]
-    > 22:23:25  1 of 12 ERROR creating sql view model dbt_adnane.stg_jaffle_shop__products ..... [ERROR in 0.03s]
+    > 22:23:25  1 of 12 START sql view model dbt_learner.stg_jaffle_shop__products ............. [RUN]
+    > 22:23:25  1 of 12 ERROR creating sql view model dbt_learner.stg_jaffle_shop__products .... [ERROR in 0.03s]
     > 22:23:25  2 of 12 SKIP test is_positive_stg_jaffle_shop__products_price .................. [SKIP]
     > 22:23:25  3 of 12 SKIP test not_null_stg_jaffle_shop__products_product_id ................ [SKIP]
     > 22:23:25  4 of 12 SKIP test unique_stg_jaffle_shop__products_product_id .................. [SKIP]
-    > 22:23:25  5 of 12 SKIP relation dbt_adnane.fct_order_items ............................... [SKIP]
+    > 22:23:25  5 of 12 SKIP relation dbt_learner.fct_order_items .............................. [SKIP]
     > ...
-    > 22:23:25  12 of 12 SKIP relation dbt_adnane.fct_order_items_daily ........................ [SKIP]
+    > 22:23:25  12 of 12 SKIP relation dbt_learner.fct_order_items_daily ....................... [SKIP]
     > ...
     >   Parser Error: syntax error at or near ";"
     >
@@ -1012,7 +1012,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:23:31  12 of 12 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 0.07s]
+    > 22:23:31  12 of 12 OK created sql microbatch model dbt_learner.fct_order_items_daily ..... [SUCCESS in 0.07s]
     > 22:23:31
     > 22:23:31  Finished running 1 incremental model, 1 table model, 9 data tests, 1 view model in 0 hours 0 minutes and 0.41 seconds (0.41s).
     > 22:23:32
@@ -1110,9 +1110,9 @@ lessons:
     **Result: the same dbt run with printer width 60 (project), 70 (environment), 100 (command line)**
 
     ```text
-    22:21:47  1 of 1 OK created sql view model dbt_adnane.stg_jaffle_shop__orders  [OK in 0.05s]
-    22:21:50  1 of 1 OK created sql view model dbt_adnane.stg_jaffle_shop__orders .. [OK in 0.07s]
-    22:21:53  1 of 1 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ................................ [OK in 0.04s]
+    22:21:47  1 of 1 OK created sql view model dbt_learner.stg_jaffle_shop__orders  [OK in 0.05s]
+    22:21:50  1 of 1 OK created sql view model dbt_learner.stg_jaffle_shop__orders .. [OK in 0.07s]
+    22:21:53  1 of 1 OK created sql view model dbt_learner.stg_jaffle_shop__orders ............................... [OK in 0.04s]
     ```
 
     > [!TRAP]

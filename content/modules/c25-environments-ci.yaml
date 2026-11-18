@@ -72,7 +72,7 @@ lessons:
     | Purpose               | Write and try changes             | Check a pull request before merge     | Tables that people use             |
     | Who runs dbt          | You, by hand                      | Automatically, on each pull request   | A scheduled or triggered job       |
     | Code                  | Your feature branch               | The pull request’s branch             | `main`                         |
-    | Schema in our project | `dbt_adnane`                        | `dbt_ci` (dbt platform: `dbt_cloud_pr_…`) | `prod`, `marts`, `snapshots` |
+    | Schema in our project | `dbt_learner`                       | `dbt_ci` (dbt platform: `dbt_cloud_pr_…`) | `prod`, `marts`, `snapshots` |
     | Data                  | Same raw data, sometimes filtered | Production parents via defer          | All the data                       |
     | Lifetime              | As long as you need               | Throwaway, dropped after the PR       | Permanent                          |
 
@@ -92,7 +92,7 @@ lessons:
           type: duckdb
           # DBT_DUCKDB_PATH lets CI (or a test) point to another file; the default is our practice database
           path: "{{ env_var('DBT_DUCKDB_PATH', '../practice/practice.duckdb') }}"   # relative: run dbt from jaffle_dbt
-          schema: dbt_adnane
+          schema: dbt_learner
           threads: 4
         ci:
           # an EMPTY schema used to check a change in isolation (Chapters 24-25)
@@ -118,8 +118,8 @@ lessons:
     *Result*
 
     ```text
-    {"name": "fct_orders", "relation_name": "\"practice\".\"dbt_adnane\".\"fct_orders\""}
-    {"name": "stg_jaffle_shop__orders", "relation_name": "\"practice\".\"dbt_adnane\".\"stg_jaffle_shop__orders\""}
+    {"name": "fct_orders", "relation_name": "\"practice\".\"dbt_learner\".\"fct_orders\""}
+    {"name": "stg_jaffle_shop__orders", "relation_name": "\"practice\".\"dbt_learner\".\"stg_jaffle_shop__orders\""}
     {"name": "fct_orders", "relation_name": "\"practice\".\"dbt_ci\".\"fct_orders\""}
     {"name": "stg_jaffle_shop__orders", "relation_name": "\"practice\".\"dbt_ci\".\"stg_jaffle_shop__orders\""}
     {"name": "fct_orders", "relation_name": "\"practice\".\"marts\".\"fct_orders\""}
@@ -130,7 +130,7 @@ lessons:
 
     > [!TRAP]
     >
-    > **`target.name` is not the schema.** `target.name` is the name of the output (`dev`, `ci`, `prod`); `target.schema` is the schema of that output (`dbt_adnane`…). In the dbt platform you set the *target name* of a job (for example `prod`) in the job settings, and the one of your development credentials in your profile; if your project tests `target.name == 'prod'`, the production job must really use that name (trap T52).
+    > **`target.name` is not the schema.** `target.name` is the name of the output (`dev`, `ci`, `prod`); `target.schema` is the schema of that output (`dbt_learner`…). In the dbt platform you set the *target name* of a job (for example `prod`) in the job settings, and the one of your development credentials in your profile; if your project tests `target.name == 'prod'`, the production job must really use that name (trap T52).
     >
   checkpoints:
   - c25-q18
@@ -167,7 +167,7 @@ lessons:
 
     ## Development environment and credentials
 
-    Each project can have **only one development environment**. It sets the dbt version (a release track) and the connection used by the Studio IDE and the dbt platform CLI. Each developer adds personal **credentials** *(FR: identifiants)* (*Your profile* → *Credentials*): their own warehouse user and their own target schema, for example `dbt_adnane`, and optionally a target name. So two developers never overwrite each other’s tables. In the Studio IDE, Git is driven with buttons ([Section 3.10](/app/lessons/c03-s10)), and the **Defer to staging/production** toggle lets you build one model without building its parents ([Section 24.6](/app/lessons/c24-s06)).
+    Each project can have **only one development environment**. It sets the dbt version (a release track) and the connection used by the Studio IDE and the dbt platform CLI. Each developer adds personal **credentials** *(FR: identifiants)* (*Your profile* → *Credentials*): their own warehouse user and their own target schema, for example `dbt_learner`, and optionally a target name. So two developers never overwrite each other’s tables. In the Studio IDE, Git is driven with buttons ([Section 3.10](/app/lessons/c03-s10)), and the **Defer to staging/production** toggle lets you build one model without building its parents ([Section 24.6](/app/lessons/c24-s06)).
 
     ## Deployment environments
 
@@ -414,7 +414,7 @@ lessons:
 
     orders as (
 
-        select * from (select * from "practice"."dbt_adnane"."int_orders__enriched" where false limit 0)
+        select * from (select * from "practice"."dbt_learner"."int_orders__enriched" where false limit 0)
 
     ),
     ...
@@ -480,8 +480,8 @@ lessons:
     > ```bash
     > $ cd ~/dbt-course/jaffle_dbt
     > $ mkdir -p .github/workflows ci/raw/data
-    > $ cp ~/Documents/Adnane/dbt-bible/labs/setup.sql ci/raw/
-    > $ cp ~/Documents/Adnane/dbt-bible/labs/data/*.csv ci/raw/data/
+    > $ cp ~/dbt-bible/labs/setup.sql ci/raw/
+    > $ cp ~/dbt-bible/labs/data/*.csv ci/raw/data/
     > $ ls ci/raw ci/raw/data
     > ```
     >
@@ -811,7 +811,7 @@ lessons:
   kind: course
   minutes: 5
   body: |
-    - An environment = connection, credentials, schema, dbt version and Git branch. Same code everywhere; in dbt Core, mostly a target of `profiles.yml`. Our project: `dbt_adnane` (dev), `dbt_ci` (CI), `prod`/`marts`/`snapshots` (prod).
+    - An environment = connection, credentials, schema, dbt version and Git branch. Same code everywhere; in dbt Core, mostly a target of `profiles.yml`. Our project: `dbt_learner` (dev), `dbt_ci` (CI), `prod`/`marts`/`snapshots` (prod).
 
     - Workflow: branch, change, `dbt build -s x+` in dev, pull request, CI check, review, merge, deploy. Never fix production directly.
 
@@ -837,7 +837,7 @@ quiz:
     type: single
     options:
     - '`dbt_ci`'
-    - The developer’s schema, for example `dbt_adnane`.
+    - The developer’s schema, for example `dbt_learner`.
     - '`dbt_cloud_pr_1862_1704`'
     - The production schema, with a `_pr` suffix on each table.
     prompt: A dbt platform CI job runs for pull request 1704; the job ID is 1862. In which schema does it build?

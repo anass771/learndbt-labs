@@ -370,8 +370,8 @@ lessons:
     *Result*
 
     ```text
-    20:42:04  1 of 1 START sql view model dbt_adnane.legacy_monthly_revenue .................. [RUN]
-    20:42:04  1 of 1 OK created sql view model dbt_adnane.legacy_monthly_revenue ............. [OK in 0.04s]
+    20:42:04  1 of 1 START sql view model dbt_learner.legacy_monthly_revenue ................. [RUN]
+    20:42:04  1 of 1 OK created sql view model dbt_learner.legacy_monthly_revenue ............ [OK in 0.04s]
     ```
 
     But as you saw in [Section 9.4](/app/lessons/c09-s04), `dbt ls --select +legacy_monthly_revenue+` lists only the model itself: for dbt it is a root model, with no link to the sources. Write down its result. These numbers are the target of the whole refactoring:
@@ -426,7 +426,7 @@ lessons:
     *Result*
 
     ```text
-    22:10:58  1 of 1 OK created sql table model dbt_adnane.fct_monthly_revenue ............... [OK in 0.06s]
+    22:10:58  1 of 1 OK created sql table model dbt_learner.fct_monthly_revenue .............. [OK in 0.06s]
     ...
     jaffle_dbt.marts.fct_monthly_revenue
     source:jaffle_dbt.jaffle_shop.customers
@@ -583,7 +583,7 @@ lessons:
     > $ dbt show --inline "select count(*) as n_rows, sum(number_of_orders) as n_orders, sum(revenue) as revenue from {{ ref('legacy_monthly_revenue') }}"
     > ```
     >
-    > **Expected:** `OK created sql view model dbt_adnane.legacy_monthly_revenue`; the `ls` shows only `jaffle_dbt.legacy.legacy_monthly_revenue`; the totals are 65 rows, 270 orders, 4,496.9.
+    > **Expected:** `OK created sql view model dbt_learner.legacy_monthly_revenue`; the `ls` shows only `jaffle_dbt.legacy.legacy_monthly_revenue`; the totals are 65 rows, 270 orders, 4,496.9.
     >
     > **Step 3.** Commit the legacy model alone, so the history shows the starting point:
     >
@@ -715,12 +715,12 @@ lessons:
     *Result*
 
     ```text
-    20:42:42  1 of 11 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]
+    20:42:42  1 of 11 START sql view model dbt_learner.stg_jaffle_shop__customers ............ [RUN]
     ...
-    20:42:42  10 of 11 START sql view model dbt_adnane.int_orders__enriched .................. [RUN]
-    20:42:42  10 of 11 OK created sql view model dbt_adnane.int_orders__enriched ............. [OK in 0.02s]
-    20:42:42  11 of 11 START sql table model dbt_adnane.fct_monthly_revenue .................. [RUN]
-    20:42:42  11 of 11 OK created sql table model dbt_adnane.fct_monthly_revenue ............. [OK in 0.04s]
+    20:42:42  10 of 11 START sql view model dbt_learner.int_orders__enriched ................. [RUN]
+    20:42:42  10 of 11 OK created sql view model dbt_learner.int_orders__enriched ............ [OK in 0.02s]
+    20:42:42  11 of 11 START sql table model dbt_learner.fct_monthly_revenue ................. [RUN]
+    20:42:42  11 of 11 OK created sql table model dbt_learner.fct_monthly_revenue ............ [OK in 0.04s]
     20:42:42
     20:42:42  Finished running 1 table model, 6 data tests, 4 view models in 0 hours 0 minutes and 0.31 seconds (0.31s).
     20:42:42
@@ -849,11 +849,11 @@ lessons:
     select * from final
     ```
 
-    Before rebuilding it, compare the *old table* (still in the warehouse) with the new logic, which is exactly what `int_orders__enriched` returns. Here the old table is named directly (`dbt_adnane.fct_orders`), to make it obvious that we read the stored table. `{{ ref('fct_orders') }}` would read the same old table: `ref()` always compiles to the name of the relation (`"practice"."dbt_adnane"."fct_orders"`), never to the code of the file. Editing the file changes nothing in the warehouse until you run the model. Hard-coding a name is fine in an ad-hoc audit query; it is never fine in a model.
+    Before rebuilding it, compare the *old table* (still in the warehouse) with the new logic, which is exactly what `int_orders__enriched` returns. Here the old table is named directly (`dbt_learner.fct_orders`), to make it obvious that we read the stored table. `{{ ref('fct_orders') }}` would read the same old table: `ref()` always compiles to the name of the relation (`"practice"."dbt_learner"."fct_orders"`), never to the code of the file. Editing the file changes nothing in the warehouse until you run the model. Hard-coding a name is fine in an ad-hoc audit query; it is never fine in a model.
 
     ```bash
-    $ dbt show --inline "select order_id, customer_id, order_date, status, amount from dbt_adnane.fct_orders except select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }}"
-    $ dbt show --inline "select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }} except select order_id, customer_id, order_date, status, amount from dbt_adnane.fct_orders"
+    $ dbt show --inline "select order_id, customer_id, order_date, status, amount from dbt_learner.fct_orders except select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }}"
+    $ dbt show --inline "select order_id, customer_id, order_date, status, paid_amount from {{ ref('int_orders__enriched') }} except select order_id, customer_id, order_date, status, amount from dbt_learner.fct_orders"
     ```
 
     *Result*
@@ -878,8 +878,8 @@ lessons:
     *Result*
 
     ```text
-    20:43:10  1 of 2 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.06s]
-    20:43:10  2 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]
+    20:43:10  1 of 2 OK created sql table model dbt_learner.fct_orders ....................... [OK in 0.06s]
+    20:43:10  2 of 2 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.02s]
     ...
     jaffle_dbt.marts.fct_orders
     jaffle_dbt.intermediate.int_orders__enriched
@@ -915,7 +915,7 @@ lessons:
     Green. But look at the warehouse:
 
     ```bash
-    $ duckdb -readonly ../practice/practice.duckdb -c "select table_name, table_type from information_schema.tables where table_schema = 'dbt_adnane' order by 1"
+    $ duckdb -readonly ../practice/practice.duckdb -c "select table_name, table_type from information_schema.tables where table_schema = 'dbt_learner' order by 1"
     ```
 
     *Result*
@@ -941,7 +941,7 @@ lessons:
 
     ```bash
     $ duckdb ../practice/practice.duckdb
-    D drop view if exists dbt_adnane.legacy_monthly_revenue;
+    D drop view if exists dbt_learner.legacy_monthly_revenue;
     D .quit
     ```
 
@@ -970,7 +970,7 @@ lessons:
     >
     > **Step 3 (optional but instructive).** Break the audit on purpose: in `fct_monthly_revenue.sql`, write `where status not in ('returned')`, run `dbt run -s fct_monthly_revenue`, and run the counting query of [Section 9.10](/app/lessons/c09-s10). **Expected:** `11 | 12`. Put the line back, run again, check `0 | 0`.
     >
-    > **Step 4.** Replace `models/marts/fct_orders.sql` by the new version ([Section 9.11](/app/lessons/c09-s11)). *Before* building it, run the two `EXCEPT` queries against `dbt_adnane.fct_orders`. **Expected:** headers only. Then:
+    > **Step 4.** Replace `models/marts/fct_orders.sql` by the new version ([Section 9.11](/app/lessons/c09-s11)). *Before* building it, run the two `EXCEPT` queries against `dbt_learner.fct_orders`. **Expected:** headers only. Then:
     >
     > ```bash
     > $ dbt build --select fct_orders+

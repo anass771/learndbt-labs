@@ -1,0 +1,337 @@
+# Translation of sb18 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb18
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 2b35cac0f0
+    t: '18.1 Window function or GROUP BY: what is the difference?'
+  intro/objectives/1:
+    h: 0a500cca7c
+    t: 18.2 Why do we need window functions?
+  intro/objectives/2:
+    h: 331ebdd753
+    t: 18.3 Anatomy of a window function
+  intro/objectives/3:
+    h: ea25ef58c3
+    t: 18.4 The PARTITION BY clause
+  intro/objectives/4:
+    h: fefd82374d
+    t: 18.5 The ORDER BY clause
+  intro/objectives/5:
+    h: 44573d2283
+    t: 18.6 The frame clause
+  intro/objectives/6:
+    h: 81a8428544
+    t: 18.7 The rules (and limits) of window functions
+  intro/objectives/7:
+    h: bbc016cd88
+    t: 18.8 Summary
+  lessons/sb18-s00/body:
+    h: 6b1d5247fc
+    t: 'Window functions (sometimes also called *analytic functions*) are among the tools a SQL analyst uses almost every day. As soon as you want to compare a row with a total, rank records, or compute a running total or a moving average, you end up running into them. This chapter lays the foundations: you start by understanding what sets them apart from a simple `GROUP BY`, then take their syntax apart piece by piece (function, `OVER`, `PARTITION BY`, `ORDER BY`, frame), before looking at the rules to follow and how to combine them with grouping. All the demonstrations use the `SalesDB` database and its `Sales.Orders` table.'
+  lessons/sb18-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb18-s01/body:
+    h: e706c05d25
+    t: '## A definition
+
+
+      A window function performs a calculation (typically an aggregation such as a sum or an average) on a **subset of rows** — the "window" — **without making the individual rows disappear** from the result. It is precisely this last point that sets it apart from `GROUP BY`: both can aggregate, but only one keeps the detail.
+
+
+      ## What GROUP BY does
+
+
+      Take a mini dataset of four orders: two are for caps (*Caps*, 10 and 30) and two for gloves (*Gloves*, 5 and 20). You want the total sales per product. With `GROUP BY Product`, SQL gathers the rows that share the same product value and merges them: the two cap orders become a single row (total 40), the two glove orders another (total 25). Four rows in, two rows out: the number of rows in the result is dictated by the number of distinct values in the grouping column. You can picture `GROUP BY` as a wringer: it squeezes several rows into one summary row. This is called a **group-level calculation**.
+
+
+      ## What a window function does
+
+
+      Same data, same question. This time SQL processes the rows **one by one**. For order 1 (caps), it returns order 1 itself, together with the total of its product, 40. For order 2, also caps, it returns order 2 with the same total, 40. For orders 3 and 4 (gloves), it returns each one with the total 25. Four rows in, four rows out: the aggregate is calculated, but it is "attached" to each row instead of replacing it. This is called a **row-level calculation**.
+
+
+      ![Même question (total des ventes par produit), deux comportements : GROUP BY compresse les lignes d''un même produit, la fonction de fenêtrage recopie le total sur chaque ligne d''origine.](/bootcamp/figs/int-086.png)
+
+
+      *Same question (total sales per product), two behaviors: GROUP BY squeezes the rows of the same product together, while the window function copies the total onto each original row.*
+
+
+      ## The notion of granularity
+
+
+      Side by side, both methods give the right totals. The difference lies in **granularity**, that is, in what defines "a row" in the result:
+
+
+      - as input, one row = one order (it is the `OrderID` that sets the level of detail);
+
+      - after a `GROUP BY`, one row = one product: the granularity has **changed**;
+
+      - after a window function, one row = still one order: the granularity is **preserved**, and the aggregate is simply added as an extra column.
+
+
+      Hence a simple rule of thumb: if you only want summary figures, `GROUP BY` is enough; if you want both the aggregate and the row details, you need a window function.
+
+
+      ## Two catalogs of functions
+
+
+      Second difference: the richness of the toolbox. `GROUP BY` only works with aggregate functions. Window functions take those same aggregates and add two whole families dedicated to analysis:
+
+
+      | Family | With GROUP BY | As window functions |
+
+      | --- | --- | --- |
+
+      | Aggregation | `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` | the same: `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` |
+
+      | Ranking | — | `ROW_NUMBER()`, `RANK()`, `DENSE_RANK()`, `CUME_DIST()`, `PERCENT_RANK()`, `NTILE(n)` |
+
+      | Value (or analytic) | — | `LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE` |
+
+
+      So you keep `GROUP BY` for simple analyses, and switch to window functions as soon as the needs become more refined: rankings, comparisons with the previous row, running totals, and so on. The ranking and value families will be covered in detail in the following chapters.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > `GROUP BY` = one row per group (the detail disappears); window function = one row per original row, plus the aggregate.'
+  lessons/sb18-s01/title:
+    h: 2b35cac0f0
+    t: '18.1 Window function or GROUP BY: what is the difference?'
+  lessons/sb18-s02/body:
+    h: 96c3ea1a03
+    t: "To get a concrete feel for the limits of `GROUP BY`, let's work through three tasks of increasing difficulty on `Sales.Orders` (10 orders, 4 products). Remember to run `USE SalesDB;` first if you have reopened your client.\n\nFor reference, here are the columns of the table that will be used throughout the chapter:\n\n| OrderID | ProductID | CustomerID | OrderDate | OrderStatus | Sales |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 101 | 2 | 2025-01-01 | Delivered | 10 |\n| 2 | 102 | 3 | 2025-01-05 | Shipped | 15 |\n| 3 | 101 | 1 | 2025-01-10 | Delivered | 20 |\n| 4 | 105 | 1 | 2025-01-20 | Shipped | 60 |\n| 5 | 104 | 2 | 2025-02-01 | Delivered | 25 |\n| 6 | 104 | 3 | 2025-02-05 | Delivered | 50 |\n| 7 | 102 | 1 | 2025-02-15 | Delivered | 30 |\n| 8 | 101 | 4 | 2025-02-18 | Shipped | 90 |\n| 9 | 101 | 2 | 2025-03-10 | Shipped | 20 |\n| 10 | 102 | 3 | 2025-03-15 | Shipped | 60 |\n\n## Task 1: total sales of all orders\n\nYou want a single value. You just apply `SUM` to the `Sales` column; no grouping is needed since you are aggregating the whole table.\n\n```sql run\nSELECT\n    SUM(Sales) AS Total_Sales\nFROM Sales.Orders\n```\n\n| Total_Sales |\n| --- |\n| 380 |\n\nThe ten sales (10 + 15 + 20 + 60 + 25 + 50 + 30 + 90 + 20 + 60) are reduced to a single number: this is the highest possible level of aggregation.\n\n## Task 2: total sales per product\n\nYou go down one level of detail: you want one value per product. This is the classic job of `GROUP BY`, which requires the grouping column to also appear in the `SELECT`.\n\n```sql run\nSELECT\n    ProductID,\n    SUM(Sales) AS Total_Sales\nFROM Sales.Orders\nGROUP BY ProductID\n```\n\n| ProductID | Total_Sales |\n| --- | --- |\n| 101 | 140 |\n| 102 | 105 |\n| 104 | 75 |\n| 105 | 60 |\n\nYou go from 10 rows to 4: one per product. It is now the `ProductID` dimension that sets the number of rows in the result.\n\n## Task 3: the total per product, plus the ID and date of each order\n\nThe first half of the request is already solved. It would \"just\" be a matter of adding `OrderID` and `OrderDate` to the `SELECT`:\n\n```sql\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    SUM(Sales) AS Total_Sales\nFROM Sales.Orders\nGROUP BY ProductID;   -- erreur\n```\n\nSQL Server refuses: `OrderID` and `OrderDate` are neither aggregated nor present in the `GROUP BY`, and the error message points precisely to an invalid column in the select list. With a `GROUP BY`, every non-aggregated column in the `SELECT` must be a grouping column.\n\nNatural reflex: add everything to the `GROUP BY`.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    SUM(Sales) AS Total_Sales\nFROM Sales.Orders\nGROUP BY OrderID, OrderDate, ProductID\n```\n\nThe query runs, but it no longer answers the question. Since each order has a unique `OrderID`, each \"group\" contains only one row: the total returned is simply the sale of the order. Product 101, for example, appears with 10 on order 1 and 20 on order 3, instead of 140 everywhere. You got the details, but you destroyed the aggregation, because the grouping now happens at the order level.\n\n| OrderID | OrderDate | ProductID | Total_Sales |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 | 101 | 10 |\n| 2 | 2025-01-05 | 102 | 15 |\n| 3 | 2025-01-10 | 101 | 20 |\n| … 10 rows in total, each with its own sale |   |   |   |\n\n> [!WARNING|Warning]\n>\n> This is the limit of `GROUP BY`: you have to choose between aggregating and showing the detail. Adding columns to the grouping does not \"add\" information; it changes the level at which you aggregate.\n\n## The solution with a window function\n\nLet's start again from the simple sum and transform it step by step.\n\n**Step 1 — empty** `OVER()`**.** You only need to write the `OVER` keyword after the function for SQL to treat it as a window function:\n\n```sql run\nSELECT\n    SUM(Sales) OVER ()\nFROM Sales.Orders\n```\n\nResult: 10 rows (as many as there are orders), all showing 380. SQL no longer merges the rows; it calculates the total of the whole table and repeats it on each of them.\n\n**Step 2 — split by product.** Add `PARTITION BY ProductID` inside the parentheses. It is the window-function equivalent of the grouping criterion:\n\n```sql run\nSELECT\n    SUM(Sales) OVER (PARTITION BY ProductID) AS Total_Sales_By_Products\nFROM Sales.Orders\n```\n\nStill 10 rows, but the values have changed: each row now carries the total of its own product. Without the product column next to it, it is hard to read.\n\n**Step 3 — freely add the details.** This is where the real benefit lies: you can put any column in the `SELECT`, even if it does not take part in the window calculation.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    SUM(Sales) OVER (PARTITION BY ProductID) AS Total_Sales_By_Products\nFROM Sales.Orders\n```\n\n| OrderID | OrderDate | ProductID | Total_Sales_By_Products |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 | 101 | 140 |\n| 3 | 2025-01-10 | 101 | 140 |\n| 8 | 2025-02-18 | 101 | 140 |\n| 9 | 2025-03-10 | 101 | 140 |\n| 2 | 2025-01-05 | 102 | 105 |\n| 7 | 2025-02-15 | 102 | 105 |\n| 10 | 2025-03-15 | 102 | 105 |\n| 5 | 2025-02-01 | 104 | 75 |\n| 6 | 2025-02-05 | 104 | 75 |\n| 4 | 2025-01-20 | 105 | 60 |\n\nBoth parts of the task are satisfied: each order keeps its ID and its date, and each one shows the total of its product. (The display order of the rows is not guaranteed without a final `ORDER BY`; SQL Server usually returns them grouped by partition, as here.)\n\n> [!TIP|Tip]\n>\n> In a real project, a single query often mixes several goals: aggregates, but also IDs, dates, labels… `GROUP BY` suits simple summaries; as soon as you need to put aggregates next to the detail, the window function is the natural tool."
+  lessons/sb18-s02/title:
+    h: 0a500cca7c
+    t: 18.2 Why do we need window functions?
+  lessons/sb18-s03/body:
+    h: 89955a82b7
+    t: 'Before going into each clause, let''s step back and look at the overall structure. Every window function is made up of **two blocks**:
+
+
+      1. **the function** itself (`SUM`, `AVG`, `RANK`…), that is, the calculation to perform;
+
+      2. **the** `OVER` **clause**, which defines the window the calculation applies to. Inside the parentheses of `OVER` there can be three sub-clauses, in this order: `PARTITION BY`, `ORDER BY` and the *frame* clause.
+
+
+      A complete example, which we will take apart from left to right:
+
+
+      ```text
+
+      AVG(Sales) OVER (PARTITION BY Category ORDER BY OrderDate ROWS UNBOUNDED PRECEDING)
+
+      ```
+
+
+      ![Les deux blocs d''une fonction de fenêtrage : la fonction (et son expression), puis OVER avec ses trois sous-clauses.](/bootcamp/figs/int-087.png)
+
+
+      *The two blocks of a window function: the function (and its expression), then OVER with its three sub-clauses.*
+
+
+      ## The window function
+
+
+      This is the calculation performed inside each window, exactly like any SQL function. You choose from the three families seen above:
+
+
+      - **aggregation** (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`): the same as for `GROUP BY`;
+
+      - **ranking** (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `CUME_DIST`, `PERCENT_RANK`, `NTILE`): assign a rank or position to each row;
+
+      - **value** or analytic (`LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE`): fetch the value of another row (next, previous, first, last).
+
+
+      ## The function''s expression
+
+
+      What you put between the function''s parentheses is called its **expression**: it is the argument you pass to it. Depending on the function, several forms are possible:
+
+
+      | Form of the expression | Example |
+
+      | --- | --- |
+
+      | Empty (no argument allowed) | `RANK() OVER (ORDER BY OrderDate)` |
+
+      | A column | `AVG(Sales) OVER (ORDER BY OrderDate)` |
+
+      | A number | `NTILE(2) OVER (ORDER BY OrderDate)` |
+
+      | Several arguments | `LEAD(Sales, 2, 10) OVER (ORDER BY OrderDate)` |
+
+      | A complete conditional logic | `SUM(CASE WHEN Sales > 100 THEN 1 ELSE 0 END) OVER (ORDER BY OrderDate)` |
+
+
+      The last case shows that you can build an expression as elaborate as you like: the whole `CASE WHEN … END` is evaluated row by row, and its result is what gets passed to `SUM`. Here, this amounts to counting the orders whose sales exceed 100.
+
+
+      Each function also dictates the **data type** it accepts:
+
+
+      | Functions | Accepted expression |
+
+      | --- | --- |
+
+      | `COUNT` | any type |
+
+      | `SUM`, `AVG`, `MIN`, `MAX` | numeric |
+
+      | `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `CUME_DIST`, `PERCENT_RANK` | empty (mandatory) |
+
+      | `NTILE` | a number |
+
+      | `LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE` | any type |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > This table reflects the way the course presents it. In practice, SQL Server also accepts `MIN` and `MAX` on text or dates (you get the smallest / largest value in sort order); it is mainly for `SUM` and `AVG` that numeric data is essential.
+
+
+      ## The OVER clause
+
+
+      So far, nothing distinguishes the syntax from an ordinary aggregation. The `OVER` keyword changes everything: it tells SQL that this is a window function and not a classic aggregation, and it is used to **define the window**. The three sub-clauses it can contain (partition, order, frame) are all optional: `OVER ()` with empty parentheses is perfectly valid, and means "the whole table is a single window".'
+  lessons/sb18-s03/title:
+    h: 331ebdd753
+    t: 18.3 Anatomy of a window function
+  lessons/sb18-s04/body:
+    h: c8693d59c7
+    t: "## The principle\n\n`PARTITION BY` tells SQL **how to split** the set of rows into groups, called partitions or windows, based on the value of one or more columns. The function's calculation is then carried out **separately in each window**. In its logic, it is a cousin of `GROUP BY`: you specify a dimension to split by; the difference is that the rows are not merged.\n\n- **Without** `PARTITION BY` (`OVER ()`): no split, all the rows form a single window, and the calculation covers all the data.\n- **With** `PARTITION BY`: as many windows as there are distinct values (or combinations of values). The sum of window 1 is calculated independently of that of window 2.\n\n![Sans partition, la table entière forme une seule fenêtre ; avec PARTITION BY Month, chaque mois devient une fenêtre indépendante (données illustratives).](/bootcamp/figs/int-088.png)\n\n*Without a partition, the whole table forms a single window; with PARTITION BY Month, each month becomes an independent window (illustrative data).*\n\n## The three ways to use it\n\n| Usage | Syntax | Meaning |\n| --- | --- | --- |\n| No partition | `SUM(Sales) OVER ()` | total over all rows |\n| One column | `SUM(Sales) OVER (PARTITION BY Product)` | total for each product |\n| Several columns | `SUM(Sales) OVER (PARTITION BY Product, OrderStatus)` | total for each product + status combination |\n\nFor **all** function families (aggregation, ranking, value), `PARTITION BY` is optional: you can always leave it out without causing an error.\n\n## Demonstration 1: grand total, with order details\n\n**Task:** show the total sales of all orders, while keeping the ID and date of each order.\n\nReasoning: you want both detail and an aggregate, so no `GROUP BY`; and \"all orders\" means nothing should be split, so `OVER` stays empty.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    SUM(Sales) OVER () AS Total_Sales\nFROM Sales.Orders\n```\n\nYou get the 10 orders, each accompanied by the value 380.\n\n## Demonstration 2: total per product\n\n**Task:** the same thing, but with the total of each product. This time you need to split the data by product, hence `PARTITION BY ProductID`. Add `ProductID` to the `SELECT` so you can read the result.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    SUM(Sales) OVER (PARTITION BY ProductID) AS Total_Sales_By_Products\nFROM Sales.Orders\n```\n\nThe `ProductID` column drives the split: you get four windows, 101 (total 140), 102 (105), 104 (75) and 105, which contains only one row (60). The complete table is the one in section 18.2.\n\n## Demonstration 3: several levels of aggregation in the same query\n\nA query can contain several window functions, each with its own window definition. Let's also add the raw `Sales` column for comparison:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    Sales,\n    SUM(Sales) OVER ()                       AS Total_Sales,\n    SUM(Sales) OVER (PARTITION BY ProductID) AS Sales_By_Product\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | Sales | Total_Sales | Sales_By_Product |\n| --- | --- | --- | --- | --- |\n| 1 | 101 | 10 | 380 | 140 |\n| 3 | 101 | 20 | 380 | 140 |\n| 8 | 101 | 90 | 380 | 140 |\n| 9 | 101 | 20 | 380 | 140 |\n| 2 | 102 | 15 | 380 | 105 |\n| … 10 rows in total |   |   |   |   |\n\nThe same information (sales) thus appears at three granularities side by side: `Sales` at the finest level (the order), `Total_Sales` at the most aggregated level (the whole table), and `Sales_By_Product` at an intermediate level (the product). It is this flexibility — mixing several levels in a single query — that makes window functions so powerful.\n\n## Demonstration 4: partitioning on a combination of columns\n\n**Task:** add the total sales for each product + order status combination.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER ()                                    AS Total_Sales,\n    SUM(Sales) OVER (PARTITION BY ProductID)              AS Sales_By_Product,\n    SUM(Sales) OVER (PARTITION BY ProductID, OrderStatus) AS Sales_By_Product_Status\nFROM Sales.Orders\n```\n\nThere is now one window per (product, status) pair actually present in the data:\n\n| OrderID | ProductID | OrderStatus | Sales | Total_Sales | Sales_By_Product | Sales_By_Product_Status |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 101 | Delivered | 10 | 380 | 140 | 30 |\n| 3 | 101 | Delivered | 20 | 380 | 140 | 30 |\n| 8 | 101 | Shipped | 90 | 380 | 140 | 110 |\n| 9 | 101 | Shipped | 20 | 380 | 140 | 110 |\n| 7 | 102 | Delivered | 30 | 380 | 105 | 30 |\n| 2 | 102 | Shipped | 15 | 380 | 105 | 75 |\n| 10 | 102 | Shipped | 60 | 380 | 105 | 75 |\n| 5 | 104 | Delivered | 25 | 380 | 75 | 75 |\n| 6 | 104 | Delivered | 50 | 380 | 75 | 75 |\n| 4 | 105 | Shipped | 60 | 380 | 60 | 60 |\n\nHow to read it: (101, Delivered) groups orders 1 and 3, so 10 + 20 = 30; (101, Shipped) groups 8 and 9, so 90 + 20 = 110; (102, Delivered) contains only one order (30); (102, Shipped) adds up 15 + 60 = 75, and so on. Six windows in total, compared with four with the product alone and a single one without a partition: the more columns you add to `PARTITION BY`, the more numerous and smaller the windows become."
+  lessons/sb18-s04/title:
+    h: ea25ef58c3
+    t: 18.4 The PARTITION BY clause
+  lessons/sb18-s05/body:
+    h: c40487331d
+    t: "## The principle\n\nThe second sub-clause of `OVER`: `ORDER BY` **sorts the rows inside each window**, in ascending order (`ASC`, the default) or descending order (`DESC`). Its status depends on the function family:\n\n| Family | PARTITION BY | ORDER BY |\n| --- | --- | --- |\n| Aggregation | optional | optional |\n| Ranking | optional | **mandatory** |\n| Value | optional | **mandatory** |\n\nThis makes sense: assigning a rank is meaningless until you have said which criterion to rank by, and \"the previous row\" or \"the first value\" only exist if the rows are ordered.\n\n## How SQL executes PARTITION BY + ORDER BY\n\nTake a small monthly dataset (two months, three sales per month) and the function `RANK() OVER (PARTITION BY Month ORDER BY Sales DESC)`. SQL works in three steps:\n\n1. **Split**: `PARTITION BY Month` creates one window for January and one for February.\n2. **Sort**: in each window, without looking at the other, the rows are arranged from the highest sale to the lowest.\n3. **Calculate**: the rank is assigned window by window; in each month, the biggest sale gets rank 1, the next one 2, then 3. The numbering starts again at 1 in the next window.\n\n![RANK() OVER (PARTITION BY Month ORDER BY Sales DESC) : chaque mois est trié et classé indépendamment de l'autre (valeurs illustratives).](/bootcamp/figs/int-089.png)\n\n*RANK() OVER (PARTITION BY Month ORDER BY Sales DESC): each month is sorted and ranked independently of the other (illustrative values).*\n\n## Demonstration: ranking orders by their sales\n\n**Task:** rank each order from the highest sale to the lowest, showing the order ID and date.\n\nReasoning: no ranking by group is asked for, so no `PARTITION BY` — the whole table forms one window. On the other hand, `RANK` requires an `ORDER BY`: you sort on `Sales` in descending order.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    Sales,\n    RANK() OVER (ORDER BY Sales DESC) AS Rank_Sales\nFROM Sales.Orders\n```\n\n| OrderID | OrderDate | Sales | Rank_Sales |\n| --- | --- | --- | --- |\n| 8 | 2025-02-18 | 90 | 1 |\n| 4 | 2025-01-20 | 60 | 2 |\n| 10 | 2025-03-15 | 60 | 2 |\n| 6 | 2025-02-05 | 50 | 4 |\n| 7 | 2025-02-15 | 30 | 5 |\n| 5 | 2025-02-01 | 25 | 6 |\n| 3 | 2025-01-10 | 20 | 7 |\n| 9 | 2025-03-10 | 20 | 7 |\n| 2 | 2025-01-05 | 15 | 9 |\n| 1 | 2025-01-01 | 10 | 10 |\n\nThe sale of 90 gets rank 1 and the smallest (10) rank 10. Ties (two sales of 60, two of 20) share the same rank, and `RANK` then skips the next rank (after the two \"2\"s comes 4); this behavior will be explored further with the ranking functions.\n\nTo reverse the ranking (from the smallest sale to the largest), just remove `DESC`: ascending order is the default, and writing `ASC` explicitly gives exactly the same result.\n\n```text\nRANK() OVER (ORDER BY Sales)       -- croissant (par défaut)\nRANK() OVER (ORDER BY Sales ASC)   -- identique\n```"
+  lessons/sb18-s05/title:
+    h: fefd82374d
+    t: 18.5 The ORDER BY clause
+  lessons/sb18-s06/body:
+    h: 22efe43b81
+    t: "## A window within the window\n\nThe last sub-clause, and the trickiest: the **frame** (*window frame*), for example `ROWS UNBOUNDED PRECEDING`. It is used to restrict, inside each window, the rows that actually take part in the calculation. Do not worry if the idea seems abstract at first; it becomes clear once you have seen it work row by row.\n\nLet's go back over the successive levels:\n\n- without a window function, an aggregation covers all the rows of the table;\n- with `PARTITION BY`, you split the table into windows, and the aggregation covers all the rows *of each window*;\n- with a frame, you go further: for each row, only a **portion** of its window is taken into account (for example \"the current row and the next two\"). It is a kind of window inside the window, which moves along the rows.\n\n![Du plus large au plus fin : la table entière, puis les fenêtres créées par PARTITION BY, puis le cadre qui ne retient qu'une partie des lignes de chaque fenêtre.](/bootcamp/figs/int-090.png)\n\n*From broadest to finest: the whole table, then the windows created by PARTITION BY, then the frame that keeps only part of the rows of each window.*\n\n## Frame syntax\n\nExample: `AVG(Sales) OVER (PARTITION BY Category ORDER BY OrderDate ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)`. The frame is made up of three elements:\n\n1. the **frame type**: `ROWS` (you count physical rows) or `RANGE` (you reason about the values of the sort column; see below);\n2. the **lower boundary** (start of the frame), after `BETWEEN`: `CURRENT ROW`, `n PRECEDING` (n rows before) or `UNBOUNDED PRECEDING` (from the first row of the window);\n3. the **upper boundary** (end of the frame), after `AND`: `CURRENT ROW`, `n FOLLOWING` (n rows after) or `UNBOUNDED FOLLOWING` (up to the last row of the window).\n\nTwo rules to follow:\n\n- **no frame without** `ORDER BY`: talking about \"preceding\" or \"following\" rows implies an order;\n- **the lower boundary must come before the upper boundary**: you always write the start and then the end, never the other way around.\n\n> [!TIP|Tip]\n>\n> The course presents the common case (lower boundary on the \"before\" side, upper boundary on the \"after\" side). SQL Server also accepts a fully shifted frame, for example `ROWS BETWEEN 1 FOLLOWING AND 3 FOLLOWING`, as long as the start comes before the end.\n\n## Which functions accept a frame?\n\nCompleting the table of function families with the four columns of the syntax:\n\n| Functions | Expression | PARTITION BY | ORDER BY | Frame |\n| --- | --- | --- | --- | --- |\n| Aggregation: `COUNT` | any type | optional | optional | optional |\n| Aggregation: `SUM`, `AVG`, `MIN`, `MAX` | numeric | optional | optional | optional |\n| Ranking: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `CUME_DIST`, `PERCENT_RANK` | empty | optional | mandatory | not allowed |\n| Ranking: `NTILE(n)` | number | optional | mandatory | not allowed |\n| Value: `LEAD`, `LAG` | any type | optional | mandatory | not allowed |\n| Value: `FIRST_VALUE` | any type | optional | mandatory | optional |\n| Value: `LAST_VALUE` | any type | optional | mandatory | to be specified (strongly recommended) |\n\n## The frame in action, row by row\n\nTo see the mechanism clearly, take a small table of five months, already sorted (no partition, to keep things simple): Jan = 20, Feb = 10, Mar = 30, Apr = 5, Jun = 70 (total 135). You apply:\n\n```text\nSUM(Sales) OVER (ORDER BY Month\n                 ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING)\n```\n\nSQL processes the rows one by one. For each one, it places the start of the frame on the current row and the end two rows further down, then adds up what lies between the two:\n\n- Jan row: frame Jan–Mar, 20 + 10 + 30 = 60;\n- Feb row: the frame slides down one notch, Feb–Apr, 10 + 30 + 5 = 45;\n- Mar row: Mar–Jun, 30 + 5 + 70 = 105;\n- Apr row: there is only one row left after Apr, so the frame shrinks to Apr–Jun, 5 + 70 = 75;\n- Jun row: no more rows after it, the frame contains only Jun, that is 70.\n\n![ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING : le cadre (en violet) glisse avec la ligne courante (flèche orange) et rétrécit en fin de fenêtre.](/bootcamp/figs/int-091.png)\n\n*ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING: the frame (in purple) slides with the current row (orange arrow) and shrinks at the end of the window.*\n\n## Varying the boundaries\n\nOn the same table, here is what the main combinations of boundaries give. Notice what stays fixed and what moves: `UNBOUNDED PRECEDING` is always anchored to the first row of the window, `UNBOUNDED FOLLOWING` always to the last, while `CURRENT ROW`, `n PRECEDING` and `n FOLLOWING` move with the current row.\n\n| Frame (`ROWS BETWEEN …`) | Jan (20) | Feb (10) | Mar (30) | Apr (5) | Jun (70) | Idea |\n| --- | --- | --- | --- | --- | --- | --- |\n| `CURRENT ROW AND 2 FOLLOWING` | 60 | 45 | 105 | 75 | 70 | the row and the next two |\n| `CURRENT ROW AND UNBOUNDED FOLLOWING` | 135 | 115 | 105 | 75 | 70 | from the row to the end; the frame shrinks |\n| `1 PRECEDING AND CURRENT ROW` | 20 | 30 | 40 | 35 | 75 | the row and the previous one |\n| `UNBOUNDED PRECEDING AND CURRENT ROW` | 20 | 30 | 60 | 65 | 135 | from the start to the row: running total |\n| `1 PRECEDING AND 1 FOLLOWING` | 30 | 60 | 45 | 105 | 75 | the row flanked by its neighbors |\n| `UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` | 135 | 135 | 135 | 135 | 135 | the whole window, whatever the row |\n\nA few remarks on this table:\n\n- with `CURRENT ROW AND UNBOUNDED FOLLOWING`, from Feb the frame covers Feb, Mar, Apr, Jun (115), then shrinks until it contains only the last row, where the two boundaries meet;\n- with `UNBOUNDED PRECEDING AND CURRENT ROW`, the start stays stuck to Jan and the frame grows by one row at each step: this is exactly a **running total** (at Mar: 20 + 10 + 30 = 60);\n- the boundaries do not necessarily have the current row as an endpoint: `1 PRECEDING AND 1 FOLLOWING` takes the row before and the row after (at Mar: Feb + Mar + Apr = 45);\n- the last frame covers the whole window, which gives the same result as without `ORDER BY`: 135 everywhere.\n\n## Demonstration 1: the current order and the next two, by status\n\n**Task:** for each order status, calculate the total sales of the current order and the next two orders (in date order).\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (\n        PARTITION BY OrderStatus\n        ORDER BY OrderDate\n        ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING\n    ) AS Total_Sales\nFROM Sales.Orders\n```\n\nSQL builds two windows (`Delivered` and `Shipped`), sorts each one by date, then slides a three-row frame:\n\n| OrderID | OrderDate | OrderStatus | Sales | Total_Sales | Calculation |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | Delivered | 10 | 55 | 10 + 20 + 25 |\n| 3 | 2025-01-10 | Delivered | 20 | 95 | 20 + 25 + 50 |\n| 5 | 2025-02-01 | Delivered | 25 | 105 | 25 + 50 + 30 |\n| 6 | 2025-02-05 | Delivered | 50 | 80 | 50 + 30 |\n| 7 | 2025-02-15 | Delivered | 30 | 30 | 30 (end of window) |\n| 2 | 2025-01-05 | Shipped | 15 | 165 | 15 + 60 + 90 |\n| 4 | 2025-01-20 | Shipped | 60 | 170 | 60 + 90 + 20 |\n| 8 | 2025-02-18 | Shipped | 90 | 170 | 90 + 20 + 60 |\n| 9 | 2025-03-10 | Shipped | 20 | 80 | 20 + 60 |\n| 10 | 2025-03-15 | Shipped | 60 | 60 | 60 (end of window) |\n\nThe key point can be seen on order 7, the last in the `Delivered` window: its total is 30 and not 30 + 15 + 60. The \"next two\" in the table belong to the other window, and **a frame never spills over its partition**.\n\n## Demonstration 2: the current order and the previous two\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (\n        PARTITION BY OrderStatus\n        ORDER BY OrderDate\n        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n    ) AS Total_Sales\nFROM Sales.Orders\n```\n\n| OrderID | OrderStatus | Sales | Total_Sales |\n| --- | --- | --- | --- |\n| 1 | Delivered | 10 | 10 |\n| 3 | Delivered | 20 | 30 |\n| 5 | Delivered | 25 | 55 |\n| 6 | Delivered | 50 | 95 |\n| 7 | Delivered | 30 | 105 |\n| 2 | Shipped | 15 | 15 |\n| 4 | Shipped | 60 | 75 |\n| 8 | Shipped | 90 | 165 |\n| 9 | Shipped | 20 | 170 |\n| 10 | Shipped | 60 | 170 |\n\nThis time the frame looks backward: order 5 adds up 10 + 20 + 25 = 55. At the start of the window there are missing preceding rows, so the frame is shorter (order 1: 10 alone; order 3: 10 + 20).\n\n## The short form (only with PRECEDING)\n\nWhen the frame ends on the current row, you can leave out `BETWEEN … AND CURRENT ROW` and write only the start boundary. The following two forms are equivalent and give the table above:\n\n```text\nROWS BETWEEN 2 PRECEDING AND CURRENT ROW\nROWS 2 PRECEDING                          -- forme abrégée\n```\n\nLikewise, `ROWS UNBOUNDED PRECEDING` is equivalent to `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.\n\n> [!WARNING|Warning]\n>\n> This shortcut works **only in the PRECEDING direction**. `ROWS 2 FOLLOWING` or `ROWS UNBOUNDED FOLLOWING` cause an error in SQL Server: with `FOLLOWING`, you always need the full form `ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING`. (One slide of the course shows `ROWS 2 FOLLOWING` as a short form: this is incorrect; the on-screen demonstration actually confirms the error.)\n\n> [!IDEA|Key takeaway]\n>\n> In the course script, the `ROWS 2 PRECEDING` query is commented \"from the two previous orders only\". In reality, the short form **includes the current row** (it is a shortcut for `BETWEEN 2 PRECEDING AND CURRENT ROW`). To truly exclude the current row, you would have to write `ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING`.\n\n## Demonstration 3: the running total\n\n**Task:** for each status, calculate the running total of sales from the first order up to the current order.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (\n        PARTITION BY OrderStatus\n        ORDER BY OrderDate\n        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS Total_Sales\nFROM Sales.Orders\n```\n\nEquivalent short version: `ROWS UNBOUNDED PRECEDING`.\n\n| OrderID | OrderStatus | Sales | Total_Sales |\n| --- | --- | --- | --- |\n| 1 | Delivered | 10 | 10 |\n| 3 | Delivered | 20 | 30 |\n| 5 | Delivered | 25 | 55 |\n| 6 | Delivered | 50 | 105 |\n| 7 | Delivered | 30 | 135 |\n| 2 | Shipped | 15 | 15 |\n| 4 | Shipped | 60 | 75 |\n| 8 | Shipped | 90 | 165 |\n| 9 | Shipped | 20 | 185 |\n| 10 | Shipped | 60 | 245 |\n\nThe running total starts again from zero when the window changes, and the last row of each status gives the status total (135 for `Delivered`, 245 for `Shipped`, that is 380 in total).\n\n## The default frame\n\nWhat happens if you write an `ORDER BY` in `OVER` without specifying a frame?\n\n```text\nSUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)\n```\n\nYou do not get the total of each status, but… the same running total as above (10, 30, 55, 105, 135 then 15, 75, 165, 185, 245). As soon as an `ORDER BY` is present, SQL applies an **implicit frame** that goes from the start of the window up to the current row.\n\n![Le cadre implicite dépend de la présence d'un ORDER BY dans OVER.](/bootcamp/figs/int-092.png)\n\n*The implicit frame depends on whether there is an ORDER BY in OVER.*\n\n> [!WARNING|Warning]\n>\n> The default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, not `ROWS …` (the video says `ROWS` out loud; the slide correctly shows `RANGE`). The difference appears when several rows have the same value in the sort column: with `RANGE`, all the rows tied with the current row (its \"peers\") are part of the frame, so they all get the same running total; with `ROWS`, the running total progresses row by row. Here, within each status, no date is duplicated, so both give the same result. If you want a strictly row-by-row running total, write `ROWS UNBOUNDED PRECEDING` explicitly (it also generally performs better in SQL Server).\n\nSo there are three ways to write this running total (in the demo data, where dates do not repeat within the same status):\n\n1. `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (full form);\n2. `ROWS UNBOUNDED PRECEDING` (short form);\n3. no frame, just the `ORDER BY` (implicit `RANGE` frame).\n\nConversely, if you remove the `ORDER BY`, there is no implicit frame anymore: `SUM(Sales) OVER (PARTITION BY OrderStatus)` returns the total of the whole window (135 or 245) on each row.\n\n> [!TIP|Tip]\n>\n> Keep this trap in mind: adding an `ORDER BY` to a windowed aggregation changes its meaning (you go from a total to a running total), whereas that same `ORDER BY` has no effect of this kind on a ranking function, which does not accept a frame anyway.\n\nTo be precise about `RANGE` in SQL Server: this frame type only accepts `UNBOUNDED PRECEDING`, `CURRENT ROW` and `UNBOUNDED FOLLOWING` as boundaries; numeric offsets (`2 PRECEDING`, `1 FOLLOWING`…) are only possible with `ROWS`."
+  lessons/sb18-s06/title:
+    h: 44573d2283
+    t: 18.6 The frame clause
+  lessons/sb18-s07/body:
+    h: e572730a97
+    t: "Now that the syntax is complete, let's see what you are **not** allowed to do. The course identifies four rules; all the demonstrations reuse the total sales per status, `SUM(Sales) OVER (PARTITION BY OrderStatus)`, which is 135 for `Delivered` and 245 for `Shipped`.\n\n## Rule 1: only in SELECT and ORDER BY\n\nA window function can appear in the `SELECT` clause — which is what we have been doing from the start — and in the query's `ORDER BY` clause:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders\nORDER BY SUM(Sales) OVER (PARTITION BY OrderStatus) DESC\n```\n\nThe query runs: the five `Shipped` orders (245) are displayed first, then the five `Delivered` ones (135). Without `DESC`, the order would have been reversed.\n\nOn the other hand, you are not allowed to use it to **filter** in the `WHERE`:\n\n```sql\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders\nWHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 100;  -- erreur\n```\n\nSQL Server replies that windowed functions can only appear in the `SELECT` or `ORDER BY` clauses. The same refusal occurs if you put the function in a `GROUP BY`.\n\n> [!TIP|Tip]\n>\n> To filter on the result of a window function, you first calculate the function in a subquery (or a CTE), then filter in the outer query. These techniques are covered in later chapters.\n\n## Rule 2: no nesting\n\nYou cannot use a window function inside another one (nor inside an aggregate, for that matter). For example:\n\n```sql\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(SUM(Sales) OVER (PARTITION BY OrderStatus)) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders;   -- erreur\n```\n\nHere `SUM(Sales) OVER (…)` is the inner function, and the `SUM(…) OVER (…)` around it is the outer function. SQL Server refuses with a message saying that a windowed function cannot be used in the context of another windowed function or aggregate. The slide shows the same case with `AVG( SUM(Sales) OVER () ) OVER (ORDER BY OrderDate)`.\n\nIf you really need to chain two window calculations, you have to go through several query levels (subqueries or CTEs).\n\n## Rule 3: window functions run after the WHERE\n\nThis is less a prohibition than a point about how things work: SQL **first filters** the rows with the `WHERE`, **then** calculates the window functions on the remaining rows.\n\n**Task:** show the total sales per status, but only for products 101 and 102.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    OrderStatus,\n    Sales,\n    SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders\nWHERE ProductID IN (101, 102)\n```\n\n| OrderID | ProductID | OrderStatus | Sales | Total_Sales |\n| --- | --- | --- | --- | --- |\n| 1 | 101 | Delivered | 10 | 60 |\n| 3 | 101 | Delivered | 20 | 60 |\n| 7 | 102 | Delivered | 30 | 60 |\n| 2 | 102 | Shipped | 15 | 185 |\n| 8 | 101 | Shipped | 90 | 185 |\n| 9 | 101 | Shipped | 20 | 185 |\n| 10 | 102 | Shipped | 60 | 185 |\n\nThere are still two windows, but their totals have gone down (60 instead of 135, 185 instead of 245): the orders for products 104 and 105 were discarded by the `WHERE` before the sum was calculated. The exact display order of the rows may vary.\n\n![Pourquoi le fenêtrage ne peut pas servir dans le WHERE : au moment du filtrage, il n'a pas encore été calculé.](/bootcamp/figs/int-093.png)\n\n*Why window functions cannot be used in the WHERE: at filtering time, they have not been calculated yet.*\n\nThis diagram also explains rule 1: the `WHERE` is evaluated before the window functions, so it cannot use their result; the final `ORDER BY`, on the other hand, comes afterward, which is why it is allowed to.\n\n## Rule 4: window functions and GROUP BY in the same query, provided they use the same columns\n\nYou can combine a `GROUP BY` and a window function in a single `SELECT`, but everything the window function handles must be compatible with the grouping: either a `GROUP BY` column or an aggregate.\n\n**Task:** rank customers by their total sales.\n\nThe task contains two calculations: an **aggregation** (the total per customer) and a **ranking**. The total does not require any additional detail: a `GROUP BY` is enough. The ranking, however, does not exist on the `GROUP BY` side: you need `RANK()`, and therefore a window function. You build the query in two steps.\n\n**Step 1 — the grouping alone.**\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(Sales) AS Total_Sales\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | Total_Sales |\n| --- | --- |\n| 1 | 110 |\n| 2 | 55 |\n| 3 | 125 |\n| 4 | 90 |\n\nFour customers, four rows: half the work is done.\n\n**Step 2 — add the ranking.** No need to partition (the data is already grouped by customer); you sort on the total sales, that is, on `SUM(Sales)`, in descending order:\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(Sales)                             AS Total_Sales,\n    RANK() OVER (ORDER BY SUM(Sales) DESC) AS Rank_Customers\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | Total_Sales | Rank_Customers |\n| --- | --- | --- |\n| 3 | 125 | 1 |\n| 1 | 110 | 2 |\n| 4 | 90 | 3 |\n| 2 | 55 | 4 |\n\nCustomer 3 has the largest total, customer 2 the smallest. The window function is evaluated after the grouping: it works on the four rows of the `GROUP BY`, and `SUM(Sales)` is an available value there.\n\n**What breaks the rule.** If you write `RANK() OVER (ORDER BY Sales DESC)`, SQL returns an error: the raw `Sales` column is neither in the `GROUP BY` nor in an aggregate, so it no longer exists after the grouping. Replacing it with `ORDER BY CustomerID` would work, since `CustomerID` is part of the `GROUP BY` (but it would make no sense for this task).\n\n> [!TIP|Tip]\n>\n> Recommended method for this kind of query: first write the `GROUP BY` alone and check its result, then only add the window function, using nothing but grouping columns or aggregates in it. This way you solve in a single query cases that would otherwise require a subquery."
+  lessons/sb18-s07/title:
+    h: 81a8428544
+    t: 18.7 The rules (and limits) of window functions
+  lessons/sb18-s08/body:
+    h: eb8d17feab
+    t: 'Let''s review this foundations chapter.
+
+
+      ## Definition and positioning
+
+
+      - A window function performs a calculation (aggregation, ranking, access to another row) on a subset of rows **without losing the detail** of the individual rows.
+
+      - It is more powerful and more flexible than `GROUP BY`: more functions, several levels of aggregation in the same query, aggregates and details side by side.
+
+      - Practical choice: simple analysis (aggregates only) → `GROUP BY`; advanced analysis (aggregates + details, ranks, running totals) → window functions. The two can coexist in a query, provided the window function only uses grouping columns or aggregates; you write the `GROUP BY` first, then the window function.
+
+
+      ## Components
+
+
+      - Two blocks: the **function** (with its expression) and the **window definition** introduced by `OVER`.
+
+      - Inside `OVER`: `PARTITION BY` to **split** the data, `ORDER BY` to **sort** each window, the **frame** to keep only a **subset** of the window''s rows.
+
+
+      ## Rules
+
+
+      - No nesting of window functions (use subqueries instead).
+
+      - Usable only in `SELECT` and `ORDER BY`: no direct filtering in `WHERE`.
+
+      - Calculated after the `WHERE` filtering.
+
+
+      The next chapter opens the first family of functions: windowed aggregations, to summarize the data of a group of rows while keeping every row.
+
+
+      | I want… | I write… |
+
+      | --- | --- |
+
+      | the grand total on each row | `SUM(Sales) OVER ()` |
+
+      | the total of each group on each row | `SUM(Sales) OVER (PARTITION BY ProductID)` |
+
+      | a ranking | `RANK() OVER (ORDER BY Sales DESC)` |
+
+      | a running total | `SUM(Sales) OVER (ORDER BY OrderDate ROWS UNBOUNDED PRECEDING)` |
+
+      | a moving sum over 3 rows | `SUM(Sales) OVER (ORDER BY OrderDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` |
+
+      | to rank groups | `RANK() OVER (ORDER BY SUM(Sales) DESC)` + `GROUP BY` |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - `GROUP BY` reduces to one row per group; a window function keeps all the rows and adds the result of the calculation to them (the granularity does not change).
+
+      - Syntax: `fonction(expression) OVER (PARTITION BY … ORDER BY … cadre)`; empty `OVER ()` = the whole table is a single window.
+
+      - `ORDER BY` is mandatory for ranking and value functions; the frame requires an `ORDER BY` and is not allowed for ranking functions, `LEAD` and `LAG`.
+
+      - With an `ORDER BY` and no explicit frame, the default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`: an aggregation becomes a running total. Write `ROWS` for a strictly row-by-row running total.
+
+      - The short form of the frame (`ROWS 2 PRECEDING`, `ROWS UNBOUNDED PRECEDING`) only exists for `PRECEDING` and includes the current row; a frame never goes outside its partition.
+
+      - Window functions: only in `SELECT` / `ORDER BY`, never nested, calculated after the `WHERE`; compatible with `GROUP BY` if they only use grouping columns or aggregates.'
+  lessons/sb18-s08/title:
+    h: bbc016cd88
+    t: 18.8 Summary
+  lessons/sb18-s09/body:
+    h: 7ab7c03b34
+    t: '1. **A table contains 10 orders spread over 4 products. How many rows do** `SELECT ProductID, SUM(Sales) FROM Sales.Orders GROUP BY ProductID` **and** `SELECT ProductID, SUM(Sales) OVER (PARTITION BY ProductID) FROM Sales.Orders` **return?** Answer: 4 rows for the first (one per product), 10 for the second (one per order, each with the total of its product).
+
+      2. **Why does** `GROUP BY OrderID, OrderDate, ProductID` **not let you show the total per product next to each order?** Answer: because you are then grouping at the order level (each `OrderID` is unique): each group contains only one row and the "sum" is simply the sale of the order.
+
+      3. **What does** `SUM(Sales) OVER ()` **return on** `Sales.Orders` **?** Answer: 10 rows, all showing 380, the total of all sales.
+
+      4. **Write the query that shows each order with the total sales for its product + status combination. What value does order 8 get?** Answer: `SUM(Sales) OVER (PARTITION BY ProductID, OrderStatus)`; order 8 (101, Shipped) gets 90 + 20 = 110.
+
+      5. **Is the query** `SELECT OrderID, RANK() OVER (PARTITION BY OrderStatus) FROM Sales.Orders` **valid?** Answer: no, `RANK` requires an `ORDER BY` in `OVER`, for example `RANK() OVER (PARTITION BY OrderStatus ORDER BY Sales DESC)`.
+
+      6. **For the** `Shipped` **window sorted by date (sales 15, 60, 90, 20, 60), calculate** `SUM(Sales)` **with** `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`**.** Answer: 75 (15 + 60), 165 (15 + 60 + 90), 170 (60 + 90 + 20), 170 (90 + 20 + 60), 80 (20 + 60).
+
+      7. **Is** `ROWS 2 FOLLOWING` **a valid short form? And** `ROWS 2 PRECEDING` **?** Answer: `ROWS 2 FOLLOWING` causes an error; you must write `ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING`. `ROWS 2 PRECEDING` is valid and means `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` (current row included).
+
+      8. **What does** `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)` **return, without a frame? Which frame is applied?** Answer: a running total per status (10, 30, 55, 105, 135 for `Delivered`), because the implicit frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. If there were duplicate dates within a status, the tied rows would get the same running total.
+
+      9. **You want to keep only the orders whose total per status exceeds 200. Can you write** `WHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 200` **?** Answer: no, a window function is only allowed in `SELECT` and `ORDER BY` (the `WHERE` is evaluated before it). You must calculate the column in a subquery or a CTE, then filter outside.
+
+      10. **In a query with** `GROUP BY CustomerID`**, which of these rankings is accepted:** `RANK() OVER (ORDER BY Sales DESC)` **or** `RANK() OVER (ORDER BY SUM(Sales) DESC)` **?** Answer: only the second; raw `Sales` is neither grouped nor aggregated, whereas `SUM(Sales)` is an aggregate available after the grouping. Result: customer 3 (125) rank 1, customer 1 (110) rank 2, customer 4 (90) rank 3, customer 2 (55) rank 4.'
+  lessons/sb18-s09/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: ca10834354
+    t: 'SQL Bootcamp — 18. Window functions: the basics'
+  summary:
+    h: b5cdc0a439
+    t: Window functions (sometimes also called analytic functions) are among the tools a SQL analyst uses almost every day.
+  title:
+    h: 393cbe7e22
+    t: 'Window functions: the basics'

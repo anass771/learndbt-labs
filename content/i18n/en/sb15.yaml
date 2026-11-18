@@ -1,0 +1,388 @@
+# Translation of sb15 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb15
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 318b8288df
+    t: 15.1 What is a NULL?
+  intro/objectives/1:
+    h: c556848eec
+    t: '15.2 ISNULL and COALESCE: replacing a NULL'
+  intro/objectives/2:
+    h: 526bf8165b
+    t: 15.3 NULLs in aggregations
+  intro/objectives/3:
+    h: 5fddc9efd3
+    t: 15.4 NULLs in math operations and concatenation
+  intro/objectives/4:
+    h: 99240666fe
+    t: 15.5 NULLs in join keys
+  intro/objectives/5:
+    h: 4f4e839598
+    t: 15.6 NULLs in sorting
+  intro/objectives/6:
+    h: bc391b656f
+    t: '15.7 NULLIF: turning a value into NULL'
+  intro/objectives/7:
+    h: 80f4bde794
+    t: '15.8 IS NULL and IS NOT NULL: testing for a missing value'
+  lessons/sb15-s00/body:
+    h: '8834734450'
+    t: 'This chapter closes the family of "row by row" functions (single-row functions): after the string functions, the numeric functions and the date functions, what remains is learning how to **handle the absence of a value**. The topic looks modest, but it is behind a large share of the wrong results you run into in data analysis: skewed averages, concatenations that vanish, joins that find nothing, filters that let "empty" rows through… Mastering NULLs is therefore above all a matter of **result quality**.
+
+
+      ![Place des fonctions NULL : dernière famille des fonctions qui travaillent ligne par ligne.](/bootcamp/figs/int-067.png)
+
+
+      *Where NULL functions fit: the last family of functions that work row by row.*'
+  lessons/sb15-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb15-s01/body:
+    h: 33e3b2137f
+    t: '## A field left unanswered
+
+
+      Think of an online sign-up form. Some fields are mandatory (name, email), others optional (phone, date of birth). Most people skip the optional fields. When the form is submitted, the application saves a row in a table: the filled-in fields receive a value, and the skipped fields receive… nothing. In SQL, this "absence of value" is called `NULL`.
+
+
+      A `NULL` therefore means: *the value is unknown or missing*. It is not a particular value, it is a marker that says "I don''t know". As a result:
+
+
+      - a NULL is **not** the number zero;
+
+      - a NULL is **not** an empty string `''''`;
+
+      - a NULL is **not** a space `'' ''`;
+
+      - a NULL is equal to **nothing**, not even to another NULL.
+
+
+      | ID | Name | Country | Score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | **NULL** | 300 |
+
+      | 2 | **NULL** | DE | **NULL** |
+
+      | 3 | John | **NULL** | 800 |
+
+
+      In this small table, each NULL is a piece of information you do not have: you do not know Maria''s country, customer 2''s name and score, or John''s country. Nothing says that customer 2''s score is 0: it simply was never filled in.
+
+
+      ## Overview of the tools
+
+
+      When facing a NULL, you have two broad families of needs:
+
+
+      1. **Replace**: turn a NULL into a real value (for example 40), or the other way around, turn a value into NULL. In the first direction you have `ISNULL` and `COALESCE`; in the opposite direction, `NULLIF`.
+
+      2. **Test**: without changing anything, simply check whether a value is missing. You then use the keywords `IS NULL` and `IS NOT NULL`, which return true or false.
+
+
+      ![Les cinq outils du chapitre : trois pour remplacer, deux pour tester.](/bootcamp/figs/int-068.png)
+
+
+      *The five tools of the chapter: three to replace, two to test.*
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Do not confuse `ISNULL` (a function, in one word, that *replaces*) with `IS NULL` (two words separated by a space, a condition that *tests* and returns true/false).'
+  lessons/sb15-s01/title:
+    h: 318b8288df
+    t: 15.1 What is a NULL?
+  lessons/sb15-s02/body:
+    h: a72df3db7e
+    t: '## ISNULL: two arguments, one simple rule
+
+
+      `ISNULL` examines a value and, if it is missing, substitutes a replacement value for it. Its syntax takes only two arguments:
+
+
+      ```text
+
+      ISNULL(valeur, remplacement)
+
+      ```
+
+
+      You use it in two typical situations:
+
+
+      - **Replacement with a constant** (default value): `ISNULL(ShipAddress, ''unknown'')`. Each missing shipping address becomes the text `''unknown''`.
+
+      - **Replacement with another column** (fallback column): `ISNULL(ShipAddress, BillAddress)`. When the shipping address is missing, you take the billing address instead.
+
+
+      ![Logique d''ISNULL : un seul test, deux issues.](/bootcamp/figs/int-069.png)
+
+
+      *ISNULL logic: a single test, two outcomes.*
+
+
+      **Execution with a constant.** Take `ISNULL(ShipAddress, ''N/A'')` on two orders:
+
+
+      | OrderID | ShipAddress | ISNULL(ShipAddress, ''N/A'') |
+
+      | --- | --- | --- |
+
+      | 1 | A | A |
+
+      | 2 | NULL | N/A |
+
+
+      For order 1, the address exists: SQL returns it as is. For order 2, it is missing: SQL returns the replacement `''N/A''`. With a constant as the replacement, the result column can **never** contain a NULL again.
+
+
+      **Execution with a fallback column.** Now take `ISNULL(ShipAddress, BillAddress)` on three orders. SQL only looks at the first column; the second is consulted only if the first is empty.
+
+
+      | OrderID | ShipAddress | BillAddress | Result |
+
+      | --- | --- | --- | --- |
+
+      | 1 | A | B | A |
+
+      | 2 | NULL | C | C |
+
+      | 3 | NULL | NULL | **NULL** |
+
+
+      Row 3 shows the limit: if the fallback column is empty too, the result stays NULL. Replacing with another column does **not guarantee** the absence of NULLs; only a constant guarantees it.
+
+
+      ## COALESCE: a list of candidates
+
+
+      `COALESCE` returns **the first non-NULL value** in a list. The decisive difference from `ISNULL`: the list can contain as many items as you want.
+
+
+      ```text
+
+      COALESCE(valeur1, valeur2, valeur3, ...)
+
+      ```
+
+
+      With two items, `COALESCE` behaves exactly like `ISNULL`: `COALESCE(ShipAddress, ''unknown'')` or `COALESCE(ShipAddress, BillAddress)` give the same results as their ISNULL equivalents (including the NULL for order 3 in the second case).
+
+
+      Its real value shows when you want *both* to use a fallback column *and* to be sure you never get a NULL. Just add a constant as a last resort:
+
+
+      ```text
+
+      COALESCE(ShipAddress, BillAddress, ''N/A'')
+
+      ```
+
+
+      ![COALESCE lit la liste de gauche à droite et s''arrête au premier candidat non NULL.](/bootcamp/figs/int-070.png)
+
+
+      *COALESCE reads the list from left to right and stops at the first non-NULL candidate.*
+
+
+      Let''s walk through the execution on the same three orders:
+
+
+      1. **Order 1**: ShipAddress is A, not NULL. SQL returns A and **does not even look at** the following items.
+
+      2. **Order 2**: ShipAddress is NULL, so SQL moves to the second candidate. It does not copy it blindly: it first checks that BillAddress is not NULL. It is not (C), so C is returned.
+
+      3. **Order 3**: ShipAddress is NULL, and so is BillAddress. SQL reaches the third candidate, the constant `''N/A''`, which is returned.
+
+
+      | OrderID | ShipAddress | BillAddress | COALESCE(Ship, Bill, ''N/A'') |
+
+      | --- | --- | --- | --- |
+
+      | 1 | A | B | A |
+
+      | 2 | NULL | C | C |
+
+      | 3 | NULL | NULL | N/A |
+
+
+      You can read the list as an **order of priority**: first the shipping address, failing that the billing address, and as a last resort the default value. No NULL appears in the output anymore.
+
+
+      ## Comparison and the instructor''s advice
+
+
+      | Criterion | ISNULL | COALESCE |
+
+      | --- | --- | --- |
+
+      | Number of arguments | exactly 2 | 2 or more (list) |
+
+      | Performance | slightly faster | slightly slower |
+
+      | Portability | specific to each DBMS: `ISNULL` (SQL Server), `NVL` (Oracle), `IFNULL` (MySQL) | standard SQL, available everywhere |
+
+
+      The portability point weighs heavily: a script written with `COALESCE` can be migrated from one DBMS to another without changes, whereas a script full of `ISNULL` will have to be rewritten with the function name specific to the new database.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor''s recommendation: use `COALESCE` by default, because it is standard and more flexible, and fall back on `ISNULL` only if a query really suffers from a performance problem.
+
+
+      The practical uses of these two functions are similar: they are mostly used to **neutralize NULLs before another operation** (aggregation, calculation, concatenation, join, sort). The following sections go through these cases.'
+  lessons/sb15-s02/title:
+    h: c556848eec
+    t: '15.2 ISNULL and COALESCE: replacing a NULL'
+  lessons/sb15-s03/body:
+    h: a06c56278c
+    t: "## The principle: aggregates ignore NULLs\n\nConsider three sales: 15, 25 and NULL. If you ask for their average with `AVG`, SQL simply discards the NULL row: it computes (15 + 25) / 2 = **20**. It cannot do otherwise, because adding an unknown value would make the whole calculation unknown. The same behavior applies to `SUM`, `MIN`, `MAX` and `COUNT(colonne)`: NULLs do not take part.\n\nThere is a single exception: `COUNT(*)`. The star does not look at any value, it counts **rows**; so it returns 3 here, NULL included.\n\n| Expression | Values taken into account | Result |\n| --- | --- | --- |\n| `AVG(Sales)` | 15, 25 | 20 |\n| `SUM(Sales)` | 15, 25 | 40 |\n| `COUNT(Sales)` | 15, 25 | 2 |\n| `COUNT(*)` | 3 rows | 3 |\n| `AVG(COALESCE(Sales, 0))` | 15, 25, 0 | 13.33 |\n\nThis behavior is neither good nor bad in itself: it all depends on what the business means by NULL. If, for the company, \"no recorded sale\" means \"zero sales\", then the average of 20 is **overestimated**. You must then convert the NULLs to 0 *before* aggregating: (15 + 25 + 0) / 3 ≈ 13.3.\n\n![La même moyenne, avant et après conversion du NULL en zéro.](/bootcamp/figs/int-071.png)\n\n*The same average, before and after converting the NULL to zero.*\n\n## Demonstration: the average customer score\n\n**Task.** Compute the average score of the customers in `Sales.Customers`.\n\nYou start by displaying the raw data: four customers have a score, customer 5 (Anna) does not. You then add the average as a **window function** (`OVER ()`), which lets you see it next to each row without losing the detail. Finally, you compute a second average after replacing the NULLs with 0, and display the transformed column to understand the difference.\n\n```sql run\nSELECT\n    CustomerID,\n    Score,\n    COALESCE(Score, 0)              AS Score2,\n    AVG(Score) OVER ()              AS AvgScores,\n    AVG(COALESCE(Score, 0)) OVER () AS AvgScores2\nFROM Sales.Customers\n```\n\n| CustomerID | Score | Score2 | AvgScores | AvgScores2 |\n| --- | --- | --- | --- | --- |\n| 1 | 350 | 350 | 625 | 500 |\n| 2 | 900 | 900 | 625 | 500 |\n| 3 | 750 | 750 | 625 | 500 |\n| 4 | 500 | 500 | 625 | 500 |\n| 5 | NULL | 0 | 625 | 500 |\n\n**What happens.** For `AvgScores`, SQL adds up the four known scores (2,500) and divides by 4: 625. For `AvgScores2`, the column was first \"repaired\" row by row: there are now five values, including a 0, and the division is by 5: 500. If the company considers that a customer without a score has a score of zero, the second average is the right one.\n\n> [!TIP|Tip]\n>\n> The nesting order matters: `AVG(COALESCE(Score, 0))` replaces before aggregating. `COALESCE(AVG(Score), 0)` would do something completely different: it would only replace the result if the average itself were NULL (for example on a group with no values at all)."
+  lessons/sb15-s03/title:
+    h: 526bf8165b
+    t: 15.3 NULLs in aggregations
+  lessons/sb15-s04/body:
+    h: 29317adc22
+    t: "## NULL contaminates every calculation\n\nThe `+` operator has two roles in T-SQL: it adds numbers (`1 + 5 = 6`) and it joins strings (`'A' + 'B' = 'AB'`). Replacing an operand with a \"neutral\" value causes no problem: `0 + 5` gives 5, and `'' + 'B'` (empty string, zero characters) gives `'B'`.\n\nBut as soon as an operand is NULL, the result becomes NULL. SQL's reasoning is logical: \"five plus something I don't know\" gives \"something I don't know\". The same goes for `-`, `*`, `/` and for concatenation.\n\n| Operation | Result |\n| --- | --- |\n| `1 + 5` | 6 |\n| `0 + 5` | 5 |\n| `NULL + 5` | **NULL** |\n| `'A' + 'B'` | AB |\n| `'' + 'B'` | B |\n| `NULL + 'B'` | **NULL** |\n\nHence the rule: **neutralize NULLs before any calculation**, or entire results may disappear.\n\n## Demonstration: full name and bonus points\n\n**Task.** For each customer, display their full name in a single column (first name + last name), and add 10 bonus points to their score.\n\n**First, naive attempt.**\n\n```sql run\nSELECT\n    CustomerID, FirstName, LastName,\n    FirstName || ' ' || LastName AS FullName,\n    Score,\n    Score + 10                 AS ScoreWithBonus\nFROM Sales.Customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     CustomerID, FirstName, LastName,\n>     FirstName + ' ' + LastName AS FullName,\n>     Score,\n>     Score + 10                 AS ScoreWithBonus\n> FROM Sales.Customers;\n> ```\n\n| CustomerID | FirstName | LastName | FullName | Score | ScoreWithBonus |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Jossef Goldberg | 350 | 360 |\n| 2 | Kevin | Brown | Kevin Brown | 900 | 910 |\n| 3 | Mary | NULL | **NULL** | 750 | 760 |\n| 4 | Mark | Schwarz | Mark Schwarz | 500 | 510 |\n| 5 | Anna | Adams | Anna Adams | NULL | **NULL** |\n\nTwo anomalies: Mary loses even her first name, because her last name is unknown; Anna does not get her 10 points, because her score is unknown. In both cases, you would have wanted at least the available information.\n\n**Fixing the name.** You replace the missing last name with an empty string. For SQL, it is no longer an unknown but a known text of zero characters, which can be concatenated without harm. (You could also choose a label like `'N/A'` to visually flag the gap; the instructor tries it and then goes back to the empty string, which looks cleaner on display.)\n\n**Fixing the bonus.** You replace the missing score with 0, then add 10. That way all customers are treated fairly.\n\n```sql run\nSELECT\n    CustomerID,\n    FirstName,\n    LastName,\n    FirstName || ' ' || COALESCE(LastName, '') AS FullName,\n    Score,\n    COALESCE(Score, 0) + 10                  AS ScoreWithBonus\nFROM Sales.Customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     CustomerID,\n>     FirstName,\n>     LastName,\n>     FirstName + ' ' + COALESCE(LastName, '') AS FullName,\n>     Score,\n>     COALESCE(Score, 0) + 10                  AS ScoreWithBonus\n> FROM Sales.Customers;\n> ```\n\n| CustomerID | FirstName | LastName | FullName | Score | ScoreWithBonus |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Jossef Goldberg | 350 | 360 |\n| 2 | Kevin | Brown | Kevin Brown | 900 | 910 |\n| 3 | Mary | NULL | Mary | 750 | 760 |\n| 4 | Mark | Schwarz | Mark Schwarz | 500 | 510 |\n| 5 | Anna | Adams | Anna Adams | NULL | 10 |\n\nNote: the displayed `LastName` column stays NULL for Mary and `Score` stays NULL for Anna; only the computed columns were handled. (Mary's full name technically ends with the separating space.)\n\n> [!IDEA|Key takeaway]\n>\n> Before a `+`, a `-`, a multiplication or a concatenation, ask yourself whether one of the operands can be NULL. If so, wrap it in `COALESCE` with a neutral value (0 for a number, `''` for text)."
+  lessons/sb15-s04/title:
+    h: 5fddc9efd3
+    t: 15.4 NULLs in math operations and concatenation
+  lessons/sb15-s05/body:
+    h: 36be1aa283
+    t: "## Why rows disappear\n\nTo join two tables, you specify one or more key columns to compare with `=`. As long as these keys are all filled in, the join works as expected. But if a key contains NULLs, the comparison `NULL = NULL` does not give \"true\": it gives \"unknown\". SQL therefore finds no match for these rows, and they **silently disappear** from the result. This case is a bit more advanced, but it is a classic source of wrong numbers.\n\n## Step-by-step example\n\nYou have two illustration tables, one with a number of orders and the other with a sales amount, which you want to combine with an `INNER JOIN` on two keys: `Year` and `Type`. (The values are for illustration, taken from the instructor's example.)\n\n![Jointure sur (Year, Type) : les deux lignes dont le Type est NULL ne trouvent jamais leur partenaire.](/bootcamp/figs/int-072.png)\n\n*Join on (Year, Type): the two rows whose Type is NULL never find their partner.*\n\n**Naive join.**\n\n```sql\nSELECT t1.Year, t1.Type, t1.Orders, t2.Sales\nFROM Table1 AS t1\nINNER JOIN Table2 AS t2\n    ON  t1.Year = t2.Year\n    AND t1.Type = t2.Type;\n```\n\nSQL goes through table 1 row by row:\n\n1. (2024, A): it finds (2024, A) on the right, the row goes through with Sales = 100.\n2. (2024, NULL): to our eyes there is indeed a (2024, NULL) on the right, but equality between two NULLs is never true. No match: the row is lost.\n3. (2025, B): match, Orders = 50, Sales = 300.\n4. (2025, NULL): same problem as in 2, row lost.\n\n| Year | Type | Orders | Sales |\n| --- | --- | --- | --- |\n| 2024 | A | 30 | 100 |\n| 2025 | B | 50 | 300 |\n\nTwo tables with identical keys produce only two rows out of four: half of the information has disappeared without the slightest error message.\n\n**Fixed join.** You replace the NULLs with any value *in the join condition*, on both sides. The chosen value does not matter, as long as it is identical on both sides and does not already exist in the data; the instructor uses the empty string, which he finds slightly faster to compare than a longer text.\n\n```sql\nSELECT t1.Year, t1.Type, t1.Orders, t2.Sales\nFROM Table1 AS t1\nINNER JOIN Table2 AS t2\n    ON  t1.Year = t2.Year\n    AND ISNULL(t1.Type, '') = ISNULL(t2.Type, '');\n```\n\n| Year | Type | Orders | Sales |\n| --- | --- | --- | --- |\n| 2024 | A | 30 | 100 |\n| 2024 | NULL | 40 | 20 |\n| 2025 | B | 50 | 300 |\n| 2025 | NULL | 60 | 200 |\n\nThis time, (2024, '') finds (2024, '') and (2025, '') finds (2025, ''): all four rows are present. Note that the `Type` column still displays NULL and not an empty string: the replacement was only done in the `ON`, to allow the matching; the `SELECT` returns the original data.\n\n> [!WARNING|Warning]\n>\n> Before any join, check whether the key columns can contain NULLs. If so, and if NULLs must match each other, handle them in the `ON` condition; otherwise you will lose records without noticing."
+  lessons/sb15-s05/title:
+    h: 99240666fe
+    t: 15.5 NULLs in join keys
+  lessons/sb15-s06/body:
+    h: 3f2977131c
+    t: "## Where does SQL Server put NULLs?\n\nSorted in ascending order (`ASC`), the sales 15, 25 and NULL appear in the order NULL, 15, 25. Sorted in descending order (`DESC`), they give 25, 15, NULL. SQL Server therefore places NULLs **first in ascending order** and **last in descending order**. This is not because a NULL is \"the smallest value\" (it has no value); it is simply the convention adopted by this DBMS.\n\n| ORDER BY Sales ASC | ORDER BY Sales DESC |\n| --- | --- |\n| NULL | 25 |\n| 15 | 15 |\n| 25 | NULL |\n\n## Demonstration: NULLs at the end of the list\n\n**Task.** Sort the customers from lowest to highest score, with the customers who have no score appearing **at the end**.\n\n**Step 1 — simple sort.** `ORDER BY Score` (ASC is the default, no need to write it).\n\n```sql run\nSELECT CustomerID, Score\nFROM Sales.Customers\nORDER BY Score\n```\n\n| CustomerID | Score |\n| --- | --- |\n| 5 | NULL |\n| 1 | 350 |\n| 4 | 500 |\n| 3 | 750 |\n| 2 | 900 |\n\nThe ascending order is respected, but Anna (NULL) comes first, which contradicts the requirement.\n\n**Step 2 — the \"lazy\" solution.** You replace the NULL with a huge number in the sort, for example `ORDER BY COALESCE(Score, 999999)`. The result is correct today, but the method is fragile: it relies on an arbitrary value. If one day a real score exceeds this threshold, the NULLs will end up in the middle of the list; and this value could even coincide with real data. You are \"playing with luck\".\n\n**Step 3 — the professional solution: a flag.** With `CASE WHEN`, you build an indicator column that is 1 when the score is NULL and 0 otherwise. You can display it first to check it:\n\n```sql run\nSELECT CustomerID, Score,\n       CASE WHEN Score IS NULL THEN 1 ELSE 0 END AS Flag\nFROM Sales.Customers\n```\n\n| CustomerID | Score | Flag |\n| --- | --- | --- |\n| 1 | 350 | 0 |\n| 2 | 900 | 0 |\n| 3 | 750 | 0 |\n| 4 | 500 | 0 |\n| 5 | NULL | 1 |\n\nThen you sort **first by this flag, then by the score**. The flag does not need to appear in the `SELECT`: it can live only in the `ORDER BY`.\n\n```sql run\nSELECT CustomerID, Score\nFROM Sales.Customers\nORDER BY CASE WHEN Score IS NULL THEN 1 ELSE 0 END, Score\n```\n\n| CustomerID | Score |\n| --- | --- |\n| 1 | 350 |\n| 4 | 500 |\n| 3 | 750 |\n| 2 | 900 |\n| 5 | NULL |\n\n**How SQL reasons.** First criterion: all the rows at 0 come before the row at 1, which pushes the NULL to the end. Second criterion: among the rows with an equal flag (the four \"0\"s), SQL breaks the tie by ascending score. No magic value is needed, and the solution stays correct whatever the future data.\n\n> [!TIP|Tip]\n>\n> To put the NULLs first in a descending sort instead, just invert the flag (0 for NULL, 1 otherwise) or sort the flag in `DESC`."
+  lessons/sb15-s06/title:
+    h: 4f4e839598
+    t: 15.6 NULLs in sorting
+  lessons/sb15-s07/body:
+    h: ad6541c980
+    t: "## Principle\n\n`NULLIF` does the reverse of `COALESCE`: it compares two values and returns **NULL if they are equal**; otherwise, it returns **the first one**. It accepts only two arguments (no list).\n\n```text\nNULLIF(valeur1, valeur2)\n```\n\nAs with ISNULL, you can compare a column with a constant (`NULLIF(ShipAddress, 'unknown')`) or two columns with each other (`NULLIF(ShipAddress, BillAddress)`). An important point: the second value is **never returned**, it serves only as a comparison reference. The result is therefore always either the first value or NULL.\n\n![Logique de NULLIF : valeur2 sert seulement de point de comparaison.](/bootcamp/figs/int-073.png)\n\n*NULLIF logic: value2 serves only as a point of comparison.*\n\n## Example 1: erasing an outlier value\n\nAn application records `-1` as the price when it does not know it. A negative price makes no sense for the company: it is a data quality problem. You want to treat it as what it really is, an unknown price: `NULLIF(Price, -1)`.\n\n| OrderID | Price | NULLIF(Price, -1) |\n| --- | --- | --- |\n| 1 | 90 | 90 |\n| 2 | -1 | NULL |\n\nOrder 1: 90 is different from -1, SQL returns the first value, 90. Order 2: -1 is equal to -1, SQL returns NULL. The -1 values have disappeared in favor of an honest NULL (and, incidentally, they will no longer distort an average).\n\n## Example 2: flagging a suspicious case between two columns\n\n`NULLIF(OriginalPrice, DiscountPrice)` compares the original price and the discounted price. If they are identical, there was probably an error during data entry or in the program that calculates the discounts. The NULL then becomes a **flag** that makes these rows stand out.\n\n| OrderID | OriginalPrice | DiscountPrice | NULLIF |\n| --- | --- | --- | --- |\n| 1 | 150 | 50 | 150 |\n| 2 | 250 | 250 | NULL |\n\n## Example 3: avoiding division by zero\n\nThis is the most common use of NULLIF.\n\n**Task.** Compute the unit price of each order by dividing `Sales` by `Quantity`.\n\n```sql run\nSELECT OrderID, Sales, Quantity,\n       Sales / Quantity AS Price\nFROM Sales.Orders\n```\n\nThe query fails with the error *Divide by zero error encountered*. By commenting out the calculation and running it again to look at the data, you spot the culprit: order 10 has a quantity of 0. Yet an error stops the whole query, whereas a NULL affects only one row. So you replace the 0 with NULL just before the division: dividing by NULL gives NULL, with no error.\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    Quantity,\n    Sales / NULLIF(Quantity, 0) AS Price\nFROM Sales.Orders\n```\n\n| OrderID | Sales | Quantity | Price |\n| --- | --- | --- | --- |\n| 1 | 10 | 1 | 10 |\n| 2 | 15 | 1 | 15 |\n| 3 | 20 | 2 | 10 |\n| 4 | 60 | 2 | 30 |\n| 5 | 25 | 1 | 25 |\n| 6 | 50 | 2 | 25 |\n| 7 | 30 | 2 | 15 |\n| 8 | 90 | 3 | 30 |\n| 9 | 20 | 2 | 10 |\n| 10 | 60 | 0 | NULL |\n\n> [!WARNING|Warning]\n>\n> `Sales` and `Quantity` are integers: the division is an integer division (here all the quotients come out even). For a decimal price, convert one of the operands, for example `CAST(Sales AS DECIMAL(10,2)) / NULLIF(Quantity, 0)`."
+  lessons/sb15-s07/title:
+    h: bc391b656f
+    t: '15.7 NULLIF: turning a value into NULL'
+  lessons/sb15-s08/body:
+    h: 53da414465
+    t: "## Syntax and logic\n\nThese two keywords replace nothing: they ask a question and answer with true or false.\n\n```text\nexpression IS NULL       -- vrai si la valeur manque\nexpression IS NOT NULL   -- vrai si la valeur existe\n```\n\nFor example `ShipAddress IS NULL` or `ShipAddress IS NOT NULL`. The result is never the value itself or a NULL: it is always a boolean, a kind of flag used in a `WHERE`, a `CASE WHEN` or a join condition.\n\n| OrderID | Price | Price IS NULL | Price IS NOT NULL |\n| --- | --- | --- | --- |\n| 1 | 90 | FALSE | TRUE |\n| 2 | NULL | TRUE | FALSE |\n\n## Why not `= NULL`?\n\n![L'égalité ne fonctionne pas avec NULL : seul IS NULL retrouve la ligne 3.](/bootcamp/figs/int-074.png)\n\n*Equality does not work with NULL: only IS NULL finds row 3.*\n\nWith `=`, SQL compares two values. But a NULL has no value: the comparison `Sales = NULL` is neither true nor false, it is \"unknown\", and the `WHERE` keeps only the rows for which the condition is true. Result: no rows, with no error message. To filter NULLs, you must use `IS NULL`.\n\n## Demonstration: customers without a score / with a score\n\n**Task 1.** Identify the customers who have no score.\n\n```sql run\nSELECT *\nFROM Sales.Customers\nWHERE Score IS NULL\n```\n\n| CustomerID | FirstName | LastName | Country | Score |\n| --- | --- | --- | --- | --- |\n| 5 | Anna | Adams | USA | NULL |\n\nThis is the basic check to find out whether a column contains missing values.\n\n**Task 2.** List the customers who have a score.\n\n```sql run\nSELECT *\nFROM Sales.Customers\nWHERE Score IS NOT NULL\n```\n\n| CustomerID | FirstName | LastName | Country | Score |\n| --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | 350 |\n| 2 | Kevin | Brown | USA | 900 |\n| 3 | Mary | NULL | USA | 750 |\n| 4 | Mark | Schwarz | Germany | 500 |\n\nYou get a \"clean\" list for the following analyses. Note that Mary is kept: the filter is only on `Score`, her missing last name plays no role.\n\n## Anti-joins: LEFT JOIN + IS NULL\n\nA reminder of the four basic joins:\n\n- **INNER JOIN**: only the rows that match on both sides;\n- **LEFT JOIN**: all the rows on the left, plus the matches on the right;\n- **RIGHT JOIN**: all the rows on the right, plus the matches on the left;\n- **FULL JOIN**: all the rows on both sides.\n\nThere are two more advanced types, with no dedicated keyword in SQL, which you get by combining an outer join with `IS NULL`:\n\n- **LEFT ANTI JOIN**: the rows on the left *that have no match* on the right = `LEFT JOIN` + `WHERE droite.clé IS NULL`;\n- **RIGHT ANTI JOIN**: the rows on the right with no match on the left = `RIGHT JOIN` + `WHERE gauche.clé IS NULL`.\n\n![Les anti-jointures gardent la partie d'un ensemble qui ne touche pas l'autre (zone colorée).](/bootcamp/figs/int-075.png)\n\n*Anti-joins keep the part of one set that does not touch the other (colored area).*\n\n**Task.** Display all the details of the customers who have not placed any order.\n\n**Step 1.** The table you care about is the customers table: it will be on the left. You join it with a `LEFT JOIN` to the orders on `CustomerID`, and display `o.OrderID` to see whether each customer finds a match.\n\n```sql run\nSELECT c.*, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n```\n\nYou get 11 rows: customers 1, 2 and 3 appear three times each (orders 3, 4, 7 for Jossef; 1, 5, 9 for Kevin; 2, 6, 10 for Mary), Mark once (order 8), and Anna once with `OrderID` = NULL. This NULL is the sign that the LEFT JOIN found no order for her: the columns coming from the right were filled with NULLs.\n\n**Step 2.** You just keep the rows where the right side is empty. The instructor prefers to test the column used as the join key (`o.CustomerID`), even though `o.OrderID` would have the same effect here.\n\n```sql run\nSELECT\n    c.*,\n    o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nWHERE o.CustomerID IS NULL\n```\n\n| CustomerID | FirstName | LastName | Country | Score | OrderID |\n| --- | --- | --- | --- | --- | --- |\n| 5 | Anna | Adams | USA | NULL | NULL |\n\nAnna is the only customer without an order: this is exactly the effect of a left anti-join.\n\n> [!TIP|Tip]\n>\n> In an anti-join, test a column from the right table that cannot be NULL when there is a match (the join key or the primary key). If you tested an optional column, you would confuse \"no match\" with \"a match with an empty value\"."
+  lessons/sb15-s08/title:
+    h: 80f4bde794
+    t: '15.8 IS NULL and IS NOT NULL: testing for a missing value'
+  lessons/sb15-s09/body:
+    h: e32489eb16
+    t: "## Three ways of being \"empty\"\n\nThese three situations look alike on screen, but are completely different for the database:\n\n- **NULL**: \"I don't know what the value is\". No information.\n- **Empty string** `''`: \"I know what the value is, and it is nothing\". It is a real text, of length zero.\n- **Spaces** `' '`: a text made of one or more space characters. This typically happens when a user accidentally presses the space bar in a form field, then moves on to the next field. Spaces are stored as a real value and take up room, as much as the number of spaces typed. The instructor likes to call them \"evil\".\n\n## Demonstration: making them visible\n\nYou build a small temporary table of four categories using a CTE (the `WITH` syntax will be studied later in the course; here it just serves to create dummy data), then measure each value with `DATALENGTH`, which returns the number of bytes used.\n\n```sql run\nWITH Orders AS (\n    SELECT 1 AS Id, 'A' AS Category UNION\n    SELECT 2, NULL UNION\n    SELECT 3, '' UNION\n    SELECT 4, '  '\n)\nSELECT *,\n       LENGTH(Category) AS LenCategory\nFROM Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> WITH Orders AS (\n>     SELECT 1 AS Id, 'A' AS Category UNION\n>     SELECT 2, NULL UNION\n>     SELECT 3, '' UNION\n>     SELECT 4, '  '\n> )\n> SELECT *,\n>        DATALENGTH(Category) AS LenCategory\n> FROM Orders;\n> ```\n\n| Id | Category | LenCategory |\n| --- | --- | --- |\n| 1 | A | 1 |\n| 2 | NULL | NULL |\n| 3 | (empty) | 0 |\n| 4 | (apparently empty) | 2 |\n\nIn the results grid, rows 3 and 4 look identical: you cannot tell an empty string from a string of spaces by eye. The length, however, does not lie: 0 for the empty string, 2 for the two hidden spaces (the instructor shows that with a single space you get 1, and 2 after adding another). As for the NULL, you know neither its value nor its length: `DATALENGTH` returns NULL.\n\n> [!TIP|Tip]\n>\n> Never trust your eyes to spot spaces: measure the length with `DATALENGTH` (or `LEN`, keeping in mind that `LEN` ignores trailing spaces).\n\n## Side-by-side comparison\n\n| Criterion | NULL | Empty string | Spaces |\n| --- | --- | --- | --- |\n| Representation | `NULL` | `''` | `' '` (one or more) |\n| Meaning | unknown | known, empty | known, spaces |\n| Data type | special marker, no type | string of length 0 | string of length ≥ 1 |\n| Storage | almost none | takes up room | takes up room (per space) |\n| Performance | the best | fast | slow |\n| Search | `IS NULL` | `= ''` | `= ' '` |"
+  lessons/sb15-s09/title:
+    h: 47146dd292
+    t: 15.9 NULL, empty string and spaces
+  lessons/sb15-s10/body:
+    h: 4a24ce5529
+    t: "## Why it is essential\n\nIn real projects, source data is rarely clean: the three forms of \"empty\" often coexist in the same column. If you jump into the analysis without preparation, each form will be counted, filtered or grouped differently, and the reports will be wrong — leading to bad decisions. Before any analysis, you must therefore **clean** and **standardize**, following clear rules defined with the users and the people who commission the reports, and then stick to them throughout the implementation. The instructor proposes three policies.\n\n![Le nettoyage par étapes : chaque politique correspond à un étage de la chaîne TRIM → NULLIF → COALESCE.](/bootcamp/figs/int-076.png)\n\n*Step-by-step cleaning: each policy corresponds to one stage of the TRIM → NULLIF → COALESCE chain.*\n\n## Policy 1: NULL and empty string, but never spaces\n\nYou forbid \"ghost\" spaces: it is hard to imagine a business case where they would make sense. The `TRIM` function removes leading and trailing spaces from a string; applied to a string made only of spaces, it turns it into an empty string.\n\n```text\nTRIM(Category) AS Policy1\n```\n\nOn screen, `Policy1` looks identical to `Category`. To convince yourself otherwise, you measure again: `DATALENGTH(Category)` is 2 on row 4, whereas `DATALENGTH(TRIM(Category))` is 0. After the TRIM, only two forms of empty remain: NULL or empty string.\n\n## Policy 2: NULLs only\n\nNeither the empty string nor the spaces have any business meaning: every \"empty\" must become NULL. You need to turn a value into NULL, which is the role of `NULLIF`. Rather than writing two rules (one for `''`, one for spaces), you chain them: first `TRIM` reduces the spaces to an empty string, then `NULLIF` turns this empty string into NULL.\n\n```text\nNULLIF(TRIM(Category), '') AS Policy2\n```\n\nResult: `'A'` and three NULLs. The instructor points out that this column is much easier to read and process than the previous ones: a single form of absence, which you test with `IS NULL`.\n\n## Policy 3: a default value, \"unknown\"\n\nIn reports, you want to see an explicit label instead of any empty value. The reflex would be to write `COALESCE(Category, 'unknown')` directly… but only the real NULL would be replaced: the empty string and the spaces would stay as they are. The instructor deliberately shows this mistake to stress that cleaning is done **step by step**. So you start from the result of policy 2, where every empty value is already a NULL, and apply COALESCE last:\n\n```text\nCOALESCE(NULLIF(TRIM(Category), ''), 'unknown') AS Policy3\n```\n\nReading from the inside out: (1) TRIM removes the spaces, (2) NULLIF turns empty strings into NULL, (3) COALESCE replaces the NULLs with `'unknown'`.\n\n## Complete query and result\n\n```sql run\nWITH Orders AS (\n    SELECT 1 AS Id, 'A' AS Category UNION\n    SELECT 2, NULL UNION\n    SELECT 3, '' UNION\n    SELECT 4, '  '\n)\nSELECT\n    *,\n    LENGTH(Category)                            AS LenCategory,\n    TRIM(Category)                                  AS Policy1,\n    NULLIF(TRIM(Category), '')                      AS Policy2,\n    COALESCE(NULLIF(TRIM(Category), ''), 'unknown') AS Policy3\nFROM Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> WITH Orders AS (\n>     SELECT 1 AS Id, 'A' AS Category UNION\n>     SELECT 2, NULL UNION\n>     SELECT 3, '' UNION\n>     SELECT 4, '  '\n> )\n> SELECT\n>     *,\n>     DATALENGTH(Category)                            AS LenCategory,\n>     TRIM(Category)                                  AS Policy1,\n>     NULLIF(TRIM(Category), '')                      AS Policy2,\n>     COALESCE(NULLIF(TRIM(Category), ''), 'unknown') AS Policy3\n> FROM Orders;\n> ```\n\n| Id | Category | LenCategory | Policy1 | Policy2 | Policy3 |\n| --- | --- | --- | --- | --- | --- |\n| 1 | A | 1 | A | A | A |\n| 2 | NULL | NULL | NULL | NULL | unknown |\n| 3 | `''` | 0 | `''` | NULL | unknown |\n| 4 | `' '` | 2 | `''` | NULL | unknown |\n\n## Which policy should you choose?\n\nIt depends on the business, but the instructor shares his practice:\n\n- he **avoids policy 1**, which lets two forms of empty coexist and forces you to constantly explain the nuance to users;\n- he applies **policy 2 when loading the data** (ETL, before insertion into a table): NULLs cost less storage and give better performance; storing the word \"unknown\" thousands of times would waste space and slow down queries;\n- he applies **policy 3 just before display** (the last step before a tool like Power BI or Tableau): a NULL in a report says little, whereas \"unknown\" clearly signals missing data.\n\n> [!IDEA|Key takeaway]\n>\n> Store as NULL, display with a default value. And always clean in this order: TRIM, then NULLIF, then COALESCE."
+  lessons/sb15-s10/title:
+    h: 38d8dcfd95
+    t: 15.10 Defining a data policy
+  lessons/sb15-s11/body:
+    h: dbd91cadbd
+    t: 'A NULL is a special marker that means "no value, unknown". It is equal neither to 0, nor to an empty string, nor to spaces, and it is the most economical way (storage, performance) to represent an absence.
+
+
+      | Need | Tool | Example |
+
+      | --- | --- | --- |
+
+      | Replace NULL with a value | `COALESCE` (standard, list) / `ISNULL` (2 arguments, SQL Server) | `COALESCE(Score, 0)` |
+
+      | Replace a value with NULL | `NULLIF` | `NULLIF(Quantity, 0)` |
+
+      | Test for a NULL | `IS NULL` / `IS NOT NULL` | `WHERE Score IS NULL` |
+
+
+      The moments when you must handle NULLs **before** acting:
+
+
+      | Situation | Risk | Fix |
+
+      | --- | --- | --- |
+
+      | Aggregation (AVG, SUM, COUNT…) | NULLs ignored, skewed average if NULL means 0 | `AVG(COALESCE(col, 0))` |
+
+      | Calculation or concatenation | the whole result becomes NULL | `COALESCE(col, 0)` or `COALESCE(col, '''')` |
+
+      | Join | lost rows (NULL = NULL is not true) | `ISNULL(a.k, '''') = ISNULL(b.k, '''')` in the ON |
+
+      | Sort | NULLs first in ASC | `ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col` |
+
+      | Division | division by zero error | `x / NULLIF(y, 0)` |
+
+      | Finding non-matches | — | anti-join: `LEFT JOIN … WHERE droite.clé IS NULL` |
+
+      | Dirty data | three forms of empty mixed together | data policy: `TRIM` → `NULLIF` → `COALESCE` |
+
+
+      The next chapter covers the `CASE` statement, a central tool for data transformations (you already caught a glimpse of it here for the sort flag).
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - NULL = unknown value; it is not 0, `''''` or `'' ''`, and you test it only with `IS NULL` / `IS NOT NULL`, never with `=`.
+
+      - `COALESCE` returns the first non-NULL item in a list; it is standard and more flexible than `ISNULL`, which is limited to two arguments and specific to SQL Server (NVL in Oracle, IFNULL in MySQL). Only a final constant guarantees the absence of NULLs.
+
+      - Aggregates ignore NULLs (except `COUNT(*)`); any arithmetic operation or concatenation with a NULL gives NULL; a join on a NULL key loses the row.
+
+      - `NULLIF(a, b)` returns NULL if a = b, otherwise a: ideal against division by zero and for erasing outlier values.
+
+      - `LEFT JOIN` + `WHERE droite.clé IS NULL` = left anti-join (rows without a match).
+
+      - Data policy: NULL for storage, default value for display; cleaning in the order TRIM → NULLIF → COALESCE.'
+  lessons/sb15-s11/title:
+    h: 8bfef365d1
+    t: 15.11 Chapter summary
+  lessons/sb15-s12/body:
+    h: 8b2a6af900
+    t: '1. **What does** `COALESCE(NULL, NULL, ''X'', ''Y'')` **return?** Answer: `''X''`, the first non-NULL value in the list; `''Y''` is not even examined.
+
+      2. **Why can** `ISNULL(ShipAddress, BillAddress)` **still return NULL? How do you avoid it?** Answer: if both addresses are NULL, the replacement is NULL too. You must end with a constant: `COALESCE(ShipAddress, BillAddress, ''N/A'')`.
+
+      3. **On the scores 350, 900, 750, 500 and NULL, what do** `AVG(Score)` **and** `AVG(COALESCE(Score, 0))` **give?** Answer: 625 (2,500 / 4, the NULL is ignored) and 500 (2,500 / 5).
+
+      4. **What do** `COUNT(Score)` **and** `COUNT(*)` **give on** `Sales.Customers`**?** Answer: 4 and 5. COUNT(column) ignores Anna''s NULL, COUNT(\*) counts the rows.
+
+      5. **Why does** `FirstName + '' '' + LastName` **return NULL for Mary? Fix the expression.** Answer: her last name is NULL and any concatenation with a NULL gives NULL. Fix: `FirstName + '' '' + COALESCE(LastName, '''')`.
+
+      6. **Write a sort of the customers by descending score, NULLs at the end, without a magic value.** Answer: in DESC, SQL Server already puts NULLs at the end: `ORDER BY Score DESC` is enough. To be explicit and robust: `ORDER BY CASE WHEN Score IS NULL THEN 1 ELSE 0 END, Score DESC`.
+
+      7. **What do** `NULLIF(250, 250)` **and** `NULLIF(150, 50)` **return?** Answer: NULL (equal values) and 150 (the first value).
+
+      8. **Why does** `WHERE Score = NULL` **return no rows?** Answer: the comparison with NULL is "unknown", never "true"; the WHERE keeps only true rows. You must write `WHERE Score IS NULL`.
+
+      9. **Write the query that lists the orders whose customer does not exist in** `Sales.Customers`**.** Answer: `SELECT o.* FROM Sales.Orders AS o LEFT JOIN Sales.Customers AS c ON o.CustomerID = c.CustomerID WHERE c.CustomerID IS NULL;` (a left anti-join from the orders; with SalesDB, it returns no rows, because all the CustomerIDs in the orders, from 1 to 4, exist).
+
+      10. **A column contains** `''B''`**, NULL,** `''''` **and** `'' ''`**. Which expression turns the three empty values into** `''n/a''`**? Why is** `COALESCE(col, ''n/a'')` **not enough?** Answer: `COALESCE(NULLIF(TRIM(col), ''''), ''n/a'')`. COALESCE alone only replaces the real NULL: the empty string and the spaces are known values, you must first bring them back to NULL.'
+  lessons/sb15-s12/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 4dff6a4cd1
+    t: SQL Bootcamp — 15. NULL functions
+  summary:
+    h: 1c66981d07
+    t: 'This chapter closes the family of single-row functions: after string functions, numeric functions and date functions, what remains is learning how to handle the absence of a value: NULL.'
+  title:
+    h: 14a9637c15
+    t: NULL functions

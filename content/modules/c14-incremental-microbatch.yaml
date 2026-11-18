@@ -162,9 +162,9 @@ lessons:
 
     ```text
         create  table
-    alter view "practice"."dbt_adnane"."toy_view_to_inc" rename to "toy_view_to_inc__dbt_backup"
-    alter table "practice"."dbt_adnane"."toy_view_to_inc__dbt_tmp" rename to "toy_view_to_inc"
-          drop view if exists "practice"."dbt_adnane"."toy_view_to_inc__dbt_backup" cascade
+    alter view "practice"."dbt_learner"."toy_view_to_inc" rename to "toy_view_to_inc__dbt_backup"
+    alter table "practice"."dbt_learner"."toy_view_to_inc__dbt_tmp" rename to "toy_view_to_inc"
+          drop view if exists "practice"."dbt_learner"."toy_view_to_inc__dbt_backup" cascade
     ```
 
     > [!TRAP]
@@ -188,7 +188,7 @@ lessons:
 
     ## `{{ this }}`: the model’s own table
 
-    To find “the newest row I already have”, the model must read its own table. Do not `ref()` the model inside itself: inside the incremental block, that `ref()` hits the “unable to infer all dependencies” error of the trap above. dbt gives you `{{ this }}` instead: the relation (database, schema, name) of the model being built. In our project, inside `fct_orders`, `{{ this }}` compiles to `"practice"."dbt_adnane"."fct_orders"` in dev, and to the prod relation when you run with `--target prod`.
+    To find “the newest row I already have”, the model must read its own table. Do not `ref()` the model inside itself: inside the incremental block, that `ref()` hits the “unable to infer all dependencies” error of the trap above. dbt gives you `{{ this }}` instead: the relation (database, schema, name) of the model being built. In our project, inside `fct_orders`, `{{ this }}` compiles to `"practice"."dbt_learner"."fct_orders"` in dev, and to the prod relation when you run with `--target prod`.
 
     - `{{ this }}` is a *relation*, not a model: it does not create a DAG dependency.
 
@@ -248,11 +248,11 @@ lessons:
     ```text
     orders as (
 
-        select * from "practice"."dbt_adnane"."int_orders__enriched"
+        select * from "practice"."dbt_learner"."int_orders__enriched"
 
         -- only the orders loaded after the newest row already in this table
         -- (coalesce: if the table is empty, for example after --empty, max() is NULL -> take every row)
-        where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from "practice"."dbt_adnane"."fct_orders")
+        where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from "practice"."dbt_learner"."fct_orders")
     ```
 
     Four design decisions are hidden in these few lines.
@@ -274,11 +274,11 @@ lessons:
     ```bash
     $ dbt run --empty --select +fct_orders
     ...
-    21:25:50  6 of 6 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.05s]
+    21:25:50  6 of 6 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.05s]
     ...
     $ dbt run --select +fct_orders
     ...
-    21:25:53  6 of 6 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.10s]
+    21:25:53  6 of 6 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.10s]
     ...
     21:25:53  Done. PASS=6 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=6
     ```
@@ -432,14 +432,14 @@ lessons:
     > ```bash
     > $ dbt run --select fct_orders
     > ...
-    > 22:05:58  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]
-    > 22:05:58  1 of 1 ERROR creating sql incremental model dbt_adnane.fct_orders .............. [ERROR in 0.04s]
+    > 22:05:58  1 of 1 START sql incremental model dbt_learner.fct_orders ...................... [RUN]
+    > 22:05:58  1 of 1 ERROR creating sql incremental model dbt_learner.fct_orders ............. [ERROR in 0.04s]
     > ...
     > 22:05:58  Failure in model fct_orders (models/marts/fct_orders.sql)
     > 22:05:58    Runtime Error in model fct_orders (models/marts/fct_orders.sql)
     >   Binder Error: WHERE clause cannot contain aggregates!
     >
-    >   LINE 23:     where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from "practice"."dbt_adnane...
+    >   LINE 23:     where loaded_at > (select coalesce(max(loaded_at), '1900-01-01') from "practice"."dbt_learner...
     >                                                   ^
     > ...
     > 22:05:58  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1
@@ -452,8 +452,8 @@ lessons:
     > ```bash
     > $ dbt run --select fct_orders --full-refresh
     > ...
-    > 22:06:05  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]
-    > 22:06:06  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.08s]
+    > 22:06:05  1 of 1 START sql incremental model dbt_learner.fct_orders ...................... [RUN]
+    > 22:06:06  1 of 1 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.08s]
     > ...
     > 22:06:06  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > $ dbt show --inline "select count(*) as n_rows, max(loaded_at) as max_loaded_at, sum(amount) as total_amount from {{ ref('fct_orders') }}"
@@ -476,7 +476,7 @@ lessons:
     > *Result*
     >
     > ```text
-    > MERGE INTO "practice"."dbt_adnane"."fct_orders" AS DBT_INTERNAL_DEST
+    > MERGE INTO "practice"."dbt_learner"."fct_orders" AS DBT_INTERNAL_DEST
     >     USING "fct_orders__dbt_tmp20261021220624712673" AS DBT_INTERNAL_SOURCE
     >     ...
     >     ON (DBT_INTERNAL_SOURCE.order_id = DBT_INTERNAL_DEST.order_id)
@@ -497,9 +497,9 @@ lessons:
     > ```bash
     > $ dbt run --select fct_orders dim_customers
     > ...
-    > 20:57:25  1 of 2 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.15s]
-    > 20:57:25  2 of 2 START sql table model dbt_adnane.dim_customers .......................... [RUN]
-    > 20:57:25  2 of 2 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.04s]
+    > 20:57:25  1 of 2 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.15s]
+    > 20:57:25  2 of 2 START sql table model dbt_learner.dim_customers ......................... [RUN]
+    > 20:57:25  2 of 2 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.04s]
     > ...
     > 20:57:25  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2
     > ```
@@ -597,10 +597,10 @@ lessons:
     > $ dbt run --select playground
     > $ dbt run --select playground
     > ...
-    > 22:17:56  1 of 4 OK created sql incremental model dbt_adnane.toy_append .................. [OK in 0.18s]
-    > 22:17:56  4 of 4 OK created sql incremental model dbt_adnane.toy_null_key ................ [OK in 0.18s]
-    > 22:17:56  3 of 4 OK created sql incremental model dbt_adnane.toy_dup_merge ............... [OK in 0.18s]
-    > 22:17:56  2 of 4 OK created sql incremental model dbt_adnane.toy_dup_del_ins ............. [OK in 0.18s]
+    > 22:17:56  1 of 4 OK created sql incremental model dbt_learner.toy_append ................. [OK in 0.18s]
+    > 22:17:56  4 of 4 OK created sql incremental model dbt_learner.toy_null_key ............... [OK in 0.18s]
+    > 22:17:56  3 of 4 OK created sql incremental model dbt_learner.toy_dup_merge .............. [OK in 0.18s]
+    > 22:17:56  2 of 4 OK created sql incremental model dbt_learner.toy_dup_del_ins ............ [OK in 0.18s]
     > ...
     > 22:17:56  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=4
     > ```
@@ -642,7 +642,7 @@ lessons:
     >
     > ```bash
     > $ rm -r models/playground
-    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.toy_append; drop table dbt_adnane.toy_dup_merge; drop table dbt_adnane.toy_dup_del_ins; drop table dbt_adnane.toy_null_key;"
+    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_learner.toy_append; drop table dbt_learner.toy_dup_merge; drop table dbt_learner.toy_dup_del_ins; drop table dbt_learner.toy_null_key;"
     > ```
     >
     > **Expected result:** you saw the three ways a key can break (ignored, duplicated in the new rows, `NULL`), and `git status` no longer lists `models/playground/` (only the change of `fct_orders.sql` from Lab 14.1 remains, not committed yet).
@@ -673,7 +673,7 @@ lessons:
 
     To compare them, the builder of the reference project ran `fct_orders` with each strategy in a throwaway copy: full refresh on day 1 (300 rows), apply `day2.sql` (13 orders changed, 20 new), one incremental run. Order 288 is one of the changed orders (placed on day 1, shipped and paid on day 2).
 
-    **`append`.** Inserts the new rows. It never updates, never deletes, and ignores `unique_key`. In `logs/dbt.log` you see a single statement, `insert into "practice"."dbt_adnane"."fct_orders" (...) (select ... from
+    **`append`.** Inserts the new rows. It never updates, never deletes, and ignores `unique_key`. In `logs/dbt.log` you see a single statement, `insert into "practice"."dbt_learner"."fct_orders" (...) (select ... from
     "fct_orders__ dbt_tmp...")`. Result: 333 rows for 320 orders; order 288 appears twice (`placed` with 0.00 and `shipped` with 34.00). Perfect for rows that never change (logs, clicks, sensor readings); wrong for orders.
 
     **`delete+insert`.** Deletes the rows of the target whose key appears in the new rows, then inserts all the new rows. Two statements (real, start of the delete):
@@ -681,7 +681,7 @@ lessons:
     *Result*
 
     ```text
-    delete from "practice"."dbt_adnane"."fct_orders"
+    delete from "practice"."dbt_learner"."fct_orders"
     where (
         order_id) in (
         select (order_id)
@@ -971,10 +971,10 @@ lessons:
 
     ```text
         create  table
-    alter table "practice"."dbt_adnane"."fct_orders" rename to "fct_orders__dbt_backup"
-    alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders"
-            analyze "practice"."dbt_adnane"."fct_orders"
-          drop table if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade
+    alter table "practice"."dbt_learner"."fct_orders" rename to "fct_orders__dbt_backup"
+    alter table "practice"."dbt_learner"."fct_orders__dbt_tmp" rename to "fct_orders"
+            analyze "practice"."dbt_learner"."fct_orders"
+          drop table if exists "practice"."dbt_learner"."fct_orders__dbt_backup" cascade
     ```
 
     (`analyze` is our marts post-hook from [Chapter 10](/app/modules/c10-configuration). Other adapters may use `create or replace table` instead of the rename dance; the effect is the same.)
@@ -1007,7 +1007,7 @@ lessons:
     22:10:14  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     $ head -4 target/run/jaffle_dbt/models/marts/fct_orders.sql
 
-        MERGE INTO "practice"."dbt_adnane"."fct_orders" AS DBT_INTERNAL_DEST
+        MERGE INTO "practice"."dbt_learner"."fct_orders" AS DBT_INTERNAL_DEST
             USING "fct_orders__dbt_tmp20261021221013971855" AS DBT_INTERNAL_SOURCE
     ```
 
@@ -1080,7 +1080,7 @@ lessons:
 
     order_items as (
 
-        select * from (select * from "practice"."dbt_adnane"."fct_order_items" where order_date >= '2025-03-01 00:00:00+00:00' and order_date < '2025-04-01 00:00:00+00:00')
+        select * from (select * from "practice"."dbt_learner"."fct_order_items" where order_date >= '2025-03-01 00:00:00+00:00' and order_date < '2025-04-01 00:00:00+00:00')
 
     )
     ...
@@ -1093,8 +1093,8 @@ lessons:
     *Result*
 
     ```text
-    from (select * from "practice"."dbt_adnane"."fct_order_items" where order_date >= '2026-10-01 00:00:00+00:00' and order_date < '2026-11-01 00:00:00+00:00') as items
-    left join "practice"."dbt_adnane"."stg_jaffle_shop__products" as products
+    from (select * from "practice"."dbt_learner"."fct_order_items" where order_date >= '2026-10-01 00:00:00+00:00' and order_date < '2026-11-01 00:00:00+00:00') as items
+    left join "practice"."dbt_learner"."stg_jaffle_shop__products" as products
     ```
 
       That is correct for a small lookup table (12 products). For a big input, it means a full scan per batch.
@@ -1132,11 +1132,11 @@ lessons:
     *Result*
 
     ```text
-    delete from "practice"."dbt_adnane"."fct_order_items_daily"
+    delete from "practice"."dbt_learner"."fct_order_items_daily"
             where order_date >= '2026-10-01 00:00:00+00:00'
             and order_date < '2026-11-01 00:00:00+00:00';
 
-            insert into "practice"."dbt_adnane"."fct_order_items_daily" ("order_date", "product_id", ...)
+            insert into "practice"."dbt_learner"."fct_order_items_daily" ("order_date", "product_id", ...)
             select "order_date", "product_id", ...
             from "fct_order_items_daily__dbt_tmp_20261020261021205754863550"
             where order_date >= '2026-10-01 00:00:00+00:00'
@@ -1148,14 +1148,14 @@ lessons:
     *Result*
 
     ```text
-    20:59:18  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_orders ............................ [RUN]
+    20:59:18  Batch 1 of 2 START batch 2026-09 of dbt_learner.fct_orders ........................... [RUN]
     20:59:18  Unhandled error while executing
     Exception on worker thread. Compilation Error in model fct_orders (models/marts/fct_orders.sql)
       microbatch incremental strategy does not support 'unique_key'. Microbatch runs delete+insert per batch based on 'event_time' and does not do key-based upserts. Remove 'unique_key' or use incremental_strategy='merge'.
     ...
-    20:59:18  Batch 1 of 2 ERROR creating batch 2026-09 of dbt_adnane.fct_orders ................... [ERROR in 0.07s]
-    20:59:18  Batch 2 of 2 SKIP batch 2026-10 of dbt_adnane.fct_orders ............................. [SKIPPED in 0.00s]
-    20:59:18  1 of 1 ERROR creating sql microbatch model dbt_adnane.fct_orders ............... [ERROR in 0.07s]
+    20:59:18  Batch 1 of 2 ERROR creating batch 2026-09 of dbt_learner.fct_orders .................. [ERROR in 0.07s]
+    20:59:18  Batch 2 of 2 SKIP batch 2026-10 of dbt_learner.fct_orders ............................ [SKIPPED in 0.00s]
+    20:59:18  1 of 1 ERROR creating sql microbatch model dbt_learner.fct_orders .............. [ERROR in 0.07s]
     ```
 
     This is a good reminder that microbatch is *not* an upsert by key. It fits data where a row belongs to one time slice forever (order lines by order date, events by event time), not data where a row changes and must be found by its key (our orders, whose status changes: `merge` stays the right choice for `fct_orders`).
@@ -1321,19 +1321,19 @@ lessons:
     > ```bash
     > $ dbt run --select fct_order_items fct_order_items_daily
     > ...
-    > 22:06:38  1 of 2 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.06s]
-    > 22:06:38  2 of 2 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
-    > 22:06:38  Batch 1 of 22 START batch 2025-01 of dbt_adnane.fct_order_items_daily ................ [RUN]
-    > 22:06:38  Batch 1 of 22 OK created batch 2025-01 of dbt_adnane.fct_order_items_daily ........... [OK in 0.03s]
-    > 22:06:38  Batch 2 of 22 START batch 2025-02 of dbt_adnane.fct_order_items_daily ................ [RUN]
-    > 22:06:38  Batch 3 of 22 START batch 2025-03 of dbt_adnane.fct_order_items_daily ................ [RUN]
-    > 22:06:38  Batch 4 of 22 START batch 2025-04 of dbt_adnane.fct_order_items_daily ................ [RUN]
-    > 22:06:38  Batch 3 of 22 OK created batch 2025-03 of dbt_adnane.fct_order_items_daily ........... [OK in 0.06s]
+    > 22:06:38  1 of 2 OK created sql table model dbt_learner.fct_order_items .................. [OK in 0.06s]
+    > 22:06:38  2 of 2 START sql microbatch model dbt_learner.fct_order_items_daily ............ [RUN]
+    > 22:06:38  Batch 1 of 22 START batch 2025-01 of dbt_learner.fct_order_items_daily ............... [RUN]
+    > 22:06:38  Batch 1 of 22 OK created batch 2025-01 of dbt_learner.fct_order_items_daily .......... [OK in 0.03s]
+    > 22:06:38  Batch 2 of 22 START batch 2025-02 of dbt_learner.fct_order_items_daily ............... [RUN]
+    > 22:06:38  Batch 3 of 22 START batch 2025-03 of dbt_learner.fct_order_items_daily ............... [RUN]
+    > 22:06:38  Batch 4 of 22 START batch 2025-04 of dbt_learner.fct_order_items_daily ............... [RUN]
+    > 22:06:38  Batch 3 of 22 OK created batch 2025-03 of dbt_learner.fct_order_items_daily .......... [OK in 0.06s]
     > ...
-    > 22:06:39  Batch 21 of 22 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily .......... [OK in 0.02s]
-    > 22:06:39  Batch 22 of 22 START batch 2026-10 of dbt_adnane.fct_order_items_daily ............... [RUN]
-    > 22:06:39  Batch 22 of 22 OK created batch 2026-10 of dbt_adnane.fct_order_items_daily .......... [OK in 0.02s]
-    > 22:06:39  2 of 2 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.50s]
+    > 22:06:39  Batch 21 of 22 OK created batch 2026-09 of dbt_learner.fct_order_items_daily ......... [OK in 0.02s]
+    > 22:06:39  Batch 22 of 22 START batch 2026-10 of dbt_learner.fct_order_items_daily .............. [RUN]
+    > 22:06:39  Batch 22 of 22 OK created batch 2026-10 of dbt_learner.fct_order_items_daily ......... [OK in 0.02s]
+    > 22:06:39  2 of 2 OK created sql microbatch model dbt_learner.fct_order_items_daily ....... [SUCCESS in 0.50s]
     > ...
     > 22:06:39  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=2
     > ```
@@ -1379,15 +1379,15 @@ lessons:
     ```bash
     $ dbt run --select fct_order_items_daily          # lookback not set: default 1
     ...
-    22:13:24  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    22:13:24  Batch 2 of 2 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
+    22:13:24  Batch 1 of 2 START batch 2026-09 of dbt_learner.fct_order_items_daily ................ [RUN]
+    22:13:24  Batch 2 of 2 START batch 2026-10 of dbt_learner.fct_order_items_daily ................ [RUN]
     ...
     $ dbt run --select fct_order_items_daily          # with lookback=3
     ...
-    22:13:34  Batch 1 of 4 START batch 2026-07 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    22:13:34  Batch 2 of 4 START batch 2026-08 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    22:13:34  Batch 3 of 4 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    22:13:34  Batch 4 of 4 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
+    22:13:34  Batch 1 of 4 START batch 2026-07 of dbt_learner.fct_order_items_daily ................ [RUN]
+    22:13:34  Batch 2 of 4 START batch 2026-08 of dbt_learner.fct_order_items_daily ................ [RUN]
+    22:13:34  Batch 3 of 4 START batch 2026-09 of dbt_learner.fct_order_items_daily ................ [RUN]
+    22:13:34  Batch 4 of 4 START batch 2026-10 of dbt_learner.fct_order_items_daily ................ [RUN]
     ...
     ```
 
@@ -1488,8 +1488,8 @@ lessons:
     > ```bash
     > $ dbt run --select fct_orders
     > ...
-    > 22:14:24  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]
-    > 22:14:24  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.21s]
+    > 22:14:24  1 of 1 START sql incremental model dbt_learner.fct_orders ...................... [RUN]
+    > 22:14:24  1 of 1 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.21s]
     > ...
     > 22:14:24  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > $ dbt show --inline "select count(*) as n_rows, count(distinct order_id) as n_orders, max(loaded_at) as max_loaded_at, sum(amount) as total_amount from {{ ref('fct_orders') }}"
@@ -1513,16 +1513,16 @@ lessons:
     > ```bash
     > $ dbt run --select fct_order_items
     > ...
-    > 22:14:44  1 of 1 OK created sql table model dbt_adnane.fct_order_items ................... [OK in 0.07s]
+    > 22:14:44  1 of 1 OK created sql table model dbt_learner.fct_order_items .................. [OK in 0.07s]
     > ...
     > $ dbt run --select fct_order_items_daily
     > ...
-    > 22:14:46  1 of 1 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
-    > 22:14:46  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    > 22:14:46  Batch 1 of 2 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily ............ [OK in 0.07s]
-    > 22:14:46  Batch 2 of 2 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    > 22:14:46  Batch 2 of 2 OK created batch 2026-10 of dbt_adnane.fct_order_items_daily ............ [OK in 0.05s]
-    > 22:14:46  1 of 1 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.12s]
+    > 22:14:46  1 of 1 START sql microbatch model dbt_learner.fct_order_items_daily ............ [RUN]
+    > 22:14:46  Batch 1 of 2 START batch 2026-09 of dbt_learner.fct_order_items_daily ................ [RUN]
+    > 22:14:46  Batch 1 of 2 OK created batch 2026-09 of dbt_learner.fct_order_items_daily ........... [OK in 0.07s]
+    > 22:14:46  Batch 2 of 2 START batch 2026-10 of dbt_learner.fct_order_items_daily ................ [RUN]
+    > 22:14:46  Batch 2 of 2 OK created batch 2026-10 of dbt_learner.fct_order_items_daily ........... [OK in 0.05s]
+    > 22:14:46  1 of 1 OK created sql microbatch model dbt_learner.fct_order_items_daily ....... [SUCCESS in 0.12s]
     > ...
     > $ dbt show --inline "select count(*) as rows_in_january_2026 from {{ ref('fct_order_items_daily') }} where order_date >= '2026-01-01' and order_date < '2026-02-01'"
     > ...
@@ -1538,10 +1538,10 @@ lessons:
     > ```bash
     > $ dbt run --select fct_order_items_daily --event-time-start '2026-01-01' --event-time-end '2026-02-01'
     > ...
-    > 22:14:58  1 of 1 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
-    > 22:14:58  Batch 1 of 1 START batch 2026-01 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    > 22:14:58  Batch 1 of 1 OK created batch 2026-01 of dbt_adnane.fct_order_items_daily ............ [OK in 0.08s]
-    > 22:14:58  1 of 1 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.08s]
+    > 22:14:58  1 of 1 START sql microbatch model dbt_learner.fct_order_items_daily ............ [RUN]
+    > 22:14:58  Batch 1 of 1 START batch 2026-01 of dbt_learner.fct_order_items_daily ................ [RUN]
+    > 22:14:58  Batch 1 of 1 OK created batch 2026-01 of dbt_learner.fct_order_items_daily ........... [OK in 0.08s]
+    > 22:14:58  1 of 1 OK created sql microbatch model dbt_learner.fct_order_items_daily ....... [SUCCESS in 0.08s]
     > ...
     > 22:14:58  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > ```
@@ -1584,9 +1584,9 @@ lessons:
     *Result*
 
     ```text
-    22:19:16  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_adnane.mb_retry .................... [ERROR in 0.02s]
+    22:19:16  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_learner.mb_retry ................... [ERROR in 0.02s]
     ...
-    22:19:16  1 of 1 PARTIALLY created sql microbatch model dbt_adnane.mb_retry .............. [PARTIAL SUCCESS (21/22) in 0.46s]
+    22:19:16  1 of 1 PARTIALLY created sql microbatch model dbt_learner.mb_retry ............. [PARTIAL SUCCESS (21/22) in 0.46s]
     22:19:16
     22:19:16  Finished running 1 incremental model in 0 hours 0 minutes and 0.51 seconds (0.51s).
     22:19:16
@@ -1650,9 +1650,9 @@ lessons:
     >
     >   LINE 17:     cast(case when order_date >= '2025-06-01' and order_date...
     >                ^
-    > 22:18:45  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_adnane.mb_retry .................... [ERROR in 0.02s]
+    > 22:18:45  Batch 6 of 22 ERROR creating batch 2025-06 of dbt_learner.mb_retry ................... [ERROR in 0.02s]
     > ...
-    > 22:18:45  1 of 1 PARTIALLY created sql microbatch model dbt_adnane.mb_retry .............. [PARTIAL SUCCESS (21/22) in 0.43s]
+    > 22:18:45  1 of 1 PARTIALLY created sql microbatch model dbt_learner.mb_retry ............. [PARTIAL SUCCESS (21/22) in 0.43s]
     > ...
     > 22:18:45  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1
     > ```
@@ -1664,10 +1664,10 @@ lessons:
     > ```bash
     > $ dbt retry
     > ...
-    > 22:19:19  1 of 1 START sql microbatch model dbt_adnane.mb_retry .......................... [RUN]
-    > 22:19:19  Batch 1 of 1 START batch 2025-06 of dbt_adnane.mb_retry .............................. [RUN]
-    > 22:19:19  Batch 1 of 1 OK created batch 2025-06 of dbt_adnane.mb_retry ......................... [OK in 0.07s]
-    > 22:19:19  1 of 1 OK created sql microbatch model dbt_adnane.mb_retry ..................... [SUCCESS in 0.08s]
+    > 22:19:19  1 of 1 START sql microbatch model dbt_learner.mb_retry ......................... [RUN]
+    > 22:19:19  Batch 1 of 1 START batch 2025-06 of dbt_learner.mb_retry ............................. [RUN]
+    > 22:19:19  Batch 1 of 1 OK created batch 2025-06 of dbt_learner.mb_retry ........................ [OK in 0.07s]
+    > 22:19:19  1 of 1 OK created sql microbatch model dbt_learner.mb_retry .................... [SUCCESS in 0.08s]
     > ...
     > 22:19:19  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > $ dbt show --inline "select count(*) as n_rows, count(*) filter (where order_date >= '2025-06-01' and order_date < '2025-07-01') as june_rows from {{ ref('mb_retry') }}"
@@ -1677,7 +1677,7 @@ lessons:
     > |    195 |        14 |
     > ```
     >
-    > 5.  Clean up: `rm -r models/playground`, and optionally `duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.mb_retry;"`.
+    > 5.  Clean up: `rm -r models/playground`, and optionally `duckdb ../practice/practice.duckdb -c "drop table dbt_learner.mb_retry;"`.
     >
     > **Expected result:** the retry processed one batch (2025-06); the table has one row per order day (195 days, 14 of them in June 2025); `git status` no longer lists `models/playground/`.
     >
@@ -1720,8 +1720,8 @@ lessons:
     > ```bash
     > $ dbt run --select fct_orders --full-refresh
     > ...
-    > 22:21:53  1 of 1 START sql incremental model dbt_adnane.fct_orders ....................... [RUN]
-    > 22:21:53  1 of 1 OK created sql incremental model dbt_adnane.fct_orders .................. [OK in 0.13s]
+    > 22:21:53  1 of 1 START sql incremental model dbt_learner.fct_orders ...................... [RUN]
+    > 22:21:53  1 of 1 OK created sql incremental model dbt_learner.fct_orders ................. [OK in 0.13s]
     > ...
     > 22:21:53  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > $ dbt show --inline "select count(*) as n_rows, sum(amount) as total_amount from {{ ref('fct_orders') }}"
@@ -1738,12 +1738,12 @@ lessons:
     > ```bash
     > $ dbt build
     > ...
-    > 22:21:56  24 of 27 START sql microbatch model dbt_adnane.fct_order_items_daily ........... [RUN]
-    > 22:21:56  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
+    > 22:21:56  24 of 27 START sql microbatch model dbt_learner.fct_order_items_daily .......... [RUN]
+    > 22:21:56  Batch 1 of 2 START batch 2026-09 of dbt_learner.fct_order_items_daily ................ [RUN]
     > ...
-    > 22:21:57  26 of 27 OK created sql incremental model dbt_adnane.fct_orders ................ [OK in 0.20s]
+    > 22:21:57  26 of 27 OK created sql incremental model dbt_learner.fct_orders ............... [OK in 0.20s]
     > ...
-    > 22:21:57  24 of 27 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 0.27s]
+    > 22:21:57  24 of 27 OK created sql microbatch model dbt_learner.fct_order_items_daily ..... [SUCCESS in 0.27s]
     > ...
     > 22:21:57  Finished running 2 incremental models, 1 seed, 2 snapshots, 3 table models, 12 data tests, 7 view models in 0 hours 0 minutes and 1.09 seconds (1.09s).
     > ...

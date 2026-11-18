@@ -1,0 +1,136 @@
+# Translation of sb29 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb29
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: b486b84648
+    t: 29.1 From manual to automatic execution
+  intro/objectives/1:
+    h: b5c833bcb4
+    t: 29.2 Types of triggers
+  intro/objectives/2:
+    h: 0fec002e0c
+    t: '29.3 The use case: an audit log'
+  intro/objectives/3:
+    h: e375bad412
+    t: 29.4 Trigger syntax
+  intro/objectives/4:
+    h: cf30748b73
+    t: 29.5 Step-by-step implementation
+  intro/objectives/5:
+    h: c138d39bf6
+    t: 29.6 Check yourself
+  lessons/sb29-s00/body:
+    h: c667b26b0c
+    t: 'A stored procedure has an obvious limitation: someone (or something) has to remember to run it. What if you wanted a process to start **on its own**, at the exact moment a table is modified? That is the role of **triggers**. This shorter chapter presents the principle and the different types of triggers, then builds step by step a very classic use case: keeping an audit log.'
+  lessons/sb29-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb29-s01/body:
+    h: 86c6a7fc42
+    t: 'A trigger is a kind of **special stored procedure** that runs automatically (we say it is *fired*) in response to an **event** on a table. For a table, the typical events are inserting, updating and deleting rows.
+
+
+      You "attach" the trigger to the table. As soon as a monitored event occurs, the trigger''s code runs, without anyone having to call it. This code can do all kinds of things:
+
+
+      - **insert data into another table** (for example, keep a record of the change);
+
+      - **check** that the operation is allowed (for example, reject an unauthorized deletion);
+
+      - **issue a warning** or a message.
+
+
+      ![Un trigger est attaché à une table : chaque événement (INSERT, UPDATE, DELETE) déclenche automatiquement une action.](/bootcamp/figs/adv-056.png)
+
+
+      *A trigger is attached to a table: each event (INSERT, UPDATE, DELETE) automatically fires an action.*'
+  lessons/sb29-s01/title:
+    h: b486b84648
+    t: 29.1 From manual to automatic execution
+  lessons/sb29-s02/body:
+    h: 7435cb8e54
+    t: 'SQL Server distinguishes three families of triggers, depending on the kind of event they react to:
+
+
+      - **DML triggers** (*Data Manipulation Language*) react to data changes: `INSERT`, `UPDATE`, `DELETE`. These are the ones covered in this chapter.
+
+      - **DDL triggers** (*Data Definition Language*) react to structure changes: `CREATE`, `ALTER`, `DROP` of a table, and not only that: of a view or other objects. Useful, for example, to track who changes the database schema.
+
+      - **LOGON triggers** react to a session being opened on the server (a user logging in).
+
+
+      DML triggers in turn come in two variants, depending on when they act:
+
+
+      - **AFTER**: the trigger runs *after* the operation; the data has already been inserted, updated or deleted when its code starts.
+
+      - **INSTEAD OF**: the trigger does not wait for the operation to happen, it acts during the event. More precisely, its code runs *instead of* the requested operation: it is the trigger that decides whether to carry it out, modify it or block it.
+
+
+      ![Les trois familles de triggers ; les triggers DML existent en version AFTER ou INSTEAD OF.](/bootcamp/figs/adv-057.png)
+
+
+      *The three families of triggers; DML triggers come in AFTER or INSTEAD OF versions.*'
+  lessons/sb29-s02/title:
+    h: b5c833bcb4
+    t: 29.2 Types of triggers
+  lessons/sb29-s03/body:
+    h: 37fde56fbb
+    t: 'Take the `Sales.Employees` table. Employee data is sensitive: it shows hires, salary raises, departures. So you want to keep a record of every change: each insert, update or delete must be recorded in a **log** that can be analyzed later. This kind of log is valuable for compliance and for auditors; if something goes wrong, it tells you **when** a change happened, **who** made it and **what** changed.
+
+
+      Triggers are the ideal tool: you attach a trigger to the employees table, and each insertion of a new employee automatically adds a row to the log table. Nobody can "forget" to fill in the log, since the database itself takes care of it.
+
+
+      ![Chaque nouvel employé inséré dans Sales.Employees déclenche l''ajout automatique d''une ligne dans le journal.](/bootcamp/figs/adv-058.png)
+
+
+      *Each new employee inserted into Sales.Employees automatically adds a row to the log.*'
+  lessons/sb29-s03/title:
+    h: 0fec002e0c
+    t: '29.3 The use case: an audit log'
+  lessons/sb29-s04/body:
+    h: 8b13e2122e
+    t: "A trigger definition answers two questions: **when** does it fire, and **what** does it do?\n\n```sql\nCREATE TRIGGER NomDuTrigger ON NomDeLaTable\nAFTER INSERT, UPDATE, DELETE      -- QUAND : AFTER ou INSTEAD OF + opération(s)\nAS\nBEGIN\n    -- QUOI : les instructions SQL à exécuter\nEND\n```\n\n- `CREATE TRIGGER` followed by the trigger name;\n- `ON` followed by the table the trigger is attached to;\n- the timing (`AFTER` or `INSTEAD OF`) then the operation(s) that fire it (`INSERT`, `UPDATE`, `DELETE`, a single one or several separated by commas);\n- `AS BEGIN … END` encloses the statements to run when the trigger fires."
+  lessons/sb29-s04/title:
+    h: e375bad412
+    t: 29.4 Trigger syntax
+  lessons/sb29-s05/body:
+    h: ea0675b20b
+    t: "## Step 1: create the log table\n\nYou start with a very simple table to receive the log entries:\n\n```sql\nCREATE TABLE Sales.EmployeeLogs\n(\n    LogID      INT IDENTITY(1,1) PRIMARY KEY,\n    EmployeeID INT,\n    LogMessage VARCHAR(255),\n    LogDate    DATE\n);\nGO\n```\n\n- `LogID` is the primary key. Thanks to `IDENTITY(1,1)`, SQL Server numbers it by itself: 1 for the first row, then +1 for each new row. You never have to fill it in.\n- `EmployeeID`: the employee concerned by the event.\n- `LogMessage`: a descriptive text, up to 255 characters.\n- `LogDate`: the date of the event (the instructor hesitates between `DATE` and `DATETIME`; the script uses `DATE`, while a `DATETIME` would also keep the time).\n\n## Step 2: create the trigger\n\n```sql\nCREATE TRIGGER trg_AfterInsertEmployee\nON Sales.Employees\nAFTER INSERT\nAS\nBEGIN\n    INSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage, LogDate)\n    SELECT\n        EmployeeID,\n        'New Employee Added = ' + CAST(EmployeeID AS VARCHAR),\n        GETDATE()\n    FROM INSERTED;\nEND;\nGO\n```\n\nLet's break it down:\n\n- The name starts with the prefix `trg_`, a convention that immediately signals it is a trigger.\n- `ON Sales.Employees AFTER INSERT`: it is attached to the employees table and fires **after each insert**.\n- Its action: an `INSERT INTO … SELECT` that adds a row to the log for each inserted employee, with the employee's identifier, a custom message and today's date provided by `GETDATE()`.\n- In the message, `EmployeeID` is an integer: as in the previous chapter, you must convert it with `CAST(… AS VARCHAR)` before concatenating it with text, otherwise you get an error.\n\n## The INSERTED virtual table\n\nWhere do the `EmployeeID` values read in the `SELECT` come from? From `INSERTED`, a **special virtual table** that SQL Server makes available to the trigger. It contains exactly the rows that have just been inserted into `Sales.Employees`, with all their columns (first name, department, salary, birth date…). It exists only **while the trigger is running**: querying `INSERTED` in an ordinary query, outside a trigger, gives nothing.\n\n> [!TIP|Tip]\n>\n> `INSERTED` has a twin, `DELETED`, which contains the deleted rows. During an `UPDATE`, both are filled: `DELETED` contains the old values and `INSERTED` the new ones, which lets you log, for example, a \"before/after\" salary change. And since you read these tables with a `SELECT`, the trigger also works when a single statement inserts several rows at once: it produces one log row per employee.\n\nAfter it runs, the trigger appears in the *Object Explorer*: expand `SalesDB` &gt; **Tables** &gt; `Sales.Employees` &gt; **Triggers** (click *Refresh* if needed). Unlike a procedure, it is stored under the table it is attached to.\n\n## Step 3: fire the trigger\n\nFirst of all, check that the log is empty:\n\n```sql\nSELECT * FROM Sales.EmployeeLogs;\n```\n\n| LogID | EmployeeID | LogMessage | LogDate |\n| --- | --- | --- | --- |\n| *(no rows)* |   |   |   |\n\nNo surprise: no employee has been inserted since the trigger was created. Now add employee no. 6:\n\n```sql\nINSERT INTO Sales.Employees\nVALUES (6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3);\n```\n\nThe values follow the order of the table's columns: identifier, first name, last name, department, birth date, gender, salary and manager identifier. SSMS reports \"1 row affected\" for the employee… and, behind the scenes, the trigger fired. Read the log again:\n\n```sql\nSELECT * FROM Sales.EmployeeLogs;\n```\n\n| LogID | EmployeeID | LogMessage | LogDate |\n| --- | --- | --- | --- |\n| 1 | 6 | New Employee Added = 6 | *date of the insert* |\n\nThe row was created automatically, without any explicit statement from us on the log table. The instructor then inserts employee no. 7 with the same information: a second row appears in the log (`LogID` 2, `EmployeeID` 7, \"New Employee Added = 7\").\n\nYou thus have a reliable history that you can analyze (how many hires per month, for example). The same principle extends to updates and deletions: you just need to create `AFTER UPDATE` or `AFTER DELETE` triggers.\n\n> [!WARNING|Warning]\n>\n> A trigger runs on every operation on the table, invisibly to the person doing the `INSERT`. That is its strength, but also a trap: a badly written trigger slows down every write to the table, and an error in the trigger makes the operation that fired it fail. So keep their code short and document their existence well.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- A trigger is a special procedure, attached to a table, that fires **automatically** when an event occurs; a stored procedure, on the other hand, must be called with `EXEC`.\n- Three families: DML (`INSERT`, `UPDATE`, `DELETE`), DDL (`CREATE`, `ALTER`, `DROP`) and LOGON; DML triggers are `AFTER` (after the operation) or `INSTEAD OF` (instead of the operation).\n- Syntax: `CREATE TRIGGER nom ON table AFTER INSERT AS BEGIN … END`: the \"when\" then the \"what\".\n- The virtual table `INSERTED` contains the rows that have just been inserted; it is accessible only inside the trigger.\n- Flagship use case: keeping an audit log (when, who, what) of the changes to a sensitive table."
+  lessons/sb29-s05/title:
+    h: cf30748b73
+    t: 29.5 Step-by-step implementation
+  lessons/sb29-s06/body:
+    h: c6edea25cd
+    t: '1. **What is the fundamental difference between a stored procedure and a trigger?** Answer: the procedure must be run explicitly with `EXEC`; the trigger runs automatically in reaction to an event on the table it is attached to.
+
+      2. **An administrator wants to be notified every time a table is dropped from the database. Which type of trigger should be used?** Answer: a DDL trigger, on the `DROP` (table) event.
+
+      3. **What is the difference between an** `AFTER INSERT` **trigger and an** `INSTEAD OF INSERT` **trigger?** Answer: the first runs once the insert has been done; the second runs instead of the insert, which only happens if the trigger carries it out itself.
+
+      4. **Why doesn''t the** `LogID` **column appear in the trigger''s** `INSERT INTO Sales.EmployeeLogs (…)`**?** Answer: it is declared `IDENTITY(1,1)`: SQL Server fills it in automatically (1, 2, 3…).
+
+      5. **What happens if you run** `SELECT * FROM INSERTED;` **in an ordinary query window?** Answer: it does not work: `INSERTED` exists only while a trigger is running.
+
+      6. **What does the log contain after inserting employees 6 then 7?** Answer: two rows: (1, 6, ''New Employee Added = 6'', today''s date) and (2, 7, ''New Employee Added = 7'', today''s date).
+
+      7. **Why does the trigger use** `CAST(EmployeeID AS VARCHAR)`**?** Answer: `EmployeeID` is an integer; without conversion, concatenating it with the text ''New Employee Added = '' would cause a conversion error.
+
+      8. **Write the header of a trigger that logs employee deletions, and say which virtual table to read.** Answer: `CREATE TRIGGER trg_AfterDeleteEmployee ON Sales.Employees AFTER DELETE AS BEGIN … END`, reading the identifiers from the virtual table `DELETED`.
+
+      9. **Where do you find a DML trigger in the SSMS Object Explorer?** Answer: under the table concerned: Tables &gt; `Sales.Employees` &gt; Triggers.'
+  lessons/sb29-s06/title:
+    h: c138d39bf6
+    t: 29.6 Check yourself
+  pdf_chapters/0:
+    h: 4f1d4f92eb
+    t: SQL Bootcamp — 29. Triggers
+  summary:
+    h: 9d264b7c56
+    t: 'A stored procedure has an obvious limitation: someone (or something) has to remember to run it.'
+  title:
+    h: 047708b218
+    t: Triggers

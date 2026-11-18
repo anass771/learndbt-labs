@@ -129,9 +129,9 @@ lessons:
     ```text
     Compiled node 'tmp_this_demo' is:
     select
-        '"practice"."dbt_adnane"."tmp_this_demo"' as full_name,
+        '"practice"."dbt_learner"."tmp_this_demo"' as full_name,
         'practice' as database_name,
-        'dbt_adnane' as schema_name,
+        'dbt_learner' as schema_name,
         'tmp_this_demo' as table_name
     ...
     Compiled node 'tmp_this_demo' is:
@@ -142,7 +142,7 @@ lessons:
         'tmp_this_demo' as table_name
     ```
 
-    The same file gives a different `this` for each target: in dev the mart goes to `dbt_adnane`, in prod to `marts` (your `generate_schema_name` macro from Chapter 10 decides). You already use `this` in the marts post-hook `analyze {{ this }}`. In Chapter 14 (Incremental models) you will write `select max(loaded_at) from {{ this }}` to read the rows that are already in the table.
+    The same file gives a different `this` for each target: in dev the mart goes to `dbt_learner`, in prod to `marts` (your `generate_schema_name` macro from Chapter 10 decides). You already use `this` in the marts post-hook `analyze {{ this }}`. In Chapter 14 (Incremental models) you will write `select max(loaded_at) from {{ this }}` to read the rows that are already in the table.
 
     ## Two renderings: parsing, then execution
 
@@ -208,7 +208,7 @@ lessons:
     jaffle_dbt.marts.tmp_comment_demo
     ```
 
-    `dim_customers` is a parent, because the `ref` inside the SQL comment `--` was rendered. `fct_orders` is not a parent: the Jinja comment `{# #}` is removed before anything else happens. The compiled SQL even contains the full table name in the SQL comment: `-- old version: select * from "practice"."dbt_adnane"."dim_customers"`.
+    `dim_customers` is a parent, because the `ref` inside the SQL comment `--` was rendered. `fct_orders` is not a parent: the Jinja comment `{# #}` is removed before anything else happens. The compiled SQL even contains the full table name in the SQL comment: `-- old version: select * from "practice"."dbt_learner"."dim_customers"`.
 
     > [!TRAP]
     >
@@ -300,7 +300,7 @@ lessons:
     ```text
     ...
     Compiled inline node is:
-    select cast( / 100 as decimal(16, 2)) as amount from "practice"."dbt_adnane"."stg_stripe__payments"
+    select cast( / 100 as decimal(16, 2)) as amount from "practice"."dbt_learner"."stg_stripe__payments"
     ```
 
     dbt does not complain. The error appears only when the warehouse reads the SQL (`dbt show` or `dbt run`): `Parser Error: syntax error at or near "/"`. This is why you always read the compiled SQL when a database error makes no sense.
@@ -581,7 +581,7 @@ lessons:
     ...
         sum(case when payment_method = 'gift_card' then amount else 0 end) as gift_card_amount
 
-    from "practice"."dbt_adnane"."stg_stripe__payments"
+    from "practice"."dbt_learner"."stg_stripe__payments"
     group by order_id
     ```
 
@@ -1273,7 +1273,7 @@ lessons:
     select "customer_id",
       "first_name",
       "last_name",
-      "country" from "practice"."dbt_adnane"."stg_jaffle_shop__customers"
+      "country" from "practice"."dbt_learner"."stg_jaffle_shop__customers"
     ```
 
     `star` reads the columns of the relation in the warehouse (so the relation must exist) and writes the list without the excluded ones.
@@ -1673,7 +1673,7 @@ lessons:
     > **Step 4. Compare with the reference.** You added the reference repository as a remote in [Chapter 6](/app/modules/c06-first-project), so skip the first command (if you run it again, Git says `error: remote reference already exists.`). Download the tags again under the prefix `ref-`, and compare:
     >
     > ```bash
-    > $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6
+    > $ git remote add reference ~/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6
     > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
     > $ git diff ref-ch11 --stat
     > $ git diff ref-ch10 ref-ch11 --stat      # what the reference changed in this chapter
@@ -2030,10 +2030,10 @@ quiz:
     type: single
     options:
     - '`fct_orders`'
-    - '`"practice"."dbt_adnane"."fct_orders"`'
+    - '`"practice"."dbt_learner"."fct_orders"`'
     - '`ref(''fct_orders'')`'
     - '`"practice"."marts"."fct_orders"`'
-    prompt: In the dev target (schema `dbt_adnane`, database `practice`), what does `{{ this }}` render inside `fct_orders`, whose `generate_schema_name` keeps everything in the target schema in dev?
+    prompt: In the dev target (schema `dbt_learner`, database `practice`), what does `{{ this }}` render inside `fct_orders`, whose `generate_schema_name` keeps everything in the target schema in dev?
     answer:
     - 1
     explanation: '`this` is the full relation name: database, schema, identifier. A is only `this.identifier`. C: `this` is not a `ref`. D would be the prod schema with this project’s `generate_schema_name`.'

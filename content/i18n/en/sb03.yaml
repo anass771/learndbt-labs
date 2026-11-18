@@ -1,0 +1,677 @@
+# Translation of sb03 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb03
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 467b27cf5f
+    t: 3.1 Getting the course materials
+  intro/objectives/1:
+    h: 8022427a34
+    t: '3.2 Installing the server: SQL Server Express'
+  intro/objectives/2:
+    h: 6786d399a9
+    t: '3.3 Installing the client: SQL Server Management Studio (SSMS)'
+  intro/objectives/3:
+    h: ddee2370b2
+    t: 3.4 Connecting to the server
+  intro/objectives/4:
+    h: 1c2119700d
+    t: 3.5 Creating the course databases from the scripts
+  intro/objectives/5:
+    h: eeb518b053
+    t: '3.6 Second method: restoring a backup (AdventureWorks example)'
+  intro/objectives/6:
+    h: 12e2c3eebb
+    t: 3.7 Extras from the setup guide
+  intro/objectives/7:
+    h: f1d34b4be0
+    t: '3.8 Wrap-up: everything is ready'
+  lessons/sb03-s00/body:
+    h: 53580b28b8
+    t: 'This chapter is hands-on: by the end, your computer should be ready for all the exercises of the course. There are three things to set up, and it helps to understand the role of each one before you start clicking.
+
+
+      | Item | Role | What you install |
+
+      | --- | --- | --- |
+
+      | The server | The engine that stores the databases and runs the queries (the DBMS from chapter 2) | SQL Server Express |
+
+      | The client | The program in which you write your queries and read the results | SQL Server Management Studio (SSMS) |
+
+      | The data | The practice databases | `MyDatabase` and `SalesDB` |
+
+
+      ![L''environnement du cours : un client (SSMS) qui dialogue avec un serveur (SQL Server Express) contenant les deux bases d''exercice.](/bootcamp/figs/deb-010.png)
+
+
+      *The course environment: a client (SSMS) that talks to a server (SQL Server Express) containing the two practice databases.*
+
+
+      These notes follow the path of the video, which was recorded on Windows. The PDF guide provided with the materials ("SETUP GUIDE - read me first") complements the video: more recent screens, other systems, troubleshooting. Its additions are pointed out along the way and summarized at the end of the chapter.'
+  lessons/sb03-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb03-s01/body:
+    h: cc7038bb72
+    t: '## The steps
+
+
+      1. Open the link given in the video description. It leads to the website of the instructor''s newsletter. Subscribing (a weekly letter about his content and projects) is optional.
+
+      2. In the site menu, click **Downloads**. The page lists the materials for his various courses.
+
+      3. Choose **SQL Ultimate Course**. You land on a page that gathers all the useful links for the course: materials, SQL Server Express, SSMS, AdventureWorks.
+
+      4. Click the first link, the most important one: the download of the *course materials*. The same files are also available in the instructor''s Git repository, if you prefer.
+
+      5. Store the downloaded folder in a safe place on your computer, then open it.
+
+
+      ## What the folder contains
+
+
+      | Folder | Content | Purpose |
+
+      | --- | --- | --- |
+
+      | `00_setup` | The setup guide as a PDF, and a "one-click" start for Mac (Docker) | Read it first if you are not on Windows or if a screen differs from the video |
+
+      | `01_datasets` | The course data: the databases you practice on | Used to create the databases (section 3.5) |
+
+      | `02_docs` | The documentation: all the slides and diagrams shown in the video, as PDFs | Your visual notes, chapter by chapter |
+
+      | `03_scripts` | All the SQL code written during the course, one file per chapter | To replay the queries without retyping them |
+
+
+      The video presents the three folders for data, documentation and scripts; the `00_setup` folder was added since then.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > According to the guide, every script in `03_scripts` that works on a database starts with a `USE` line that names that database: so you always know which database a query must be run against.'
+  lessons/sb03-s01/title:
+    h: 467b27cf5f
+    t: 3.1 Getting the course materials
+  lessons/sb03-s02/body:
+    h: 88ef30e34a
+    t: "## Which edition should you choose?\n\nThe \"SQL Server Express\" link on the course page opens Microsoft's website. The top of the page offers SQL Server on Azure (Microsoft's cloud) or as a local installation (*on-premises*): that is not what we are looking for. You need to scroll down to the two free editions.\n\n| Edition | Price | Content | Installation |\n| --- | --- | --- | --- |\n| Developer | Free | All the features and services of SQL Server | A bit more complicated |\n| **Express** (the course's choice) | Free | Everything you need to learn and practice SQL | Quick and very simple |\n\nBoth are suitable; for us, the only real difference is how easy they are to install. The course therefore goes with Express.\n\n## The steps\n\n1. Under the Express edition, click **Download now**. The downloaded file is very small: it is just a launcher.\n\n2. Run this file. The installer offers three modes:\n\n   - **Basic**: the simplest and fastest;\n   - **Custom**: to decide for yourself what gets downloaded and installed;\n   - **Download Media**: download now, install later.\n\n   Choose **Basic**.\n\n3. Accept the license terms.\n\n4. Click **Install**. The program installs the engine, the drivers, etc. This takes a few minutes.\n\n5. On the final screen, note the name of your server (in the form `localhost\\SQLEXPRESS`) and the **Install SSMS** button, which leads to the next step.\n\n> [!IDEA|Key takeaway]\n>\n> The video shows SQL Server 2022. According to the guide, the download page now offers version 2025, which works the same way. After installation, your Windows account is the administrator of this SQL server."
+  lessons/sb03-s02/title:
+    h: 8022427a34
+    t: '3.2 Installing the server: SQL Server Express'
+  lessons/sb03-s03/body:
+    h: 2b2da61fa7
+    t: 'The server is running, but it has no screen for writing queries. You need a client: SSMS, Microsoft''s free tool.
+
+
+      1. Click **Install SSMS** at the end of the previous installation, or use the "SQL Server Management Studio" link on the course page. Both lead to the same Microsoft page.
+
+      2. Scroll down the page to the free download link for SQL Server Management Studio (SSMS) and click it.
+
+      3. Run the downloaded file. The first question is about the installation location: keep the default value.
+
+      4. Click **Install** and wait for the completion message (*Setup completed*).
+
+      5. Click **Close**.
+
+      6. To start the tool: open the Start menu, type "SQL Server" and choose **SQL Server Management Studio**.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The guide points out that the SSMS installer may offer additional components: none of them is needed for the course.'
+  lessons/sb03-s03/title:
+    h: 6786d399a9
+    t: '3.3 Installing the client: SQL Server Management Studio (SSMS)'
+  lessons/sb03-s04/body:
+    h: 70ed532945
+    t: 'At startup, SSMS displays a connection window: it asks which server to connect to. That server is the one you have just installed, SQL Server Express.
+
+
+      | Field | Value to enter | Explanation |
+
+      | --- | --- | --- |
+
+      | Server type | **Database Engine** | The list contains other Microsoft services (Reporting Services, etc.); keep the database engine |
+
+      | Server name | `NOM-DU-PC\SQLEXPRESS` | The name of your computer (different from the instructor''s) followed by `\SQLEXPRESS`, the name of the installed server |
+
+      | Authentication | **Windows Authentication** | The other option is *SQL Server Authentication* (a login and password specific to SQL Server). With Windows authentication, your Windows session serves as your identity |
+
+      | User name | Filled in automatically | In the form `nom-du-pc\utilisateur-windows` |
+
+      | Encryption | **Mandatory** | Check it if the connection fails |
+
+      | Trust server certificate | **Checked** | Without this box, you get a certificate error |
+
+
+      1. Check the fields above.
+
+      2. Click **Connect**.
+
+      3. The server appears on the left, in the *Object Explorer*.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Don''t know the name of your PC or your user? Search for `cmd` in Windows search, open the command prompt and type `whoami`. The answer has the form `nom-du-pc\utilisateur`: exactly what SSMS displays in the user field.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > If the connection fails, the first thing to do is to check the two settings at the bottom: encryption set to *Mandatory* and the *Trust server certificate* box checked. The guide adds three cases: with recent versions of SSMS (21 and later), a window first offers to sign in to an account, which is unnecessary (link *Skip and add accounts later*); the server name field may be empty, in which case you just type `localhost\SQLEXPRESS`; and error 26 (server not found) means that the SQL Server service is not started or that the name is wrong.'
+  lessons/sb03-s04/title:
+    h: ddee2370b2
+    t: 3.4 Connecting to the server
+  lessons/sb03-s05/body:
+    h: 5bf555eb6f
+    t: 'The server and the client are in place, but the server is empty: if you expand the **Databases** folder in the Object Explorer, none of the course databases is there. What remains is to create the databases and load the data into them.
+
+
+      ## What is in the data folder
+
+
+      The `01_datasets` folder contains one subfolder per database engine: SQL Server, MySQL and PostgreSQL (plus a folder of CSV files). The same data is provided for each engine, which lets you follow the course with MySQL or PostgreSQL if you insist. The course itself uses SQL Server: open `00_sql-server`. It contains four files.
+
+
+      | File | Type | Used to |
+
+      | --- | --- | --- |
+
+      | `init-sqlserver-mydatabase.sql` | SQL script | Create `MyDatabase` (method 1) |
+
+      | `init-sqlserver-salesdb.sql` | SQL script | Create `SalesDB` (method 1) |
+
+      | `MyDatabase.bak` | Backup | Restore `MyDatabase` (method 2) |
+
+      | `SalesDB.bak` | Backup | Restore `SalesDB` (method 2) |
+
+
+      The course relies on two databases: `MyDatabase`, which is very simple, and `SalesDB`, which has more tables. In SQL Server, there are several ways to create a database; the instructor shows two. The first, and simplest, is to run a script: a file with the `.sql` extension filled with SQL statements.
+
+
+      ## Creating MyDatabase
+
+
+      1. Open the `init-sqlserver-mydatabase.sql` file and copy all of its content.
+
+      2. In SSMS, click **New Query** in the top bar. An empty input area opens in the center.
+
+      3. Paste the code into this area.
+
+      4. Click **Execute** (or press F5). No error message should appear.
+
+      5. The database is not yet visible on the left: the display needs to be refreshed. Right-click **Databases**, then **Refresh**. `MyDatabase` appears.
+
+      6. Expand `MyDatabase`, then **Tables**: you see the two tables, `customers` and `orders`.
+
+      7. To look at the data, right-click `customers` and choose **Select Top 1000 Rows**.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The guide suggests a variant that avoids copy-pasting: in SSMS, menu **File &gt; Open &gt; File**, then select the script. This is also the solution if double-clicking opens the `.sql` file in Notepad.
+
+
+      ## What does this script do?
+
+
+      The script runs, in order, the families of commands seen in chapter 2:
+
+
+      1. it deletes the `MyDatabase` database if it already exists, in order to start from a clean state;
+
+      2. it creates the database (`CREATE DATABASE`) and switches to it (`USE`);
+
+      3. it creates the two tables (`CREATE TABLE`, DDL);
+
+      4. it inserts the rows into them (`INSERT`, DML).
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > A consequence of the first point: running the script again erases everything you may have changed in `MyDatabase` and restores the original data. This is handy for starting over after a mistake, but don''t do it by accident.
+
+
+      ## The result: the data in MyDatabase
+
+
+      The **Select Top 1000 Rows** command writes and runs a query like this one for you (at most the first 1000 rows):
+
+
+      ```sql
+
+      SELECT TOP (1000) id, first_name, country, score
+
+      FROM MyDatabase.dbo.customers;
+
+      ```
+
+
+      The `customers` table contains five customers:
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      The same operation on `orders` shows four orders:
+
+
+      | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- |
+
+      | 1001 | 1 | 2021-01-11 | 35 |
+
+      | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+      | 1004 | 6 | 2021-08-31 | 10 |
+
+
+      In the name `MyDatabase.dbo.customers`, you can recognize the hierarchy from chapter 2: database, schema, table. `dbo` is the default schema of SQL Server, used when you do not create another one.
+
+
+      ## The SSMS interface
+
+
+      The instructor uses this first result to describe the screen, which has four areas.
+
+
+      ![Les quatre zones de SQL Server Management Studio.](/bootcamp/figs/deb-011.png)
+
+
+      *The four areas of SQL Server Management Studio.*
+
+
+      | Area | Location | What it is for |
+
+      | --- | --- | --- |
+
+      | Object Explorer | On the left | See the whole structure, from the server to the databases and then the tables |
+
+      | Menu and icons | At the top | Open a new query, run it, etc. |
+
+      | SQL editor | In the center | Write the SQL code |
+
+      | Output | At the bottom, below the editor | After execution: the data returned (*Results*) or the database''s messages (*Messages*) |
+
+
+      ## Creating SalesDB
+
+
+      The procedure is the same with the second script.
+
+
+      1. Open `init-sqlserver-salesdb.sql` and copy all of its content.
+
+      2. In SSMS, click **New Query** again and paste the code.
+
+      3. Click **Execute**: no error.
+
+      4. Right-click **Databases**, **Refresh**: `SalesDB` appears.
+
+      5. Expand `SalesDB` then **Tables**: five tables, all stored in the `Sales` schema.
+
+      6. Check the content: right-click `Sales.Orders`, **Select Top 1000 Rows**.
+
+
+      | Table | Content | Number of rows |
+
+      | --- | --- | --- |
+
+      | `Sales.Customers` | The customers | 5 |
+
+      | `Sales.Employees` | The employees (salespeople) | 5 |
+
+      | `Sales.Products` | The products | 5 |
+
+      | `Sales.Orders` | The orders | 10 |
+
+      | `Sales.OrdersArchive` | The old, archived orders | 10 |
+
+
+      Here are the orders in `Sales.Orders` (the address columns `ShipAddress` and `BillAddress` and the `CreationTime` column are left out here to fit on the page):
+
+
+      | OrderID | ProductID | CustomerID | SalesPersonID | OrderDate | ShipDate | OrderStatus | Quantity | Sales |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 101 | 2 | 3 | 2025-01-01 | 2025-01-05 | Delivered | 1 | 10 |
+
+      | 2 | 102 | 3 | 3 | 2025-01-05 | 2025-01-10 | Shipped | 1 | 15 |
+
+      | 3 | 101 | 1 | 5 | 2025-01-10 | 2025-01-25 | Delivered | 2 | 20 |
+
+      | 4 | 105 | 1 | 3 | 2025-01-20 | 2025-01-25 | Shipped | 2 | 60 |
+
+      | 5 | 104 | 2 | 5 | 2025-02-01 | 2025-02-05 | Delivered | 1 | 25 |
+
+      | 6 | 104 | 3 | 5 | 2025-02-05 | 2025-02-10 | Delivered | 2 | 50 |
+
+      | 7 | 102 | 1 | 1 | 2025-02-15 | 2025-02-27 | Delivered | 2 | 30 |
+
+      | 8 | 101 | 4 | 3 | 2025-02-18 | 2025-02-27 | Shipped | 3 | 90 |
+
+      | 9 | 101 | 2 | 3 | 2025-03-10 | 2025-03-15 | Shipped | 2 | 20 |
+
+      | 10 | 102 | 3 | 5 | 2025-03-15 | 2025-03-20 | Shipped | 0 | 60 |
+
+
+      If these rows are displayed, everything works. `MyDatabase` and `SalesDB` are the two databases used throughout the training; the instructor presents `SalesDB` as the intermediate-level database.
+
+
+      | Database | Tables | Chapters where it is used (according to the guide) |
+
+      | --- | --- | --- |
+
+      | `MyDatabase` | `customers`, `orders` | SELECT, DDL, DML, filters, joins, string functions, aggregate functions |
+
+      | `SalesDB` | `Sales.Customers`, `Sales.Employees`, `Sales.Products`, `Sales.Orders`, `Sales.OrdersArchive` | Everything else, from set operators up to the chapter on AI |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > In SSMS, run only the scripts from the `00_sql-server` folder. Those in the MySQL and PostgreSQL folders are written for other engines: in SSMS, they cause syntax errors or the message "Database ''MyDatabase'' does not exist".'
+  lessons/sb03-s05/title:
+    h: 1c2119700d
+    t: 3.5 Creating the course databases from the scripts
+  lessons/sb03-s06/body:
+    h: e0ffef7a6d
+    t: 'Nothing stops you from also practicing on other databases. The instructor mentions AdventureWorks, a sample database published by Microsoft, which he likes a lot. He uses it to show the second way to create a database: **restoring** a backup file, with the `.bak` extension. A backup is a complete copy of a database (structure and data); restoring it means recreating that database on your server.
+
+
+      ![Les deux façons de créer une base dans SQL Server montrées dans le cours.](/bootcamp/figs/deb-012.png)
+
+
+      *The two ways to create a database in SQL Server shown in the course.*
+
+
+      ## Downloading AdventureWorks
+
+
+      The "AdventureWorks" link on the course page leads to a Microsoft page that offers three variants of the database.
+
+
+      | Variant | Characteristics |
+
+      | --- | --- |
+
+      | OLTP | The most complex: many tables, designed for day-to-day transactions |
+
+      | Data Warehouse | A data warehouse, very pleasant for doing analysis |
+
+      | Lightweight | The simplest, slimmed-down version |
+
+
+      The instructor downloads the **Data Warehouse** variant. The resulting file has the `.bak` extension.
+
+
+      ## Putting the file in the right place
+
+
+      SQL Server looks for its backups in a specific folder, whose path depends on where the server was installed. On the instructor''s machine:
+
+
+      ```text
+
+      C:\Program Files\Microsoft SQL Server\MSSQL16.SQLEXPRESS\MSSQL\Backup
+
+      ```
+
+
+      It is into this `Backup` folder that you must copy all the `.bak` files to restore. According to the guide, the folder is named `MSSQL16.SQLEXPRESS` for SQL Server 2022 and `MSSQL17.SQLEXPRESS` for SQL Server 2025.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > This copy is not optional. The guide explains why: SQL Server is not allowed to read your Downloads folder. If the file stays there, it does not appear in the restore window, or you get "Access is denied".
+
+
+      ## Restoring the database
+
+
+      1. In the Object Explorer, right-click **Databases** and choose **Restore Database**.
+
+      2. In the **Source** section, there are two choices: *Database* (selected by default) and *Device*. Select **Device**, since you are importing from a file.
+
+      3. Click the three-dot button (**…**) on the right.
+
+      4. Click **Add**. The window opens directly on the SQL Server backup folder.
+
+      5. Select the AdventureWorks file, then confirm with **OK**.
+
+      6. Click **OK** again, then one last time **OK** to start the restore.
+
+      7. A message confirms that the database was restored successfully.
+
+      8. If it does not appear on the left, refresh (right-click **Databases**, **Refresh**). You can then expand its many tables and browse them with **Select Top 1000 Rows**.
+
+
+      The server now contains three databases, but the course relies only on the first two. This second method is also a fallback: if, for whatever reason, a script does not work on your machine, you can restore `MyDatabase.bak` and `SalesDB.bak` in the same way.
+
+
+      |   | Method 1: script | Method 2: restore |
+
+      | --- | --- | --- |
+
+      | File | `.sql` | `.bak` |
+
+      | Principle | The server runs the statements that create the tables and data | The server copies a ready-made database |
+
+      | Action | New Query, paste, Execute | Copy into `Backup`, then Restore Database |
+
+      | Limitation (guide) | Works on all versions of SQL Server | A backup can be restored on the same version or a newer one, never an older one |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > Details from the guide: the course backups come from SQL Server 2022; on version 2019 or earlier, you must use the scripts. For AdventureWorks, the file to take is `AdventureWorksDW2022.bak` (the data warehouse, which contains the `FactInternetSales` table) and not `AdventureWorks2022.bak`; it will be used in the chapter on indexes.'
+  lessons/sb03-s06/title:
+    h: eeb518b053
+    t: '3.6 Second method: restoring a backup (AdventureWorks example)'
+  lessons/sb03-s07/body:
+    h: a5ae1b37ed
+    t: 'These points are not in the video; they come from the PDF guide in the `00_setup` folder.
+
+
+      ## Which path for your computer?
+
+
+      | Computer | Path | Same screens as the video? | Cost |
+
+      | --- | --- | --- | --- |
+
+      | Windows | SQL Server Express + SSMS (this chapter) | Yes | Free |
+
+      | Mac | SQL Server in Docker, queries in Visual Studio Code | No, but the SQL is identical | Free |
+
+      | Mac | Windows in Parallels, then the Windows path | Yes | About 100 dollars a year (14-day trial), plus a Windows license |
+
+      | Windows or Mac | MySQL or PostgreSQL instead of SQL Server | No, and some queries differ | Free |
+
+
+      The guide''s advice: on Windows, the first path; on Mac, Docker; Parallels only if you want SSMS exactly as in the video and your Mac has 16 GB of memory.
+
+
+      ## On Mac with Docker, in short
+
+
+      SQL Server does not install on macOS, and SSMS only exists for Windows. Docker runs SQL Server in a small container.
+
+
+      1. Install Docker Desktop (the Apple chip version), start it and leave it open.
+
+      2. In its settings, **General** tab, choose *Apple Virtualization framework* and enable **Rosetta** emulation (SQL Server is only published for Intel processors).
+
+      3. Install Visual Studio Code and its **SQL Server (mssql)** extension from Microsoft.
+
+      4. In the materials, open `00_setup/mac-docker` and double-click `start.command`. If macOS blocks the file: System Settings, Privacy & Security, **Open Anyway**, then try again.
+
+      5. Be patient: the first start downloads SQL Server and creates the two databases from the course scripts.
+
+      6. In Visual Studio Code, add a connection: server `localhost`, port `1433`, trusted server certificate, *SQL Login* authentication, user `sa`, with the password given in the guide.
+
+
+      ## With MySQL or PostgreSQL
+
+
+      It is possible, but the guide recommends SQL Server, the only engine on which all the queries in the video work as they are. Most of the course still applies elsewhere (`SELECT`, filters, joins, set operators, `CASE`, aggregations, window functions, subqueries, CTEs, views). A few spellings change, for example:
+
+
+      | SQL Server (the course) | MySQL | PostgreSQL |
+
+      | --- | --- | --- |
+
+      | `SELECT TOP 3 * FROM t` | `SELECT * FROM t LIMIT 3` | `SELECT * FROM t LIMIT 3` |
+
+      | `GETDATE()` | `NOW()` | `NOW()` |
+
+      | `ISNULL(a, b)` | `IFNULL(a, b)` | `COALESCE(a, b)` |
+
+      | `LEN(s)` | `CHAR_LENGTH(s)` | `LENGTH(s)` |
+
+      | `''a'' + ''b''` | `CONCAT(''a'', ''b'')` | `''a'' || ''b''` |
+
+      | `Sales.Customers` | `customers` (no schemas within a database) | `sales.customers` |
+
+
+      The chapters on stored procedures, triggers, indexes, partitions and execution plans are specific to SQL Server: the ideas carry over, the syntax does not.
+
+
+      ## If something goes wrong
+
+
+      | Symptom | Cause | Solution |
+
+      | --- | --- | --- |
+
+      | Certificate error when connecting | SSMS encrypts the connection | Check *Trust Server Certificate* |
+
+      | Error 26, server not found | SQL Server stopped, or wrong name | Start the "SQL Server (SQLEXPRESS)" service in Windows Services; with the Developer edition, the server name is simply `localhost` |
+
+      | Msg 262, `CREATE DATABASE` denied | Your Windows account is not an administrator of this SQL server | Use the account that installed SQL Server, or get added to the *sysadmin* role |
+
+      | Msg 911 or many syntax errors | MySQL or PostgreSQL script run in SSMS | Use the scripts from `00_sql-server` |
+
+      | The `.bak` file is invisible or "Access is denied" | File left in Downloads | Copy it into the `Backup` folder |
+
+      | Msg 3169, incompatible backup | SQL Server older than 2022 | Use the scripts, or install version 2022 or 2025 |
+
+      | "DATETRUNC is not a recognized built-in function name" | SQL Server older than 2022 | Install version 2022 or later |
+
+      | Cannot install anything | No administrator rights on the computer | Ask the IT department, or use a personal computer |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > A later lesson also imports the CSV files from the `03_csv-files` folder. The guide advises watching it as a demonstration, but building your databases with the scripts or the backups: a CSV file does not distinguish an empty text from a `NULL`, and the lessons on `NULL` need that difference.'
+  lessons/sb03-s07/title:
+    h: 12e2c3eebb
+    t: 3.7 Extras from the setup guide
+  lessons/sb03-s08/body:
+    h: 912df861e6
+    t: 'Checklist before moving on:
+
+
+      - SQL Server Express is running on your computer: this is the server;
+
+      - SSMS is installed and connected: this is the client, which you will use to talk to the server;
+
+      - `MyDatabase` (2 tables) and `SalesDB` (5 tables) appear in the Object Explorer and display their rows;
+
+      - you know two ways to create a database: running a script, restoring a backup.
+
+
+      The first chapter of the roadmap (introduction and installation) is complete. The next one starts the real work in SQL: querying data with `SELECT`.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - The environment comes down to three items: a **server** (SQL Server Express), a **client** (SSMS) and **databases** (`MyDatabase`, `SalesDB`).
+
+      - Installing the server: Express edition, **Basic** mode. Connection: `NOM-DU-PC\SQLEXPRESS`, *Database Engine*, *Windows Authentication*, *Trust server certificate* box checked.
+
+      - Method 1: paste a `.sql` script into **New Query**, **Execute**, then **Refresh** on **Databases**.
+
+      - Method 2: copy the `.bak` into the `Backup` folder, then **Restore Database** &gt; **Device** &gt; **…** &gt; **Add**.
+
+      - SSMS: Object Explorer on the left, menu at the top, SQL editor in the center, results and messages at the bottom.
+
+      - **Select Top 1000 Rows** (right-click a table) is the fastest way to see its content.'
+  lessons/sb03-s08/title:
+    h: f1d34b4be0
+    t: '3.8 Wrap-up: everything is ready'
+  lessons/sb03-s09/body:
+    h: 9a1b27a7b3
+    t: '1. **What is the difference between SQL Server Express and SSMS?** Answer: SQL Server Express is the server, that is, the engine that stores the databases and runs the queries. SSMS is the client: the interface where you write the queries and read the results.
+
+      2. **What do the** `01_datasets`**,** `02_docs` **and** `03_scripts` **folders contain?** Answer: the data and practice databases; the course slides and diagrams; all the SQL code written during the course.
+
+      3. **Why choose the Express edition rather than Developer, and which installation mode should you pick?** Answer: both are free, but Express installs faster and more simply while being enough for learning. You choose the **Basic** mode.
+
+      4. **What do you enter in the SSMS connection window?** Answer: type *Database Engine*; server name `NOM-DU-PC\SQLEXPRESS`; *Windows Authentication*; encryption *Mandatory* and the *Trust server certificate* box checked.
+
+      5. **How do you find the name of your PC and your Windows user?** Answer: open the command prompt (`cmd`) and type `whoami`.
+
+      6. **You ran the** `MyDatabase` **script without errors, but the database does not appear on the left. What should you do?** Answer: right-click **Databases**, then **Refresh**: the Object Explorer does not refresh by itself.
+
+      7. **Exercise: display the content of the** `orders` **table in** `MyDatabase`**. How many rows do you get, and what is the amount of order 1003?** Answer: expand `MyDatabase` &gt; **Tables**, right-click `orders`, **Select Top 1000 Rows**. Four rows; order 1003 is worth 20.
+
+      8. **How many tables does** `SalesDB` **contain, and in which schema are they?** Answer: five (`Customers`, `Employees`, `Products`, `Orders`, `OrdersArchive`), in the `Sales` schema.
+
+      9. **Describe the steps to restore a** `.bak` **file.** Answer: copy the file into the SQL Server `Backup` folder; right-click **Databases** &gt; **Restore Database**; choose **Device**; **…** button; **Add**; select the file; confirm with **OK** three times; refresh.
+
+      10. **What happens if you run the** `init-sqlserver-mydatabase.sql` **script again after changing data?** Answer: the script deletes the database and then recreates it; your changes are lost and the original data is restored.'
+  lessons/sb03-s09/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: c1cc78f1c2
+    t: SQL Bootcamp — 3. Installing and setting up the environment
+  summary:
+    h: f1e6e6ad2e
+    t: 'This chapter is hands-on: by the end, your computer should be ready for all the exercises of the course.'
+  title:
+    h: c0ad7c6bb8
+    t: Installing and setting up the environment

@@ -1,0 +1,413 @@
+# Translation of sb20 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb20
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 0e7017ce33
+    t: '20.1 Ranking data: two approaches'
+  intro/objectives/1:
+    h: fffe980456
+    t: 20.2 Common syntax of ranking functions
+  intro/objectives/2:
+    h: 71f2d7b76a
+    t: '20.3 ROW_NUMBER: a unique number for each row'
+  intro/objectives/3:
+    h: 8379c49023
+    t: '20.4 RANK: shared ties, with gaps'
+  intro/objectives/4:
+    h: ce2b86e4f1
+    t: '20.5 DENSE_RANK: shared ties, without gaps'
+  intro/objectives/5:
+    h: 21f6f423d8
+    t: 20.6 Comparing ROW_NUMBER, RANK and DENSE_RANK
+  intro/objectives/6:
+    h: 117c190c30
+    t: '20.7 Use case: Top N analysis'
+  intro/objectives/7:
+    h: 56391bc907
+    t: '20.8 Use case: Bottom N analysis'
+  lessons/sb20-s00/body:
+    h: b86685279c
+    t: 'After the windowed aggregate functions (`SUM`, `AVG`, `COUNT`… with `OVER`), we move on to the second family of window functions: the **ranking functions**. Their role is simple to state: give each row of a window a **position** (a rank) relative to the other rows. The third family, the value functions (`LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE`), is the subject of the next chapter.
+
+
+      ![Les trois familles de fonctions de fenêtrage ; ce chapitre traite les six fonctions de classement.](/bootcamp/figs/int-102.png)
+
+
+      *The three families of window functions; this chapter covers the six ranking functions.*'
+  lessons/sb20-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb20-s01/body:
+    h: c1ffffe397
+    t: '## It all starts with sorting
+
+
+      Ranking means saying "who is first, who is second…". To be able to say it, you first need to know by which criterion and in which direction you compare. That is why the very first thing SQL does before computing a rank is **sort the rows**: for example, the months from the highest to the lowest revenue. Once the list is sorted, all that is left is to read the position of each row. Think of a podium: you cannot hand out the medals until the runners'' times have been put in order.
+
+
+      ![SQL trie d''abord, puis attribue un rang à chaque ligne selon sa position.](/bootcamp/figs/int-103.png)
+
+
+      *SQL sorts first, then gives each row a rank based on its position.*
+
+
+      ## Integer rank or percentage rank
+
+
+      Once the data is sorted, there are two ways to express the position of a row.
+
+
+      - **Integer-based ranking**: each row receives an integer, 1, 2, 3… according to its place in the list. The values are **discrete** and their maximum depends on the number of rows: 5 rows give ranks from 1 to 5, five million rows give ranks up to five million.
+
+      - **Percentage-based ranking**: SQL computes the **relative position** of the row with respect to the whole set, and expresses it as a fraction between 0 and 1. The scale is always the same, whatever the size of the table: it is a **normalized**, **continuous** scale (between 0 and 1, there are infinitely many possible values).
+
+
+      ![Même liste triée, deux façons d''exprimer la position : un entier ou une fraction entre 0 et 1.](/bootcamp/figs/int-104.png)
+
+
+      *Same sorted list, two ways to express the position: an integer or a fraction between 0 and 1.*
+
+
+      ## Which approach for which question?
+
+
+      |   | Integer-based ranking | Percentage-based ranking |
+
+      | --- | --- | --- |
+
+      | Typical question | "What are the 3 best products?" | "Which products are among the top 20% sellers?" |
+
+      | What matters | the place of the row in the list | the place of the row relative to the whole set |
+
+      | Name of the analysis | **Top N / Bottom N** analysis | **distribution** analysis |
+
+      | Functions | `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE` | `CUME_DIST`, `PERCENT_RANK` |
+
+
+      In a Top N analysis, you do not ask what share of the total each product represents: you only want to know who holds the top spots. It is an extremely common need in reports. Distribution analysis, on the other hand, looks at how the values are spread across the whole dataset.'
+  lessons/sb20-s01/title:
+    h: 0e7017ce33
+    t: '20.1 Ranking data: two approaches'
+  lessons/sb20-s02/body:
+    h: 4412d2b779
+    t: 'The six functions follow almost the same rules. Let''s take `RANK` as a model:
+
+
+      ```text
+
+      RANK() OVER (PARTITION BY ProductID ORDER BY Sales)
+
+      ```
+
+
+      - **The function''s parentheses stay empty.** You do not rank "a column": you rank rows according to the order defined in `OVER`. Writing `RANK(Sales)` causes an error.
+
+      - `PARTITION BY` **is optional.** Without it, the whole table forms a single window and the ranking is global; with it, the ranking restarts at 1 in each group.
+
+      - `ORDER BY` **is mandatory.** It makes sense: without sorting, there is no notion of position. An empty window `OVER ()` is rejected.
+
+      - **The frame clause (**`ROWS`**/**`RANGE`**) is not allowed.** You cannot restrict the frame of a ranking function: the rank is always computed relative to the whole partition.
+
+
+      ![Anatomie d''une fonction de classement.](/bootcamp/figs/int-105.png)
+
+
+      *Anatomy of a ranking function.*
+
+
+      ## Summary of the six functions
+
+
+      | Function | What it returns | Argument | PARTITION BY | ORDER BY | Frame |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | `ROW_NUMBER()` | a unique number per row | empty | optional | mandatory | not allowed |
+
+      | `RANK()` | a shared rank for ties, with gaps | empty | optional | mandatory | not allowed |
+
+      | `DENSE_RANK()` | a shared rank for ties, without gaps | empty | optional | mandatory | not allowed |
+
+      | `CUME_DIST()` | the cumulative distribution (share of rows ≤ the current row) | empty | optional | mandatory | not allowed |
+
+      | `PERCENT_RANK()` | the relative rank as a percentage | empty | optional | mandatory | not allowed |
+
+      | `NTILE(n)` | the group number among *n* groups of similar size | **a number** | optional | mandatory | not allowed |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `NTILE` is the only exception: it requires a number between its parentheses (the desired number of groups). An empty `NTILE()` is an error, just like `ROW_NUMBER(1)`.'
+  lessons/sb20-s02/title:
+    h: fffe980456
+    t: 20.2 Common syntax of ranking functions
+  lessons/sb20-s03/body:
+    h: 0106de9a57
+    t: "## The principle\n\n`ROW_NUMBER()` numbers the rows of the window in sort order: 1, 2, 3… up to the last one. Two characteristics define it:\n\n- **each number is unique**: two rows never receive the same rank, **even if their values are identical**. The function simply ignores *ties*;\n- **the sequence has no gaps**: you always go from *k* to *k*+1, without skipping a number.\n\nTake five sales amounts sorted from largest to smallest: 100, 80, 80, 50, 20. With `ROW_NUMBER() OVER (ORDER BY Sales DESC)`, the value 100 gets 1, the first 80 gets 2, the second 80 gets 3 — even though it is worth as much as the previous one —, then 50 gets 4 and 20 gets 5. The result is a continuous sequence of distinct numbers.\n\n| Sales | ROW_NUMBER | Comment |\n| --- | --- | --- |\n| 100 | 1 |   |\n| 80 | 2 | a tie… but two different numbers |\n| 80 | 3 |   |\n| 50 | 4 |   |\n| 20 | 5 |   |\n\n## Demonstration: ranking orders by amount\n\n**Task.** Rank the orders in `Sales.Orders` by their amount, from highest to lowest.\n\nYou start by displaying the useful columns (`OrderID`, `ProductID`, `Sales`); without an explicit sort, SQL Server returns them here in key order, `OrderID`. Then you add the rank column: no argument in the function, no `PARTITION BY` (you rank the whole table), and an `ORDER BY Sales DESC` since you want the largest amount first.\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    ROW_NUMBER() OVER (ORDER BY Sales DESC) AS SalesRank_Row\nFROM Sales.Orders\n```\n\n**What SQL does.** It sorts the ten orders by descending `Sales`, then walks through the sorted list incrementing a counter. The display now follows the window's sort order.\n\n| OrderID | ProductID | Sales | SalesRank_Row |\n| --- | --- | --- | --- |\n| 8 | 101 | 90 | 1 |\n| 4 | 105 | 60 | 2 |\n| 10 | 102 | 60 | 3 |\n| 6 | 104 | 50 | 4 |\n| 7 | 102 | 30 | 5 |\n| 5 | 104 | 25 | 6 |\n| 3 | 101 | 20 | 7 |\n| 9 | 101 | 20 | 8 |\n| 2 | 102 | 15 | 9 |\n| 1 | 101 | 10 | 10 |\n\nOrder 8 (90) is the largest and takes rank 1. Orders 4 and 10 are both worth 60, and yet they get 2 and 3; the same goes for orders 3 and 9 (20), which get 7 and 8. The ranks do go from 1 to 10, with no duplicates and no gaps.\n\n> [!WARNING|Warning]\n>\n> Between two tied rows, nothing guarantees which one comes first: SQL Server may give 2 to order 4 today and to order 10 tomorrow. If the order must be reproducible, add a tie-breaker to the sort, for example `ORDER BY Sales DESC, OrderID`."
+  lessons/sb20-s03/title:
+    h: 71f2d7b76a
+    t: '20.3 ROW_NUMBER: a unique number for each row'
+  lessons/sb20-s04/body:
+    h: 1394db777a
+    t: "## The principle\n\n`RANK()` also gives each row a rank, but it **handles ties**: two rows with the same value receive the same rank. The trade-off is that the next row does not receive the \"next\" rank, but **its actual position** in the list. Some numbers are therefore skipped: the ranking has **gaps**.\n\nLet's take 100, 80, 80, 50, 20 again with `RANK() OVER (ORDER BY Sales DESC)`: 100 is first (1); the two 80s are tied and share rank 2; the 50 row is the fourth in the list, so it gets 4 — rank 3 does not exist; finally 20 gets 5.\n\n| Sales | Position | RANK | Comment |\n| --- | --- | --- | --- |\n| 100 | 1 | 1 |   |\n| 80 | 2 | 2 | tie: shared rank |\n| 80 | 3 | 2 |   |\n| 50 | 4 | 4 | rank 3 is skipped |\n| 20 | 5 | 5 |   |\n\n> [!TIP|Tip]\n>\n> Think of the Olympic Games: if two athletes finish tied for first place, they both receive gold, and the next one receives… bronze. There is no silver medal: that is exactly the \"gap\" of `RANK`.\n\n## Demonstration: the same task with RANK\n\nYou simply add a column by changing the name of the function; the window definition does not change.\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    ROW_NUMBER() OVER (ORDER BY Sales DESC) AS SalesRank_Row,\n    RANK()       OVER (ORDER BY Sales DESC) AS SalesRank_Rank\nFROM Sales.Orders\n```\n\n| OrderID | Sales | SalesRank_Row | SalesRank_Rank |\n| --- | --- | --- | --- |\n| 8 | 90 | 1 | 1 |\n| 4 | 60 | 2 | 2 |\n| 10 | 60 | 3 | 2 |\n| 6 | 50 | 4 | 4 |\n| 7 | 30 | 5 | 5 |\n| 5 | 25 | 6 | 6 |\n| 3 | 20 | 7 | 7 |\n| 9 | 20 | 8 | 7 |\n| 2 | 15 | 9 | 9 |\n| 1 | 10 | 10 | 10 |\n\nReading it: the two orders at 60 share rank 2, then order 6 resumes at 4 (its position) — there is no 3. Further down, the two orders at 20 share rank 7 and order 2 resumes at 9: there is no 8. Notice that, apart from ties, `RANK` matches `ROW_NUMBER`: it always relies on the position number."
+  lessons/sb20-s04/title:
+    h: 8379c49023
+    t: '20.4 RANK: shared ties, with gaps'
+  lessons/sb20-s05/body:
+    h: be957c1461
+    t: "## The principle\n\n`DENSE_RANK()` behaves like `RANK` with ties (shared rank), but **leaves no gaps**: after a group of tied rows, the next row simply receives the next rank in the sequence, not its position. The ranking is \"dense\", compact.\n\nOn 100, 80, 80, 50, 20: 100 → 1; the two 80s → 2; it is on the value 50 that the two functions diverge: `RANK` gave 4, `DENSE_RANK` gives 3; finally 20 → 4.\n\n| Sales | RANK | DENSE_RANK |\n| --- | --- | --- |\n| 100 | 1 | 1 |\n| 80 | 2 | 2 |\n| 80 | 2 | 2 |\n| 50 | **4** | **3** |\n| 20 | 5 | 4 |\n\n## Demonstration: the three functions side by side\n\nHere is the complete query from the course script, which computes the three ranks over the same window:\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    ROW_NUMBER() OVER (ORDER BY Sales DESC) AS SalesRank_Row,\n    RANK()       OVER (ORDER BY Sales DESC) AS SalesRank_Rank,\n    DENSE_RANK() OVER (ORDER BY Sales DESC) AS SalesRank_Dense\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | Sales | SalesRank_Row | SalesRank_Rank | SalesRank_Dense |\n| --- | --- | --- | --- | --- | --- |\n| 8 | 101 | 90 | 1 | 1 | 1 |\n| 4 | 105 | 60 | 2 | 2 | 2 |\n| 10 | 102 | 60 | 3 | 2 | 2 |\n| 6 | 104 | 50 | 4 | 4 | 3 |\n| 7 | 102 | 30 | 5 | 5 | 4 |\n| 5 | 104 | 25 | 6 | 6 | 5 |\n| 3 | 101 | 20 | 7 | 7 | 6 |\n| 9 | 101 | 20 | 8 | 7 | 6 |\n| 2 | 102 | 15 | 9 | 9 | 7 |\n| 1 | 101 | 10 | 10 | 10 | 8 |\n\nObservations:\n\n- all three columns start at 1, but they do not end in the same place;\n- `ROW_NUMBER` and `RANK` end at 10, because they rely on the position of the row (the last one is the tenth);\n- `DENSE_RANK` stops at 8: there were two groups of ties (the 60s and the 20s), and each one \"uses up\" one rank less. The maximum of `DENSE_RANK` is in fact equal to the **number of distinct values** of the sort criterion."
+  lessons/sb20-s05/title:
+    h: ce2b86e4f1
+    t: '20.5 DENSE_RANK: shared ties, without gaps'
+  lessons/sb20-s06/body:
+    h: 7d2b24ac88
+    t: 'The three functions differ on three questions: is the rank unique? are ties handled? are there gaps?
+
+
+      ![Les trois fonctions sur les mêmes données : seule la ligne qui suit l''égalité (50) les départage entre RANK et DENSE_RANK.](/bootcamp/figs/int-106.png)
+
+
+      *The three functions on the same data: only the row that follows the tie (50) separates RANK from DENSE_RANK.*
+
+
+      | Criterion | ROW_NUMBER | RANK | DENSE_RANK |
+
+      | --- | --- | --- | --- |
+
+      | Unique rank | yes | no (shared) | no (shared) |
+
+      | Handles ties | no | yes | yes |
+
+      | Gaps in the ranking | no | yes | no |
+
+      | Maximum value | number of rows | number of rows (at most) | number of distinct values |
+
+
+      ## Which one should you choose?
+
+
+      The choice comes down to two questions: should identical values share the same rank? If not, it is `ROW_NUMBER`. If so, do you accept gaps after a tie? If yes, `RANK`; otherwise, `DENSE_RANK`.
+
+
+      ![Arbre de décision entre ROW_NUMBER, RANK et DENSE_RANK.](/bootcamp/figs/int-107.png)
+
+
+      *Decision tree between ROW_NUMBER, RANK and DENSE_RANK.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor says that, looking back over his real projects, `ROW_NUMBER` is by far the one he uses most often. The following sections show why: Top N, Bottom N, unique identifiers, deduplication.'
+  lessons/sb20-s06/title:
+    h: 21f6f423d8
+    t: 20.6 Comparing ROW_NUMBER, RANK and DENSE_RANK
+  lessons/sb20-s07/body:
+    h: d9605c13bc
+    t: "Top N analysis answers a request that is everywhere in dashboards: \"show me the best\". Decision-makers want to spot the five best customers, the three flagship products, the best category… so they can focus their efforts on what brings in the most.\n\n**Task.** Find, for each product, the highest sale.\n\n## Step 1: ranking within each product\n\nEach product has several orders; you want the maximum *per product*. The words \"for each product\" point to a split: `PARTITION BY ProductID`. Within each partition, you sort by `Sales DESC` so that the largest sale takes rank 1.\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    ROW_NUMBER() OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS RankByProduct\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | Sales | RankByProduct |\n| --- | --- | --- | --- |\n| 8 | 101 | 90 | 1 |\n| 3 | 101 | 20 | 2 |\n| 9 | 101 | 20 | 3 |\n| 1 | 101 | 10 | 4 |\n| 10 | 102 | 60 | 1 |\n| 7 | 102 | 30 | 2 |\n| 2 | 102 | 15 | 3 |\n| 6 | 104 | 50 | 1 |\n| 5 | 104 | 25 | 2 |\n| 4 | 105 | 60 | 1 |\n\nSQL formed four windows (one per product present in the orders: 101, 102, 104, 105). The counter **restarts at 1** at the beginning of each window: product 101 has four orders ranked from 1 to 4, product 102 three, product 104 two and product 105 just one. (Orders 3 and 9 of product 101 are tied; their relative order may vary.)\n\n## Step 2: keeping only the top ones\n\nOnly the rows with rank 1 interest us. Problem: you cannot filter on a window function in the `WHERE` of the same query, because the `WHERE` is evaluated *before* the windows are computed. So you wrap the query in a subquery, and filter outside.\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        OrderID,\n        ProductID,\n        Sales,\n        ROW_NUMBER() OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS RankByProduct\n    FROM Sales.Orders\n) AS TopProductSales\nWHERE RankByProduct = 1\n```\n\n| OrderID | ProductID | Sales | RankByProduct |\n| --- | --- | --- | --- |\n| 8 | 101 | 90 | 1 |\n| 10 | 102 | 60 | 1 |\n| 6 | 104 | 50 | 1 |\n| 4 | 105 | 60 | 1 |\n\nFour products, four rows: the best sale of each one.\n\n![Le schéma type d'une analyse Top N : classer dans une sous-requête, filtrer sur le rang à l'extérieur.](/bootcamp/figs/int-108.png)\n\n*The typical pattern of a Top N analysis: rank in a subquery, filter on the rank outside.*\n\n> [!TIP|Tip]\n>\n> For a \"top 3 per product\", you just replace `= 1` with `<= 3`. And if two tied sales must both appear as \"best sale\", replace `ROW_NUMBER` with `RANK` or `DENSE_RANK`."
+  lessons/sb20-s07/title:
+    h: 117c190c30
+    t: '20.7 Use case: Top N analysis'
+  lessons/sb20-s08/body:
+    h: 008550f62a
+    t: "It is the reverse: you are looking for the weakest performers. When a company wants to cut costs, it examines the products that sell the least, the customers that bring in the least, the least productive employees… This time the focus is on the bottom of the ranking.\n\n**Task.** Find the two customers with the lowest total sales.\n\nThe task combines two things: an **aggregation** (the total per customer) and a **ranking** (the two lowest). You proceed in steps.\n\n## Step 1: the total per customer\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(Sales) AS TotalSales\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | TotalSales |\n| --- | --- |\n| 1 | 110 |\n| 2 | 55 |\n| 3 | 125 |\n| 4 | 90 |\n\nFour customers have placed orders. Breakdown: customer 1 = 20 + 60 + 30; customer 2 = 10 + 25 + 20; customer 3 = 15 + 50 + 60; customer 4 = 90.\n\n## Step 2: ranking the totals\n\nNo partition here (you compare all customers with each other). The sort is on the aggregate itself, `SUM(Sales)`, in **ascending** order (the default) so that the smallest total takes rank 1.\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(Sales)                              AS TotalSales,\n    ROW_NUMBER() OVER (ORDER BY SUM(Sales)) AS RankCustomers\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | TotalSales | RankCustomers |\n| --- | --- | --- |\n| 2 | 55 | 1 |\n| 4 | 90 | 2 |\n| 1 | 110 | 3 |\n| 3 | 125 | 4 |\n\n> [!WARNING|Warning]\n>\n> When you mix a window function and `GROUP BY`, the window can only use columns from the `GROUP BY` or aggregates. `ORDER BY SUM(Sales)` is valid; `ORDER BY Sales` would not be, because the raw column no longer exists after grouping.\n\n## Step 3: filtering\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        CustomerID,\n        SUM(Sales)                              AS TotalSales,\n        ROW_NUMBER() OVER (ORDER BY SUM(Sales)) AS RankCustomers\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS BottomCustomerSales\nWHERE RankCustomers <= 2\n```\n\n| CustomerID | TotalSales | RankCustomers |\n| --- | --- | --- |\n| 2 | 55 | 1 |\n| 4 | 90 | 2 |\n\nCustomers 2 and 4 are the two least profitable.\n\n> [!IDEA|Key takeaway]\n>\n> Top N and Bottom N use exactly the same mechanism; only the sort direction changes (`DESC` for the best, `ASC` for the worst)."
+  lessons/sb20-s08/title:
+    h: 56391bc907
+    t: '20.8 Use case: Bottom N analysis'
+  lessons/sb20-s09/body:
+    h: 78efa54ff1
+    t: "Sometimes you work on a table **without a primary key**, where no column reliably identifies each row. `ROW_NUMBER` then lets you build an identifier on the fly. Such an identifier is valuable for importing or exporting data, doing joins, or splitting a large volume into chunks.\n\n**Task.** Assign a unique identifier to each row of `Sales.OrdersArchive`.\n\nA first `SELECT * FROM Sales.OrdersArchive` shows 10 rows, but `OrderID` is not unique: order 4 appears twice and order 6 three times. So you generate a number, without a partition (you number the whole table), sorting by `OrderID` then `OrderDate` (any reasonable sort would do).\n\n```sql run\nSELECT\n    ROW_NUMBER() OVER (ORDER BY OrderID, OrderDate) AS UniqueID,\n    *\nFROM Sales.OrdersArchive\n```\n\n| UniqueID | OrderID | ProductID | OrderDate | OrderStatus | … |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 1 | 101 | 2024-04-01 | Shipped | … |\n| 2 | 2 | 102 | 2024-04-05 | Shipped | … |\n| 3 | 3 | 101 | 2024-04-10 | Shipped | … |\n| 4 | 4 | 105 | 2024-04-20 | Shipped | … |\n| 5 | 4 | 105 | 2024-04-20 | Delivered | … |\n| 6 | 5 | 104 | 2024-05-01 | Shipped | … |\n| 7 | 6 | 104 | 2024-05-05 | Delivered | … |\n| 8 | 6 | 104 | 2024-05-05 | Delivered | … |\n| 9 | 6 | 101 | 2024-05-05 | Delivered | … |\n| 10 | 7 | 102 | 2024-06-15 | Shipped | … |\n\nTen rows, ten distinct identifiers. (Since the duplicates of the same order have the same `OrderDate`, their order among themselves is not guaranteed.)\n\n## Application: pagination\n\nA sequential identifier opens the door to **pagination**: instead of returning a huge table in a single block, you split it into pages — rows 1 to 100,000, then 100,001 to 200,000, and so on. This speeds up display for users and makes batch exports and loads easier.\n\n```sql run\n-- Exemple : deuxième page de 3 lignes\nSELECT *\nFROM (\n    SELECT ROW_NUMBER() OVER (ORDER BY OrderID, OrderDate) AS UniqueID, *\n    FROM Sales.OrdersArchive\n) AS t\nWHERE UniqueID BETWEEN 4 AND 6\n```"
+  lessons/sb20-s09/title:
+    h: f68505d966
+    t: '20.9 Use case: generating unique identifiers'
+  lessons/sb20-s10/body:
+    h: 7eb2e287b4
+    t: "Duplicates are one of the most frequent data quality problems. `ROW_NUMBER` lets you both **detect** them and produce a **cleaned** result. It is an essential preparation task, for the data engineer as well as the analyst, before any analysis.\n\n**Task.** Identify the duplicate rows in `Sales.OrdersArchive` and return a result without duplicates.\n\n## Reasoning: which row is the right one?\n\nOrder 4 appears twice: a \"Shipped\" version, then a \"Delivered\" version. Clearly, the order has changed and the latest version is the right one. How can you know this systematically? Thanks to the `CreationTime` column, the insertion timestamp: the most recent row is the most up to date. The cleaning rule is therefore: **for each** `OrderID`**, keep the row with the most recent** `CreationTime`.\n\n## Step 1: numbering within each key\n\n```sql run\nSELECT\n    ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime DESC) AS rn,\n    *\nFROM Sales.OrdersArchive\n```\n\nYou partition by what *should* be the primary key, and sort from most recent to oldest. If the data were clean, each partition would contain only one row and `rn` would always be 1. Any `rn` greater than 1 signals a duplicate.\n\n| rn | OrderID | ProductID | OrderStatus | CreationTime |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | 101 | Shipped | 2024-04-01 12:34:56 |\n| 1 | 2 | 102 | Shipped | 2024-04-05 23:22:04 |\n| 1 | 3 | 101 | Shipped | 2024-04-10 18:24:08 |\n| 1 | 4 | 105 | Delivered | 2024-04-20 14:50:33 |\n| **2** | 4 | 105 | Shipped | 2024-04-20 05:50:33 |\n| 1 | 5 | 104 | Shipped | 2024-05-01 14:02:41 |\n| 1 | 6 | 101 | Delivered | 2024-05-12 20:36:55 |\n| **2** | 6 | 104 | Delivered | 2024-05-07 13:22:05 |\n| **3** | 6 | 104 | Delivered | 2024-05-06 15:34:57 |\n| 1 | 7 | 102 | Shipped | 2024-06-16 23:25:15 |\n\nFor order 4, the 14:50 version (Delivered) is more recent than the 05:50 one: it takes `rn = 1`. For order 6, the May 12 row is the most recent; the other two (May 7 and May 6) are old versions.\n\n![Dédoublonnage : rn = 1 désigne la version à conserver, rn &gt; 1 les doublons.](/bootcamp/figs/int-109.png)\n\n*Deduplication: rn = 1 marks the version to keep, rn &gt; 1 the duplicates.*\n\n## Step 2: keeping only the most recent version\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime DESC) AS rn,\n        *\n    FROM Sales.OrdersArchive\n) AS UniqueOrdersArchive\nWHERE rn = 1\n```\n\n| rn | OrderID | ProductID | OrderStatus | CreationTime |\n| --- | --- | --- | --- | --- |\n| 1 | 1 | 101 | Shipped | 2024-04-01 12:34:56 |\n| 1 | 2 | 102 | Shipped | 2024-04-05 23:22:04 |\n| 1 | 3 | 101 | Shipped | 2024-04-10 18:24:08 |\n| 1 | 4 | 105 | Delivered | 2024-04-20 14:50:33 |\n| 1 | 5 | 104 | Shipped | 2024-05-01 14:02:41 |\n| 1 | 6 | 101 | Delivered | 2024-05-12 20:36:55 |\n| 1 | 7 | 102 | Shipped | 2024-06-16 23:25:15 |\n\nSeven rows, a unique `OrderID` for each, and always the most up-to-date version: this result is ready for analysis.\n\n## Variant: extracting the bad rows\n\nIf you do not own the source, it is useful to report the problem to the team that manages it. You just reverse the filter to get the list of records that should never have existed:\n\n```sql\n... WHERE rn > 1;\n```\n\n| rn | OrderID | OrderStatus | CreationTime |\n| --- | --- | --- | --- |\n| 2 | 4 | Shipped | 2024-04-20 05:50:33 |\n| 2 | 6 | Delivered | 2024-05-07 13:22:05 |\n| 3 | 6 | Delivered | 2024-05-06 15:34:57 |\n\nYou can export this list and send it to the source system for correction.\n\n> [!TIP|Tip]\n>\n> A recap of the uses of `ROW_NUMBER` seen here: Top N, Bottom N, unique identifiers and pagination, detecting and removing duplicates. It is one of the functions you will use most in practice."
+  lessons/sb20-s10/title:
+    h: 5dfa8ee8e1
+    t: '20.10 Use case: spotting and removing duplicates'
+  lessons/sb20-s11/body:
+    h: 71b5964b91
+    t: "## The principle\n\n`NTILE(n)` splits the sorted list into *n* groups — called **buckets** — of sizes as close as possible, and returns for each row the number of its bucket (from 1 to *n*). Unlike the other ranking functions, you must give the number of buckets between the parentheses; the `ORDER BY` remains mandatory.\n\n```text\nNTILE(2) OVER (ORDER BY Sales DESC)\n```\n\n## How SQL fills the buckets\n\nBefore assigning the rows, SQL computes the **bucket size**:\n\n**bucket size = number of rows ÷ number of buckets**\n\nThen it walks through the sorted list from top to bottom: it fills bucket 1 up to its capacity, moves on to bucket 2, and so on.\n\n- **Exact division.** Four sales (100, 80, 80, 50) into 2 buckets: 4 ÷ 2 = 2. The first two rows go into bucket 1, the next two into bucket 2. Notice that the two 80s end up in different buckets: `NTILE` does not care about ties, only position counts.\n- **Non-whole division.** Five sales (100, 80, 80, 50, 20) into 2 buckets: 5 ÷ 2 = 2.5. You cannot cut a row in half; you need one bucket of 3 and one bucket of 2. SQL's rule: **the largest buckets come first**. So bucket 1 receives 100, 80, 80 and bucket 2 receives 50 and 20.\n\n![NTILE(2) : division exacte à gauche ; à droite, le reste va aux premiers paquets.](/bootcamp/figs/int-110.png)\n\n*NTILE(2): exact division on the left; on the right, the remainder goes to the first buckets.*\n\nMore precisely, if *N* rows are distributed into *n* buckets, each bucket receives *N* ÷ *n* rows (integer division) and the first *N* mod *n* buckets receive one extra row. The buckets are therefore \"roughly\" equal: never more than one row apart.\n\n## Demonstration: 1, 2, 3, 4 buckets\n\n**Task.** Distribute the orders into groups based on their amount, trying several numbers of buckets.\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    NTILE(1) OVER (ORDER BY Sales)                        AS OneBucket,\n    NTILE(2) OVER (ORDER BY Sales)                        AS TwoBuckets,\n    NTILE(3) OVER (ORDER BY Sales)                        AS ThreeBuckets,\n    NTILE(4) OVER (ORDER BY Sales)                        AS FourBuckets,\n    NTILE(2) OVER (PARTITION BY ProductID ORDER BY Sales) AS TwoBucketByProducts\nFROM Sales.Orders\n```\n\nReasoning for the 10 orders sorted by ascending amount:\n\n- `NTILE(1)`: 10 ÷ 1 = 10, everything fits into a single bucket; the column is 1 everywhere.\n- `NTILE(2)`: 10 ÷ 2 = 5, two perfect buckets of 5 rows.\n- `NTILE(3)`: 10 ÷ 3 ≈ 3.33; one row is left over, which goes to the first bucket: sizes 4, 3, 3.\n- `NTILE(4)`: 10 ÷ 4 = 2.5; two rows are left over, given to the first two buckets: sizes 3, 3, 2, 2.\n\n| OrderID | Sales | OneBucket | TwoBuckets | ThreeBuckets | FourBuckets |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 10 | 1 | 1 | 1 | 1 |\n| 2 | 15 | 1 | 1 | 1 | 1 |\n| 3 | 20 | 1 | 1 | 1 | 1 |\n| 9 | 20 | 1 | 1 | 1 | 2 |\n| 5 | 25 | 1 | 1 | 2 | 2 |\n| 7 | 30 | 1 | 2 | 2 | 2 |\n| 6 | 50 | 1 | 2 | 2 | 3 |\n| 4 | 60 | 1 | 2 | 3 | 3 |\n| 10 | 60 | 1 | 2 | 3 | 4 |\n| 8 | 90 | 1 | 2 | 3 | 4 |\n\nThe last column of the query, `TwoBucketByProducts`, applies `NTILE(2)` separately within each product: product 101 (4 orders: 10, 20, 20, 90) gives 1, 1, 2, 2; product 102 (15, 30, 60) gives 1, 1, 2; product 104 (25, 50) gives 1, 2; product 105 (a single order) gives 1.\n\n> [!WARNING|Warning]\n>\n> With `NTILE(4)`, the two orders at 20 fall into different buckets (1 and 2), and likewise for the two at 60 (3 and 4). Which one goes where depends on the order between ties, which is not guaranteed. Add a tie-breaker (`ORDER BY Sales, OrderID`) if the result must be stable."
+  lessons/sb20-s11/title:
+    h: 011a492a6a
+    t: '20.11 NTILE: distributing rows into groups'
+  lessons/sb20-s12/body:
+    h: 0da8f02cb2
+    t: "For the data analyst, `NTILE` is a **segmentation** tool: you split customers, products or orders into categories based on a measurable behavior (total purchases, number of orders, price…), for example \"VIP / intermediate / low\". This helps you understand the population and tailor actions to each segment.\n\n**Task.** Classify all orders into three categories: high, medium and low sales.\n\n## Step 1: three buckets\n\nThree categories, so `NTILE(3)`; no partition; sort by `Sales DESC` so that bucket 1 contains the largest sales.\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    NTILE(3) OVER (ORDER BY Sales DESC) AS Buckets\nFROM Sales.Orders\n```\n\n## Step 2: translating the numbers into labels\n\nA business user would rather read \"High\" than \"1\". This translation cannot be done in the window function itself; you use a `CASE WHEN` expression (which will have its own chapter) applied to the result of a subquery:\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    Buckets,\n    CASE\n        WHEN Buckets = 1 THEN 'High'\n        WHEN Buckets = 2 THEN 'Medium'\n        WHEN Buckets = 3 THEN 'Low'\n    END AS SalesSegmentations\nFROM (\n    SELECT\n        OrderID,\n        Sales,\n        NTILE(3) OVER (ORDER BY Sales DESC) AS Buckets\n    FROM Sales.Orders\n) AS SalesBuckets\n```\n\n| OrderID | Sales | Buckets | SalesSegmentations |\n| --- | --- | --- | --- |\n| 8 | 90 | 1 | High |\n| 4 | 60 | 1 | High |\n| 10 | 60 | 1 | High |\n| 6 | 50 | 1 | High |\n| 7 | 30 | 2 | Medium |\n| 5 | 25 | 2 | Medium |\n| 3 or 9 | 20 | 2 | Medium |\n| 9 or 3 | 20 | 3 | Low |\n| 2 | 15 | 3 | Low |\n| 1 | 10 | 3 | Low |\n\nSizes 4, 3, 3 as expected. The same technique is used to segment customers by revenue, products by price, employees by salary, and so on."
+  lessons/sb20-s12/title:
+    h: 41fce52d7a
+    t: '20.12 NTILE use case: segmentation (analyst)'
+  lessons/sb20-s13/body:
+    h: 0dd15ebdd8
+    t: "On the engineering side, `NTILE` is used to **balance the load** of ETL processes. Imagine you have to copy a very large table from a database A to a database B (a *full load*). In a single block, the operation can last hours, or even days, saturate the network and end up failing — and then you have to start all over again.\n\nThe workaround: split the table into several chunks with `NTILE`, transfer the chunks one after the other (each one is light and has a good chance of succeeding), then, on the target side, put them back together with `UNION ALL` to rebuild the original table.\n\n![Découper une grosse table en lots avec NTILE pour la transférer sans saturer le réseau.](/bootcamp/figs/int-111.png)\n\n*Splitting a large table into batches with NTILE to transfer it without saturating the network.*\n\n## Demonstration: preparing a batched export\n\n**Task.** To export the data, split the orders into two groups.\n\nHere, the sort criterion has no business meaning: you could sort by amount, status, date… The cleanest and most systematic choice is the **primary key** (`OrderID`): each batch then corresponds to a continuous range of identifiers.\n\n```sql run\nSELECT\n    NTILE(2) OVER (ORDER BY OrderID) AS Buckets,\n    *\nFROM Sales.Orders\n```\n\n| Buckets | OrderID |\n| --- | --- |\n| 1 | 1, 2, 3, 4, 5 |\n| 2 | 6, 7, 8, 9, 10 |\n\nYou export batch 1, import it into the target system, then move on to batch 2. If the batches are still too heavy, you just increase the number of buckets; the course script uses, for example, `NTILE(5) OVER (ORDER BY OrderID)`, which forms five batches of two orders (1-2, 3-4, 5-6, 7-8, 9-10).\n\n> [!IDEA|Key takeaway]\n>\n> `NTILE`: segmentation for the analyst, splitting into batches (load balancing) for the engineer. The buckets are of nearly equal size, the largest first."
+  lessons/sb20-s13/title:
+    h: 2799d4b8de
+    t: '20.13 NTILE use case: load balancing (data engineer)'
+  lessons/sb20-s14/body:
+    h: 2df01c3355
+    t: 'We now leave integer ranks for the second approach. Reminder: percentage functions compute a **relative position** and return a value on a continuous scale from 0 to 1. Their formula involves the **total size** of the window, which lets you place each value relative to the whole set: it is the tool for **distribution analysis**. SQL offers two functions, each with its own formula: `CUME_DIST` and `PERCENT_RANK`.
+
+
+      ## The principle
+
+
+      `CUME_DIST()` (*cumulative distribution*) tells you what **share of the rows** is at the position of the current row or before it in the sort order:
+
+
+      **CUME_DIST = position number ÷ number of rows**
+
+
+      In other words, for a value *x*: the number of rows ranked up to and including *x*, divided by the total number of rows. With an ascending sort, on 20, 50, 60, 80, 100, the value 20 is 1 ÷ 5 = 0.2: 20% of the rows are less than or equal to 20.
+
+
+      ## Step-by-step calculation, with a tie
+
+
+      Let''s take `CUME_DIST() OVER (ORDER BY Sales DESC)` on 100, 80, 80, 50, 20 (5 rows).
+
+
+      1. **100**: position 1 → 1 ÷ 5 = **0.2**.
+
+      2. **First 80**: this is the trap. The row is in position 2, but the value 80 also appears in position 3. In case of a tie, `CUME_DIST` takes the **last position** occupied by that value: 3 ÷ 5 = **0.6**.
+
+      3. **Second 80**: last occurrence, position 3 → **0.6** as well. Tied rows therefore share the same percentage.
+
+      4. **50**: position 4 → 4 ÷ 5 = **0.8**.
+
+      5. **20**: position 5 → 5 ÷ 5 = **1**. The last row is always 1.'
+  lessons/sb20-s14/title:
+    h: 3c71e572e6
+    t: '20.14 Percentage-based ranking: CUME_DIST'
+  lessons/sb20-s15/body:
+    h: 6b58bdb9f7
+    t: '## The principle
+
+
+      `PERCENT_RANK()` expresses the **relative position** of a row in the window. Its formula looks like that of `CUME_DIST`, with a "−1" at the top and the bottom:
+
+
+      **PERCENT_RANK = (position number − 1) ÷ (number of rows − 1)**
+
+
+      Consequence: the first row is always exactly 0, and the last exactly 1.
+
+
+      ## Step-by-step calculation, with a tie
+
+
+      Let''s take `PERCENT_RANK() OVER (ORDER BY Sales DESC)` on 100, 80, 80, 50, 30 (5 rows, so a denominator of 5 − 1 = 4).
+
+
+      1. **100**: (1 − 1) ÷ 4 = **0**.
+
+      2. **First 80**: this time, in case of a tie, SQL keeps the **first position** of the value, that is 2: (2 − 1) ÷ 4 = **0.25**.
+
+      3. **Second 80**: same first occurrence (position 2) → **0.25**. Here again, tied rows share the same result.
+
+      4. **50**: (4 − 1) ÷ 4 = **0.75**.
+
+      5. **30**: (5 − 1) ÷ 4 = **1**.
+
+
+      ![CUME_DIST et PERCENT_RANK sur les mêmes ventes (tri décroissant) et leurs formules.](/bootcamp/figs/int-112.png)
+
+
+      *CUME_DIST and PERCENT_RANK on the same sales (descending sort) and their formulas.*'
+  lessons/sb20-s15/title:
+    h: e3a1ff35b9
+    t: '20.15 PERCENT_RANK: the relative position'
+  lessons/sb20-s16/body:
+    h: c3e7af44ae
+    t: 'The two functions have a lot in common: the same syntax (empty parentheses, mandatory `ORDER BY`), a result on a scale from 0 to 1, ties handled with a shared percentage, and the total size of the dataset taken into account in the calculation. Their differences:
+
+
+      |   | CUME_DIST | PERCENT_RANK |
+
+      | --- | --- | --- |
+
+      | Formula | position ÷ N | (position − 1) ÷ (N − 1) |
+
+      | Position used in case of a tie | the last one | the first one |
+
+      | First row | 1 ÷ N (never 0) | always 0 |
+
+      | The current row is… | **included** in the count (inclusive approach) | **excluded** from the count (exclusive approach) |
+
+      | Question it answers | how are the values **distributed**? | where does this row stand **relatively**? |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To study the distribution of the data, use `CUME_DIST`; to place each row relative to the others, use `PERCENT_RANK`. If you want the current row to count in the calculation, `CUME_DIST`; otherwise `PERCENT_RANK`.'
+  lessons/sb20-s16/title:
+    h: fca20f8769
+    t: 20.16 Comparing CUME_DIST and PERCENT_RANK
+  lessons/sb20-s17/body:
+    h: 2fef1467bb
+    t: "**Task.** Find the products whose price is in the top 40%.\n\nYou work on `Sales.Products`, which contains five products. You need a percentage rank: you choose `CUME_DIST`, sorted by descending price so that the most expensive come first.\n\n## Step 1: computing the distribution\n\n```sql run\nSELECT\n    Product,\n    Price,\n    CUME_DIST() OVER (ORDER BY Price DESC) AS DistRank\nFROM Sales.Products\n```\n\n| Product | Price | DistRank |\n| --- | --- | --- |\n| Gloves | 30 | 0.2 |\n| Caps | 25 | 0.4 |\n| Socks | 20 | 0.6 |\n| Tire | 15 | 0.8 |\n| Bottle | 10 | 1 |\n\n## Step 2: filtering below the 40% threshold\n\nAs always with a window function, the filter goes through a subquery. You take the opportunity to present the percentage in a readable way: you multiply by 100 and append the \"%\" symbol with `CONCAT`.\n\n```sql run\nSELECT\n    Product,\n    Price,\n    DistRank,\n    CONCAT(DistRank * 100, '%') AS DistRankPerc\nFROM (\n    SELECT\n        Product,\n        Price,\n        CUME_DIST() OVER (ORDER BY Price DESC) AS DistRank\n    FROM Sales.Products\n) AS PriceDistribution\nWHERE DistRank <= 0.4\n```\n\n| Product | Price | DistRank | DistRankPerc |\n| --- | --- | --- | --- |\n| Gloves | 30 | 0.2 | 20% |\n| Caps | 25 | 0.4 | 40% |\n\nGloves and caps make up the 40% most expensive products.\n\n## Variant with PERCENT_RANK\n\nIf you replace `CUME_DIST()` with `PERCENT_RANK()`, the values become 0; 0.25; 0.5; 0.75; 1. With the same `<= 0.4` filter, you get the same products (Gloves at 0 and Caps at 0.25): here, both functions lead to the same result, even though the displayed percentages differ."
+  lessons/sb20-s17/title:
+    h: 6ecb1b1e7d
+    t: '20.17 Demonstration: the 40% most expensive products'
+  lessons/sb20-s18/body:
+    h: 7ddd3e5d14
+    t: '![Vue d''ensemble : deux familles, six fonctions, leurs usages et leurs règles de syntaxe.](/bootcamp/figs/int-113.png)
+
+
+      *Overview: two families, six functions, their uses and their syntax rules.*
+
+
+      - **Role**: give each row of a window a rank, after sorting.
+
+      - **Two types**: integer rank (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`) and percentage rank (`CUME_DIST`, `PERCENT_RANK`).
+
+      - **Syntax**: empty expression (except `NTILE(n)`), mandatory `ORDER BY`, optional `PARTITION BY`, frame clause not allowed.
+
+      - **Use cases**: Top N and Bottom N analyses (best and worst items); detecting and removing duplicates, and therefore improving data quality; generating unique identifiers and pagination; segmenting customers, products, employees with `NTILE`; distribution analysis with `CUME_DIST`; balancing the load of ETL processes with `NTILE`.
+
+      - **Filtering on a rank** requires a subquery (or a CTE), because the `WHERE` runs before window functions.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - SQL always sorts before ranking: the `ORDER BY` in `OVER` is mandatory, and the parentheses stay empty except for `NTILE(n)`.
+
+      - `ROW_NUMBER`: unique rank, ignores ties, no gaps. `RANK`: shared rank, with gaps. `DENSE_RANK`: shared rank, no gaps.
+
+      - Top N / Bottom N, unique identifiers and deduplication rely on the same pattern: `ROW_NUMBER` in a subquery, then a filter on the rank outside.
+
+      - `NTILE(n)` forms *n* nearly equal buckets, the largest first; useful for segmenting or splitting a load into batches.
+
+      - `CUME_DIST` = position ÷ N (last position in case of a tie); `PERCENT_RANK` = (position − 1) ÷ (N − 1) (first position in case of a tie).
+
+      - Between tied rows, the order is not guaranteed: add a tie-breaker column to the sort if the result must be reproducible.'
+  lessons/sb20-s18/title:
+    h: '4125812950'
+    t: 20.18 Summary of the ranking functions
+  lessons/sb20-s19/body:
+    h: 6a77d1bc1b
+    t: "1. **Why does the query** `SELECT RANK() OVER () FROM Sales.Orders` **fail?** Answer: a ranking function requires an `ORDER BY` in `OVER`; without sorting, the notion of position does not exist.\n\n2. **On the sales 70, 50, 50, 50, 20 sorted in descending order, give ROW_NUMBER, RANK and DENSE_RANK.** Answer: ROW_NUMBER = 1, 2, 3, 4, 5; RANK = 1, 2, 2, 2, 5; DENSE_RANK = 1, 2, 2, 2, 3.\n\n3. **Which function should you choose to give tied rows the same rank, without skipping a number?** Answer: `DENSE_RANK`.\n\n4. **Why can't you write** `WHERE ROW_NUMBER() OVER (ORDER BY Sales DESC) = 1` **?** Answer: the `WHERE` is evaluated before window functions. You must compute the rank in a subquery (or a CTE) and filter in the outer query.\n\n5. **Write the query that returns, for each customer, their most recent order.** Answer:\n\n   ```sql\n   SELECT *\n   FROM (\n       SELECT *,\n              ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate DESC) AS rn\n       FROM Sales.Orders\n   ) AS t\n   WHERE rn = 1;\n   ```\n\n6. **How do you list only the duplicate rows of** `Sales.OrdersArchive` **?** Answer: number them with `ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime DESC)` in a subquery, then filter `WHERE rn > 1` (3 rows in our dataset).\n\n7. **How many rows does each bucket receive with** `NTILE(3)` **on 11 rows?** Answer: 11 ÷ 3 = 3 remainder 2; the first two buckets receive one extra row: 4, 4, 3.\n\n8. **On 5 rows without ties, what are the CUME_DIST and PERCENT_RANK of the first row?** Answer: CUME_DIST = 1 ÷ 5 = 0.2; PERCENT_RANK = 0 ÷ 4 = 0.\n\n9. **On 100, 80, 80, 50, 20 (descending sort), why does the first 80 have a CUME_DIST of 0.6 and not 0.4?** Answer: in case of a tie, `CUME_DIST` keeps the last position of the value (3), hence 3 ÷ 5 = 0.6.\n\n10. **To export a table of one million rows in 10 batches, what query should you prepare?** Answer: `SELECT NTILE(10) OVER (ORDER BY <clé primaire>) AS Lot, * FROM la_table;` then export each batch separately (`WHERE Lot = 1`, `= 2`…)."
+  lessons/sb20-s19/title:
+    h: 8f4c40f47a
+    t: 20.19 Check yourself
+  pdf_chapters/0:
+    h: 2b654af778
+    t: 'SQL Bootcamp — 20. Window functions: ranking'
+  summary:
+    h: e60b0d4d46
+    t: 'After the windowed aggregate functions (SUM, AVG, COUNT… with OVER), we move on to the second family of window functions: the ranking functions.'
+  title:
+    h: b14271307b
+    t: 'Window functions: ranking'

@@ -151,7 +151,7 @@ lessons:
 
     > [!TRAP]
     >
-    > **Two arguments, always.** `source('orders')` is wrong; you need `source('jaffle_shop', 'orders')` (trap T38). `ref()` is different: it usually takes one argument, the model name (trap T37: the two functions are not interchangeable). **The schema defaults to the source name, not to your target schema** (trap T39). Without `schema:`, the source `stripe` is read from the schema `stripe`, never from `dbt_adnane`.
+    > **Two arguments, always.** `source('orders')` is wrong; you need `source('jaffle_shop', 'orders')` (trap T38). `ref()` is different: it usually takes one argument, the model name (trap T37: the two functions are not interchangeable). **The schema defaults to the source name, not to your target schema** (trap T39). Without `schema:`, the source `stripe` is read from the schema `stripe`, never from `dbt_learner`.
     >
 
     ## When the names differ: schema and identifier
@@ -513,7 +513,7 @@ lessons:
         order_id as unique_field,
         count(*) as n_records
 
-    from "practice"."dbt_adnane"."stg_jaffle_shop__orders"
+    from "practice"."dbt_learner"."stg_jaffle_shop__orders"
     where order_id is not null
     group by order_id
     having count(*) > 1
@@ -685,16 +685,16 @@ lessons:
     > 22:14:40
     > 22:14:40  Concurrency: 4 threads (target='dev')
     > 22:14:40
-    > 22:14:40  1 of 5 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    > 22:14:40  2 of 5 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]
-    > 22:14:40  3 of 5 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]
-    > 22:14:40  4 of 5 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]
-    > 22:14:40  3 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__orders ............ [OK in 0.10s]
-    > 22:14:40  5 of 5 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]
-    > 22:14:40  1 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.16s]
-    > 22:14:40  2 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__order_items ....... [OK in 0.16s]
-    > 22:14:40  4 of 5 OK created sql view model dbt_adnane.stg_jaffle_shop__products .......... [OK in 0.21s]
-    > 22:14:40  5 of 5 OK created sql view model dbt_adnane.stg_stripe__payments ............... [OK in 0.12s]
+    > 22:14:40  1 of 5 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    > 22:14:40  2 of 5 START sql view model dbt_learner.stg_jaffle_shop__order_items ........... [RUN]
+    > 22:14:40  3 of 5 START sql view model dbt_learner.stg_jaffle_shop__orders ................ [RUN]
+    > 22:14:40  4 of 5 START sql view model dbt_learner.stg_jaffle_shop__products .............. [RUN]
+    > 22:14:40  3 of 5 OK created sql view model dbt_learner.stg_jaffle_shop__orders ........... [OK in 0.10s]
+    > 22:14:40  5 of 5 START sql view model dbt_learner.stg_stripe__payments ................... [RUN]
+    > 22:14:40  1 of 5 OK created sql view model dbt_learner.stg_jaffle_shop__customers ........ [OK in 0.16s]
+    > 22:14:40  2 of 5 OK created sql view model dbt_learner.stg_jaffle_shop__order_items ...... [OK in 0.16s]
+    > 22:14:40  4 of 5 OK created sql view model dbt_learner.stg_jaffle_shop__products ......... [OK in 0.21s]
+    > 22:14:40  5 of 5 OK created sql view model dbt_learner.stg_stripe__payments .............. [OK in 0.12s]
     > 22:14:40
     > 22:14:40  Finished running 5 view models in 0 hours 0 minutes and 0.42 seconds (0.42s).
     > 22:14:40
@@ -728,7 +728,7 @@ lessons:
     >
     >     Amounts are in dollars now (`dbt show` prints decimals without trailing zeros: `5.0` is `5.00`). Order 1 was paid with a coupon and a card: one order, two payments. Remember it for `fct_orders`.
     >
-    > **Expected final state:** 5 views in `dbt_adnane`, 10 tests passing.
+    > **Expected final state:** 5 views in `dbt_learner`, 10 tests passing.
     >
   checkpoints:
   - c07-q05
@@ -749,13 +749,13 @@ lessons:
 
     customers as (
 
-        select * from "practice"."dbt_adnane"."stg_jaffle_shop__customers"
+        select * from "practice"."dbt_learner"."stg_jaffle_shop__customers"
 
     ),
 
     orders as (
 
-        select * from "practice"."dbt_adnane"."fct_orders"
+        select * from "practice"."dbt_learner"."fct_orders"
 
     ),
     ...
@@ -1025,18 +1025,18 @@ lessons:
     > 20:38:47
     > 20:38:47  Concurrency: 4 threads (target='dev')
     > 20:38:47
-    > 20:38:47  1 of 17 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]
-    > 20:38:47  2 of 17 START sql view model dbt_adnane.stg_jaffle_shop__order_items ........... [RUN]
-    > 20:38:47  3 of 17 START sql view model dbt_adnane.stg_jaffle_shop__orders ................ [RUN]
-    > 20:38:47  4 of 17 START sql view model dbt_adnane.stg_jaffle_shop__products .............. [RUN]
+    > 20:38:47  1 of 17 START sql view model dbt_learner.stg_jaffle_shop__customers ............ [RUN]
+    > 20:38:47  2 of 17 START sql view model dbt_learner.stg_jaffle_shop__order_items .......... [RUN]
+    > 20:38:47  3 of 17 START sql view model dbt_learner.stg_jaffle_shop__orders ............... [RUN]
+    > 20:38:47  4 of 17 START sql view model dbt_learner.stg_jaffle_shop__products ............. [RUN]
     > ...
-    > 20:38:48  5 of 17 OK created sql view model dbt_adnane.stg_stripe__payments .............. [OK in 0.12s]
+    > 20:38:48  5 of 17 OK created sql view model dbt_learner.stg_stripe__payments ............. [OK in 0.12s]
     > ...
     > 20:38:48  14 of 17 PASS not_null_stg_stripe__payments_payment_id ......................... [PASS in 0.03s]
-    > 20:38:48  16 of 17 START sql view model dbt_adnane.fct_orders ............................ [RUN]
-    > 20:38:48  16 of 17 OK created sql view model dbt_adnane.fct_orders ....................... [OK in 0.02s]
-    > 20:38:48  17 of 17 START sql view model dbt_adnane.dim_customers ......................... [RUN]
-    > 20:38:48  17 of 17 OK created sql view model dbt_adnane.dim_customers .................... [OK in 0.02s]
+    > 20:38:48  16 of 17 START sql view model dbt_learner.fct_orders ........................... [RUN]
+    > 20:38:48  16 of 17 OK created sql view model dbt_learner.fct_orders ...................... [OK in 0.02s]
+    > 20:38:48  17 of 17 START sql view model dbt_learner.dim_customers ........................ [RUN]
+    > 20:38:48  17 of 17 OK created sql view model dbt_learner.dim_customers ................... [OK in 0.02s]
     > 20:38:48
     > 20:38:48  Finished running 10 data tests, 7 view models in 0 hours 0 minutes and 0.38 seconds (0.38s).
     > 20:38:48
@@ -1200,7 +1200,7 @@ lessons:
         status,
         count(*) as number_of_orders,
         sum(amount) as amount
-    from dbt_adnane.fct_orders
+    from dbt_learner.fct_orders
     group by status
     ```
 
@@ -1213,24 +1213,24 @@ lessons:
     22:16:34
     22:16:34  Concurrency: 4 threads (target='dev')
     22:16:34
-    22:16:34  1 of 8 START sql view model dbt_adnane.rpt_orders_by_status .................... [RUN]
-    22:16:34  2 of 8 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    22:16:34  3 of 8 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]
-    22:16:34  4 of 8 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]
-    22:16:34  2 of 8 OK created sql view model dbt_adnane.stg_jaffle_shop__customers ......... [OK in 0.12s]
-    22:16:34  1 of 8 ERROR creating sql view model dbt_adnane.rpt_orders_by_status ........... [ERROR in 0.13s]
+    22:16:34  1 of 8 START sql view model dbt_learner.rpt_orders_by_status ................... [RUN]
+    22:16:34  2 of 8 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    22:16:34  3 of 8 START sql view model dbt_learner.stg_jaffle_shop__order_items ........... [RUN]
+    22:16:34  4 of 8 START sql view model dbt_learner.stg_jaffle_shop__orders ................ [RUN]
+    22:16:34  2 of 8 OK created sql view model dbt_learner.stg_jaffle_shop__customers ........ [OK in 0.12s]
+    22:16:34  1 of 8 ERROR creating sql view model dbt_learner.rpt_orders_by_status .......... [ERROR in 0.13s]
     ...
-    22:16:34  7 of 8 START sql view model dbt_adnane.fct_orders .............................. [RUN]
-    22:16:34  7 of 8 OK created sql view model dbt_adnane.fct_orders ......................... [OK in 0.02s]
-    22:16:34  8 of 8 START sql view model dbt_adnane.dim_customers ........................... [RUN]
-    22:16:34  8 of 8 OK created sql view model dbt_adnane.dim_customers ...................... [OK in 0.01s]
+    22:16:34  7 of 8 START sql view model dbt_learner.fct_orders ............................. [RUN]
+    22:16:34  7 of 8 OK created sql view model dbt_learner.fct_orders ........................ [OK in 0.02s]
+    22:16:34  8 of 8 START sql view model dbt_learner.dim_customers .......................... [RUN]
+    22:16:34  8 of 8 OK created sql view model dbt_learner.dim_customers ..................... [OK in 0.01s]
     ...
     22:16:35  Failure in model rpt_orders_by_status (models/marts/rpt_orders_by_status.sql)
     22:16:35    Runtime Error in model rpt_orders_by_status (models/marts/rpt_orders_by_status.sql)
       Catalog Error: Table with name fct_orders does not exist!
       Did you mean "jaffle_shop.orders"?
 
-      LINE 10: from dbt_adnane.fct_orders
+      LINE 10: from dbt_learner.fct_orders
     ...
     22:16:35  Done. PASS=7 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=8
     ```
@@ -1250,21 +1250,21 @@ lessons:
     {"name": "rpt_orders_by_status", "depends_on": {"macros": [], "nodes": []}}
     ```
 
-    The worst part: a second `dbt run` on the same database *succeeds* (`fct_orders` now exists), so the bug looks random. And there is a second, silent bug: with `--target prod`, the report would still read `dbt_adnane.fct_orders`, the *development* table, and publish development numbers in production.
+    The worst part: a second `dbt run` on the same database *succeeds* (`fct_orders` now exists), so the bug looks random. And there is a second, silent bug: with `--target prod`, the report would still read `dbt_learner.fct_orders`, the *development* table, and publish development numbers in production.
 
     The fix is one line: `from {{ ref('fct_orders') }}`. On a new empty database again:
 
     **Result: dbt run after the fix (START lines only)**
 
     ```text
-    22:16:52  1 of 8 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
-    22:16:52  2 of 8 START sql view model dbt_adnane.stg_jaffle_shop__order_items ............ [RUN]
-    22:16:52  3 of 8 START sql view model dbt_adnane.stg_jaffle_shop__orders ................. [RUN]
-    22:16:52  4 of 8 START sql view model dbt_adnane.stg_jaffle_shop__products ............... [RUN]
-    22:16:52  5 of 8 START sql view model dbt_adnane.stg_stripe__payments .................... [RUN]
-    22:16:52  6 of 8 START sql view model dbt_adnane.fct_orders .............................. [RUN]
-    22:16:52  7 of 8 START sql view model dbt_adnane.dim_customers ........................... [RUN]
-    22:16:52  8 of 8 START sql view model dbt_adnane.rpt_orders_by_status .................... [RUN]
+    22:16:52  1 of 8 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
+    22:16:52  2 of 8 START sql view model dbt_learner.stg_jaffle_shop__order_items ........... [RUN]
+    22:16:52  3 of 8 START sql view model dbt_learner.stg_jaffle_shop__orders ................ [RUN]
+    22:16:52  4 of 8 START sql view model dbt_learner.stg_jaffle_shop__products .............. [RUN]
+    22:16:52  5 of 8 START sql view model dbt_learner.stg_stripe__payments ................... [RUN]
+    22:16:52  6 of 8 START sql view model dbt_learner.fct_orders ............................. [RUN]
+    22:16:52  7 of 8 START sql view model dbt_learner.dim_customers .......................... [RUN]
+    22:16:52  8 of 8 START sql view model dbt_learner.rpt_orders_by_status ................... [RUN]
     22:16:52  Done. PASS=8 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=8
     ```
 
@@ -1387,14 +1387,14 @@ lessons:
     >
     > ```bash
     > (.venv) $ duckdb ../practice/practice.duckdb
-    > D drop schema dbt_adnane cascade;
+    > D drop schema dbt_learner cascade;
     > D .quit
     > (.venv) $ dbt run
     > ```
     >
     >     **Expected:** `rpt_orders_by_status` starts among the first nodes and fails with `Table with name fct_orders does not exist`; `PASS=7 … ERROR=1`. (If your laptop is very fast or slow, the timing can differ, but the report never waits for `fct_orders`.)
     >
-    > 5.  Replace `dbt_adnane.fct_orders` with `{{ ref('fct_orders') }}`. Run `dbt ls --select +rpt_orders_by_status --resource-type model`. **Expected:** four lines: the report, `fct_orders`, `stg_jaffle_shop__orders` and `stg_stripe__payments`. Then delete the demo: `rm models/marts/rpt_orders_by_status.sql`. If a later run built its view, drop it: open the CLI, `drop view if exists dbt_adnane.rpt_orders_by_status;`, `.quit`.
+    > 5.  Replace `dbt_learner.fct_orders` with `{{ ref('fct_orders') }}`. Run `dbt ls --select +rpt_orders_by_status --resource-type model`. **Expected:** four lines: the report, `fct_orders`, `stg_jaffle_shop__orders` and `stg_stripe__payments`. Then delete the demo: `rm models/marts/rpt_orders_by_status.sql`. If a later run built its view, drop it: open the CLI, `drop view if exists dbt_learner.rpt_orders_by_status;`, `.quit`.
     >
     > 6.  Final check: `dbt build`. **Expected:** `Done. PASS=17 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=17`. Then `git status`. **Expected:** `nothing to commit, working tree clean`: the experiments are undone and the demo file is gone, so the commit of step 1 is the final state of this chapter.
     >
@@ -1414,8 +1414,8 @@ lessons:
     >
     >     **Expected:** no output. If a file is listed, `git diff ref-ch07 -- models/` shows the lines that differ. Differences in descriptions or blank lines are fine; differences in column names, model names or `ref()` calls are not, because later chapters build on them.
     >
-    > **Expected final state:** 7 views in `dbt_adnane` (`dbt show --inline "select table_schema, table_type, count(*) as n from
-    > information_schema.tables where table_schema = 'dbt_adnane' group by all"` prints `| dbt_adnane | VIEW | 7 |`), two commits in `git log --oneline`, and a project identical to the tag `ch07`.
+    > **Expected final state:** 7 views in `dbt_learner` (`dbt show --inline "select table_schema, table_type, count(*) as n from
+    > information_schema.tables where table_schema = 'dbt_learner' group by all"` prints `| dbt_learner | VIEW | 7 |`), two commits in `git log --oneline`, and a project identical to the tag `ch07`.
     >
   checkpoints:
   - c07-q09
@@ -1470,7 +1470,7 @@ quiz:
     options:
     - '`analytics.crm.accounts`'
     - '`analytics.crm.accounts_v2`'
-    - '`analytics.dbt_adnane.accounts_v2`'
+    - '`analytics.dbt_learner.accounts_v2`'
     - '`crm.accounts.accounts_v2`'
     prompt: |-
       This file is the only declaration of the source `crm`. The target database is `analytics`. What does `{{ source('crm', 'accounts') }}` compile to (ignoring quotes)?
@@ -1646,7 +1646,7 @@ quiz:
     - 1
     - 0
     - 0
-    explanation: 'B: `ref()` becomes the relation built for the target of this command (`dbt_adnane` in dev, `prod` with `--target prod`). Raw tables are read with `source()`. dbt finds dependencies from `ref()` and `source()` calls during parsing, not from `from` clauses (that is why hard-coded names are invisible).'
+    explanation: 'B: `ref()` becomes the relation built for the target of this command (`dbt_learner` in dev, `prod` with `--target prod`). Raw tables are read with `source()`. dbt finds dependencies from `ref()` and `source()` calls during parsing, not from `from` clauses (that is why hard-coded names are invisible).'
     skills:
     - models-dag
     - sources

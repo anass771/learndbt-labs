@@ -225,7 +225,7 @@ lessons:
     >     tmp_name = '__dbt_python_model_df_' + 'customer_segments__dbt_tmp'
     >     con.register(tmp_name, df)
     >
-    >     con.execute('create table "practice"."dbt_adnane"."customer_segments__dbt_tmp" as select * from ' + tmp_name)
+    >     con.execute('create table "practice"."dbt_learner"."customer_segments__dbt_tmp" as select * from ' + tmp_name)
     >
     >     con.unregister(tmp_name)
     > ```
@@ -355,9 +355,9 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:18:40  16 of 19 OK created sql table model dbt_adnane.dim_customers ................... [OK in 0.04s]
-    > 22:18:40  17 of 19 START python table model dbt_adnane.customer_segments ................. [RUN]
-    > 22:18:41  17 of 19 ERROR creating python table model dbt_adnane.customer_segments ........ [ERROR in 0.07s]
+    > 22:18:40  16 of 19 OK created sql table model dbt_learner.dim_customers .................. [OK in 0.04s]
+    > 22:18:40  17 of 19 START python table model dbt_learner.customer_segments ................ [RUN]
+    > 22:18:41  17 of 19 ERROR creating python table model dbt_learner.customer_segments ....... [ERROR in 0.07s]
     > 22:18:41  18 of 19 SKIP test not_null_customer_segments_customer_id ...................... [SKIP]
     > 22:18:41  19 of 19 SKIP test unique_customer_segments_customer_id ........................ [SKIP]
     > ...
@@ -395,11 +395,11 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:02:33  1 of 19 START sql view model dbt_adnane.stg_jaffle_shop__customers ............. [RUN]
+    > 21:02:33  1 of 19 START sql view model dbt_learner.stg_jaffle_shop__customers ............ [RUN]
     > ...
-    > 21:02:34  16 of 19 OK created sql table model dbt_adnane.dim_customers ................... [OK in 0.04s]
-    > 21:02:34  17 of 19 START python table model dbt_adnane.customer_segments ................. [RUN]
-    > 21:02:34  17 of 19 OK created python table model dbt_adnane.customer_segments ............ [OK in 0.37s]
+    > 21:02:34  16 of 19 OK created sql table model dbt_learner.dim_customers .................. [OK in 0.04s]
+    > 21:02:34  17 of 19 START python table model dbt_learner.customer_segments ................ [RUN]
+    > 21:02:34  17 of 19 OK created python table model dbt_learner.customer_segments ........... [OK in 0.37s]
     > 21:02:34  18 of 19 START test not_null_customer_segments_customer_id ..................... [RUN]
     > 21:02:34  19 of 19 START test unique_customer_segments_customer_id ....................... [RUN]
     > 21:02:34  18 of 19 PASS not_null_customer_segments_customer_id ........................... [PASS in 0.02s]
@@ -426,7 +426,7 @@ lessons:
     > ```sql
     > select column_name, data_type
     > from information_schema.columns
-    > where table_schema = 'dbt_adnane' and table_name = 'customer_segments'
+    > where table_schema = 'dbt_learner' and table_name = 'customer_segments'
     > order by ordinal_position;
     > ```
     >
@@ -478,7 +478,7 @@ lessons:
     # this part is dbt logic for get ref work, do not modify
 
     def ref(*args, **kwargs):
-        refs = {"dim_customers": "\"practice\".\"dbt_adnane\".\"dim_customers\""}
+        refs = {"dim_customers": "\"practice\".\"dbt_learner\".\"dim_customers\""}
         key = '.'.join(args)
         ...
     config_dict = {}
@@ -486,7 +486,7 @@ lessons:
     class this:
         """dbt.this() or dbt.this.identifier"""
         database = "practice"
-        schema = "dbt_adnane"
+        schema = "dbt_learner"
         identifier = "customer_segments"
     ...
     class dbtObj:
@@ -508,7 +508,7 @@ lessons:
   body: |
     You can configure a Python model in the same three places as a SQL model, with the same precedence (the most specific wins):
 
-    1.  **In `dbt_project.yml`**, by folder. Our model sits in `models/marts/`, so it inherits the marts configs of Chapter 10. We checked with `dbt ls -s customer_segments --resource-type model --output json --output-keys name config`: `'materialized': 'table'`, `'schema': 'marts'`, `'tags': ['marts', 'marketing']`, `'meta': {'owner': 'analytics-engineering'}`, and the post-hook `analyze {{ this }}`, which really ran after the Python model (`analyze "practice"."dbt_adnane"."customer_segments"` in `logs/dbt.log`).
+    1.  **In `dbt_project.yml`**, by folder. Our model sits in `models/marts/`, so it inherits the marts configs of Chapter 10. We checked with `dbt ls -s customer_segments --resource-type model --output json --output-keys name config`: `'materialized': 'table'`, `'schema': 'marts'`, `'tags': ['marts', 'marketing']`, `'meta': {'owner': 'analytics-engineering'}`, and the post-hook `analyze {{ this }}`, which really ran after the Python model (`analyze "practice"."dbt_learner"."customer_segments"` in `logs/dbt.log`).
 
     2.  **In a properties YAML file**, under `config:` (Step 2 added `tags: ['marketing']`). Here Jinja *is* allowed, because it is YAML, not Python.
 
@@ -583,7 +583,7 @@ lessons:
         return orders.select("order_id, status, loaded_at")
     ```
 
-    The first run printed `START python incremental model dbt_adnane.orders_loaded_py` and created 320 rows (max `loaded_at` 2026-01-04 16:13:00). We inserted one new raw order (321, loaded 2026-01-05 10:00) and ran again: 321 rows, and the compiled code now said `self.is_incremental = True`. Notice `session.sql(...)`: the session is the platform connection (here DuckDB), and `dbt.this` prints as the full relation name `"practice"."dbt_adnane"."orders_loaded_py"`.
+    The first run printed `START python incremental model dbt_learner.orders_loaded_py` and created 320 rows (max `loaded_at` 2026-01-04 16:13:00). We inserted one new raw order (321, loaded 2026-01-05 10:00) and ran again: 321 rows, and the compiled code now said `self.is_incremental = True`. Notice `session.sql(...)`: the session is the platform connection (here DuckDB), and `dbt.this` prints as the full relation name `"practice"."dbt_learner"."orders_loaded_py"`.
 
     ## `view` and `ephemeral`: not supported
 
@@ -592,8 +592,8 @@ lessons:
     *Result*
 
     ```text
-    21:02:56  1 of 1 START python view model dbt_adnane.customer_segments .................... [RUN]
-    21:02:56  1 of 1 ERROR creating python view model dbt_adnane.customer_segments ........... [ERROR in 0.02s]
+    21:02:56  1 of 1 START python view model dbt_learner.customer_segments ................... [RUN]
+    21:02:56  1 of 1 ERROR creating python view model dbt_learner.customer_segments .......... [ERROR in 0.02s]
     ...
     21:02:56  Failure in model customer_segments (models/marts/customer_segments.py)
     21:02:56    Runtime Error in model customer_segments (models/marts/customer_segments.py)
@@ -725,7 +725,7 @@ lessons:
     ```sql
     select table_name, column_name, data_type
     from information_schema.columns
-    where table_schema = 'dbt_adnane'
+    where table_schema = 'dbt_learner'
       and table_name in ('dim_customers', 'customer_segments')
       and column_name in ('customer_id', 'number_of_orders', 'lifetime_value')
     order by table_name, column_name;
@@ -791,8 +791,8 @@ lessons:
     > *Result*
     >
     > ```text
-    > 21:02:59  1 of 1 START python table model dbt_adnane.customer_segments ................... [RUN]
-    > 21:02:59  1 of 1 OK created python table model dbt_adnane.customer_segments .............. [OK in 0.32s]
+    > 21:02:59  1 of 1 START python table model dbt_learner.customer_segments .................. [RUN]
+    > 21:02:59  1 of 1 OK created python table model dbt_learner.customer_segments ............. [OK in 0.32s]
     > ...
     > 21:02:59  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     > ```

@@ -170,7 +170,7 @@ sheets:
           +access: private              # only the finance group may ref them
         marts:
           +materialized: table
-          +schema: marts                # dbt_adnane_marts with the default macro
+          +schema: marts                # dbt_learner_marts with the default macro
           +tags: ['marts']
           +meta:
             owner: analytics-engineering
@@ -202,7 +202,7 @@ sheets:
     | 3        | `dbt_project.yml`, deepest folder first                             | `marts: +materialized: table` beats `+materialized: view` at the top            |
     | 4        | dbt default                                                | `view`, `on_schema_change: ignore`, `severity: error`, access `protected` |
 
-    **Merging exceptions:** `tags` and hooks are added together (project hooks first); `meta` and `docs` are merged one level deep, `quoting`, `contract`, seed `column_types` and source `freshness` key by key; `persist_docs` is replaced; `grants` are replaced per privilege, unless the privilege has a `+` prefix (`'+select'` appends). The `+` before a key in `dbt_project.yml` only marks it as a config (not a folder). **Custom schema:** the default `generate_schema_name` gives `<target.schema>_<custom>` (for example `dbt_adnane_marts`); `alias` changes the relation name, `database` the database (`generate_alias_name`, `generate_database_name`).
+    **Merging exceptions:** `tags` and hooks are added together (project hooks first); `meta` and `docs` are merged one level deep, `quoting`, `contract`, seed `column_types` and source `freshness` key by key; `persist_docs` is replaced; `grants` are replaced per privilege, unless the privilege has a `+` prefix (`'+select'` appends). The `+` before a key in `dbt_project.yml` only marks it as a config (not a folder). **Custom schema:** the default `generate_schema_name` gives `<target.schema>_<custom>` (for example `dbt_learner_marts`); `alias` changes the relation name, `database` the database (`generate_alias_name`, `generate_database_name`).
 
     **/.dbt/profiles.yml**
 
@@ -213,7 +213,7 @@ sheets:
         dev:
           type: duckdb
           path: ../practice/practice.duckdb
-          schema: dbt_adnane
+          schema: dbt_learner
           threads: 4
         prod:
           type: duckdb
@@ -272,7 +272,7 @@ sheets:
         config:
           event_time: order_date        # for microbatch children and --sample
           meta:
-            owner: adnane
+            owner: learner
         columns:
           - name: order_id
             description: Primary key
@@ -519,8 +519,8 @@ sheets:
           - ref('fct_monthly_revenue')
           - ref('dim_customers')
         owner:                          # required: name and/or email
-          name: Adnane
-          email: adnane@example.com
+          name: Sam
+          email: you@example.com
     ```
 
     **tests/_singular_tests.yml**
@@ -841,7 +841,7 @@ sheets:
     {%- endmacro %}
     ```
 
-    With this override, development puts every model in the developer’s schema (`dbt_adnane`) and production uses the custom schema as it is (`marts`). Without the file, dbt uses the built-in version, which returns `<target.schema>_<custom>` (`dbt_adnane_marts`, `prod_marts`) whenever a custom schema is set.
+    With this override, development puts every model in the developer’s schema (`dbt_learner`) and production uses the custom schema as it is (`marts`). Without the file, dbt uses the built-in version, which returns `<target.schema>_<custom>` (`dbt_learner_marts`, `prod_marts`) whenever a custom schema is set.
 
     **models/marts/customer_segments.py**
 

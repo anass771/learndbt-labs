@@ -1,0 +1,985 @@
+# Translation of sb07 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb07
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: fd8fa4ede3
+    t: 7.1 Overview of filtering operators
+  intro/objectives/1:
+    h: 1f6c2515d0
+    t: 7.2 Comparison operators
+  intro/objectives/2:
+    h: 3d74d7e1b5
+    t: 7.3 The AND logical operator
+  intro/objectives/3:
+    h: 0614673f76
+    t: 7.4 The OR logical operator
+  intro/objectives/4:
+    h: 5ef5162d9f
+    t: 7.5 The NOT logical operator
+  intro/objectives/5:
+    h: 4d22029dc8
+    t: 7.6 The BETWEEN range operator
+  intro/objectives/6:
+    h: 7da9f8fcfa
+    t: 7.7 The IN and NOT IN membership operators
+  intro/objectives/7:
+    h: ee2d2bc25e
+    t: 7.8 The LIKE search operator
+  lessons/sb07-s00/body:
+    h: 9c3a506669
+    t: 'Until now, our queries returned all the rows of a table. In practice, you are almost always looking for a specific subset: the customers of a given country, the orders with a high amount, the products whose name starts with a certain letter… This chapter is devoted to the tool that makes this possible: the `WHERE` clause and the family of operators that let you write conditions in it. All the demos use the `MyDatabase` database and its `customers` table:
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      ```sql
+
+      USE MyDatabase;
+
+      ```'
+  lessons/sb07-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb07-s01/body:
+    h: f91421b576
+    t: 'Before going into detail, it helps to have the complete map in mind. The operators you can use in a `WHERE` fall into five families, each answering a different question:
+
+
+      - **Comparison** (`=`, `<>` / `!=`, `>`, `>=`, `<`, `<=`): you compare two values. This is the simplest and most used family, with six variants.
+
+      - **Logical** (`AND`, `OR`, `NOT`): they compare nothing themselves; they are used to combine several conditions or to invert one.
+
+      - **Range** (`BETWEEN`): a single operator, which checks that a value lies between a lower bound and an upper bound.
+
+      - **Membership** (`IN`, `NOT IN`): you check whether a value appears (or not) in a list.
+
+      - **Search** (`LIKE`): a single operator, which looks for a pattern inside a text.
+
+
+      ![Les cinq familles d''opérateurs utilisables dans la clause WHERE.](/bootcamp/figs/int-001.png)
+
+
+      *The five families of operators you can use in the WHERE clause.*
+
+
+      The rest of the chapter goes through these families in this order, operator by operator, each time with an exercise on the `customers` table.'
+  lessons/sb07-s01/title:
+    h: fd8fa4ede3
+    t: 7.1 Overview of filtering operators
+  lessons/sb07-s02/body:
+    h: a02ab76b38
+    t: '## What is a condition?
+
+
+      Comparing means confronting two things to get a "yes" or "no" answer. In SQL, every comparison follows the same template: **an expression, an operator, another expression**. This trio forms what is called a **condition**, and that is exactly what you place after the `WHERE` keyword.
+
+
+      ![Une condition = deux expressions reliées par un opérateur de comparaison.](/bootcamp/figs/int-002.png)
+
+
+      *A condition = two expressions linked by a comparison operator.*
+
+
+      This template is much more flexible than it looks, because each "expression" can be of a very different nature:
+
+
+      | What you compare | Example | Comment |
+
+      | --- | --- | --- |
+
+      | Column with column | `first_name = last_name` | both sides are read from the current row |
+
+      | Column with a fixed value | `first_name = ''John''` | the most frequent case |
+
+      | Function with a value | `UPPER(first_name) = ''JOHN''` | the column is transformed first, then compared |
+
+      | Calculated expression with a value | `price * quantity = 1000` | several columns combined on the same side |
+
+      | Subquery with a value | `(SELECT AVG(sales) FROM orders) = 1000` | a complete query on one side; an advanced notion, covered in a later chapter |
+
+
+      ## How SQL applies a filter
+
+
+      Take the condition `country = ''USA''`. The `WHERE` acts like a sieve: SQL goes through the table **row by row**, evaluates the condition for each one, keeps the row if the result is true and discards it if it is false. Here, the `country` value of each row is compared with the constant `''USA''`:
+
+
+      ![Évaluation ligne par ligne : seules les lignes pour lesquelles la condition est vraie survivent au filtre (ici John et Peter).](/bootcamp/figs/int-003.png)
+
+
+      *Row-by-row evaluation: only the rows for which the condition is true survive the filter (here John and Peter).*
+
+
+      Only John and Peter get through the filter. The whole rest of the chapter relies on this mechanism: whatever the operator, SQL simply computes "true" or "false" for each row.
+
+
+      ## The six operators
+
+
+      | Operator | Meaning |
+
+      | --- | --- |
+
+      | `=` | the two values are equal |
+
+      | `<>` or `!=` | the two values are different |
+
+      | `>` | the left value is strictly greater |
+
+      | `>=` | greater *or* equal |
+
+      | `<` | the left value is strictly smaller |
+
+      | `<=` | smaller *or* equal |
+
+
+      ## Equal (`=`)
+
+
+      **Task:** display all the customers from Germany.
+
+
+      Start from a simple `SELECT *` on `customers` (no particular column is requested): without a filter, all five customers are displayed. Then add the condition on the country.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country = ''Germany''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > A text value is written between single quotes and must match exactly what is stored in the database. A typo (`''Germanny''`) or a stray space causes no error: the query simply returns an empty result.
+
+
+      ## Not equal (`<>` or `!=`)
+
+
+      **Task:** display all the customers who do *not* come from Germany — the exact opposite of the previous task.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country <> ''Germany''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      You can equally write `WHERE country != ''Germany''`: both notations give the same result. `<>` is the standard SQL form; `!=` is accepted by SQL Server as well as by most engines.
+
+
+      ## Strictly greater than (`>`)
+
+
+      **Task:** display the customers whose score is above 500.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score > 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+
+      Maria (350) and Peter (0) are too low. Martin, with exactly 500, is also excluded: "strictly greater than" does not let equality through.
+
+
+      ## Greater than or equal (`>=`)
+
+
+      **Task:** display the customers with a score of 500 *or more*. The operator combines two tests: the value only has to be greater **or** equal for the condition to be true.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score >= 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      The only difference from the previous query: Martin now appears.
+
+
+      ## Strictly less than (`<`)
+
+
+      **Task:** display the customers whose score is below 500.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score < 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      Here again, the bound 500 is not included: Martin is not in the result.
+
+
+      ## Less than or equal (`<=`)
+
+
+      **Task:** display the customers with a score of 500 *or less*.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score <= 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To choose between `>` and `>=` (or `<` and `<=`), reread the instructions: "more than 500" or "above 500" exclude the bound; "500 or more" or "at least 500" include it. A mistake here triggers no message: you silently lose or gain the rows sitting exactly on the bound.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > A row whose tested column is `NULL` is kept by none of these six operators: comparing an unknown value gives neither true nor false, and the `WHERE` only keeps true. To test for a missing value, you use `IS NULL`, covered later in the course.'
+  lessons/sb07-s02/title:
+    h: 1f6c2515d0
+    t: 7.2 Comparison operators
+  lessons/sb07-s03/body:
+    h: ed47f76b35
+    t: 'Logical operators form the second family. They do not compare values: they work on "true / false" results that have already been computed. `AND` and `OR` link two conditions (or more), while `NOT` applies to a single condition to invert its verdict.
+
+
+      | Operator | Rule |
+
+      | --- | --- |
+
+      | `AND` | **all** the conditions must be true |
+
+      | `OR` | **at least one** condition must be true |
+
+      | `NOT` | inverts the result: excludes the rows that satisfy the condition |
+
+
+      ## Principle
+
+
+      As soon as the instructions contain two requirements, you need two conditions in the `WHERE`, and SQL requires you to tell it how to combine them. With `AND`, it is **demanding**: a row is kept only if each of the conditions is true for it. A single false condition is enough for the row to disappear.
+
+
+      Let''s add a second requirement, `score > 500`, to `country = ''USA''`, and follow the reasoning customer by customer:
+
+
+      ![Les mêmes deux conditions, reliées par AND (une seule ligne retenue) ou par OR (trois lignes retenues).](/bootcamp/figs/int-004.png)
+
+
+      *The same two conditions, linked by AND (a single row kept) or by OR (three rows kept).*
+
+
+      - **Maria**: neither American nor above 500 → two "false", she is eliminated.
+
+      - **John**: American and 900 points → two "true", this is the only case where `AND` keeps the row.
+
+      - **Georg**: 750 points, but British. One condition out of two is not enough: eliminated.
+
+      - **Martin**: neither condition is met → eliminated.
+
+      - **Peter**: American, but 0 points. The mirror image of Georg''s situation: eliminated.
+
+
+      You can see that with `AND`, each additional condition can only reduce the result.
+
+
+      ## Demo
+
+
+      **Task:** display the customers who come from the USA *and* whose score is above 500.
+
+
+      The right method is to build the query step by step. Start by displaying everything (`SELECT * FROM customers`), then handle the first requirement alone:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country = ''USA''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      You still need to discard Peter, whose score is not above 500. So you write the second condition, this time on the `score` column, then ask yourself how to link it to the first one. The instructions want the customer to meet both requirements at the same time: that is `AND`.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country = ''USA'' AND score > 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Testing each condition separately before combining them lets you check, at each step, that the intermediate result is the one you expect. If the final result is surprising, you know immediately which condition to examine.'
+  lessons/sb07-s03/title:
+    h: 3d74d7e1b5
+    t: 7.3 The AND logical operator
+  lessons/sb07-s04/body:
+    h: 470e18a9a5
+    t: '## Principle
+
+
+      `OR` is much more **tolerant**: a single true condition is enough for the row to be kept. The only case of elimination is when all the conditions are false. Let''s take the same two conditions again ("OR" column of the diagram above):
+
+
+      - **Maria** and **Martin**: two "false" → they are the only customers discarded.
+
+      - **John**: two "true", that is more than enough.
+
+      - **Georg**: not American, but 750 points → one true condition, he stays.
+
+      - **Peter**: 0 points, but American → one true condition, he stays too.
+
+
+      With `OR`, on the contrary, each added condition widens the result.
+
+
+      ## Demo
+
+
+      **Task:** display the customers who come from the USA *or* whose score is above 500.
+
+
+      The two conditions are identical to the previous task; only the connector changes, because the instructions are satisfied by one or the other.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country = ''USA'' OR score > 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      Three customers instead of one: the conditions are easier to satisfy.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > When you mix `AND` and `OR` in the same `WHERE`, SQL evaluates `AND` first. `a OR b AND c` is therefore read as `a OR (b AND c)`. To avoid any ambiguity, always put parentheses around the group you want evaluated together.'
+  lessons/sb07-s04/title:
+    h: 0614673f76
+    t: 7.4 The OR logical operator
+  lessons/sb07-s05/body:
+    h: de1255f990
+    t: '## Principle
+
+
+      `NOT` is different from `AND` and `OR`: it links nothing, it acts on **a single** condition, which it is placed in front of. Its role is to invert the verdict: what was true becomes false and vice versa. In practice, it **excludes the rows that satisfy the condition** and keeps all the others.
+
+
+      Without `NOT`, the condition `country = ''USA''` keeps John and Peter. With `NOT country = ''USA''`, the logic is reversed: the rows that met the condition are precisely the ones you no longer want.
+
+
+      ![NOT retourne chaque verdict : les clients américains, qui satisfaisaient la condition, sont désormais exclus.](/bootcamp/figs/int-005.png)
+
+
+      *NOT reverses each verdict: the American customers, who satisfied the condition, are now excluded.*
+
+
+      ## Demo
+
+
+      **Task:** display the customers whose score is *not less* than 500.
+
+
+      The wording is deliberately convoluted. A first solution is to translate it into a positive form: "not less than 500" amounts to "greater than or equal to 500".
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score >= 500
+
+      ```
+
+
+      But you can also follow the instructions word for word: write the condition "less than 500", then reverse it with `NOT`.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE NOT score < 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      Both queries return exactly the same three customers. To clearly see the effect of `NOT`, just remove it: you then get Maria and Peter, that is, precisely the complementary rows.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `NOT` combines with the other operators to form `NOT BETWEEN`, `NOT IN` and `NOT LIKE`. The principle stays the same: you describe what you do not want, and SQL keeps everything else.'
+  lessons/sb07-s05/title:
+    h: 5ef5162d9f
+    t: 7.5 The NOT logical operator
+  lessons/sb07-s06/body:
+    h: c448b13afe
+    t: '## Principle
+
+
+      Third family, a single operator: `BETWEEN` checks that a value lies **inside a range**. A range is defined by two bounds, a **lower bound** and an **upper bound**. Everything located between them makes the condition true; everything outside, on either side, makes it false.
+
+
+      Key point: with `BETWEEN`, **the bounds are included**. A value exactly equal to one of the two bounds is considered to be in the range.
+
+
+      ![BETWEEN délimite une plage dont les deux bornes font partie : Maria et Martin (pile sur la borne haute) sont retenus.](/bootcamp/figs/int-006.png)
+
+
+      *BETWEEN delimits a range that includes both bounds: Maria and Martin (exactly on the upper bound) are kept.*
+
+
+      - **Maria** (350): between 100 and 500 → kept.
+
+      - **John** (900) and **Georg** (750): beyond the upper bound → discarded.
+
+      - **Martin** (500): exactly on the upper bound; since it is included, he is kept. With 501, he would have been excluded.
+
+      - **Peter** (0): below the lower bound → discarded.
+
+
+      ## Demo
+
+
+      **Task:** display the customers whose score is between 100 and 500.
+
+
+      You write the filtered column, then `BETWEEN`, the lower bound, the word `AND` and the upper bound — always in this order, the smallest value first.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score BETWEEN 100 AND 500
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      ## Equivalent form with comparisons
+
+
+      You get exactly the same result without `BETWEEN`, by writing two comparisons linked by `AND`. Since the bounds are included, you use `>=` and `<=`:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE score >= 100 AND score <= 500
+
+      ```
+
+
+      The instructor admits preferring this second form: with `BETWEEN`, you can always have a doubt about whether the bounds are included, whereas here the `=` signs make the behavior obvious when you read it. Both forms are correct; choose the one you can reread without hesitation.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Swapping the bounds (`BETWEEN 500 AND 100`) causes no error but returns an empty result, because no value can be both greater than or equal to 500 and less than or equal to 100.'
+  lessons/sb07-s06/title:
+    h: 4d22029dc8
+    t: 7.6 The BETWEEN range operator
+  lessons/sb07-s07/body:
+    h: b803010b59
+    t: '## Principle
+
+
+      The fourth family answers the question "is this value part of a list?". You draw up a list of allowed values, and `IN` returns true for any row whose value is one of the **members** of this list. `NOT IN` does the opposite: it only keeps the rows whose value is absent from the list.
+
+
+      ![IN garde les pays présents dans la liste ; NOT IN ne garde que Georg, seul client dont le pays (UK) n''y figure pas.](/bootcamp/figs/int-007.png)
+
+
+      *IN keeps the countries present in the list; NOT IN keeps only Georg, the only customer whose country (UK) is not in it.*
+
+
+      ## Demo
+
+
+      **Task:** display the customers from Germany or the USA. In other words, you must discard Georg, the only British customer.
+
+
+      With what you already know, a solution comes naturally: two equalities linked by `OR`.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country = ''Germany'' OR country = ''USA''
+
+      ```
+
+
+      It works, but there is a shorter and more readable form: you replace the series of equalities with `IN`, followed by the list of values in parentheses, separated by commas.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE country IN (''Germany'', ''USA'')
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      And for the opposite question, `WHERE country NOT IN (''Germany'', ''USA'')` only returns Georg''s row (3, UK, 750).
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The warning sign: you are writing several conditions **on the same column**, which differ only by the value, and you link them with `OR`. In that case, switch to `IN`. With a dozen countries, the `OR`-based version becomes a long repetition that is hard to reread and modify, whereas an `IN` list simply grows by one value. The instructor also points out that it generally performs better.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > If the list of a `NOT IN` contains a `NULL`, the condition can never be true and the query returns no rows. This is rarely a problem with a hand-written list, but it becomes a classic trap when the list comes from a subquery.'
+  lessons/sb07-s07/title:
+    h: 7da9f8fcfa
+    t: 7.7 The IN and NOT IN membership operators
+  lessons/sb07-s08/body:
+    h: ab0f00c159
+    t: '## Principle: building a pattern
+
+
+      Last family: `LIKE` is used to look for a **pattern** inside a text. Instead of giving the exact value, you describe its shape: "starts with M", "ends with in", "contains an r"… To write these descriptions, you have two special characters, called **wildcards**:
+
+
+      | Wildcard | Meaning | How often it is used |
+
+      | --- | --- | --- |
+
+      | `%` | anything: no character, a single one, or a sequence of any length | very often |
+
+      | `_` | exactly **one** character, whatever it is | more rarely |
+
+
+      The pattern is written between single quotes, like a text value. Any character that is not a wildcard must be present as is, at the indicated position.
+
+
+      ## Four typical patterns
+
+
+      The easiest way to understand is to test each pattern on a handful of words:
+
+
+      ![Quatre motifs LIKE et leur verdict sur quelques prénoms (comparaison insensible à la casse, comme par défaut dans SQL Server).](/bootcamp/figs/int-008.png)
+
+
+      *Four LIKE patterns and their verdict on a few first names (case-insensitive comparison, as by default in SQL Server).*
+
+
+      - `''M%''` — the first letter must be an M, the rest is free. "Maria" and "Ma" match; "M" alone does too, because `%` accepts an empty sequence. "Emma" fails: it contains m''s, but does not start with M.
+
+      - `''%in''` — the beginning does not matter, the last two characters must be "in". "Martin", "Vin" and even "in" (nothing in front) match. "Jasmine" fails: its last two letters are "ne".
+
+      - `''%r%''` — a `%` on each side means "an r anywhere". The r can be in the middle (Maria), at the end (Peter), at the beginning (Ryan) or be the whole text (R). Only "Alice", which contains none, fails. This is the most common form of search: looking for a word somewhere in a text.
+
+      - `''__b%''` — two underscores require two characters, any characters but actually present, then a b in third position, then anything. "Albert" (A, l, **b**…) and "Rob" (R, o, **b**, nothing after) match. "Abel" has an e in third position; "An" does not even have a third character.
+
+
+      ## Demo 1: starts with M
+
+
+      **Task:** find the customers whose first name starts with an M.
+
+
+      Only the first letter matters; you place it at the start of the pattern, followed by `%` to accept any ending.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE first_name LIKE ''M%''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      ## Demo 2: ends with n
+
+
+      **Task:** find the customers whose first name ends with an n. You just move the wildcard: `%` goes in front, and the n closes the pattern.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE first_name LIKE ''%n''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 2 | John | USA | 900 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      The whole logic of `LIKE` lies in where the `%` is placed.
+
+
+      ## Demo 3: contains an r
+
+
+      **Task:** find the customers whose first name contains an r, whatever its position. By first displaying the table without a filter, you spot an r in the middle of Maria, Georg and Martin, and at the end of Peter. So you surround the r with two `%`:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE first_name LIKE ''%r%''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      The more you open the pattern on both sides, the more results you get: this is the type of pattern commonly used to search for a value in the database.
+
+
+      ## Demo 4: r in third position
+
+
+      **Task:** find the customers whose third letter of the first name is an r. Maria (M-a-**r**) matches; Peter does have an r, but not in third place. Here the pattern must be written from the beginning: two underscores for the first two positions, the r, then `%` for the rest (possibly empty).
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE first_name LIKE ''__r%''
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 4 | Martin | Germany | 500 |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > The number of underscores matters. With a single one (`''_r%''`), you ask for an r in *second* position; no first name in the table matches and the result is empty. Always count the `_` carefully.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > In `MyDatabase`, John''s first name is stored with a leading space (`'' John''`). It is therefore found by `''%n''`, but a pattern like `''J%''` or an equality `first_name = ''John''` would not find it: `LIKE` and `=` compare the characters actually stored, spaces included. Cleaning up these spaces is covered in the chapter on text functions.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > In SQL Server, with the default collation, `LIKE` does not distinguish between uppercase and lowercase: `''M%''` would also find a first name starting with "m". Pattern searching remains more expensive than an equality, however, especially when the pattern starts with `%`.
+
+
+      With these five families, you have everything you need to filter a table on practically any criterion. The next chapter opens a new area of work: combining data from several tables, first with joins, then with set operators.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - The `WHERE` evaluates its condition row by row and only keeps the rows for which it is true. A condition = expression, operator, expression (column, value, function, calculation or subquery).
+
+      - Comparison: `=`, `<>`/`!=`, `>`, `>=`, `<`, `<=`; only `>=` and `<=` include the limit value.
+
+      - `AND` requires all the conditions to be true (narrower result); `OR` is satisfied with just one (wider result); `NOT` inverts the verdict of a condition.
+
+      - `BETWEEN a AND b` includes both its bounds and is equivalent to `>= a AND <= b`, with the smaller bound first.
+
+      - `IN (…)` is a good replacement for a series of `OR` on the same column; `NOT IN` keeps the values absent from the list.
+
+      - `LIKE` looks for a pattern: `%` = any sequence (even empty), `_` = exactly one character; everything depends on their position in the pattern.'
+  lessons/sb07-s08/title:
+    h: ee2d2bc25e
+    t: 7.8 The LIKE search operator
+  lessons/sb07-s09/body:
+    h: d6a82e86ac
+    t: '1. **Write a query that displays the customers whose score is different from 0.** Answer: `SELECT * FROM customers WHERE score <> 0` (or `!=`). Result: Maria, John, Georg, Martin.
+
+      2. **What is the difference in result between** `score > 750` **and** `score >= 750` **?** Answer: the first only returns John (900); the second adds Georg, whose score is exactly 750.
+
+      3. **What does** `WHERE country = ''Germany'' AND score > 400` **return?** Answer: only Martin (Germany, 500). Maria is German, but 350 is not above 400.
+
+      4. **And** `WHERE country = ''Germany'' OR score > 400` **?** Answer: Maria, John, Georg and Martin. Only Peter (USA, 0) meets neither condition.
+
+      5. **Rewrite** `WHERE NOT country = ''USA''` **without** `NOT`**.** Answer: `WHERE country <> ''USA''`. Result: Maria, Georg, Martin.
+
+      6. **Are the customers with scores 350 and 750 kept by** `score BETWEEN 350 AND 750` **? Write the equivalent version without** `BETWEEN`**.** Answer: yes, the bounds are included; the result is Maria, Georg and Martin. Equivalent: `WHERE score >= 350 AND score <= 750`.
+
+      7. **Simplify:** `WHERE country = ''UK'' OR country = ''USA''`**.** Answer: `WHERE country IN (''UK'', ''USA'')`. Result: John, Georg, Peter.
+
+      8. **Which customers does** `WHERE country NOT IN (''USA'')` **return?** Answer: Maria, Georg and Martin.
+
+      9. **Write the pattern that finds the first names containing the letter "a", then the one that finds the first names whose second letter is "e".** Answer: `LIKE ''%a%''` returns Maria and Martin; `LIKE ''_e%''` returns Georg and Peter.
+
+      10. **Why does** `WHERE first_name LIKE ''Mar''` **return no rows even though Maria and Martin exist?** Answer: without a wildcard, the pattern must match the entire text, like an equality. You need to write `''Mar%''` to say "starts with Mar".'
+  lessons/sb07-s09/title:
+    h: fa5f2e84e1
+    t: 7.9 Check yourself
+  pdf_chapters/0:
+    h: 34e3e1ac15
+    t: SQL Bootcamp — 7. Filtering Data
+  summary:
+    h: cc91be9d13
+    t: Until now, our queries returned all the rows of a table.
+  title:
+    h: d61423575b
+    t: Filtering Data

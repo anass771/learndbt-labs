@@ -362,20 +362,20 @@ lessons:
 
     ## How dbt decides that a node “changed”
 
-    For each node that exists in both manifests, dbt compares several properties. The body is compared through the code itself (a **checksum** *(FR: somme de contrôle)*, a short fingerprint of the file). The configs are compared **as you wrote them** (the “unrendered” value, with the Jinja still inside), not as they were rendered for one target. This is why your development manifest and the production manifest do not look different everywhere, although `fct_monthly_revenue` is built in `dbt_adnane` in dev and in `marts` in prod, and gets grants only in prod ([Chapter 10](/app/modules/c10-configuration)):
+    For each node that exists in both manifests, dbt compares several properties. The body is compared through the code itself (a **checksum** *(FR: somme de contrôle)*, a short fingerprint of the file). The configs are compared **as you wrote them** (the “unrendered” value, with the Jinja still inside), not as they were rendered for one target. This is why your development manifest and the production manifest do not look different everywhere, although `fct_monthly_revenue` is built in `dbt_learner` in dev and in `marts` in prod, and gets grants only in prod ([Chapter 10](/app/modules/c10-configuration)):
 
     **two fields of the node fct_monthly_revenue, in each manifest**
 
     ```text
     target/manifest.json (dev)
-    schema: dbt_adnane | configured schema: marts
+    schema: dbt_learner | configured schema: marts
     grants: {} | configured grants: {{ {'select': ['reporter']} if target.name == 'prod' else {} }}
     prod-artifacts/manifest.json (prod)
     schema: marts | configured schema: marts
     grants: {'select': ['reporter']} | configured grants: {{ {'select': ['reporter']} if target.name == 'prod' else {} }}
     ```
 
-    The rendered values differ (`dbt_adnane` versus `marts`, `` versus a real grant), but the configured values are identical, so the node is *not* modified. This avoids **false positives** *(FR: faux positifs)*: nodes reported as changed only because the target is different.
+    The rendered values differ (`dbt_learner` versus `marts`, `` versus a real grant), but the configured values are identical, so the node is *not* modified. This avoids **false positives** *(FR: faux positifs)*: nodes reported as changed only because the target is different.
 
     Where the config is written matters. Configs set in `dbt_project.yml` (like our `+schema` and `+grants`) and the `database`/`schema`/`alias` keys are always compared as written. Configs set in a `config()` block of a `.sql` file or in a properties YAML file are compared as written only when the behaviour flag `state_modified_compare_more_unrendered_values` is `true`. It is `false` by default in 1.11 (later versions turn it on); our `dbt_project.yml` sets it to `true` since [Chapter 22](/app/modules/c22-debugging). We tested this line at the top of `fct_order_items.sql`:
 
@@ -594,13 +594,13 @@ lessons:
     ```text
     $ dbt build --exclude-resource-type unit_test
     ...
-    21:41:34  19 of 64 ERROR creating sql view model dbt_adnane.stg_jaffle_shop__products .... [ERROR in 0.06s]
+    21:41:34  19 of 64 ERROR creating sql view model dbt_learner.stg_jaffle_shop__products ... [ERROR in 0.06s]
     ...
     21:41:34  31 of 64 SKIP test is_positive_stg_jaffle_shop__products_price ................. [SKIP]
     ...
-    21:41:34  39 of 64 SKIP relation dbt_adnane.fct_order_items .............................. [SKIP]
+    21:41:34  39 of 64 SKIP relation dbt_learner.fct_order_items ............................. [SKIP]
     ...
-    21:41:34  45 of 64 SKIP relation dbt_adnane.fct_order_items_daily ........................ [SKIP]
+    21:41:34  45 of 64 SKIP relation dbt_learner.fct_order_items_daily ....................... [SKIP]
     ...
     21:41:35    Runtime Error in model stg_jaffle_shop__products (models/staging/jaffle_shop/stg_jaffle_shop__products.sql)
       Binder Error: Referenced column "categoryy" not found in FROM clause!
@@ -683,9 +683,9 @@ lessons:
 
     ```text
     22:23:39  2 of 13 FAIL 12 assert_products_have_no_price .................................. [FAIL 12 in 0.04s]
-    22:23:39  6 of 13 SKIP relation dbt_adnane.fct_order_items ............................... [SKIP]
+    22:23:39  6 of 13 SKIP relation dbt_learner.fct_order_items .............................. [SKIP]
     ...
-    22:23:39  13 of 13 SKIP relation dbt_adnane.fct_order_items_daily ........................ [SKIP]
+    22:23:39  13 of 13 SKIP relation dbt_learner.fct_order_items_daily ....................... [SKIP]
     22:23:39  Completed with 1 error, 0 partial successes, and 0 warnings:
     22:23:39  Done. PASS=4 WARN=0 ERROR=1 SKIP=8 NO-OP=0 TOTAL=13
     ```
@@ -827,7 +827,7 @@ lessons:
         dbt compile -s fct_monthly_revenue -q | grep -m1 'from "practice"'
         select * from "practice"."prod"."int_orders__enriched"
     $ dbt compile -s fct_monthly_revenue --state prod-artifacts --favor-state -q | grep -m1 'from "practice"'
-        select * from "practice"."dbt_adnane"."int_orders__enriched"
+        select * from "practice"."dbt_learner"."int_orders__enriched"
     ```
 
     > [!LAB|Hands-on lab: Build one model in an empty schema with –defer]
@@ -882,7 +882,7 @@ lessons:
     > 21:40:57  2 of 2 SKIP test dbt_utils_unique_combination_of_columns_fct_monthly_revenue_order_month__country  [SKIP]
     > ...
     >   Catalog Error: Table with name int_orders__enriched does not exist!
-    >   Did you mean "dbt_adnane.int_orders__enriched or prod.int_orders__enriched"?
+    >   Did you mean "dbt_learner.int_orders__enriched or prod.int_orders__enriched"?
     >
     >   LINE 14:     select * from "practice"."dbt_ci"."int_orders__enriched"
     > ...
@@ -920,12 +920,12 @@ lessons:
     > | dbt_ci       | fct_monthly_revenue | BASE TABLE |
     > ```
     >
-    > Step 4: with `--defer` alone, dbt keeps your own parent because it exists in `dbt_adnane`; `--favor-state` reads production:
+    > Step 4: with `--defer` alone, dbt keeps your own parent because it exists in `dbt_learner`; `--favor-state` reads production:
     >
     > *Result*
     >
     > ```text
-    > select * from "practice"."dbt_adnane"."int_orders__enriched"
+    > select * from "practice"."dbt_learner"."int_orders__enriched"
     > select * from "practice"."prod"."int_orders__enriched"
     > ```
     >
@@ -1051,19 +1051,19 @@ lessons:
     > ```text
     > 21:41:46  Concurrency: 4 threads (target='dev')
     > 21:41:46
-    > 21:41:46  1 of 12 START sql view model dbt_adnane.stg_jaffle_shop__products .............. [RUN]
-    > 21:41:46  1 of 12 OK created sql view model dbt_adnane.stg_jaffle_shop__products ......... [OK in 0.05s]
+    > 21:41:46  1 of 12 START sql view model dbt_learner.stg_jaffle_shop__products ............. [RUN]
+    > 21:41:46  1 of 12 OK created sql view model dbt_learner.stg_jaffle_shop__products ........ [OK in 0.05s]
     > 21:41:46  2 of 12 START test is_positive_stg_jaffle_shop__products_price ................. [RUN]
     > ...
-    > 21:41:46  5 of 12 START sql table model dbt_adnane.fct_order_items ....................... [RUN]
-    > 21:41:46  5 of 12 OK created sql table model dbt_adnane.fct_order_items .................. [OK in 0.08s]
+    > 21:41:46  5 of 12 START sql table model dbt_learner.fct_order_items ...................... [RUN]
+    > 21:41:46  5 of 12 OK created sql table model dbt_learner.fct_order_items ................. [OK in 0.08s]
     > ...
-    > 21:41:46  12 of 12 START sql microbatch model dbt_adnane.fct_order_items_daily ........... [RUN]
-    > 21:41:46  Batch 1 of 2 START batch 2026-09 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    > 21:41:47  Batch 1 of 2 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily ............ [OK in 0.05s]
-    > 21:41:47  Batch 2 of 2 START batch 2026-10 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    > 21:41:47  Batch 2 of 2 OK created batch 2026-10 of dbt_adnane.fct_order_items_daily ............ [OK in 0.02s]
-    > 21:41:47  12 of 12 OK created sql microbatch model dbt_adnane.fct_order_items_daily ...... [SUCCESS in 0.08s]
+    > 21:41:46  12 of 12 START sql microbatch model dbt_learner.fct_order_items_daily .......... [RUN]
+    > 21:41:46  Batch 1 of 2 START batch 2026-09 of dbt_learner.fct_order_items_daily ................ [RUN]
+    > 21:41:47  Batch 1 of 2 OK created batch 2026-09 of dbt_learner.fct_order_items_daily ........... [OK in 0.05s]
+    > 21:41:47  Batch 2 of 2 START batch 2026-10 of dbt_learner.fct_order_items_daily ................ [RUN]
+    > 21:41:47  Batch 2 of 2 OK created batch 2026-10 of dbt_learner.fct_order_items_daily ........... [OK in 0.02s]
+    > 21:41:47  12 of 12 OK created sql microbatch model dbt_learner.fct_order_items_daily ..... [SUCCESS in 0.08s]
     > ...
     > 21:41:47  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=12
     > ```
@@ -1170,11 +1170,11 @@ lessons:
 
     ```text
     $ dbt run -s fct_order_items_daily --event-time-start 2026-06-01 --event-time-end 2026-10-01
-    22:26:40  Batch 1 of 4 OK created batch 2026-06 of dbt_adnane.fct_order_items_daily ............ [OK in 0.07s]
-    22:26:40  Batch 2 of 4 OK created batch 2026-07 of dbt_adnane.fct_order_items_daily ............ [OK in 0.02s]
-    22:26:40  Batch 3 of 4 ERROR creating batch 2026-08 of dbt_adnane.fct_order_items_daily ........ [ERROR in 0.01s]
-    22:26:40  Batch 4 of 4 OK created batch 2026-09 of dbt_adnane.fct_order_items_daily ............ [OK in 0.02s]
-    22:26:40  1 of 1 PARTIALLY created sql microbatch model dbt_adnane.fct_order_items_daily . [PARTIAL SUCCESS (3/4) in 0.13s]
+    22:26:40  Batch 1 of 4 OK created batch 2026-06 of dbt_learner.fct_order_items_daily ........... [OK in 0.07s]
+    22:26:40  Batch 2 of 4 OK created batch 2026-07 of dbt_learner.fct_order_items_daily ........... [OK in 0.02s]
+    22:26:40  Batch 3 of 4 ERROR creating batch 2026-08 of dbt_learner.fct_order_items_daily ....... [ERROR in 0.01s]
+    22:26:40  Batch 4 of 4 OK created batch 2026-09 of dbt_learner.fct_order_items_daily ........... [OK in 0.02s]
+    22:26:40  1 of 1 PARTIALLY created sql microbatch model dbt_learner.fct_order_items_daily . [PARTIAL SUCCESS (3/4) in 0.13s]
     22:26:40  Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 TOTAL=1
     ```
 
@@ -1184,10 +1184,10 @@ lessons:
 
     ```text
     $ dbt retry
-    22:26:43  1 of 1 START sql microbatch model dbt_adnane.fct_order_items_daily ............. [RUN]
-    22:26:43  Batch 1 of 1 START batch 2026-08 of dbt_adnane.fct_order_items_daily ................. [RUN]
-    22:26:43  Batch 1 of 1 OK created batch 2026-08 of dbt_adnane.fct_order_items_daily ............ [OK in 0.08s]
-    22:26:43  1 of 1 OK created sql microbatch model dbt_adnane.fct_order_items_daily ........ [SUCCESS in 0.08s]
+    22:26:43  1 of 1 START sql microbatch model dbt_learner.fct_order_items_daily ............ [RUN]
+    22:26:43  Batch 1 of 1 START batch 2026-08 of dbt_learner.fct_order_items_daily ................ [RUN]
+    22:26:43  Batch 1 of 1 OK created batch 2026-08 of dbt_learner.fct_order_items_daily ........... [OK in 0.08s]
+    22:26:43  1 of 1 OK created sql microbatch model dbt_learner.fct_order_items_daily ....... [SUCCESS in 0.08s]
     22:26:43  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=1
     ```
 

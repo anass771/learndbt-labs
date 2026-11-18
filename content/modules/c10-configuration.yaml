@@ -405,7 +405,7 @@ lessons:
 
     - the **database** is `target.database` (for DuckDB, the file name without extension: `practice`);
 
-    - the **schema** is the **target schema** *(FR: schéma cible)*, `target.schema`, from your profile (`dbt_adnane` in dev, `prod` in prod);
+    - the **schema** is the **target schema** *(FR: schéma cible)*, `target.schema`, from your profile (`dbt_learner` in dev, `prod` in prod);
 
     - the **identifier** is the model name (the file name without `.sql`).
 
@@ -434,7 +434,7 @@ lessons:
     {%- endmacro %}
     ```
 
-    So the final schema is **`<target schema>_<custom schema>`**: `dbt_adnane_marts` in dev, `prod_marts` in prod. Why? Because in a team every developer has a personal target schema. If dbt used `marts` directly, every developer’s run would write into the same `marts` schema and overwrite the work of the others (and production). The concatenation keeps each person’s objects separate.
+    So the final schema is **`<target schema>_<custom schema>`**: `dbt_learner_marts` in dev, `prod_marts` in prod. Why? Because in a team every developer has a personal target schema. If dbt used `marts` directly, every developer’s run would write into the same `marts` schema and overwrite the work of the others (and production). The concatenation keeps each person’s objects separate.
 
     ## The common dev/prod override
 
@@ -448,7 +448,7 @@ lessons:
         - prod target: use the custom schema as it is (marts -> marts),
           or the target schema when the model has no custom schema (-> prod)
         - any other target (dev, ci...): everything goes to the target schema
-          (dbt_adnane), so each developer keeps one personal schema
+          (dbt_learner), so each developer keeps one personal schema
     #}
     {% macro generate_schema_name(custom_schema_name, node) -%}
 
@@ -469,8 +469,8 @@ lessons:
 
     | **Model** | **Config**   | **Default macro**               | **Our override**                |
     |:----------|:-------------|:--------------------------------|:--------------------------------|
-    | `stg_jaffle_shop__orders` | no `schema` | dev: `dbt_adnane`; prod: `prod` | dev: `dbt_adnane`; prod: `prod` |
-    | `fct_orders` | `+schema: marts`    | dev: `dbt_adnane_marts`; prod: `prod_marts` | dev: `dbt_adnane`; prod: `marts` |
+    | `stg_jaffle_shop__orders` | no `schema` | dev: `dbt_learner`; prod: `prod` | dev: `dbt_learner`; prod: `prod` |
+    | `fct_orders` | `+schema: marts`    | dev: `dbt_learner_marts`; prod: `prod_marts` | dev: `dbt_learner`; prod: `marts` |
 
     > [!DEEP]
     >
@@ -501,8 +501,8 @@ lessons:
     *Result*
 
     ```text
-    20:46:59  1 of 1 START sql table model dbt_adnane.monthly_revenue ........................ [RUN]
-    20:46:59  1 of 1 OK created sql table model dbt_adnane.monthly_revenue ................... [OK in 0.05s]
+    20:46:59  1 of 1 START sql table model dbt_learner.monthly_revenue ....................... [RUN]
+    20:46:59  1 of 1 OK created sql table model dbt_learner.monthly_revenue .................. [OK in 0.05s]
     ```
 
     ```bash
@@ -513,7 +513,7 @@ lessons:
 
     ```text
     Compiled inline node is:
-    select * from "practice"."dbt_adnane"."monthly_revenue"
+    select * from "practice"."dbt_learner"."monthly_revenue"
     ```
 
     You still write `ref('fct_monthly_revenue')` (the *model name*); dbt replaces it with the *alias*. Selection (`-s fct_monthly_revenue`) also uses the model name. Two models cannot end up with the same `database.schema.alias`: when we gave `fct_monthly_revenue` the alias `fct_orders`, parsing stopped:
@@ -522,7 +522,7 @@ lessons:
 
     ```text
     Compilation Error
-      dbt found two resources with the database representation ""practice"."dbt_adnane"."fct_orders"".
+      dbt found two resources with the database representation ""practice"."dbt_learner"."fct_orders"".
       dbt cannot create two resources with identical database representations. To fix this,
       change the configuration of one of these resources:
       - model.jaffle_dbt.fct_orders (models/marts/fct_orders.sql)
@@ -531,7 +531,7 @@ lessons:
 
     > [!DBT]
     >
-    > Custom schemas are not only for models. `+schema` also works for seeds ([Chapter 12](/app/modules/c12-seeds-analyses)), for snapshots defined in YAML ([Chapter 13](/app/modules/c13-snapshots): they go through `generate_schema_name` too) and for the tables of failing test rows created by `store_failures` ([Chapter 18](/app/modules/c18-data-tests)). Our override sends all of them to `dbt_adnane` in development. One exception to remember: the *legacy* snapshot config `target_schema` does not go through the macro; its value is used exactly as written, in every environment.
+    > Custom schemas are not only for models. `+schema` also works for seeds ([Chapter 12](/app/modules/c12-seeds-analyses)), for snapshots defined in YAML ([Chapter 13](/app/modules/c13-snapshots): they go through `generate_schema_name` too) and for the tables of failing test rows created by `store_failures` ([Chapter 18](/app/modules/c18-data-tests)). Our override sends all of them to `dbt_learner` in development. One exception to remember: the *legacy* snapshot config `target_schema` does not go through the macro; its value is used exactly as written, in every environment.
     >
 
     > [!LAB|Hands-on lab: Custom schemas: concatenation first, then the dev/prod macro]
@@ -562,13 +562,13 @@ lessons:
     > 22:17:06  Unable to do partial parsing because a project config has changed
     > 22:17:06  Found 10 models, 10 data tests, 5 sources, 500 macros
     > ...
-    > 22:17:07  6 of 9 OK created sql view model dbt_adnane.int_orders__enriched ............... [OK in 0.02s]
-    > 22:17:07  7 of 9 START sql table model dbt_adnane_marts.fct_monthly_revenue .............. [RUN]
-    > 22:17:07  8 of 9 START sql table model dbt_adnane_marts.fct_orders ....................... [RUN]
-    > 22:17:07  8 of 9 OK created sql table model dbt_adnane_marts.fct_orders .................. [OK in 0.05s]
-    > 22:17:07  7 of 9 OK created sql table model dbt_adnane_marts.fct_monthly_revenue ......... [OK in 0.05s]
-    > 22:17:07  9 of 9 START sql table model dbt_adnane_marts.dim_customers .................... [RUN]
-    > 22:17:07  9 of 9 OK created sql table model dbt_adnane_marts.dim_customers ............... [OK in 0.02s]
+    > 22:17:07  6 of 9 OK created sql view model dbt_learner.int_orders__enriched .............. [OK in 0.02s]
+    > 22:17:07  7 of 9 START sql table model dbt_learner_marts.fct_monthly_revenue ............. [RUN]
+    > 22:17:07  8 of 9 START sql table model dbt_learner_marts.fct_orders ...................... [RUN]
+    > 22:17:07  8 of 9 OK created sql table model dbt_learner_marts.fct_orders ................. [OK in 0.05s]
+    > 22:17:07  7 of 9 OK created sql table model dbt_learner_marts.fct_monthly_revenue ........ [OK in 0.05s]
+    > 22:17:07  9 of 9 START sql table model dbt_learner_marts.dim_customers ................... [RUN]
+    > 22:17:07  9 of 9 OK created sql table model dbt_learner_marts.dim_customers .............. [OK in 0.02s]
     > ...
     > 22:17:07  Done. PASS=9 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=9
     > ```
@@ -583,17 +583,17 @@ lessons:
     >
     > ```text
     > Previewing inline node:
-    > | table_schema     | table_name          |
-    > | ---------------- | ------------------- |
-    > | dbt_adnane       | dim_customers       |
-    > | dbt_adnane       | fct_monthly_revenue |
-    > | dbt_adnane       | fct_orders          |
-    > | dbt_adnane_marts | dim_customers       |
-    > | dbt_adnane_marts | fct_monthly_revenue |
-    > | dbt_adnane_marts | fct_orders          |
+    > | table_schema      | table_name          |
+    > | ----------------- | ------------------- |
+    > | dbt_learner       | dim_customers       |
+    > | dbt_learner       | fct_monthly_revenue |
+    > | dbt_learner       | fct_orders          |
+    > | dbt_learner_marts | dim_customers       |
+    > | dbt_learner_marts | fct_monthly_revenue |
+    > | dbt_learner_marts | fct_orders          |
     > ```
     >
-    >     The new tables are in `dbt_adnane_marts`. The old copies from [Chapter 9](/app/modules/c09-modularity-refactoring) are still in `dbt_adnane`: dbt never deletes objects it does not manage any more.
+    >     The new tables are in `dbt_learner_marts`. The old copies from [Chapter 9](/app/modules/c09-modularity-refactoring) are still in `dbt_learner`: dbt never deletes objects it does not manage any more.
     >
     > 4.  Without building anything, ask where the models *would* go in production (`dbt ls` reads the configs only):
     >
@@ -625,9 +625,9 @@ lessons:
     > ```text
     > 22:17:42  Unable to do partial parsing because profile has changed
     > 22:17:43  Found 10 models, 10 data tests, 5 sources, 501 macros
-    > {"name": "dim_customers", "schema": "dbt_adnane"}
-    > {"name": "fct_monthly_revenue", "schema": "dbt_adnane"}
-    > {"name": "fct_orders", "schema": "dbt_adnane"}
+    > {"name": "dim_customers", "schema": "dbt_learner"}
+    > {"name": "fct_monthly_revenue", "schema": "dbt_learner"}
+    > {"name": "fct_orders", "schema": "dbt_learner"}
     > ...
     > ```
     >
@@ -647,17 +647,17 @@ lessons:
     >
     >     Notice “501 macros”: your macro was added. The first line says why dbt parsed the whole project again: here, the target changed since the previous command (`--target prod` in step 4). If only the macro had changed, the reason would be “change detected to override macro”: dbt re-parses everything each time a macro such as `generate_schema_name` is added or changed, because the schema of every node depends on it.
     >
-    > 7.  Rebuild in dev with `dbt run`: the three marts are `dbt_adnane.fct_orders` and so on again (`PASS=9`).
+    > 7.  Rebuild in dev with `dbt run`: the three marts are `dbt_learner.fct_orders` and so on again (`PASS=9`).
     >
     > 8.  Delete the schema created in step 2, which nothing uses any more. dbt must not be running (DuckDB allows one writer):
     >
     > ```bash
-    > $ duckdb ../practice/practice.duckdb -c "drop schema dbt_adnane_marts cascade"
+    > $ duckdb ../practice/practice.duckdb -c "drop schema dbt_learner_marts cascade"
     > ```
     >
     >     The command prints nothing when it works.
     >
-    > **Expected result.** With the default macro the marts went to `dbt_adnane_marts` (dev) and would go to `prod_marts` (prod). With your macro, everything is in `dbt_adnane` in dev, and prod would use `marts` for the marts and `prod` for the rest.
+    > **Expected result.** With the default macro the marts went to `dbt_learner_marts` (dev) and would go to `prod_marts` (prod). With your macro, everything is in `dbt_learner` in dev, and prod would use `marts` for the marts and `prod` for the rest.
     >
   checkpoints:
   - c10-q03
@@ -989,7 +989,7 @@ lessons:
 
     ```text
     Compiled inline node is:
-    select 'dev' as name, 'dbt_adnane' as schema_name, 'duckdb' as type, 4 as threads, 'practice' as database_name, 'jaffle_dbt' as profile_name
+    select 'dev' as name, 'dbt_learner' as schema_name, 'duckdb' as type, 4 as threads, 'practice' as database_name, 'jaffle_dbt' as profile_name
     ```
 
     ```bash
@@ -1027,7 +1027,7 @@ lessons:
 
     > [!TRAP]
     >
-    > **`target.name` is not `target.schema` (T52).** `target.name` is the *label* of the output (`dev`); the schema is `target.schema` (`dbt_adnane`). Test `target.name` for environment logic. A related trap: a filter written as `if target.name == 'dev'` silently does nothing for a target called `development` or `default`; many teams write `if target.name != 'prod'` so that every non-production target is filtered.
+    > **`target.name` is not `target.schema` (T52).** `target.name` is the *label* of the output (`dev`); the schema is `target.schema` (`dbt_learner`). Test `target.name` for environment logic. A related trap: a filter written as `if target.name == 'dev'` silently does nothing for a target called `development` or `default`; many teams write `if target.name != 'prod'` so that every non-production target is filtered.
     >
 
     ## Project variables: var() and –vars
@@ -1219,7 +1219,7 @@ lessons:
     >       type: duckdb
     >       # DBT_DUCKDB_PATH lets CI (or a test) point to another file; the default is our practice database
     >       path: "{{ env_var('DBT_DUCKDB_PATH', '../practice/practice.duckdb') }}"   # relative: run dbt from jaffle_dbt
-    >       schema: dbt_adnane
+    >       schema: dbt_learner
     >       threads: 4
     >     prod:
     >       type: duckdb
@@ -1314,15 +1314,15 @@ lessons:
             select 'project pre-hook'
             select 'model pre-hook'
         create  table
-          "practice"."dbt_adnane"."fct_orders__dbt_tmp"
+          "practice"."dbt_learner"."fct_orders__dbt_tmp"
         as (
     ...
-    alter table "practice"."dbt_adnane"."fct_orders__dbt_tmp" rename to "fct_orders"
-            analyze "practice"."dbt_adnane"."fct_orders"
+    alter table "practice"."dbt_learner"."fct_orders__dbt_tmp" rename to "fct_orders"
+            analyze "practice"."dbt_learner"."fct_orders"
             select 'model post-hook 1'
     22:10:31.420356 [debug] [Thread-1 (]: On model.jaffle_dbt.fct_orders: COMMIT
     ...
-          drop table if exists "practice"."dbt_adnane"."fct_orders__dbt_backup" cascade
+          drop table if exists "practice"."dbt_learner"."fct_orders__dbt_backup" cascade
             select 'model post-hook 2 (after commit)'
     ```
 
@@ -1398,9 +1398,9 @@ lessons:
     > 20:47:25  3 of 3 START hook: jaffle_dbt.on-run-start.2 ................................... [RUN]
     > 20:47:25  3 of 3 OK hook: jaffle_dbt.on-run-start.2 ...................................... [OK in 0.00s]
     > 20:47:25
-    > 20:47:25  1 of 9 START sql view model dbt_adnane.stg_jaffle_shop__customers .............. [RUN]
+    > 20:47:25  1 of 9 START sql view model dbt_learner.stg_jaffle_shop__customers ............. [RUN]
     > ...
-    > 20:47:26  9 of 9 OK created sql table model dbt_adnane.dim_customers ..................... [OK in 0.02s]
+    > 20:47:26  9 of 9 OK created sql table model dbt_learner.dim_customers .................... [OK in 0.02s]
     > 20:47:26
     > 20:47:26  1 of 1 START hook: jaffle_dbt.on-run-end.0 ..................................... [RUN]
     > 20:47:26  1 of 1 OK hook: jaffle_dbt.on-run-end.0 ........................................ [OK in 0.00s]
@@ -1421,9 +1421,9 @@ lessons:
     > *Result*
     >
     > ```text
-    > 700:        analyze "practice"."dbt_adnane"."fct_orders"
-    > 706:        analyze "practice"."dbt_adnane"."fct_monthly_revenue"
-    > 832:        analyze "practice"."dbt_adnane"."dim_customers"
+    > 700:        analyze "practice"."dbt_learner"."fct_orders"
+    > 706:        analyze "practice"."dbt_learner"."fct_monthly_revenue"
+    > 832:        analyze "practice"."dbt_learner"."dim_customers"
     > ```
     >
     >     Your line numbers will differ. `{{ this }}` became the full name of each table.
@@ -1458,7 +1458,7 @@ lessons:
     > 7.  Remove the demo: delete the whole `on-run-start`/`on-run-end` block (and its comment line) from `dbt_project.yml`, keep the `+post-hook`, and drop the log table:
     >
     > ```bash
-    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_adnane.dbt_run_log"
+    > $ duckdb ../practice/practice.duckdb -c "drop table dbt_learner.dbt_run_log"
     > ```
     >
     > **Expected result.** The marts run `analyze` after they are built; the project has no run hooks any more. ([Chapter 23](/app/modules/c23-pipelines-clone) will show that this post-hook breaks `dbt clone` on DuckDB, and how to fix it.)
@@ -1561,11 +1561,11 @@ lessons:
     > *Result*
     >
     > ```text
-    > 22:20:39  1 of 3 START sql table model dbt_adnane.fct_monthly_revenue .................... [RUN]
-    > 22:20:39  2 of 3 START sql table model dbt_adnane.fct_orders ............................. [RUN]
+    > 22:20:39  1 of 3 START sql table model dbt_learner.fct_monthly_revenue ................... [RUN]
+    > 22:20:39  2 of 3 START sql table model dbt_learner.fct_orders ............................ [RUN]
     > 22:20:39  DuckDB adapter: Grants for relations are not supported by DuckDB
-    > 22:20:39  2 of 3 OK created sql table model dbt_adnane.fct_orders ........................ [OK in 0.08s]
-    > 22:20:39  1 of 3 OK created sql table model dbt_adnane.fct_monthly_revenue ............... [OK in 0.09s]
+    > 22:20:39  2 of 3 OK created sql table model dbt_learner.fct_orders ....................... [OK in 0.08s]
+    > 22:20:39  1 of 3 OK created sql table model dbt_learner.fct_monthly_revenue .............. [OK in 0.09s]
     > ...
     > 22:20:39  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=3
     > ```
@@ -1610,7 +1610,7 @@ lessons:
   kind: course
   minutes: 5
   body: |
-    **quoting.** `quoting` decides whether dbt writes names with double quotes (`"practice"."dbt_adnane"."fct_orders"`) or without. Keys: `database`, `schema`, `identifier` (`true`/`false`), in `dbt_project.yml` for the project and on sources for raw tables. The default is `true` for most adapters (this is why our DuckDB names are quoted) and `false` on Snowflake. Quoted names are case-sensitive: on Snowflake, a table created as `"orders"` cannot be read as `orders` (Snowflake upper-cases unquoted names). Change quoting only when you have a real reason, such as a source table whose name is a reserved word or has mixed case.
+    **quoting.** `quoting` decides whether dbt writes names with double quotes (`"practice"."dbt_learner"."fct_orders"`) or without. Keys: `database`, `schema`, `identifier` (`true`/`false`), in `dbt_project.yml` for the project and on sources for raw tables. The default is `true` for most adapters (this is why our DuckDB names are quoted) and `false` on Snowflake. Quoted names are case-sensitive: on Snowflake, a table created as `"orders"` cannot be read as `orders` (Snowflake upper-cases unquoted names). Change quoting only when you have a real reason, such as a source table whose name is a reserved word or has mixed case.
 
     **persist_docs.** `+persist_docs: {relation: true, columns: true}` writes your descriptions into the warehouse as comments on the tables/views and their columns, so BI users see them. It needs the dictionary form (with `+`) and is replaced, not merged, across levels. [Chapter 20](/app/modules/c20-documentation) turns it on.
 
@@ -1630,7 +1630,7 @@ lessons:
   body: |
     Everything in this chapter works the same way on the dbt platform (formerly dbt Cloud): `dbt_project.yml`, properties files, macros and precedence are part of the repository. What changes is where the *environment* comes from, because there is no `profiles.yml`:
 
-    - **Development (Studio IDE).** Your *development credentials* (Account settings → Credentials → your project) hold your personal target schema, for example `dbt_adnane`, and a **target name** field: this is the value of `target.name` in the IDE.
+    - **Development (Studio IDE).** Your *development credentials* (Account settings → Credentials → your project) hold your personal target schema, for example `dbt_learner`, and a **target name** field: this is the value of `target.name` in the IDE.
 
     - **Jobs.** A deployment environment holds the connection and the schema for production. Each job has a **Target Name** field in its settings. If your `generate_schema_name` or your filters test `target.name == 'prod'`, the production job must set Target Name to `prod`; a job that leaves it to another value (many accounts show `default`) silently takes the development branch of your macro.
 
@@ -1692,7 +1692,7 @@ lessons:
     > 4.  Compare with the reference project (skip `git remote add` if you already added the remote in an earlier chapter; run the `fetch` again to get the new tags):
     >
     > ```bash
-    > $ git remote add reference ~/Documents/Adnane/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6
+    > $ git remote add reference ~/dbt-bible/labs/practice-project/jaffle_dbt   # skip if done in Ch. 6
     > $ git fetch --no-tags reference "refs/tags/*:refs/tags/ref-*"
     > $ git diff ref-ch10 --stat
     > ```
@@ -1792,7 +1792,7 @@ quiz:
       - A value from `--vars` or the `vars:` block of `dbt_project.yml`
       - The label of the active output, such as `prod`
       - A value from the shell (or dbt platform) environment, always a string
-      - The schema of the active output, such as `dbt_adnane`
+      - The schema of the active output, such as `dbt_learner`
     prompt: Match each Jinja expression with what it returns.
     answer:
     - 1
@@ -2052,10 +2052,10 @@ quiz:
   - id: c10-q18
     type: single
     options:
-    - '`ref(''monthly_revenue'')` → `dbt_adnane.monthly_revenue`'
-    - '`ref(''fct_monthly_revenue'')` → `dbt_adnane.fct_monthly_revenue`'
-    - '`ref(''fct_monthly_revenue'')` → `dbt_adnane.monthly_revenue`'
-    - '`ref(''fct_monthly_revenue'', alias=true)` → `dbt_adnane.monthly_revenue`'
+    - '`ref(''monthly_revenue'')` → `dbt_learner.monthly_revenue`'
+    - '`ref(''fct_monthly_revenue'')` → `dbt_learner.fct_monthly_revenue`'
+    - '`ref(''fct_monthly_revenue'')` → `dbt_learner.monthly_revenue`'
+    - '`ref(''fct_monthly_revenue'', alias=true)` → `dbt_learner.monthly_revenue`'
     prompt: The file `fct_monthly_revenue.sql` starts with `{{ config(alias='monthly_revenue') }}`. Another model needs it. What do you write, and which relation (schema.table) does it compile to in dev?
     answer:
     - 2

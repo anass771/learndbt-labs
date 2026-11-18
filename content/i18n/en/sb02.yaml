@@ -1,0 +1,340 @@
+# Translation of sb02 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb02
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 8267c34809
+    t: 2.1 What is SQL?
+  intro/objectives/1:
+    h: aa5ee16dd3
+    t: 2.2 Who talks to the database? DBMS and server
+  intro/objectives/2:
+    h: 3dd44a096c
+    t: 2.3 Types of databases
+  intro/objectives/3:
+    h: f23e8b2d24
+    t: 2.4 How a relational database is organized
+  intro/objectives/4:
+    h: afc1c09245
+    t: 2.5 The families of SQL commands
+  intro/objectives/5:
+    h: 8f48f38481
+    t: 2.6 Why learn SQL?
+  intro/objectives/6:
+    h: f27a15f11d
+    t: 2.7 Chapter recap
+  intro/objectives/7:
+    h: cbe5cbf592
+    t: Check yourself
+  lessons/sb02-s00/body:
+    h: 29f5277916
+    t: 'This chapter is entirely theoretical, but it sets up all the vocabulary you will need later: database, SQL, DBMS, server, schema, table, column, row, primary key, data type, and the three families of commands. The instructor does not run any query yet; the few lines of SQL you will see here are simple previews to make the ideas concrete.'
+  lessons/sb02-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb02-s01/body:
+    h: 352cbd1705
+    t: '## Data is everywhere
+
+
+      Everything produces data, and it is all around us. Your first name is a piece of data. Your phone, and everything on it, is data. A car produces large amounts of it. Your bank, your account statements: data again.
+
+
+      ## Where do we keep this data?
+
+
+      For personal use, we keep it in files: an Excel workbook here, a spreadsheet there, a text file somewhere else. Our data is therefore scattered across many different files.
+
+
+      What about companies? They have many more sources of data: the products they make, their customers, their sales, and much more. They produce huge volumes. Simple files cannot be enough: they need something bigger, sturdier and smarter. This is where the **database** comes in.
+
+
+      ## The database: an organized container
+
+
+      A database is, quite simply, **a container that stores data**. The difference with a folder full of loose files is that the database **organizes** the data, so that it is easy to read, manage and search.
+
+
+      ## Why not simple files? The total spending example
+
+
+      The instructor takes the example of a character, Michael, who keeps his data in files. Someone asks him: "What is your total spending?"
+
+
+      - **With files**, Michael has to open each file one by one, look for the amounts in it, then put everything together. It is slow and messy.
+
+      - **With a database**, you just "talk" to the database: you ask it the question, and it answers by sending back a result.
+
+
+      ![La même question (« combien ai-je dépensé au total ? ») posée à des fichiers dispersés, puis à une base de données.](/bootcamp/figs/deb-002.png)
+
+
+      *The same question ("how much did I spend in total?") asked to scattered files, then to a database.*
+
+
+      ## SQL: the language we speak to the database
+
+
+      How do we "talk" to a database? With **SQL**. The acronym stands for *Structured Query Language*. With SQL, you query your data, and the database answers by sending a result. It is simple and fast, and far more efficient than digging through files.
+
+
+      To give you an idea of what a "question" looks like in SQL, here is a preview (it is explained in detail in the chapter on `SELECT`). On the `orders` table of the practice database, we ask for the total sales:
+
+
+      ```sql run
+
+      SELECT SUM(sales) AS total_ventes
+
+      FROM orders
+
+      ```
+
+
+      | total_ventes |
+
+      | --- |
+
+      | 80 |
+
+
+      The database adds up the four amounts of the table itself (35 + 15 + 20 + 10) and returns a single row: 80. Nobody had to open a file.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > There are two pronunciations: some people spell out the letters "S-Q-L", others say "sequel", like the instructor. Neither is wrong.
+
+
+      ## Two more reasons to use a database
+
+
+      - **Large volumes.** A database can hold millions of rows without difficulty. A spreadsheet loaded with a massive amount of data eventually "breaks": it is not made for that.
+
+      - **Security.** It is safer to keep important or sensitive data in a database than in files. The database is protected and lets you decide **who has access to what**. It is simply the professional way to store data.
+
+
+      | Criterion | Files (Excel, text…) | Database |
+
+      | --- | --- | --- |
+
+      | Answering a question | Open and browse the files one by one | One SQL query, one answer |
+
+      | Volume | Quickly saturated | Millions of rows |
+
+      | Security | Weak, hard to control | Controlled access, user by user |
+
+      | Organization | Scattered | Structured, easy to search |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > Most companies keep their data in a container called a database. To ask this database questions, you have to speak its language: SQL.'
+  lessons/sb02-s01/title:
+    h: 8267c34809
+    t: 2.1 What is SQL?
+  lessons/sb02-s02/body:
+    h: 25a0183102
+    t: '## Three kinds of "speakers"
+
+
+      In a company, the database does not receive queries from a single person. The instructor shows three sources:
+
+
+      1. **People.** Several employees, in different jobs, each write their own SQL queries to look at the data.
+
+      2. **Applications and websites.** An application or a website that you develop also talks to the database, by sending it SQL queries. The more users the application has, the more queries it sends: this can be a considerable volume.
+
+      3. **Visualization tools.** Dashboards and reports, built for example with Power BI or Tableau, are used by managers and decision-makers. These tools are connected to the database and generate SQL queries themselves.
+
+
+      ## The DBMS: the software that manages the database
+
+
+      That is a lot of requests arriving at the same time. Yet the database is only a container, a storage place. So you need software to manage all these requests: the **database management system**, or **DBMS**. Its role:
+
+
+      - **receive and organize** all the queries sent to the database;
+
+      - **set priorities**: decide which query runs first;
+
+      - **manage security**: check, first of all, whether the query is allowed to run.
+
+
+      ## The server: the machine
+
+
+      We have the data and the software. The hardware is missing. In a real company, the database does not run on a personal computer, for two reasons: it is not powerful enough, and it is sometimes switched off or disconnected. So we use a **server**: a very powerful computer, running 24 hours a day, 7 days a week, and therefore always available. The company can choose between a server installed on its own premises and a service rented in the *cloud*.
+
+
+      ![Tout le monde envoie du SQL ; le SGBD gère ces demandes et accède à la base ; l''ensemble tourne sur un serveur.](/bootcamp/figs/deb-003.png)
+
+
+      *Everyone sends SQL; the DBMS manages these requests and accesses the database; the whole thing runs on a server.*
+
+
+      ## Summary: the four words to know
+
+
+      | Term | What it is | Role |
+
+      | --- | --- | --- |
+
+      | Database | A container | Store data in an organized way |
+
+      | SQL | A language | Talk to the database: ask questions, give orders |
+
+      | DBMS | Software | Manage the database: requests, priorities, security |
+
+      | Server | A physical machine | Host the database, always available |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Do not confuse SQL with SQL Server. SQL is the **language**. "Microsoft SQL Server" is a **product**: a DBMS, that is, a piece of software, which you will install in chapter 3. Likewise, in everyday language, people often say "the database" to mean the whole thing (data + DBMS + server).'
+  lessons/sb02-s02/title:
+    h: aa5ee16dd3
+    t: 2.2 Who talks to the database? DBMS and server
+  lessons/sb02-s03/body:
+    h: d4f0734178
+    t: 'There are several ways to organize data, and therefore several types of databases. The instructor presents five of them.
+
+
+      1. **The relational database.** The best known, and the easiest to picture: data is stored in **tables**, which look like spreadsheets, with columns and rows. **Relationships** connect these tables and describe how they are linked: hence the name "relational" database. When people say "database" without saying more, this is the type they have in mind.
+
+      2. **The key-value database.** The organization is completely different: the data is made of "key / value" pairs. You can picture it as a big dictionary: the word is the key, its definition is the value.
+
+      3. **The column-based database.** Instead of grouping data row by row, it is grouped column by column. It is an advanced type of database, designed for very large volumes, when the main goal is to search data.
+
+      4. **The graph database.** The focus is on the relationships between objects: the central idea is how the data points are connected to each other.
+
+      5. **The document database.** Data is stored as whole documents. The structure matters little; what matters is to fit everything into a single document.
+
+
+      ## Two big families: SQL and NoSQL
+
+
+      These five types are grouped into two families. The relational database is the **SQL** database. The other four (key-value, column-based, graph, document) are called **NoSQL** databases.
+
+
+      ![Les cinq types de bases de données, répartis en deux familles, avec des produits connus.](/bootcamp/figs/deb-004.png)
+
+
+      *The five types of databases, in two families, with well-known products.*
+
+
+      | Type | How the data is organized | Picture to remember | Product examples |
+
+      | --- | --- | --- | --- |
+
+      | Relational (SQL) | Tables (columns and rows) linked by relationships | Spreadsheets linked together | Microsoft SQL Server, MySQL, PostgreSQL |
+
+      | Key-value | Key / value pairs | A dictionary: word and definition | Redis, Amazon DynamoDB |
+
+      | Column-based | Data grouped by column; very large volumes, search | Stacks of values, one per column | Apache Cassandra, Amazon Redshift |
+
+      | Graph | Objects and links between objects | A network of connected dots | Neo4j |
+
+      | Document | Whole documents, flexible structure | Everything on a single page | MongoDB |
+
+
+      **The course''s choice.** The course focuses on relational (SQL) databases, because they are the best known and the most used in companies. Among them, the instructor works with **Microsoft SQL Server**.'
+  lessons/sb02-s03/title:
+    h: 3dd44a096c
+    t: 2.3 Types of databases
+  lessons/sb02-s04/body:
+    h: ab555099f4
+    t: "A database is highly structured. It follows a four-level hierarchy, which you go through from the largest to the smallest.\n\n## The hierarchy: server, database, schema, table\n\n1. **The server.** This is the starting point: the powerful machine where the databases \"live\".\n2. **The databases.** A server can host several of them. For example, one database for sales (*Sales*) and another for human resources (*HR*). Each database is a container of data.\n3. **The schemas.** In each database, you can create several schemas. A schema is a kind of category, a \"logical container\" used to group objects that belong together. Picture a database with a hundred tables: you can put all the tables about orders (*Orders*) in one schema, the ones about customers (*Customers*) in another, and so on. A schema is therefore used to bring order to the tables and the other objects of the database.\n4. **The objects, including tables.** Inside a schema, you find objects: above all tables (in the slides' example, *Items* and *Purchase*).\n\n![La hiérarchie d'un serveur de bases de données : serveur, bases, schémas, tables.](/bootcamp/figs/deb-005.png)\n\n*The hierarchy of a database server: server, databases, schemas, tables.*\n\n> [!TIP|Tip]\n>\n> You will find this exact hierarchy in the course tool: the left panel of SQL Server Management Studio unfolds in the same order (server, databases, tables). And the full name of a table reads from the largest to the smallest: `SalesDB.Sales.Orders` means database `SalesDB`, schema `Sales`, table `Orders`.\n\n## The table: columns, rows, cells\n\nA table looks like a spreadsheet: it stores data in columns and rows.\n\n- **Columns** (also called **fields**). A column defines *what kind* of information it holds: one column for the customer ID, one for the name, one for the score, one for the date of birth. Each column contains only one kind of data.\n- **Rows** (also called **records**). This is where the data is actually stored. In the example, each row represents a customer, that is, a person: one row for Maria, one for John, one for Peter.\n- **The cell.** Where a column and a row cross, there is a single value (for example 900, John's score).\n\n## The primary key\n\nIn each table there is a very important column: the **primary key**. It is a **unique identifier** for each row, here for each customer. The instructor compares it to a fingerprint: two customers never have the same ID. It is used for several things, in particular:\n\n- quickly finding a specific row (a given customer);\n- linking the table to another table (which is what joins will do).\n\n![Anatomie d'une table : colonnes, lignes, cellule et clé primaire.](/bootcamp/figs/deb-006.png)\n\n*Anatomy of a table: columns, rows, cell and primary key.*\n\n## Data types\n\nEach column stores a specific **data type**: the type says what kind of value the column is allowed to hold. The instructor presents the main ones, in three groups.\n\n![Les principaux types de données d'une base relationnelle.](/bootcamp/figs/deb-007.png)\n\n*The main data types of a relational database.*\n\n| Group | Type | What it holds | Examples |\n| --- | --- | --- | --- |\n| Numeric | `INT` | Whole numbers | 1, 2, 30 |\n| `DECIMAL` | Numbers with a decimal part | 3.14, 100.50 |   |\n| Text | `CHAR` | Characters, **fixed** length | 'E5A6' |\n| `VARCHAR` | Characters, **variable** length | 'Maria', a description |   |\n| Date and time | `DATE` | A date (for example a date of birth) | '2025-10-30' |\n| `TIME` | A time of day | '09:30:00' |   |\n\n**CHAR or VARCHAR?** Both store text (a first name, a description…). The difference is the space reserved:\n\n- `CHAR` is **fixed**. If you declare a column of 5 characters, the database always reserves 5 characters, even if the value is shorter.\n- `VARCHAR` is **dynamic**: the space used adapts to the real length of the value (the number given is only a maximum).\n\nA concrete example: the `customers` table of the practice database is defined like this. You can recognize the types (`INT`, `VARCHAR(50)`) and the primary key on the `id` column. The syntax is covered in the chapter on DDL.\n\n```sql\nCREATE TABLE customers (\n    id          INT         NOT NULL,\n    first_name  VARCHAR(50) NOT NULL,\n    country     VARCHAR(50),\n    score       INT,\n    CONSTRAINT PK_customers PRIMARY KEY (id)\n);\n```\n\n> [!TIP|Tip]\n>\n> In SQL, the decimal separator is the dot (3.14), not the comma. Text, dates and times are written between single quotes: `'Maria'`, `'2025-10-30'`.\n\n> [!IDEA|Key takeaway]\n>\n> Physically, a table is not a grid \"drawn\" somewhere: its data is saved in database files, on the server's disk. The layout in columns and rows is the logical view the database gives us (slide \"how tables are stored\")."
+  lessons/sb02-s04/title:
+    h: f23e8b2d24
+    t: 2.4 How a relational database is organized
+  lessons/sb02-s05/body:
+    h: c161c68b6f
+    t: "Let's move on to the language itself. SQL commands fall into three families. The instructor introduces them with a short story in three steps, starting from an **empty** database.\n\n## Step one: define (DDL)\n\nThe database is empty, there is nothing in it. The first thing to do is to write a statement with the `CREATE` command, to create a brand-new table. Once the statement runs, the database builds the table. The table exists, but it is empty. We have just **defined** something new: this kind of command forms the **Data Definition Language**, or **DDL**. It has three commands:\n\n- `CREATE`: create something new;\n- `ALTER`: change something that already exists;\n- `DROP`: remove something, for example a whole table.\n\n## Step two: manipulate (DML)\n\nThe table is empty: it needs data. Imagine a website or an application that produces a lot of it. To get this data into the new table, the application has to use the `INSERT` command. Here we act on the data itself: this is the **Data Manipulation Language**, or **DML**. It has three commands:\n\n- `INSERT`: add new data;\n- `UPDATE`: change data that is already there;\n- `DELETE`: remove data from the table.\n\n## Step three: query (DQL)\n\nWe now have a table, and data in it. At last we can ask questions. If you have an analysis question about your data, you write a **query**, in which you use the `SELECT` command. Everything you write is called the query. You send it to the database, and the database returns the result: the data that answers the question. This activity is the **Data Query Language**, or **DQL**. It has a single, very well-known command: `SELECT`.\n\n![Les trois familles de commandes SQL, dans l'ordre de l'histoire : on crée la table, on la remplit, on l'interroge.](/bootcamp/figs/deb-008.png)\n\n*The three families of SQL commands, in the order of the story: create the table, fill it, query it.*\n\n| Family | Full name | Commands | What it acts on |\n| --- | --- | --- | --- |\n| DDL | Data Definition Language | `CREATE`, `ALTER`, `DROP` | The structure: tables and their columns |\n| DML | Data Manipulation Language | `INSERT`, `UPDATE`, `DELETE` | The content: the rows |\n| DQL | Data Query Language | `SELECT` | Nothing is changed: you read the data |\n\nTo picture the story, here is what a command of each family looks like (a simple preview; each one has its own chapter):\n\n```sql\n-- DDL : créer une table vide\nCREATE TABLE persons (\n    id   INT         NOT NULL,\n    name VARCHAR(50) NOT NULL\n);\n-- DML : y ajouter une ligne\nINSERT INTO persons (id, name)\nVALUES (1, 'Maria');\n-- DQL : interroger la table\nSELECT *\nFROM persons;\n```\n\n| id | name |\n| --- | --- |\n| 1 | Maria |\n\n> [!WARNING|Warning]\n>\n> Do not confuse `DROP` and `DELETE`. `DROP` (DDL) makes the table itself disappear, structure included. `DELETE` (DML) removes rows, but the table still exists. Likewise, `ALTER` changes the structure (for example adding a column), while `UPDATE` changes values.\n\nThe course covers all three families, but the instructor warns: most of the time will be spent on querying, that is, learning to write the right query to get the right answer."
+  lessons/sb02-s05/title:
+    h: afc1c09245
+    t: 2.5 The families of SQL commands
+  lessons/sb02-s06/body:
+    h: 7c9b282ec5
+    t: 'The instructor asks himself the question: if he could go back in time, would he learn SQL again? His answer is yes, without hesitation, for three reasons.
+
+
+      1. **To talk to data.** For him, this is the most important reason. Most companies store their data in databases: it is the usual way of doing things. If you want to work in data and access a company''s data, you have to go through SQL. He makes this comparison: when you settle for a long time in a country where another language is spoken, you have to learn that language. In the same way, to work with data, you have to learn the database''s language.
+
+      2. **Because SQL is in high demand.** In job offers for developers, data analysts, data engineers or data scientists, SQL is almost always among the required skills. This is true of practically every data-related job.
+
+      3. **Because it is the industry standard.** Modern data platforms and tools (Power BI, Tableau, Kafka, Spark, Synapse…) all offer a place to type SQL code. Their vendors adopted SQL because it is standard and widespread; it is even a selling point, a way of saying the tool is easy to pick up.
+
+
+      ![Les trois raisons d''apprendre SQL selon le formateur.](/bootcamp/figs/deb-009.png)
+
+
+      *The three reasons to learn SQL, according to the instructor.*'
+  lessons/sb02-s06/title:
+    h: 8f48f38481
+    t: 2.6 Why learn SQL?
+  lessons/sb02-s07/body:
+    h: 5eb581dbd2
+    t: 'At this point, you should have a clear idea of what SQL is and why we need it, of what a database is and its different types, of the role of the DBMS and the server, and of the very organized way data is stored inside a database. The next step is practical: preparing your computer, with the software and the practice databases.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - A **database** is an organized container; compared with files, it answers questions quickly, handles large volumes and protects the data.
+
+      - **SQL** (*Structured Query Language*) is the language for talking to the database; the **DBMS** is the software that manages requests, priorities and security; the **server** is the machine, always available.
+
+      - Five types of databases: relational (**SQL**), and key-value, column-based, graph, document (**NoSQL**). The course is about relational databases, with Microsoft SQL Server.
+
+      - Hierarchy: **server → database → schema → table**. A table has columns (fields), rows (records), cells, and a **primary key** that uniquely identifies each row.
+
+      - Essential data types: `INT`, `DECIMAL`, `CHAR` (fixed), `VARCHAR` (variable), `DATE`, `TIME`.
+
+      - Three families of commands: **DDL** (`CREATE`, `ALTER`, `DROP`), **DML** (`INSERT`, `UPDATE`, `DELETE`), **DQL** (`SELECT`).'
+  lessons/sb02-s07/title:
+    h: f27a15f11d
+    t: 2.7 Chapter recap
+  lessons/sb02-s08/body:
+    h: 2640a08d2f
+    t: '1. **What does the acronym SQL stand for, and what is this language for?** Answer: *Structured Query Language*. It is used to communicate with a database: to ask it questions and give it orders.
+
+      2. **Give three advantages of a database over files.** Answer: you get an answer by asking a simple question (instead of opening each file); it handles very large volumes; it is safer and lets you control who accesses what.
+
+      3. **Match each term with what it is: database, SQL, DBMS, server.** Answer: database = data container; SQL = language; DBMS = software that manages the database; server = physical machine that hosts it.
+
+      4. **Name the three kinds of "speakers" that send SQL to a database in a company.** Answer: people, applications or websites, and visualization tools (Power BI, Tableau).
+
+      5. **What are the three tasks of the DBMS?** Answer: manage all the requests, decide the order in which they run (priorities) and check the rights (security).
+
+      6. **Classify these products: MongoDB, PostgreSQL, Redis, Neo4j, Apache Cassandra, MySQL.** Answer: relational (SQL): PostgreSQL, MySQL; document: MongoDB; key-value: Redis; graph: Neo4j; column-based: Apache Cassandra.
+
+      7. **Put in order, from the largest to the smallest: table, server, schema, database. What is a schema for?** Answer: server, database, schema, table. A schema is a logical container that groups tables (and other objects) that belong together.
+
+      8. **In the example table (id, name, score, birthdate), which column is the primary key, and why?** Answer: `id`, because its value is unique for each row: it identifies a customer without ambiguity and will make it possible to link the table to others.
+
+      9. **Which data type would you choose for: a price of 100.50, a first name, a date of birth, a number of orders? What is the difference between CHAR and VARCHAR?** Answer: `DECIMAL`, `VARCHAR`, `DATE`, `INT`. `CHAR` always reserves the declared length; `VARCHAR` adapts to the real length of the text.
+
+      10. **Which family does each command belong to: UPDATE, DROP, SELECT, INSERT, ALTER, DELETE, CREATE?** Answer: DDL: `CREATE`, `ALTER`, `DROP`; DML: `INSERT`, `UPDATE`, `DELETE`; DQL: `SELECT`.'
+  lessons/sb02-s08/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 2aa7a133d9
+    t: SQL Bootcamp — 2. Introduction to SQL
+  summary:
+    h: 0f9992d304
+    t: 'This chapter is entirely theoretical, but it sets up all the vocabulary you will need later: database, SQL, DBMS, server, schema, table, column, row, primary key, data type, and the three families of SQL commands (DDL, DML, DQL).'
+  title:
+    h: 38cfdf8846
+    t: Introduction to SQL

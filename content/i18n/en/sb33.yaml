@@ -1,0 +1,542 @@
+# Translation of sb33 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb33
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 27d0edec41
+    t: '33.1 The golden rule: always test with the execution plan'
+  intro/objectives/1:
+    h: 44ca108eed
+    t: 33.2 Retrieving data (tips 1 to 3)
+  intro/objectives/2:
+    h: 54d9337d9e
+    t: 33.3 Filtering data (tips 4 to 7)
+  intro/objectives/3:
+    h: c41e6635cc
+    t: 33.4 Joining tables (tips 8 to 14)
+  intro/objectives/4:
+    h: a2e5ddcb39
+    t: 33.5 Combining with UNION (tips 15 and 16)
+  intro/objectives/5:
+    h: 75b0a9bc8a
+    t: 33.6 Aggregations (tips 17 and 18)
+  intro/objectives/6:
+    h: 0efa877374
+    t: 33.7 Subqueries and CTEs (tips 19 and 20)
+  intro/objectives/7:
+    h: 05e08e5f39
+    t: '33.8 Defining tables properly: DDL (tips 21 to 25)'
+  lessons/sb33-s00/body:
+    h: bffb3666a4
+    t: 'This chapter closes the part devoted to optimization. After indexes, execution plans, statistics and partitioning, the instructor gathers here, in the form of a "cheat sheet", the **30 tips** he has accumulated over his projects. They are grouped by theme: retrieving data, filtering, joining, combining with `UNION`, aggregating, writing subqueries, defining tables (DDL) and maintaining indexes. All the demonstrations use the `SalesDB` database (script `26_Performance_Optimization.sql`).
+
+
+      An important point before you start: on the small tables of `SalesDB` (five customers, ten orders), none of these tricks will produce a measurable difference. The "bad" and "good" queries return the same result in the same time. The differences only appear with tables of several million rows. The examples are therefore meant to show the **shape** of well-written code, not to measure a gain.'
+  lessons/sb33-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb33-s01/body:
+    h: 7002ecc311
+    t: 'The SQL Server optimizer does not behave the same way depending on the size of the tables. On tables of a few hundred thousand rows, following a best practice or not often changes nothing, because the volume is too small for the difference to show. On tables of tens or hundreds of millions of rows, however, the same best practice can turn a query that takes several minutes into one that takes a few seconds.
+
+
+      Hence the rule the instructor places above all others: **never apply a performance tip blindly, whether it comes from this course or from the Internet. Test it with the execution plan.** The approach is always the same:
+
+
+      1. First write the query in the most readable way possible.
+
+      2. If (and only if) it is slow, write a variant that returns exactly the same result.
+
+      3. Display the actual execution plan of both versions (*Include Actual Execution Plan*, `Ctrl`+`M`) and compare them: operators used (scan or seek), join type, relative cost, number of rows read.
+
+      4. If the variant brings a real gain, adopt it. If both plans are identical, keep the version that is easiest to read.
+
+
+      ![La démarche d''optimisation : la lisibilité d''abord, l''optimisation seulement si elle est mesurée.](/bootcamp/figs/adv-088.png)
+
+
+      *The optimization approach: readability first, optimization only when it is measured.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > An optimized query is often a little longer or more convoluted than the natural version. This extra complexity is only worth it if the execution plan proves there is a gain. Without a gain, readability wins.'
+  lessons/sb33-s01/title:
+    h: 27d0edec41
+    t: '33.1 The golden rule: always test with the execution plan'
+  lessons/sb33-s02/body:
+    h: 3a1c797348
+    t: "## Tip 1: select only what you need\n\nThe `SELECT *` reflex is handy when you type fast, but the instructor says he knows of no real case where a query needs **all** the columns of a table. Every unnecessary column is read from disk, carried into memory and then sent to the client: that is wasted work. In addition, a query that asks for only a few columns is more likely to be served entirely by a nonclustered index (a \"covering\" index), whereas `*` almost always forces a trip back to the table.\n\n```sql\n-- Mauvaise pratique\nSELECT * FROM Sales.Customers\n-- Bonne pratique\nSELECT CustomerID, FirstName, LastName FROM Sales.Customers\n```\n\nResult of the good version (5 rows):\n\n| CustomerID | FirstName | LastName |\n| --- | --- | --- |\n| 1 | Jossef | Goldberg |\n| 2 | Kevin | Brown |\n| 3 | Mary | NULL |\n| 4 | Mark | Schwarz |\n| 5 | Anna | Adams |\n\n## Tip 2: avoid unnecessary DISTINCT and ORDER BY\n\nWhen reviewing developers' code, the instructor often finds that a `DISTINCT` and an `ORDER BY` are added out of habit to every query. When asked, the developer admits that there were no duplicates to remove and that nobody needed sorting. Yet these two operations are among the most expensive in an execution plan: to deduplicate or sort, SQL Server has to compare all the rows with each other, often in memory, sometimes spilling over into `tempdb`.\n\n```sql\n-- Mauvaise pratique (par réflexe)\nSELECT DISTINCT\n    FirstName\nFROM Sales.Customers\nORDER BY FirstName\n-- Bonne pratique\nSELECT\n    FirstName\nFROM Sales.Customers\n```\n\nHere, the first names are already unique (Jossef, Kevin, Mary, Mark, Anna): the `DISTINCT` removes nothing. In the execution plan of the first version, a *Sort* operator appears (used both for sorting and for deduplication); it disappears in the second.\n\n> [!WARNING|Warning]\n>\n> The point is not to ban `DISTINCT` and `ORDER BY`, but to write them only when there is a real need: duplicates really exist, or the user really needs an order.\n\n## Tip 3: limit the number of rows when exploring\n\nWhen you discover an unfamiliar database, you want to take a look at the contents of each table. If the `Orders` table contains 100 million rows, a simple `SELECT` with no limit forces the database to read and send all of them, whereas ten rows are enough to understand what the data looks like. On a shared production database, you are needlessly consuming resources that other users need.\n\n```sql\n-- Mauvaise pratique (exploration sans limite)\nSELECT\n    OrderID,\n    Sales\nFROM Sales.Orders\n-- Bonne pratique\nSELECT TOP 10\n    OrderID,\n    Sales\nFROM Sales.Orders\n```\n\nWith `TOP 10`, the engine stops as soon as it has found ten rows. In `SalesDB`, the table only has ten, so the result is the same; on a large table, the difference is huge.\n\n> [!TIP|Tip]\n>\n> In other DBMSs, the equivalent of `TOP` is `LIMIT 10` (MySQL, PostgreSQL) or `FETCH FIRST 10 ROWS ONLY` (Oracle)."
+  lessons/sb33-s02/title:
+    h: 44ca108eed
+    t: 33.2 Retrieving data (tips 1 to 3)
+  lessons/sb33-s03/body:
+    h: 94ef094319
+    t: 'The `WHERE` filter is where an index can save the most time: instead of scanning the whole table (*scan*), SQL Server can go straight down the index tree to the rows it is looking for (*seek*). The four tips in this part all have the same goal: **allow the optimizer to use the index**.
+
+
+      ## Tip 4: index the columns frequently used in WHERE
+
+
+      Start by observing your queries. If you notice that the same column keeps coming up in filters, for example the order status, it becomes worthwhile to give it a nonclustered index.
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE OrderStatus = ''Delivered'';
+
+      CREATE NONCLUSTERED INDEX Idx_Orders_OrderStatus ON Sales.Orders(OrderStatus)
+
+      ```
+
+
+      The query returns the 5 delivered orders (OrderID 1, 3, 5, 6 and 7). Once the index is created, the optimizer can look up the value `''Delivered''` directly in the index instead of reading all the orders. On 10 rows, it will probably still prefer a scan; on millions, the seek becomes decisive.
+
+
+      ## Tip 5: do not apply functions to filtered columns
+
+
+      An index is sorted on the **raw** values of the column. As soon as you wrap the column in a function (`LOWER`, `UPPER`, `SUBSTRING`, `YEAR`…), SQL Server can no longer use that order: it has to compute the function for every row of the table, then compare. The index becomes useless; this is called a non-"SARGable" predicate (*Search ARGument able*). The instructor shows three typical examples.
+
+
+      **Example 1: letter case.** You are looking for delivered orders, but you do not know whether the value is stored in lowercase, uppercase or with an initial capital. To be safe, you convert everything to lowercase:
+
+
+      ```sql
+
+      -- Mauvaise pratique
+
+      SELECT * FROM Sales.Orders
+
+      WHERE LOWER(OrderStatus) = ''delivered''
+
+      -- Bonne pratique
+
+      SELECT * FROM Sales.Orders
+
+      WHERE OrderStatus = ''Delivered''
+
+      ```
+
+
+      Both queries return the same 5 orders, because the stored value is `''Delivered''` (initial capital). But the first one neutralizes the `Idx_Orders_OrderStatus` index created just before. The right answer is to **know your data** and write the exact value as it is stored.
+
+
+      **Example 2: the first letter.** You want the customers whose first name starts with A. The natural idea is to extract the first character:
+
+
+      ```sql
+
+      -- Mauvaise pratique
+
+      SELECT *
+
+      FROM Sales.Customers
+
+      WHERE SUBSTRING(FirstName, 1, 1) = ''A''
+
+      -- Bonne pratique
+
+      SELECT *
+
+      FROM Sales.Customers
+
+      WHERE FirstName LIKE ''A%''
+
+      ```
+
+
+      Identical result in both cases: a single row, Anna.
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 5 | Anna | Adams | USA | NULL |
+
+
+      `LIKE ''A%''` expresses "starts with A" without transforming the column: SQL Server can scan the index from the first value starting with A and stop at the last one.
+
+
+      **Example 3: the year.** Filtering on a year is one of the most common cases:
+
+
+      ```sql
+
+      -- Mauvaise pratique
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE YEAR(OrderDate) = 2025
+
+      -- Bonne pratique
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE OrderDate BETWEEN ''2025-01-01'' AND ''2025-12-31''
+
+      ```
+
+
+      Both return the 10 orders (they all date from 2025). The second is less elegant to read, but it compares the column directly with two boundaries, which allows a seek on an index on `OrderDate`.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `BETWEEN ''2025-01-01'' AND ''2025-12-31''` works here because `OrderDate` is of type `DATE`. On a `DATETIME` or `DATETIME2` column, times on 31 December after midnight would be excluded; the safe form is then `OrderDate >= ''2025-01-01'' AND OrderDate < ''2026-01-01''`.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > For almost every function applied to a column, there is an equivalent way of writing it that leaves the column intact: `LIKE ''x%''` instead of `SUBSTRING`/`LEFT`, a date range instead of `YEAR`/`MONTH`, the exact value instead of `LOWER`/`UPPER`. Look for this workaround whenever the column is indexed.
+
+
+      ## Tip 6: avoid leading wildcards
+
+
+      A variant of the previous tip: a `LIKE` that starts with `%` also prevents the index from being used, because SQL Server does not know where to enter the sorted tree. A wildcard placed **at the end** of the pattern, on the other hand, causes no problem.
+
+
+      ```sql
+
+      -- Mauvaise pratique (si l''on cherche en réalité les noms qui COMMENCENT par Gold)
+
+      SELECT *
+
+      FROM Sales.Customers
+
+      WHERE LastName LIKE ''%Gold%''
+
+      -- Bonne pratique
+
+      SELECT *
+
+      FROM Sales.Customers
+
+      WHERE LastName LIKE ''Gold%''
+
+      ```
+
+
+      Both return Jossef Goldberg. The question to ask is a business one: must the word appear **anywhere** in the name, or must the name **start** with this word? If the second phrasing is enough, remove the leading wildcard.
+
+
+      ![Joker en fin de motif : l''ordre de l''index guide la recherche. Joker en tête : il faut tout parcourir.](/bootcamp/figs/adv-089.png)
+
+
+      *Wildcard at the end of the pattern: the index order guides the search. Leading wildcard: everything has to be scanned.*
+
+
+      ## Tip 7: prefer IN to a series of OR
+
+
+      The instructor calls the `OR` operator a real "enemy" of performance, whether in a filter or in a join. When several `OR`s test the same column against different values, `IN` says the same thing more concisely and usually more efficiently.
+
+
+      ```sql
+
+      -- Mauvaise pratique
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID = 1 OR CustomerID = 2 OR CustomerID = 3
+
+      -- Bonne pratique
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID IN (1, 2, 3)
+
+      ```
+
+
+      Both queries return 9 orders: all except order 8, placed by customer 4.'
+  lessons/sb33-s03/title:
+    h: 54d9337d9e
+    t: 33.3 Filtering data (tips 4 to 7)
+  lessons/sb33-s04/body:
+    h: cd6c48e41a
+    t: "## Tip 8: know the speed of joins and prefer INNER JOIN\n\nJoin types do not all have the same cost, because they do not process the same number of rows:\n\n- **INNER JOIN**: the fastest. SQL Server keeps only the rows that have a match on both sides, so it handles as little data as possible.\n- **LEFT JOIN / RIGHT JOIN**: a little slower. In addition to the matching rows, it has to keep the unmatched rows of one of the two tables and fill the missing columns with `NULL`.\n- **FULL OUTER JOIN**: the slowest, because it keeps the unmatched rows on **both** sides; it produces the largest volume.\n\n```sql\n-- Meilleure performance\nSELECT c.FirstName, o.OrderID FROM Sales.Customers c INNER JOIN Sales.Orders o ON c.CustomerID = o.CustomerID\n-- Un peu plus lent\nSELECT c.FirstName, o.OrderID FROM Sales.Customers c RIGHT JOIN Sales.Orders o ON c.CustomerID = o.CustomerID\nSELECT c.FirstName, o.OrderID FROM Sales.Customers c LEFT JOIN Sales.Orders o ON c.CustomerID = o.CustomerID\n-- Le plus lent\nSELECT c.FirstName, o.OrderID FROM Sales.Customers c FULL OUTER JOIN Sales.Orders o ON c.CustomerID = o.CustomerID\n```\n\nIn `SalesDB`, the `INNER JOIN` and the `RIGHT JOIN` return 10 rows (every order has a known customer); the `LEFT JOIN` and the `FULL OUTER JOIN` return 11, because the customer Anna (ID 5), who has not placed any order, appears with an `OrderID` of `NULL`.\n\n![Plus une jointure conserve de lignes, plus elle coûte.](/bootcamp/figs/adv-090.png)\n\n*The more rows a join keeps, the more it costs.*\n\n> [!WARNING|Warning]\n>\n> Preferring `INNER JOIN` does not mean substituting it everywhere: an inner join **filters out** unmatched rows. If the business need requires keeping these rows (customers without orders, for example), the `LEFT JOIN` remains mandatory.\n\n## Tip 9: write explicit (ANSI) joins rather than implicit ones\n\nThe old syntax consists of listing the tables separated by commas in `FROM` and placing the join condition in `WHERE`. This is the \"implicit\" or non-ANSI join. The modern syntax uses `INNER JOIN … ON`.\n\n```sql\n-- Mauvaise pratique (jointure implicite)\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers c, Sales.Orders o\nWHERE c.CustomerID = o.CustomerID\n-- Bonne pratique (jointure explicite ANSI)\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID;\n```\n\nPerformance-wise, there is **no difference**: the optimizer produces the same plan for both (10 rows in both cases). The benefit lies elsewhere: in a ten-table query, mixing join conditions and filters in the same `WHERE` makes the code hard to read, to debug and therefore to optimize. Forgetting a condition also produces a silent Cartesian product. The explicit syntax clearly separates \"how the tables are linked\" (`ON`) from \"what is kept\" (`WHERE`).\n\n## Tip 10: index the columns used in ON\n\nTo find matches between two tables, SQL Server must, for each key value on one side, find the rows on the other side. Without an index on the join columns, it risks scanning the entire tables. The instructor opens Object Explorer: in `Sales.Customers`, the *Indexes* folder does contain the clustered index of the primary key `CustomerID`. In `Sales.Orders`, however, the `CustomerID` column (a foreign key) has no index.\n\n```sql\nSELECT c.FirstName, o.OrderID\nFROM Sales.Orders AS o\nINNER JOIN Sales.Customers AS c\n    ON c.CustomerID = o.CustomerID;\nCREATE NONCLUSTERED INDEX IX_Orders_CustomerID ON Sales.Orders(CustomerID)\n```\n\nOnce the nonclustered index is created, both sides of the `ON` condition are indexed and finding matches becomes much faster on large volumes.\n\n## Tip 11: filter before joining (large tables)\n\nHere, the instructor warns that there is no single answer: \"it depends\". The task is to list the customer's first name and the order number of delivered orders. There are three possible places for the filter:\n\n```sql\n-- 1. Filtrer APRÈS la jointure (WHERE)\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nWHERE o.OrderStatus = 'Delivered';\n-- 2. Filtrer PENDANT la jointure (ON)\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n   AND o.OrderStatus = 'Delivered';\n-- 3. Filtrer AVANT la jointure (sous-requête)\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nINNER JOIN (\n    SELECT OrderID, CustomerID\n    FROM Sales.Orders\n    WHERE OrderStatus = 'Delivered'\n) AS o\n    ON c.CustomerID = o.CustomerID;\n```\n\nAll three versions give the same result (5 rows):\n\n| FirstName | OrderID |\n| --- | --- |\n| Kevin | 1 |\n| Jossef | 3 |\n| Kevin | 5 |\n| Mary | 6 |\n| Jossef | 7 |\n\nVersion 2 is only equivalent because it is an `INNER JOIN`: the extra condition in `ON` discards the rows at matching time. Version 3 first prepares the orders table (useful columns, delivered rows only) and then joins it; you could also put this preparation in a CTE.\n\nWhich one should you choose? For simple queries on small or medium tables, all three perform the same: the modern optimizer spots the filter, wherever it is written, and applies it at the best moment (it \"pushes\" the predicate down to the table read). The instructor then recommends version 1, the most logical to read. For **large tables and complex queries**, however, he advises **isolating the data preparation** (filter, column selection) in a subquery or a CTE before the join: in several of his projects, this way of writing gave better execution plans.\n\n> [!WARNING|Warning]\n>\n> With a `LEFT JOIN`, putting the filter in `ON` or in `WHERE` does **not** give the same result: in `ON`, the left rows without a delivered match are kept with `NULL`s; in `WHERE`, they disappear.\n\n## Tip 12: aggregate before joining (large tables)\n\nSame idea, applied to aggregations. For each customer, you want their ID, first name and number of orders. The customers table only serves to provide the first name.\n\n```sql\n-- 1. Joindre puis grouper (tables petites ou moyennes)\nSELECT c.CustomerID, c.FirstName, COUNT(o.OrderID) AS OrderCount\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nGROUP BY c.CustomerID, c.FirstName;\n-- 2. Pré-agréger dans une sous-requête puis joindre (grosses tables)\nSELECT c.CustomerID, c.FirstName, o.OrderCount\nFROM Sales.Customers AS c\nINNER JOIN (\n    SELECT CustomerID, COUNT(OrderID) AS OrderCount\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS o\n    ON c.CustomerID = o.CustomerID;\n-- 3. Sous-requête corrélée (mauvaise pratique)\nSELECT\n    c.CustomerID,\n    c.FirstName,\n    (SELECT COUNT(o.OrderID)\n     FROM Sales.Orders AS o\n     WHERE o.CustomerID = c.CustomerID) AS OrderCount\nFROM Sales.Customers AS c;\n```\n\nResult of versions 1 and 2:\n\n| CustomerID | FirstName | OrderCount |\n| --- | --- | --- |\n| 1 | Jossef | 3 |\n| 2 | Kevin | 3 |\n| 3 | Mary | 3 |\n| 4 | Mark | 1 |\n\nVersion 3 adds a fifth row (5, Anna, 0), since it starts from all the customers without an inner join: so it is not quite the same result, a detail to keep in mind when you rewrite a query.\n\nThe instructor's verdict:\n\n- **The correlated subquery is the worst**: the subquery is re-evaluated for each customer, one after the other, which amounts to a loop. Avoid it.\n- On small or medium tables, versions 1 and 2 are equivalent; keep version 1, which is more readable.\n- On large tables, first prepare the data (group, filter) in a subquery or a CTE, then join the much smaller result to the dimension table. And check the gain in the plan.\n\n![Pré-agréger réduit le volume qui entre dans la jointure : utile surtout sur de très grosses tables.](/bootcamp/figs/adv-091.png)\n\n*Pre-aggregating reduces the volume entering the join: useful mainly on very large tables.*\n\n## Tip 13: replace OR in a join with UNION\n\nSometimes the join condition accepts two keys: a customer is linked to an order if they are the buyer **or** the seller.\n\n```sql\n-- Mauvaise pratique\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n    OR c.CustomerID = o.SalesPersonID;\n-- Bonne pratique\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nUNION\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.SalesPersonID;\n```\n\nAn `OR` in a join condition is, according to the instructor, a \"performance killer\": it often prevents indexes from being used and pushes the optimizer towards nested loops. By splitting the join into two simple queries, each on a single key (and therefore each able to use its index), then merging the results with `UNION`, you generally get a better plan, even if the code looks longer. In `SalesDB`, both versions return 18 rows (for example, order 1 appears with Kevin, the buyer, and with Mary, whose ID 3 is the seller's).\n\n## Tip 14: watch out for nested loops and use hints\n\nIn the execution plan of a join, always look at the **join algorithm** chosen. On the small tables of `SalesDB`, SQL Server chooses *Nested Loops*, which is perfectly normal. But if, on large tables, the plan still shows nested loops, that is a warning sign: for each row of one table, SQL Server scans the other, which multiplies the iterations.\n\nYou can then force another algorithm with a **query hint** placed at the end, in the `OPTION` clause:\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers c\nINNER JOIN Sales.Orders o\nON c.CustomerID = o.CustomerID\n-- Bonne pratique pour une grosse table jointe à une petite\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nOPTION (HASH JOIN);\n```\n\nIn the plan of the second query, the join operator becomes a *Hash Match*. The principle of hashing: the small table (here the customers) is loaded into memory in a hash table, then the large table (the orders) is read only once, each row finding its match almost instantly through its hashed key. It is ideal for joining a large fact table to a small dimension table.\n\n| Algorithm | Principle | Good choice when… |\n| --- | --- | --- |\n| Nested Loops | for each row of A, search in B | the tables are small, or one side is very small and the other is indexed |\n| Hash Match | the small table is hashed in memory, the large one is read once | a large table is joined to a small one, with no useful index |\n\n> [!WARNING|Warning]\n>\n> A hint takes away the optimizer's freedom of choice. On small tables, there is no need to worry about it; on large ones, only add it after you have observed the problem in the plan, and check that the forced plan is really better."
+  lessons/sb33-s04/title:
+    h: c41e6635cc
+    t: 33.4 Joining tables (tips 8 to 14)
+  lessons/sb33-s05/body:
+    h: ccf42c45cf
+    t: "## Tip 15: UNION ALL rather than UNION when duplicates are acceptable\n\n`UNION` stacks two results **and** removes duplicates: to do so, it has to compare the rows with each other (sort or hash), which is expensive. `UNION ALL` simply stacks them, without any check. If duplicates are not a problem, or if you know there cannot be any, `UNION ALL` is always faster.\n\n```sql\n-- Mauvaise pratique (si les doublons sont acceptables)\nSELECT CustomerID FROM Sales.Orders\nUNION\nSELECT CustomerID FROM Sales.OrdersArchive\n-- Bonne pratique\nSELECT CustomerID FROM Sales.Orders\nUNION ALL\nSELECT CustomerID FROM Sales.OrdersArchive\n```\n\nWith `UNION`, you get 4 rows (customers 1, 2, 3 and 4); with `UNION ALL`, 20 rows (10 orders + 10 archived orders).\n\n## Tip 16: UNION ALL + DISTINCT rather than UNION when duplicates are not allowed\n\nA more surprising tip: even when you **want** to remove duplicates, the instructor suggests, for very large tables (hundreds of millions of rows), first stacking with `UNION ALL` in a subquery, then deduplicating only once with `DISTINCT` outside.\n\n```sql\n-- Mauvaise pratique (très grosses tables)\nSELECT CustomerID FROM Sales.Orders\nUNION\nSELECT CustomerID FROM Sales.OrdersArchive\n-- Bonne pratique\nSELECT DISTINCT CustomerID\nFROM (\n    SELECT CustomerID FROM Sales.Orders\n    UNION ALL\n    SELECT CustomerID FROM Sales.OrdersArchive\n) AS CombinedData\n```\n\nIdentical result: the 4 IDs 1, 2, 3, 4. For tables of a few hundred thousand rows, keep the simple `UNION`, which is shorter and just as fast. Reserve this variant for very large volumes, and only if the execution plan shows a gain."
+  lessons/sb33-s05/title:
+    h: a2e5ddcb39
+    t: 33.5 Combining with UNION (tips 15 and 16)
+  lessons/sb33-s06/body:
+    h: c28f1954ad
+    t: '## Tip 17: a columnstore index to aggregate large tables
+
+
+      A **columnstore** index stores the data column by column instead of row by row. Two benefits follow for aggregations: the values of the same column are similar and compress very well (storage is much smaller), and a query that aggregates two columns reads only those two columns, not the entire rows. It is the ideal configuration for large fact tables on which you calculate `SUM`, `COUNT` or `AVG`.
+
+
+      ```sql
+
+      SELECT CustomerID, COUNT(OrderID) AS OrderCount
+
+      FROM Sales.Orders
+
+      GROUP BY CustomerID
+
+      -- Sales.Orders a déjà un index clusterisé (sa clé primaire) :
+
+      -- on crée donc l''index columnstore sur une copie
+
+      SELECT * INTO Sales.DBOrders FROM Sales.Orders
+
+      CREATE CLUSTERED COLUMNSTORE INDEX Idx_Orders_Columnstore ON Sales.DBOrders
+
+      ```
+
+
+      The aggregation query returns (1, 3), (2, 3), (3, 3), (4, 1). Since a table can have only one clustered index, you cannot directly convert `Sales.Orders` (already clustered on `OrderID`): the script makes a copy of it, `Sales.DBOrders`, and then converts it entirely into a clustered columnstore.
+
+
+      ![Pour COUNT(OrderID) … GROUP BY CustomerID, le columnstore ne lit que les colonnes utilisées.](/bootcamp/figs/adv-092.png)
+
+
+      *For `COUNT(OrderID) … GROUP BY CustomerID`, the columnstore reads only the columns used.*
+
+
+      ## Tip 18: pre-aggregate and store the result for reporting
+
+
+      Imagine an aggregation query that takes five minutes to run, and a report to present to your manager in a meeting: there is no way you are going to keep everyone waiting. The solution is to run the heavy query **once** and store its result in a table with `SELECT … INTO`. The report then only has to read this small table, which is instantaneous.
+
+
+      ```sql
+
+      SELECT MONTH(OrderDate) OrderMonth, SUM(Sales) AS TotalSales
+
+      INTO Sales.SalesSummary
+
+      FROM Sales.Orders
+
+      GROUP BY MONTH(OrderDate)
+
+      SELECT OrderMonth, TotalSales FROM Sales.SalesSummary
+
+      ```
+
+
+      | OrderMonth | TotalSales |
+
+      | --- | --- |
+
+      | 1 | 105 |
+
+      | 2 | 195 |
+
+      | 3 | 80 |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > The pre-aggregated table is a snapshot: new orders do not appear in it on their own. It must be recalculated regularly (for example by a scheduled job, or a stored procedure that empties it and then refills it), otherwise the report shows outdated figures.'
+  lessons/sb33-s06/title:
+    h: 75b0a9bc8a
+    t: 33.6 Aggregations (tips 17 and 18)
+  lessons/sb33-s07/body:
+    h: cdd3a95358
+    t: "## Tip 19: JOIN, EXISTS or IN?\n\nThe task: display the orders (number and amount) of US customers only. The customers table only serves to filter the orders table. Three ways of writing it are possible:\n\n```sql\n-- JOIN (bonne pratique si sa performance égale celle d'EXISTS)\nSELECT o.OrderID, o.Sales\nFROM Sales.Orders AS o\nINNER JOIN Sales.Customers AS c\n    ON o.CustomerID = c.CustomerID\nWHERE c.Country = 'USA';\n-- EXISTS (bonne pratique pour les grandes tables)\nSELECT o.OrderID, o.Sales\nFROM Sales.Orders AS o\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Customers AS c\n    WHERE c.CustomerID = o.CustomerID\n      AND c.Country = 'USA'\n);\n-- IN (mauvaise pratique)\nSELECT o.OrderID, o.Sales\nFROM Sales.Orders AS o\nWHERE o.CustomerID IN (\n    SELECT CustomerID\n    FROM Sales.Customers\n    WHERE Country = 'USA'\n);\n```\n\nAll three return the 6 orders of customers 2 (Kevin) and 3 (Mary), since Anna has not ordered anything:\n\n| OrderID | Sales |\n| --- | --- |\n| 1 | 10 |\n| 2 | 15 |\n| 5 | 25 |\n| 6 | 50 |\n| 9 | 20 |\n| 10 | 60 |\n\nThis question sparks heated debate on forums, the instructor admits with humor. His position, again for large tables:\n\n- **IN with a subquery**: everyone agrees it should be avoided to filter one table based on the contents of another.\n- **JOIN and EXISTS**: on medium volumes, their performance is very close. Compare the plans; if they are equivalent, he chooses the join, which is simpler to write.\n- In practice, however, he often gets better results with **EXISTS**. The reason: `EXISTS` only checks for the existence of at least one row and stops at the first one found, whereas the join has to evaluate and produce all the matches. In addition, a join can multiply rows if the joined table contains several matches, which cannot happen with `EXISTS`.\n\n> [!TIP|Tip]\n>\n> In `EXISTS`, you traditionally write `SELECT 1`: the column list is never read, only the presence of a row matters.\n\n## Tip 20: remove redundant logic\n\nBy stacking subqueries, you sometimes end up reading the same table several times and recalculating the same thing several times. Example: labeling each employee according to whether their salary is above or below the average.\n\n```sql run\n-- Mauvaise pratique\nSELECT EmployeeID, FirstName, 'Above Average' AS Status\nFROM Sales.Employees\nWHERE Salary > (SELECT AVG(Salary) FROM Sales.Employees)\nUNION ALL\nSELECT EmployeeID, FirstName, 'Below Average' AS Status\nFROM Sales.Employees\nWHERE Salary < (SELECT AVG(Salary) FROM Sales.Employees)\n```\n\nWhen you reread it, you count **four reads** of the `Employees` table (two main queries, two subqueries) and two identical calculations of the average. You could put the average in a CTE to calculate it only once, but a window function does even better:\n\n```sql run\n-- Bonne pratique\nSELECT\n    EmployeeID,\n    FirstName,\n    CASE\n        WHEN Salary > AVG(Salary) OVER () THEN 'Above Average'\n        WHEN Salary < AVG(Salary) OVER () THEN 'Below Average'\n        ELSE 'Average'\n    END AS Status\nFROM Sales.Employees\n```\n\nThe table is read only once; `AVG(Salary) OVER ()` calculates the average over the whole table (here 340,000 / 5 = 68,000) and places it on every row, then `CASE` assigns the label.\n\n| EmployeeID | FirstName | Status |\n| --- | --- | --- |\n| 1 | Frank | Below Average |\n| 2 | Kevin | Below Average |\n| 3 | Mary | Above Average |\n| 4 | Michael | Above Average |\n| 5 | Carol | Below Average |\n\nThe \"bad\" version returns the same five labels, in a different order (first the two \"Above\", then the three \"Below\"). The windowed version is shorter, more readable and much faster. The general lesson: if you find yourself repeating the same logic or rereading the same table, look for an alternative (CTE, window function). Optimizing is not just about creating indexes and partitions; the way you write the query matters just as much."
+  lessons/sb33-s07/title:
+    h: 0efa877374
+    t: 33.7 Subqueries and CTEs (tips 19 and 20)
+  lessons/sb33-s08/body:
+    h: 766e958eaf
+    t: "A badly defined table penalizes every query that will read it afterwards. The instructor starts from a deliberately clumsy definition and corrects it column by column.\n\n```sql\n-- Mauvaise pratique\nCREATE TABLE CustomersInfo_Bad (\n    CustomerID INT,\n    FirstName VARCHAR(MAX),\n    LastName TEXT,\n    Country VARCHAR(255),\n    TotalPurchases FLOAT,\n    Score VARCHAR(255),\n    BirthDate VARCHAR(255),\n    EmployeeID INT,\n    CONSTRAINT FK_Bad_Customers_EmployeeID FOREIGN KEY (EmployeeID)\n        REFERENCES Sales.Employees(EmployeeID)\n);\n```\n\n## Tip 21: avoid VARCHAR and TEXT when a more precise type exists\n\nText types (`VARCHAR`, and even worse `TEXT`) are the most resource-hungry: sorting on a text column, indexing it or comparing it costs more than with an integer or a date, and they encourage fragmentation. It is tempting to declare everything as `VARCHAR`, since everything \"fits\" in it; the instructor calls this laziness. You need to take the time to understand the contents of each column:\n\n- `FirstName`: text, `VARCHAR` is justified.\n- `LastName` as `TEXT`: `TEXT` is an old, deprecated type, worse than `VARCHAR`; switch to `VARCHAR(50)`.\n- `Country`: text, keep `VARCHAR`.\n- `Score` as `VARCHAR(255)`: these are only numbers, so `INT`.\n- `BirthDate` as `VARCHAR(255)`: it is a date, so `DATE`.\n\nWith a correct type, you save storage, an index on `Score` is much more compact, and a filter on `BirthDate` becomes faster (not to mention that you can finally sort and compare dates correctly).\n\n## Tip 22: avoid MAX and oversized lengths\n\nEven when `VARCHAR` is the right type, its length matters. Declaring `MAX` or `255` everywhere wastes space, but above all misleads the optimizer: it estimates the memory needed and the size of indexes from the declared length, not from the actual data. Oversized indexes slow down sorts, reads and updates. A first name easily fits in 50 characters; so does a country name (you could even go lower). Analyze your data and plan for a realistic length.\n\n## Tip 23: use NOT NULL whenever possible\n\nThe `NOT NULL` constraint serves data integrity first: no missing value can enter the column. But it also helps performance: an index on a column that cannot contain `NULL` is easier for the optimizer to use, and queries no longer need the `WHERE colonne IS NOT NULL` filter. Column by column:\n\n- `FirstName`, `LastName`: mandatory, `NOT NULL`.\n- `Country`: the business rule requires it to be known, `NOT NULL`.\n- `CustomerID`: will become the primary key, so automatically not null.\n- `TotalPurchases` and `Score`: a new customer may not have them yet, so `NULL` stays allowed.\n- `BirthDate`: often optional, so it is left nullable too.\n\n## Tip 24: give every table a clustered primary key\n\nEvery table should have a primary key. It structures the relationships (primary and foreign keys) and makes joins easier; in SQL Server, it creates a **clustered index** by default, which speeds up searches, joins, and the `UPDATE`/`DELETE` statements that need to find specific rows. Our table has none: `CustomerID` will be the primary key. The word `CLUSTERED` is the default behavior in SQL Server, but the instructor writes it explicitly, which is useful if you work with other DBMSs.\n\n## Tip 25: index frequently used foreign keys\n\nSQL Server does not automatically index foreign keys. Yet they are what you use to join tables, and sometimes to filter. If a foreign key is frequently used by queries, a nonclustered index on it speeds up these joins. Only if it is really used: every index has a write cost (see tip 26).\n\nThe corrected version brings the five tips together:\n\n```sql\n-- Bonne pratique\nCREATE TABLE CustomersInfo (\n    CustomerID INT PRIMARY KEY CLUSTERED,\n    FirstName VARCHAR(50) NOT NULL,\n    LastName VARCHAR(50) NOT NULL,\n    Country VARCHAR(50) NOT NULL,\n    TotalPurchases FLOAT,\n    Score INT,\n    BirthDate DATE,\n    EmployeeID INT,\n    CONSTRAINT FK_CustomersInfo_EmployeeID FOREIGN KEY (EmployeeID)\n        REFERENCES Sales.Employees(EmployeeID)\n);\nCREATE NONCLUSTERED INDEX IX_CustomersInfo_EmployeeID\nON CustomersInfo(EmployeeID);\n```\n\n| Column | Before | After | Tip applied |\n| --- | --- | --- | --- |\n| CustomerID | `INT` | `INT PRIMARY KEY CLUSTERED` | 24 |\n| FirstName | `VARCHAR(MAX)` | `VARCHAR(50) NOT NULL` | 22, 23 |\n| LastName | `TEXT` | `VARCHAR(50) NOT NULL` | 21, 23 |\n| Country | `VARCHAR(255)` | `VARCHAR(50) NOT NULL` | 22, 23 |\n| Score | `VARCHAR(255)` | `INT` | 21 |\n| BirthDate | `VARCHAR(255)` | `DATE` | 21 |\n| EmployeeID | `INT` (foreign key) | + nonclustered index | 25 |"
+  lessons/sb33-s08/title:
+    h: 05e08e5f39
+    t: '33.8 Defining tables properly: DDL (tips 21 to 25)'
+  lessons/sb33-s09/body:
+    h: bfe7ffe519
+    t: '## Tip 26: do not over-index
+
+
+      For the instructor, this is the most important tip in this part. Every index has to be updated on every `INSERT`, `UPDATE` and `DELETE`: the more there are, the slower the writes. Too many indexes also confuse the optimizer, which has to choose among many possibilities, and the whole system suffers.
+
+
+      ## Tip 27: monitor index usage and drop the useless ones
+
+
+      In his experience, a very large share of the indexes created (he puts the figure at 90%) are never used: they take up space and slow down writes for nothing. You therefore need to monitor their usage regularly (for example with the dynamic management view `sys.dm_db_index_usage_stats`, seen in the chapter on indexes) and drop those that serve no purpose.
+
+
+      ## Tip 28: update statistics every week
+
+
+      Statistics describe the distribution of the data; the optimizer uses them to estimate the number of rows and choose its plan. As inserts and modifications accumulate, they become outdated, and a plan built on stale statistics can be very bad. Plan a regular job (weekly, for example) that refreshes them (`UPDATE STATISTICS` or `sp_updatestats`).
+
+
+      ## Tip 29: reorganize and rebuild fragmented indexes
+
+
+      In the same weekly job, you reorganize or rebuild the indexes. Over time, an index becomes fragmented: half-empty pages, a physical order that no longer matches the logical order of the clustered index. This wastes space and multiplies reads. `ALTER INDEX … REORGANIZE` tidies things up lightly; `ALTER INDEX … REBUILD` rebuilds the index completely.
+
+
+      ## Tip 30: partition very large tables, then add a columnstore
+
+
+      For very large tables, typically fact tables, partitioning splits the table into smaller pieces (by year, for example), which speeds up both reads and writes. You can then combine the techniques: applying a columnstore index to this partitioned table gives, according to the instructor, the best possible performance on large volumes.
+
+
+      ![Entretien régulier des index (conseils 27 à 29) et combinaison partitionnement + columnstore pour les grandes tables (conseil 30).](/bootcamp/figs/adv-093.png)
+
+
+      *Regular index maintenance (tips 27 to 29) and the partitioning + columnstore combination for large tables (tip 30).*'
+  lessons/sb33-s09/title:
+    h: 74481a2d31
+    t: 33.9 Indexing and maintenance (tips 26 to 30)
+  lessons/sb33-s10/body:
+    h: ce639cd6e3
+    t: 'The instructor''s slide gathers the 30 tips on a single page, under the banner "always test with the execution plan". Here is a summarized version:
+
+
+      | Theme | No. | Tip |
+
+      | --- | --- | --- |
+
+      | Retrieving | 1 | List the useful columns, no `SELECT *` |
+
+      | 2 | No `DISTINCT` or `ORDER BY` unless necessary |   |
+
+      | 3 | When exploring, limit with `TOP` |   |
+
+      | Filtering | 4 | Nonclustered index on frequently filtered columns |
+
+      | 5 | No function on a column in `WHERE` |   |
+
+      | 6 | No leading `%` wildcard in a pattern |   |
+
+      | 7 | `IN` rather than a series of `OR` |   |
+
+      | Joining | 8 | Know the cost of joins, prefer `INNER JOIN` |
+
+      | 9 | Explicit (ANSI) joins |   |
+
+      | 10 | Index the `ON` columns |   |
+
+      | 11 | Filter before joining (large tables) |   |
+
+      | 12 | Aggregate before joining (large tables) |   |
+
+      | 13 | `UNION` rather than `OR` in a join |   |
+
+      | 14 | Watch out for nested loops, hints if needed |   |
+
+      | 15 | `UNION ALL` if duplicates are acceptable |   |
+
+      | 16 | `UNION ALL` + `DISTINCT` rather than `UNION` (very large volumes) |   |
+
+      | Aggregating | 17 | Columnstore for heavy aggregations |
+
+      | 18 | Pre-aggregate into a reporting table |   |
+
+      | Subqueries | 19 | Choose between `JOIN`, `EXISTS`, `IN`; avoid `IN` |
+
+      | 20 | Remove redundant logic (CTE, window functions) |   |
+
+      | DDL | 21 | Precise types rather than `VARCHAR`/`TEXT` |
+
+      | 22 | No `MAX` or oversized lengths |   |
+
+      | 23 | `NOT NULL` whenever possible |   |
+
+      | 24 | Clustered primary key on every table |   |
+
+      | 25 | Nonclustered index on frequently used foreign keys |   |
+
+      | Indexing | 26 | Avoid over-indexing |
+
+      | 27 | Drop unused indexes |   |
+
+      | 28 | Update statistics every week |   |
+
+      | 29 | Reorganize / rebuild indexes every week |   |
+
+      | 30 | Partition large tables + columnstore |   |
+
+
+      The instructor''s final word comes back to the golden rule: aim first for clear queries that are easy to read and understand. On a small database, do not worry too much about performance; the optimizer will choose a good plan. When a problem appears, the execution plan is your judge: always compare before and after each index added or each rewrite, and adopt the change only if it brings a gain.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - Always test: a tip is only valid if the execution plan shows a gain; with equal performance, the most readable query wins.
+
+      - Read less: useful columns only, no superfluous `DISTINCT`/`ORDER BY`, `TOP` when exploring.
+
+      - Let the index do its job: no function on the filtered column, no leading `%`, `IN` rather than `OR`, indexes on the `WHERE` and `ON` columns.
+
+      - On large tables: prepare (filter, aggregate) before joining, `UNION` instead of `OR` in joins, `EXISTS` rather than `IN`, never a correlated subquery to aggregate.
+
+      - Good DDL (precise types, realistic lengths, `NOT NULL`, primary key, indexes on foreign keys) benefits every query.
+
+      - Weekly maintenance: statistics, defragmentation, dropping unused indexes; partitioning + columnstore for fact tables.'
+  lessons/sb33-s10/title:
+    h: db9caa5fe7
+    t: '33.10 Summary: the cheat sheet of the 30 tips'
+  lessons/sb33-s11/body:
+    h: 72e32431a5
+    t: '1. **Two queries return the same result and their execution plans are identical. Which one should you keep?** Answer: the one that is simplest to read and understand; optimization only makes sense if it brings a measured gain.
+
+      2. **Why is** `WHERE YEAR(OrderDate) = 2025` **discouraged on an indexed column, and what should you replace it with?** Answer: the function applied to the column prevents the index from being used (`YEAR` has to be computed for every row). You write a range instead: `OrderDate BETWEEN ''2025-01-01'' AND ''2025-12-31''` (or `>= ''2025-01-01'' AND < ''2026-01-01''`).
+
+      3. **Which of these filters can use an index on** `LastName` **:** `LIKE ''%son''`**,** `LIKE ''Gold%''`**,** `LIKE ''%old%''` **?** Answer: only `LIKE ''Gold%''`, because the wildcard is at the end of the pattern.
+
+      4. **Rank** `LEFT JOIN`**,** `FULL OUTER JOIN` **and** `INNER JOIN` **from fastest to slowest, and explain why.** Answer: `INNER JOIN`, then `LEFT JOIN`, then `FULL OUTER JOIN`; the more unmatched rows a join keeps, the more data it processes.
+
+      5. **Why is the correlated subquery that counts each customer''s orders the worst of the three solutions?** Answer: it is executed once per customer, like a loop, instead of a single global aggregation.
+
+      6. **Rewrite** `SELECT CustomerID FROM Sales.Orders UNION SELECT CustomerID FROM Sales.OrdersArchive` **following tip 16. How many rows do you get?** Answer: `SELECT DISTINCT CustomerID FROM (SELECT CustomerID FROM Sales.Orders UNION ALL SELECT CustomerID FROM Sales.OrdersArchive) AS CombinedData` → 4 rows (1, 2, 3, 4).
+
+      7. **What must you do to keep the** `Sales.SalesSummary` **table accurate?** Answer: recalculate it regularly (scheduled job), because it does not update itself when new orders come in.
+
+      8. **When is** `OPTION (HASH JOIN)` **relevant?** Answer: when the plan shows nested loops between a large table and a small one; the small one is hashed in memory and the large one read only once. On small tables, it is unnecessary.
+
+      9. **Fix these columns:** `Score VARCHAR(255)`**,** `BirthDate VARCHAR(255)`**,** `LastName TEXT`**.** Answer: `Score INT`, `BirthDate DATE`, `LastName VARCHAR(50) NOT NULL`.
+
+      10. **Why do too many indexes hurt performance?** Answer: each index is updated on every `INSERT`, `UPDATE`, `DELETE`, takes up space and complicates the optimizer''s choice.'
+  lessons/sb33-s11/title:
+    h: 6f91b3fc86
+    t: 33.11 Check yourself
+  pdf_chapters/0:
+    h: 2cb47e60fc
+    t: SQL Bootcamp — 33. The 30 performance best practices
+  summary:
+    h: 96cab6e3b2
+    t: This chapter closes the part devoted to optimization.
+  title:
+    h: e52d65bf40
+    t: The 30 performance best practices

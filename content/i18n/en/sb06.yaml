@@ -1,0 +1,384 @@
+# Translation of sb06 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb06
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 1fa3c1bd84
+    t: Where does DML fit?
+  intro/objectives/1:
+    h: 0098d9a8e1
+    t: 'INSERT: adding rows'
+  intro/objectives/2:
+    h: be3c6529b8
+    t: 'Method 1: manual INSERT with VALUES'
+  intro/objectives/3:
+    h: 301be035ed
+    t: 'Method 2: INSERT from a SELECT'
+  intro/objectives/4:
+    h: 4caaf17ae2
+    t: 'UPDATE: changing existing rows'
+  intro/objectives/5:
+    h: 5ac34a01b9
+    t: 'DELETE: removing rows'
+  intro/objectives/6:
+    h: e0a8007f51
+    t: 'TRUNCATE: emptying a table quickly'
+  intro/objectives/7:
+    h: cb7826e310
+    t: Chapter recap
+  lessons/sb06-s00/body:
+    h: bfcc69a1de
+    t: 'In chapter 5, you learned how to build the container: the tables. What remains is to take care of the **content**. **DML** (*Data Manipulation Language*) groups together the commands that change the rows of a table: adding them, correcting them, removing them. With this chapter, you complete the beginner level of the course.'
+  lessons/sb06-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb06-s01/body:
+    h: d06aa757c9
+    t: '![Le DML est la troisième famille : il ne touche pas à la structure, seulement aux lignes.](/bootcamp/figs/deb-029.png)
+
+
+      *DML is the third family: it does not touch the structure, only the rows.*
+
+
+      ![Les trois gestes du DML sur les lignes d''une table.](/bootcamp/figs/deb-030.png)
+
+
+      *The three DML actions on the rows of a table.*
+
+
+      Starting table for the whole chapter: `customers`, as it was created during the setup.
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      In the "after" tables of this chapter, green cells are added rows, orange cells are changed values, and `NULL` means "no value".'
+  lessons/sb06-s01/title:
+    h: 1fa3c1bd84
+    t: Where does DML fit?
+  lessons/sb06-s02/body:
+    h: fb9c671d9b
+    t: '## What is INSERT for?
+
+
+      A newly created table is empty. To put data into it, you use `INSERT`, which **adds new rows**. The table does not need to be empty: if it already contains rows, the new ones are simply added after them.
+
+
+      ## Two ways to insert
+
+
+      There are two ways to fill a target table:
+
+
+      1. **Manual entry** (the classic method): you write the values yourself in the script, with the `VALUES` keyword.
+
+      2. **Inserting from a query**: the values are not typed by hand, they come from the result of a `SELECT` run on another table.
+
+
+      ![Les deux méthodes d''insertion : valeurs saisies à la main, ou résultat d''une requête sur une table source.](/bootcamp/figs/deb-031.png)
+
+
+      *The two insertion methods: values typed by hand, or the result of a query on a source table.*'
+  lessons/sb06-s02/title:
+    h: 0098d9a8e1
+    t: 'INSERT: adding rows'
+  lessons/sb06-s03/body:
+    h: c34ce2bca3
+    t: "## The syntax\n\n![Syntaxe de INSERT … VALUES.](/bootcamp/figs/deb-032.png)\n\n*Syntax of INSERT … VALUES.*\n\nIn detail:\n\n- `INSERT INTO` then the **table name**: where do you want to insert?\n- in parentheses, the **list of columns** you are going to write to;\n- `VALUES` then, in parentheses, the **list of values**, in the same order as the columns;\n- the list of columns is **optional**: if you do not write it, SQL expects to receive a value for **every** column of the table. Conversely, the list lets you fill only some of the columns;\n- **rule**: as many values as columns. Three columns listed = exactly three values;\n- you can insert **several rows** in a single command: one set of parentheses of values per row, separated by commas.\n\n## Demo 1: inserting two new customers\n\n**Task:** add new customers to `customers`.\n\n```sql\nINSERT INTO customers (id, first_name, country, score)\nVALUES\n    (6, 'Anna', 'USA', NULL),\n    (7, 'Sam', NULL, 100)\n```\n\nHow the command is built:\n\n1. `INSERT INTO customers`: the target table.\n2. The list of columns. To find it, look at the table in the Object Explorer: `id`, `first_name`, `country`, `score`.\n3. First row of values. The last customer has `id` 5, so we take 6. First name `'Anna'`, country `'USA'`. We do not know her score: we write `NULL`, which means \"nothing, unknown\".\n4. A comma, then a second row: `id` 7, first name `'Sam'`, unknown country (`NULL`), score 100.\n\nSo you provide a value for each of the listed columns; when you do not know the answer, you put `NULL`, **provided the column allows it**.\n\n> [!WARNING|Warning]\n>\n> Some columns reject `NULL`, in particular the primary key. If you write `(NULL, 'Sam', NULL, 100)`, the database rejects the command with an error saying that the value `NULL` cannot be inserted into the `id` column. To find out which columns accept `NULL`, check the table definition.\n\n**Result of the execution:** no data is displayed, but a message: **\"2 rows affected\"**. \"Affected\" is a generic term: depending on the command, it means inserted, updated or deleted. Here, two rows were inserted.\n\n> [!IDEA|Key takeaway]\n>\n> This is the big difference with `SELECT`: a modification command **does not show the data**, it changes it directly in the database and only tells you **how many rows** were affected. To see the result, then run `SELECT * FROM customers`.\n\n`customers` after the insert (7 rows):\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 5 | Peter | USA | 0 |\n| 6 | Anna | USA | NULL |\n| 7 | Sam | NULL | 100 |\n\n## Demo 2: the column order trap\n\nThe order of the values must match the order of the listed columns. Here is what happens when you get it wrong: by mistake, you put the country in place of the first name, and vice versa.\n\n```sql\n-- Ordre des valeurs incorrect\nINSERT INTO customers (id, first_name, country, score)\nVALUES\n    (8, 'USA', 'Max', NULL)\n```\n\n**Result:** the database **accepts** it (\"1 row affected\"). Why? `first_name` and `country` are both text columns (`VARCHAR`). The database does not care about the *meaning* of the data: as long as the type and the constraints are respected, it inserts \"blindly\". You end up with a customer named \"USA\" who lives in the country \"Max\".\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| *… rows 1 to 7 unchanged …* |   |   |   |\n| 8 | USA | Max | NULL |\n\n## Demo 3: an error the database detects\n\nAnother order mistake, but this time between two columns of different types:\n\n```sql\n-- Type de données incorrect\nINSERT INTO customers (id, first_name, country, score)\nVALUES\n    ('Max', 9, 'Max', NULL)\n```\n\n**Result:** the command is **rejected**. The `id` column expects an integer and receives the text `'Max'`, which cannot be converted to a number. The database reports a conversion error and **nothing is inserted**: `customers` does not change.\n\n> [!WARNING|Warning]\n>\n> The database protects you against **type** and **constraint** errors, not against errors of **meaning**. Swapping two columns of the same type goes through without any message. Always double-check the order of your columns and values.\n\n> [!TIP|Tip]\n>\n> In the video, the wrong row (8, USA, Max) stays in the table until the end of the chapter; the tables below follow this. The course script suggests fixing it: `DELETE FROM customers WHERE id = 8`, then `INSERT INTO customers (id, first_name, country, score) VALUES (8, 'Max', 'USA', 368)`. If you make this fix, the following steps work the same, except that the update of the `NULL` scores will affect 1 row instead of 2.\n\n## Demo 4: inserting without listing the columns\n\nWhen you provide a value for **all** the columns, **in the exact order** of the table, you can leave out the list of columns. This is the \"lazy method\":\n\n```sql\nINSERT INTO customers\nVALUES\n    (9, 'Andreas', 'Germany', NULL)\n```\n\n**Result:** \"1 row affected\". The database understands that the four values match the four columns, from left to right. This only works because the number of values equals the number of columns in the table and the types are respected.\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| *… rows 1 to 8 unchanged …* |   |   |   |\n| 9 | Andreas | Germany | NULL |\n\n> [!TIP|Tip]\n>\n> The course script calls this style \"not recommended\": without the list, nothing tells the reader which value goes into which column, and the command breaks if the table structure changes. Writing the list of columns is safer.\n\n## Demo 5: filling only some columns\n\nIf you only know the ID and the first name, there is no need to write `NULL, NULL`: list only the columns you fill.\n\n```sql\nINSERT INTO customers (id, first_name)\nVALUES\n    (10, 'Sahra')\n```\n\nTwo columns listed, so **exactly two values**. **Result:** \"1 row affected\". For the columns not mentioned (`country`, `score`), SQL automatically puts `NULL` (or the column's default value if there is one).\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| *… rows 1 to 9 unchanged …* |   |   |   |\n| 10 | Sahra | NULL | NULL |\n\n> [!WARNING|Warning]\n>\n> You can only \"skip\" columns that **accept** `NULL`. All `NOT NULL` columns must appear in your list. For example, inserting only `first_name` fails: the database would try to put `NULL` into `id`, which is not allowed.\n\nState of `customers` at the end of method 1 (10 rows):\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 5 | Peter | USA | 0 |\n| 6 | Anna | USA | NULL |\n| 7 | Sam | NULL | 100 |\n| 8 | USA | Max | NULL |\n| 9 | Andreas | Germany | NULL |\n| 10 | Sahra | NULL | NULL |"
+  lessons/sb06-s03/title:
+    h: be3c6529b8
+    t: 'Method 1: manual INSERT with VALUES'
+  lessons/sb06-s04/body:
+    h: 7e466b0fd0
+    t: "## The principle\n\nImagine two tables: a **source table**, which already contains data, and an empty **target table** that you want to fill. Rather than retyping the values, you can **move the data from one table to the other**, in two steps:\n\n1. write a `SELECT … FROM …` query on the source table to get exactly the data you want. It is an ordinary query, which produces a result;\n2. put an `INSERT INTO` in front of this query: its result is then poured into the target table.\n\n## The task\n\n**Task:** insert the data from the `customers` table into the `persons` table. So the source is `customers`, the target is `persons`.\n\n> [!TIP|Tip]\n>\n>\n\n> [!NOTE]\n>\n> In chapter 5,\n\n`persons`\n\n> [!NOTE]\n>\n> was modified and then dropped. Before this exercise, you therefore need to recreate it in its original form. The course script does it like this:\n\n```sql\nDROP TABLE IF EXISTS persons;\nCREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n);\n```\n\n`DROP TABLE IF EXISTS`\n\n> [!NOTE]\n>\n> drops the table only if it exists, which avoids an error if it is already gone.\n\n## Step 0: look at the target table\n\nThe instructor's method: keep an eye on the **structure of the target** while you write the query on the source. In the Object Explorer, `persons` shows:\n\n| Column of `persons` | Type | NULL allowed? | What `customers` can provide |\n| --- | --- | --- | --- |\n| `id` | `INT` | No | The `id` column: a direct match. |\n| `person_name` | `VARCHAR(50)` | No | The `first_name` column: same content, different name. |\n| `birth_date` | `DATE` | Yes | Nothing: the source has no birth date. We put `NULL`, since it is allowed. |\n| `phone` | `VARCHAR(15)` | No | Nothing either, but `NULL` is not allowed. We provide a fixed value: the text `'Unknown'`. |\n\n## Step 1: write the query on the source\n\nYou start with a `SELECT * FROM customers` to get an overview, then shape the query so that its result has **the same shape as the target table**: four columns, in the order `id`, name, birth date, phone.\n\n```sql run\nSELECT\n    id,\n    first_name,\n    NULL,\n    'Unknown'\nFROM customers\n```\n\nTwo new things here: you can write `NULL` as a column (it will be empty on every row) and a **static value** between single quotes (`'Unknown'`, repeated on every row). Since `phone` is a text column, this word is accepted.\n\nBy running this `SELECT` on its own, you see the result that will be inserted: 10 rows, with the `id`, the first name, an empty column and the word \"Unknown\".\n\n> [!IDEA|Key takeaway]\n>\n> The **names** of the result's columns do not need to match those of the target table (`first_name` versus `person_name`): the database never compares names. What matters is that the result has the right **number of columns**, in the right **order**, with **compatible types**. You can add aliases identical to the target's names for readability: it does no harm, but it changes nothing in the result.\n\n## Step 2: add the INSERT\n\nFor now, you have a query and a result, but nothing is inserted. You just need to write `INSERT INTO` and the target table above the `SELECT`:\n\n```sql\nINSERT INTO persons (id, person_name, birth_date, phone)\nSELECT\n    id,\n    first_name,\n    NULL,\n    'Unknown'\nFROM customers\n```\n\nNotice that there is **no** `VALUES` **keyword**: the `SELECT` takes its place. The list of columns of `persons` could be left out since the result matches the table exactly, but the instructor always prefers to write it, to avoid any nasty surprise.\n\n**Result:** \"**10 rows affected**\": the 10 rows of `customers` were inserted into `persons`. The source table itself is not modified: the data is **copied**. Check with `SELECT * FROM persons`:\n\n| `persons` before |   |   |   |\n| --- | --- | --- | --- |\n| id | person_name | birth_date | phone |\n| *(no rows)* |   |   |   |\n\n| `persons` after the `INSERT … SELECT` |   |   |   |\n| --- | --- | --- | --- |\n| id | person_name | birth_date | phone |\n| 1 | Maria | NULL | Unknown |\n| 2 | John | NULL | Unknown |\n| 3 | Georg | NULL | Unknown |\n| 4 | Martin | NULL | Unknown |\n| 5 | Peter | NULL | Unknown |\n| 6 | Anna | NULL | Unknown |\n| 7 | Sam | NULL | Unknown |\n| 8 | USA | NULL | Unknown |\n| 9 | Andreas | NULL | Unknown |\n| 10 | Sahra | NULL | Unknown |\n\nIn short: first a query on the source to gather the data, then the `INSERT` into the target."
+  lessons/sb06-s04/title:
+    h: 301be035ed
+    t: 'Method 2: INSERT from a SELECT'
+  lessons/sb06-s05/body:
+    h: 1d708a2327
+    t: "## What is UPDATE for?\n\nSometimes you have no new row to add, but a piece of information to correct. `UPDATE` **changes the content of rows that already exist**. The distinction to keep in mind: `INSERT` creates entirely new rows; `UPDATE` changes values in rows that are already there, without adding or removing any.\n\n## The syntax\n\n![Syntaxe de UPDATE.](/bootcamp/figs/deb-033.png)\n\n*Syntax of UPDATE.*\n\n- `UPDATE` + the table name;\n- `SET` + for each column to change, `colonne = nouvelle_valeur`, with commas between the columns;\n- `WHERE` + a condition, as in a query. **Without** `WHERE`**, the update applies to all the rows of the table.**\n\n## Demo 1: changing a single row\n\n**Task:** set the score of customer no. 6 to 0.\n\nFirst you look at the data (`SELECT * FROM customers`): the target row is Anna, whose score is `NULL`. You want to replace this `NULL` with 0. You start writing:\n\n```sql\nUPDATE customers\nSET score = 0\n```\n\n> [!WARNING|Warning]\n>\n> Whatever you do, do not run the command at this stage! Written like this, it would set the score of **all** customers to 0: the whole table would be modified. You need a filter to target only the row or rows to change.\n\nSo you add the condition, exactly as in a `SELECT`:\n\n```sql\nUPDATE customers\nSET score = 0\nWHERE id = 6\n```\n\nWhat SQL does: it **first filters** the rows with the `WHERE`, then applies the `SET` only to the rows that were kept.\n\n## The safety method: test before you modify\n\nBefore running an `UPDATE`, the instructor always checks which rows will be affected. The technique: write a `SELECT` with **exactly the same** `WHERE` **clause**.\n\n```sql run\nSELECT *\nFROM customers\nWHERE id = 6\n```\n\n![La procédure prudente pour toute modification (UPDATE comme DELETE).](/bootcamp/figs/deb-034.png)\n\n*The careful procedure for any modification (UPDATE as well as DELETE).*\n\nThis test returns a single row:\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 6 | Anna | USA | NULL |\n\nIt is indeed the customer you want: you can run the `UPDATE` with confidence. To keep the test query at hand without running it again, you comment it out (`--` in front of each line) and run only the `UPDATE`.\n\n**Result:** \"**1 row affected**\". It is important to read this message: a single row, as expected. If you read \"10 rows affected\", it would mean that the whole table was modified. Finally, you check with `SELECT * FROM customers`: all the old scores are intact, only Anna went from `NULL` to 0.\n\n|   | id | first_name | country | score |\n| --- | --- | --- | --- | --- |\n| **Before** | 6 | Anna | USA | NULL |\n| **After** | 6 | Anna | USA | **0** |\n\n## Demo 2: changing several columns at once\n\n**Task:** set the score of customer no. 10 to 0 **and** their country to `'UK'`.\n\nCustomer no. 10 is Sahra, who has neither a country nor a score. Same command, a different condition, and a second assignment in the `SET`, after a comma:\n\n```sql\nUPDATE customers\nSET score = 0,\n    country = 'UK'\nWHERE id = 10\n```\n\n**Result:** \"1 row affected\". A single command changed two columns of the same row.\n\n|   | id | first_name | country | score |\n| --- | --- | --- | --- | --- |\n| **Before** | 10 | Sahra | NULL | NULL |\n| **After** | 10 | Sahra | **UK** | **0** |\n\n## Demo 3: changing several rows at once\n\n**Task:** for all customers whose score is `NULL`, set the score to 0.\n\nThis time you are no longer targeting a specific customer, but a **subset** of customers. With hundreds of customers, writing one `UPDATE` per person would be a waste of time. All you need is a condition that selects all the rows concerned:\n\n```sql\nUPDATE customers\nSET score = 0\nWHERE score IS NULL\n```\n\n> [!WARNING|Warning]\n>\n> To look for missing values, you do **not** write `score = NULL` but `score IS NULL`. The equals sign does not work with `NULL`. Later on, the course devotes a whole chapter to `NULL` values.\n\nYou test first, as always:\n\n```sql run\nSELECT *\nFROM customers\nWHERE score IS NULL\n```\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 8 | USA | Max | NULL |\n| 9 | Andreas | Germany | NULL |\n\nTwo customers match: the condition does target a subset. You run the `UPDATE`. **Result:** \"**2 rows affected**\": several rows updated at once. If you run the `SELECT … WHERE score IS NULL` again, you no longer get any rows: there is no `NULL` left in the `score` column.\n\n`customers` after the three updates:\n\n| id | first_name | country | score |\n| --- | --- | --- | --- |\n| 1 | Maria | Germany | 350 |\n| 2 | John | USA | 900 |\n| 3 | Georg | UK | 750 |\n| 4 | Martin | Germany | 500 |\n| 5 | Peter | USA | 0 |\n| 6 | Anna | USA | 0 |\n| 7 | Sam | NULL | 100 |\n| 8 | USA | Max | 0 |\n| 9 | Andreas | Germany | 0 |\n| 10 | Sahra | UK | 0 |\n\n> [!TIP|Tip]\n>\n> The same idea is used to clean other columns: for example, replacing missing countries with a default value with `UPDATE customers SET country = 'Unknown' WHERE country IS NULL`. (This command is only mentioned in the video; it is not run, so Sam keeps his `NULL` country.)"
+  lessons/sb06-s05/title:
+    h: 4caaf17ae2
+    t: 'UPDATE: changing existing rows'
+  lessons/sb06-s06/body:
+    h: c4197b6fb0
+    t: '## What is DELETE for?
+
+
+      The last possible action on the content of a table: **removing existing rows**. This is the job of `DELETE`.
+
+
+      ## The syntax
+
+
+      ```sql
+
+      DELETE FROM nom_table
+
+      WHERE <condition>
+
+      ```
+
+
+      `DELETE FROM`, the table name, then a `WHERE` condition. As with `UPDATE`, the `WHERE` is essential: **without it, all the rows of the table are deleted**.
+
+
+      ## Demo 1: deleting a subset of rows
+
+
+      **Task:** delete all customers whose `id` is greater than 5, in other words all the ones added in this chapter.
+
+
+      You first write `DELETE FROM customers`.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > This is even riskier than an `UPDATE`: run as it is, this command wipes out **all** the customers and leaves an empty table. Do not run anything until the `WHERE` is written.
+
+
+      You add the condition, which defines the subset to delete:
+
+
+      ```sql
+
+      DELETE FROM customers
+
+      WHERE id > 5
+
+      ```
+
+
+      Then you apply the same double check as for `UPDATE`: a `SELECT` with the same condition, to see what is going to disappear.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      WHERE id > 5
+
+      ```
+
+
+      | id | first_name | country | score |
+
+      | --- | --- | --- | --- |
+
+      | 6 | Anna | USA | 0 |
+
+      | 7 | Sam | NULL | 100 |
+
+      | 8 | USA | Max | 0 |
+
+      | 9 | Andreas | Germany | 0 |
+
+      | 10 | Sahra | UK | 0 |
+
+
+      These are indeed the five customers to remove. You run the `DELETE`. **Result:** "**5 rows affected**": five customers deleted (and not ten, which would have meant the whole table was wiped). A `SELECT * FROM customers` shows that only the original customers remain:
+
+
+      | `customers` after the `DELETE` |   |   |   |
+
+      | --- | --- | --- | --- |
+
+      | id | first_name | country | score |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      The `customers` table is back to its initial state. The instructor''s rule: always test before deleting.
+
+
+      ## Demo 2: emptying a table completely
+
+
+      **Task:** delete all the data from the `persons` table. Pay attention to the meaning: you want to remove **the rows**, not the table itself. The table must keep existing, empty.
+
+
+      First option: a `DELETE` without `WHERE`, which is exactly what you want here.
+
+
+      ```sql
+
+      DELETE FROM persons
+
+      ```
+
+
+      When run, this command removes all the rows of `persons` and replies "10 rows affected".'
+  lessons/sb06-s06/title:
+    h: 5ac34a01b9
+    t: 'DELETE: removing rows'
+  lessons/sb06-s07/body:
+    h: defda0bb57
+    t: 'To empty a table completely, SQL offers a more interesting command: `TRUNCATE`.
+
+
+      ```sql
+
+      TRUNCATE TABLE persons
+
+      ```
+
+
+      The visible effect is the same as `DELETE FROM persons`: the table ends up empty, as if "reset". The difference is in the **speed**. With `DELETE`, the database does a lot of work behind the scenes: each deleted row is recorded in a log. On a large table, this becomes really slow. `TRUNCATE` skips this detailed work and empties the table in one go: it is much faster.
+
+
+      **Result of the execution:** a simple success message, **with no number of deleted rows**. This follows directly from the above: since `TRUNCATE` does not process the rows one by one, it does not count them.
+
+
+      | `persons` |   |
+
+      | --- | --- |
+
+      | Before `TRUNCATE TABLE persons` | After |
+
+      | 10 rows (id 1 to 10, `birth_date` NULL, `phone` "Unknown") | 0 rows. The table still exists, with its columns `id`, `person_name`, `birth_date`, `phone`. |
+
+
+      For a small table, `DELETE FROM` is fine; the instructor''s habit, when he wants to empty everything, is to use `TRUNCATE TABLE`.
+
+
+      ## Do not confuse: DELETE, TRUNCATE and DROP
+
+
+      |   | `DELETE FROM t WHERE …` | `DELETE FROM t` | `TRUNCATE TABLE t` | `DROP TABLE t` |
+
+      | --- | --- | --- | --- | --- |
+
+      | **What is deleted** | The rows that meet the condition | All rows | All rows | The entire table |
+
+      | **Does the table still exist?** | Yes | Yes (empty) | Yes (empty) | No |
+
+      | **Filter possible?** | Yes | (not used) | No, never | No |
+
+      | **Message** | "n rows affected" | "n rows affected" | Success, no count | Success, no count |
+
+      | **Speed on a large table** | Depends on the number of rows | Slow | Very fast | Very fast |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Two clarifications that are not in the video but will save you some confusion. First, `TRUNCATE` does **not accept** `WHERE`: it is all or nothing. Second, many books classify `TRUNCATE` among the DDL commands (like `DROP`), because it acts on the table as a whole; the course presents it here because, in practice, it serves as an alternative to `DELETE`.'
+  lessons/sb06-s07/title:
+    h: e0a8007f51
+    t: 'TRUNCATE: emptying a table quickly'
+  lessons/sb06-s08/body:
+    h: dc71f3ff32
+    t: '| Command | Role | Form | Watch out for |
+
+      | --- | --- | --- | --- |
+
+      | `INSERT … VALUES` | Add rows typed by hand | `INSERT INTO t (c1, c2) VALUES (v1, v2), (v1, v2)` | Same number and same order for columns and values; `NOT NULL` columns are mandatory. |
+
+      | `INSERT … SELECT` | Copy the result of a query into a table | `INSERT INTO cible (c1, c2) SELECT x, y FROM source` | The result must have the shape of the target; column names do not matter. |
+
+      | `UPDATE` | Change existing rows | `UPDATE t SET c1 = v1, c2 = v2 WHERE …` | Without `WHERE`, the whole table is modified. |
+
+      | `DELETE` | Delete rows | `DELETE FROM t WHERE …` | Without `WHERE`, the whole table is emptied. |
+
+      | `TRUNCATE` | Empty a table quickly | `TRUNCATE TABLE t` | No filter, no row count. |
+
+
+      The full story of the changes to `customers` in this chapter:
+
+
+      | Step | Command | Message | Number of rows in `customers` |
+
+      | --- | --- | --- | --- |
+
+      | 0 | (initial state) | 5 |   |
+
+      | 1 | `INSERT` Anna (6) and Sam (7) | 2 rows affected | 7 |
+
+      | 2 | `INSERT` (8, ''USA'', ''Max'', NULL), reversed order | 1 row affected | 8 |
+
+      | 3 | `INSERT` (''Max'', 9, …), wrong type | Error | 8 |
+
+      | 4 | `INSERT` without a column list: Andreas (9) | 1 row affected | 9 |
+
+      | 5 | `INSERT` (id, first_name): Sahra (10) | 1 row affected | 10 |
+
+      | 6 | `INSERT INTO persons … SELECT … FROM customers` | 10 rows affected (in `persons`) | 10 |
+
+      | 7 | `UPDATE … SET score = 0 WHERE id = 6` | 1 row affected | 10 |
+
+      | 8 | `UPDATE … SET score = 0, country = ''UK'' WHERE id = 10` | 1 row affected | 10 |
+
+      | 9 | `UPDATE … SET score = 0 WHERE score IS NULL` | 2 rows affected | 10 |
+
+      | 10 | `DELETE FROM customers WHERE id > 5` | 5 rows affected | 5 |
+
+      | 11 | `TRUNCATE TABLE persons` | Success, no count | 5 (`persons`: 0) |
+
+
+      With this chapter, the basics of SQL are covered: querying (`SELECT`), defining (DDL), manipulating (DML). The rest of the course moves on to the intermediate level, starting with filtering data and the many operators you can use in the `WHERE` clause.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - **DML** changes the **content** of tables: `INSERT` adds rows, `UPDATE` changes existing values, `DELETE` removes rows.
+
+      - A DML command does not display data but a "**n rows affected**" message: read it every time, then check with a `SELECT`.
+
+      - `INSERT`: the number and order of the values must match the columns; the database checks types and constraints, **not the meaning** of the data.
+
+      - You can only leave out columns that accept `NULL`; they then receive `NULL`.
+
+      - `INSERT … SELECT`: first the query on the source, then the `INSERT` into the target; only the number, order and type of the columns matter.
+
+      - `UPDATE` and `DELETE` **without** `WHERE` affect the whole table: always test your condition with a `SELECT` before running them.
+
+      - `TRUNCATE TABLE` empties a table much faster than `DELETE`, without counting the rows; the table stays in place.'
+  lessons/sb06-s08/title:
+    h: cb7826e310
+    t: Chapter recap
+  lessons/sb06-s09/body:
+    h: bb03cac6c6
+    t: "1. **What is the difference between** `INSERT` **and** `UPDATE`**?** Answer: `INSERT` adds entirely new rows; `UPDATE` changes values in rows that already exist, without changing the number of rows.\n\n2. **What does the message \"3 rows affected\" mean?** Answer: three rows were affected by the command: inserted, updated or deleted depending on whether it is an `INSERT`, an `UPDATE` or a `DELETE`.\n\n3. **Exercise: insert into** `customers` **customer no. 11, named Lina, living in France, score unknown.** Answer:\n\n   ```sql\n   INSERT INTO customers (id, first_name, country, score)\n   VALUES (11, 'Lina', 'France', NULL)\n   ```\n\n4. **Why is** `VALUES (8, 'USA', 'Max', NULL)` **accepted while** `VALUES ('Max', 9, 'Max', NULL)` **is rejected?** Answer: in the first case, the two swapped values are text placed in text columns: the types are respected, and the database does not judge the meaning. In the second, the text `'Max'` is meant for `id`, an integer column: the conversion is impossible, hence the error.\n\n5. **Does the command** `INSERT INTO customers (first_name) VALUES ('Tom')` **work?** Answer: no. The `id` column is not provided; SQL would try to put `NULL` into it, which is not allowed for the primary key. You can only leave out columns that accept `NULL`.\n\n6. **In an** `INSERT … SELECT`**, must the column names of the** `SELECT` **be those of the target table?** Answer: no. The database does not compare names; you only need the same number of columns, in the right order, with compatible types.\n\n7. **How do you provide a value for a** `NOT NULL` **column of the target when the source does not have the information?** Answer: by writing a fixed value in the `SELECT`, for example `'Unknown'` for a text column.\n\n8. **What does** `UPDATE customers SET score = 0` **do?** Answer: without `WHERE`, it sets the score of **all** customers to 0. You need to add a condition to limit the change.\n\n9. **Exercise: set the score of customer no. 3 to 100 and the country to** `'USA'`**, applying the careful method.** Answer: first the test, then the change, then reading the message (1 row affected).\n\n   ```sql\n   SELECT * FROM customers WHERE id = 3\n   UPDATE customers\n   SET score = 100,\n       country = 'USA'\n   WHERE id = 3\n   ```\n\n10. **What are the differences between** `DELETE FROM persons`**,** `TRUNCATE TABLE persons` **and** `DROP TABLE persons`**?** Answer: the first two empty the table but let it exist; `TRUNCATE` is much faster and does not report the number of deleted rows. `DROP TABLE` deletes the table itself, structure included."
+  lessons/sb06-s09/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: 15daf66ecb
+    t: 'SQL Bootcamp — 6. Modifying data: DML commands'
+  summary:
+    h: 3d482d5b52
+    t: 'In chapter 5, you learned how to build the container: the tables.'
+  title:
+    h: eb0163b65c
+    t: 'Modifying data: DML commands'

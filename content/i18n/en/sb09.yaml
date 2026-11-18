@@ -1,0 +1,460 @@
+# Translation of sb09 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb09
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 7ccb9365f4
+    t: 9.1 The left anti join (LEFT ANTI JOIN)
+  intro/objectives/1:
+    h: b46910705b
+    t: 9.2 The right anti join (RIGHT ANTI JOIN)
+  intro/objectives/2:
+    h: 35ddd6edd0
+    t: 9.3 The full anti join (FULL ANTI JOIN)
+  intro/objectives/3:
+    h: '57020e3688'
+    t: '9.4 Challenge: getting an INNER JOIN without writing it'
+  intro/objectives/4:
+    h: 05504aea9b
+    t: 9.5 The cross join (CROSS JOIN)
+  intro/objectives/5:
+    h: e93bbfce53
+    t: 9.6 How to choose the right join
+  intro/objectives/6:
+    h: 9f5cdd2121
+    t: 9.7 Joining multiple tables
+  intro/objectives/7:
+    h: 4e503d6dad
+    t: '9.8 Exercise: joining four tables in SalesDB'
+  lessons/sb09-s00/body:
+    h: 6bcae31c71
+    t: 'The four basic joins (`INNER`, `LEFT`, `RIGHT`, `FULL`) answer the question "which rows go together?". This chapter deals with the opposite question: **which rows have no partner?** You will see the three "anti joins" (left, right, full), a way to imitate the `INNER JOIN` without writing it, the `CROSS JOIN`, a method for choosing the right join, and finally joining four tables in the `SalesDB` database.
+
+
+      The demonstrations use the `MyDatabase` database (except for the last part). To follow the results, keep its two small tables in mind:
+
+
+      | customers |   |   |   |
+
+      | --- | --- | --- | --- |
+
+      | id | first_name | country | score |
+
+      | 1 | Maria | Germany | 350 |
+
+      | 2 | John | USA | 900 |
+
+      | 3 | Georg | UK | 750 |
+
+      | 4 | Martin | Germany | 500 |
+
+      | 5 | Peter | USA | 0 |
+
+
+      | orders |   |   |   |
+
+      | --- | --- | --- | --- |
+
+      | order_id | customer_id | order_date | sales |
+
+      | 1001 | 1 | 2021-01-11 | 35 |
+
+      | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+      | 1004 | 6 | 2021-08-31 | 10 |
+
+
+      Two anomalies are there on purpose: Martin (4) and Peter (5) have not ordered anything, and order 1004 points to a customer 6 who does not exist. These are precisely the cases that anti joins let you track down.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > SQL Server has no `ANTI JOIN` keyword. You build the effect in two steps: a regular join (`LEFT`, `RIGHT` or `FULL`), then a `WHERE … IS NULL` filter on the join key.'
+  lessons/sb09-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb09-s01/body:
+    h: a40cafff4f
+    t: '## Principle
+
+
+      You want the rows of the left table (A) that **have no match** in the right table (B). In the circle diagram, this means keeping the crescent of A that lies outside the intersection. Table B contributes no data to the result: it only serves as a **lookup table**, which you check to see whether a row of A appears in it or not.
+
+
+      ![LEFT ANTI JOIN : seule la partie de A hors intersection est conservée ; B ne sert que de filtre.](/bootcamp/figs/int-019.png)
+
+
+      *LEFT ANTI JOIN: only the part of A outside the intersection is kept; B only acts as a filter.*
+
+
+      Why does it work? A `LEFT JOIN` keeps all the rows of A. When a row of A finds no partner, SQL fills B''s columns with `NULL`. So you only need to keep the rows where B''s key is empty: those are exactly the orphan rows. Since we are talking about "left", **the order of the tables matters**: the table you are interested in must be written after `FROM`.
+
+
+      ## Demonstration: customers without orders
+
+
+      **Task:** list all the customers who have not placed any order yet ("inactive" customers).
+
+
+      You move forward in small steps, checking the result each time.
+
+
+      1. Start from the main table: `SELECT * FROM customers` returns the 5 customers.
+
+      2. Attach the orders to it with a `LEFT JOIN` on `c.id = o.customer_id`. All the customers are still there; Martin and Peter appear with order columns that are entirely `NULL`. That is the clue you are going to use.
+
+      3. Add the filter on the key of the right table: `WHERE o.customer_id IS NULL`.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers AS c
+
+      LEFT JOIN orders AS o
+
+      ON c.id = o.customer_id
+
+      WHERE o.customer_id IS NULL
+
+      ```
+
+
+      **What SQL does:** it first builds the result of the `LEFT JOIN` (5 rows: Maria, John and Georg with their order, Martin and Peter without one), then the `WHERE` removes all the rows that found an order.
+
+
+      | id | first_name | country | score | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 4 | Martin | Germany | 500 | NULL | NULL | NULL | NULL |
+
+      | 5 | Peter | USA | 0 | NULL | NULL | NULL | NULL |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Always filter on the **join column** of the right table (or on its primary key). Another column, such as `sales`, could be `NULL` by nature even when the match exists, and you would get false orphans.
+
+
+      ## Use cases
+
+
+      Among the main reasons for joining tables (recombining data, enriching it with extra information, checking whether a row exists in another table), the left anti join serves the last one: **testing for non-existence**. Customers without orders, products never sold, employees without an assignment… as soon as the question contains "who has no…", think `LEFT JOIN` + `IS NULL`.'
+  lessons/sb09-s01/title:
+    h: 7ccb9365f4
+    t: 9.1 The left anti join (LEFT ANTI JOIN)
+  lessons/sb09-s02/body:
+    h: da4a0a3472
+    t: '## Principle
+
+
+      This is the mirror image of the previous one: you keep the rows of the **right** table (B) that find no partner in the left table (A). The roles are reversed: B becomes the only source of data, and A is now just a checking tool. Again, there is no dedicated keyword: you start from a `RIGHT JOIN`, which keeps all of table B, then remove the intersection by requiring the key of the left table to be empty.
+
+
+      ![RIGHT ANTI JOIN : la partie de B hors intersection ; A sert de table de contrôle.](/bootcamp/figs/int-020.png)
+
+
+      *RIGHT ANTI JOIN: the part of B outside the intersection; A acts as the lookup table.*
+
+
+      ## Demonstration: orders without a valid customer
+
+
+      **Task:** find all the orders that are not linked to any existing customer. In a real company, this is a red flag for data quality: a sale recorded for an unknown customer.
+
+
+      This time, the table that matters is the orders table. If you keep `customers` after `FROM`, you therefore have to switch to a `RIGHT JOIN` to keep all the orders.
+
+
+      1. Comment out the `WHERE` (`--`) and run the `RIGHT JOIN` on its own: you get the 4 orders; three are linked to Maria, John and Georg, and order 1004 has only `NULL`s on the customer side.
+
+      2. Turn the filter back on, this time on the key of the **left** table: `WHERE c.id IS NULL`.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers AS c
+
+      RIGHT JOIN orders AS o
+
+      ON c.id = o.customer_id
+
+      WHERE c.id IS NULL
+
+      ```
+
+
+      | id | first_name | country | score | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | NULL | NULL | NULL | NULL | 1004 | 6 | 2021-08-31 | 10 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Commenting out a line with `--` lets you "switch it off" without deleting it: handy for comparing the result before and after the filter.
+
+
+      ## Exercise: the same result without RIGHT JOIN
+
+
+      The instructor does not like right joins and suggests doing without them. The idea: **swap the order of the tables** and switch to a `LEFT JOIN`. The orders table becomes the left table, and the customers table becomes the lookup table. The join condition and the filter do not change: you are still looking for a missing customer.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM orders AS o
+
+      LEFT JOIN customers AS c
+
+      ON c.id = o.customer_id
+
+      WHERE c.id IS NULL
+
+      ```
+
+
+      You get the same order 1004. The only visible difference: with `SELECT *`, the columns are displayed in the order of the tables, so first those of `orders`, then those of `customers`.
+
+
+      | order_id | customer_id | order_date | sales | id | first_name | country | score |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1004 | 6 | 2021-08-31 | 10 | NULL | NULL | NULL | NULL |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > "B `RIGHT JOIN`" is always equivalent to "`FROM` B … `LEFT JOIN` A". In practice, a single direction (left) is enough to write everything, which makes queries more consistent to read.'
+  lessons/sb09-s02/title:
+    h: b46910705b
+    t: 9.2 The right anti join (RIGHT ANTI JOIN)
+  lessons/sb09-s03/body:
+    h: f6dec897b5
+    t: "## Principle\n\nHere, there is no favored side: you want **all the rows without a match, on both sides**. The result combines the orphans of A (missing from B) and those of B (missing from A). On the diagram, you keep the two outer crescents and empty the center: this is exactly the opposite of the `INNER JOIN`, which keeps only the center.\n\nRecipe: a `FULL JOIN`, which brings back everything, followed by **two** conditions in the `WHERE`: \"B's key is empty\" (orphans of A) and \"A's key is empty\" (orphans of B). A row cannot satisfy both at once, so you must connect them with `OR`, not with `AND`. Since both tables play the same role, their order in the query does not matter.\n\n![FULL ANTI JOIN : les lignes sans partenaire des deux tables, l'opposé exact de l'INNER JOIN.](/bootcamp/figs/int-021.png)\n\n*FULL ANTI JOIN: the rows without a partner from both tables, the exact opposite of the INNER JOIN.*\n\n(In the diagram, the white lens-shaped area represents the excluded intersection.)\n\n## Demonstration: customers without orders and orders without customers\n\n**Task:** show both the customers who have not ordered anything and the orders without a customer. Neither table is more important than the other.\n\n1. First run the `FULL JOIN` without a filter: 6 rows. The three pairs Maria/1001, John/1002, Georg/1003 are \"normal\" and do not interest us; the other three rows are the abnormal cases.\n2. First filter: `WHERE c.id IS NULL`. Only one row remains, order 1004.\n3. Add the symmetrical condition with `OR o.customer_id IS NULL`: Martin and Peter reappear.\n\n```sql run\nSELECT\n    c.id,\n    c.first_name,\n    o.order_id,\n    o.customer_id,\n    o.sales\nFROM customers AS c\nFULL JOIN orders AS o\nON c.id = o.customer_id\nWHERE o.customer_id IS NULL OR c.id IS NULL\n```\n\nResult (3 rows; the display order may vary):\n\n| id | first_name | order_id | customer_id | sales |\n| --- | --- | --- | --- | --- |\n| 4 | Martin | NULL | NULL | NULL |\n| 5 | Peter | NULL | NULL | NULL |\n| NULL | NULL | 1004 | 6 | 10 |\n\n> [!WARNING|Warning]\n>\n> With `AND` instead of `OR`, the result would be empty: a row coming from a join always has at least one side filled in, so it cannot have both keys `NULL` at the same time.\n\nIn terms of use, the `FULL ANTI JOIN`, like the previous two, serves to **check the existence** of data — but in both directions at once, for example for a consistency audit between two tables."
+  lessons/sb09-s03/title:
+    h: 35ddd6edd0
+    t: 9.3 The full anti join (FULL ANTI JOIN)
+  lessons/sb09-s04/body:
+    h: fefa7e571d
+    t: '**Task:** list the customers with their orders, but only those who have ordered — without using `INNER JOIN`.
+
+
+      The reasoning follows the logic of anti joins, with the test reversed. You start from the customers, attach the orders with a `LEFT JOIN` (5 rows, including Martin and Peter with `NULL`s), then decide in the `WHERE` which rows to keep: those where the key of the right table is **filled in**.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers AS c
+
+      LEFT JOIN orders AS o
+
+      ON c.id = o.customer_id
+
+      WHERE o.customer_id IS NOT NULL
+
+      ```
+
+
+      | id | first_name | country | score | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1 | Maria | Germany | 350 | 1001 | 1 | 2021-01-11 | 35 |
+
+      | 2 | John | USA | 900 | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 3 | Georg | UK | 750 | 1003 | 3 | 2021-06-18 | 20 |
+
+
+      `IS NOT NULL` simply means "the column contains a value" (logical operators such as `NOT` are covered in detail in the chapter on filtering). You get exactly the result of the `INNER JOIN`.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > General lesson: a `LEFT JOIN` combined with a `WHERE` on the right key lets you control everything — `IS NULL` for orphans, `IS NOT NULL` for matches. Build the query in steps: join first, look at the result, then filter.'
+  lessons/sb09-s04/title:
+    h: '57020e3688'
+    t: '9.4 Challenge: getting an INNER JOIN without writing it'
+  lessons/sb09-s05/body:
+    h: 966578032d
+    t: '## Principle
+
+
+      The `CROSS JOIN` is in a class of its own: it does not care whether rows "go together". It pairs **every row of A with every row of B** and so produces every possible combination. This is called a **Cartesian product**. The number of rows you get is the product of the sizes of the two tables: 2 rows × 3 rows give 6 combinations.
+
+
+      Since there is nothing to match, there is **no** `ON` **clause**. The order of the tables does not matter (it only changes the order of the columns).
+
+
+      ![CROSS JOIN : chaque ligne de A est reliée à chaque ligne de B (produit cartésien).](/bootcamp/figs/int-022.png)
+
+
+      *CROSS JOIN: every row of A is linked to every row of B (Cartesian product).*
+
+
+      ## Demonstration: all customer × order combinations
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM customers
+
+      CROSS JOIN orders
+
+      ```
+
+
+      With 5 customers and 4 orders, you get **5 × 4 = 20 rows**. Each order appears next to every customer, even if it belongs to someone else: order 1001 (which is Maria''s) is paired with John, Georg, Martin and Peter. A preview of the first rows:
+
+
+      | id | first_name | order_id | customer_id | sales |
+
+      | --- | --- | --- | --- | --- |
+
+      | 1 | Maria | 1001 | 1 | 35 |
+
+      | 2 | John | 1001 | 1 | 35 |
+
+      | 3 | Georg | 1001 | 1 | 35 |
+
+      | 4 | Martin | 1001 | 1 | 35 |
+
+      | 5 | Peter | 1001 | 1 | 35 |
+
+      | 1 | Maria | 1002 | 2 | 15 |
+
+      | … 20 rows in total (only a few columns are shown; the exact display order is not guaranteed without ORDER BY) |   |   |   |   |
+
+
+      ## What is it for?
+
+
+      The instructor admits he rarely uses it. The useful cases:
+
+
+      - **generating test data** or simulation scenarios;
+
+      - **listing every variant**: for example a table of products and a table of colors, to get each product in each color.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > The number of rows explodes quickly: 10,000 rows × 10,000 rows = 100 million combinations. A `CROSS JOIN` on large tables can tie up the database for a long time.'
+  lessons/sb09-s05/title:
+    h: 05504aea9b
+    t: 9.5 The cross join (CROSS JOIN)
+  lessons/sb09-s06/body:
+    h: 6b16ec4c6d
+    t: "With eight ways of combining two tables, you need a method. The instructor follows a small decision tree that rests on a single starting question: **which rows do you want to see in the result?**\n\n![L'arbre de décision du formateur : trois branches, et pour deux d'entre elles la question « une table est-elle plus importante que l'autre ? ».](/bootcamp/figs/int-023.png)\n\n*The instructor's decision tree: three branches, and for two of them the question \"is one table more important than the other?\".*\n\n1. **I only want the rows that match**: `INNER JOIN`, there is no other choice.\n\n2. **I want to see everything, without losing anything**: I ask myself whether one table is the main table (the \"master table\").\n\n   - yes → `LEFT JOIN`, with the main table on the left;\n   - no, all the tables matter equally → `FULL JOIN`.\n\n3. **I only want the rows without a match** (checks, verifications): same question.\n\n   - one important table, the other is only used for checking → `LEFT ANTI JOIN`;\n   - both tables matter equally → `FULL ANTI JOIN`.\n\nThe `RIGHT JOIN` (and its anti variant) does not appear in the tree: you can always replace it with a `LEFT JOIN` by swapping the tables. The `CROSS JOIN` is not there either, because it meets a very different need (generating combinations).\n\n## Why the LEFT JOIN is the favorite\n\nIn data analysis, you almost always start from a **subject**: customers, orders, products… This subject corresponds to a main table, which becomes the starting point of the query (`FROM`). This table does not contain everything, so you fetch additional information from other tables, attaching them one by one with a `LEFT JOIN`. That way, no row of the main table gets lost along the way.\n\nAnd what if, in the end, you only want to keep the matches, or on the contrary only the orphans? You decide that **in the** `WHERE` (`IS NOT NULL` / `IS NULL`), as seen in 9.1 and 9.4. This \"`LEFT JOIN` + filter\" combination gives you great flexibility with a single query structure."
+  lessons/sb09-s06/title:
+    h: e93bbfce53
+    t: 9.6 How to choose the right join
+  lessons/sb09-s07/body:
+    h: 889f4e3fc9
+    t: 'Joins are not limited to two tables: you can chain as many `JOIN … ON …` as you need to build a complete view of a subject. There are two strategies.
+
+
+      ## Strategy 1: a main table and LEFT JOINs
+
+
+      This is the instructor''s method. The main table A is at the center; you attach B, then C, then D to it, each with a `LEFT JOIN` whose condition involves **the main table**. All the rows of A are kept; from the other tables, you only get what matches.
+
+
+      ![Schéma « en étoile » : chaque table secondaire est rattachée directement à la table principale.](/bootcamp/figs/int-024.png)
+
+
+      *"Star" diagram: each secondary table is attached directly to the main table.*
+
+
+      ## Strategy 2: INNER JOINs between tables of equal importance
+
+
+      If no table dominates and only the data present everywhere matters, you chain `INNER JOIN`s. The result then shrinks to the area shared by the three (or four) tables: a row disappears as soon as it is missing a partner in any one of them.
+
+
+      | Combination | What you keep (three-circle diagram A, B, C) |
+
+      | --- | --- |
+
+      | A `INNER JOIN` B `INNER JOIN` C | Only the area where the three circles overlap. |
+
+      | A `LEFT JOIN` B `LEFT JOIN` C | The whole of circle A, plus the parts of B and C that overlap A. |
+
+      | A `INNER JOIN` B `LEFT JOIN` C | Only the A–B intersection, completed by C when there is a match. |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > In a chain of `LEFT JOIN`s, a single `INNER JOIN` (or a `WHERE` filter on a column of a secondary table) is enough to make rows of the main table disappear. Choose each join type deliberately.'
+  lessons/sb09-s07/title:
+    h: 9f5cdd2121
+    t: 9.7 Joining multiple tables
+  lessons/sb09-s08/body:
+    h: 0d39cf94d0
+    t: "**Task:** using `SalesDB`, produce the list of all orders with, for each one: the order ID, the customer's name, the product name, the sales amount, the product price and the salesperson's name.\n\n## Step 0: switch databases\n\nSo far you have been working in `MyDatabase`. Switch with `USE SalesDB`. Also watch out for the differences in this database: the tables live in the `Sales` **schema** (you must write `Sales.Orders`, not `Orders`), and the columns follow a different naming convention (`OrderID`, `FirstName` instead of `order_id`, `first_name`).\n\n## Step 1: identify the main table\n\nThe task talks about **all** the orders, and the other information is just extra (\"with the customer, the product…\"). The main table is therefore `Sales.Orders`: you must not lose any of its 10 rows. Four tables are involved: Orders, Customers, Products, Employees.\n\nStart with `SELECT * FROM Sales.Orders` to explore the table: it contains the ID and the amount (`OrderID`, `Sales`), as well as several IDs (`CustomerID`, `ProductID`, `SalesPersonID`) that will serve as join keys. Give it the alias `o` and prefix each column.\n\n## Step 2: find where the other columns are\n\nThe customer's name is not in Orders. There are two ways to know where to look:\n\n- **explore** each table with a quick `SELECT *` (Customers, Employees, Orders, OrdersArchive, Products) — doable on a small database, impractical with hundreds of tables;\n- check the database's **entity-relationship model** (ER diagram): it shows the tables and their links, that is, which foreign key points to which primary key. It is the ideal documentation for writing joins.\n\n![Les liens utiles du modèle de SalesDB : Orders porte trois clés étrangères. Noter que SalesPersonID correspond à EmployeeID.](/bootcamp/figs/int-025.png)\n\n*The useful links in the SalesDB model: Orders carries three foreign keys. Note that SalesPersonID corresponds to EmployeeID.*\n\n## Step 3: add the tables one by one\n\n1. **Customers.** `LEFT JOIN Sales.Customers AS c ON o.CustomerID = c.CustomerID`: the `LEFT JOIN` guarantees that all 10 orders remain. You get `c.FirstName` and `c.LastName`, run the query and check.\n2. **Products.** The diagram shows that `ProductID` links Orders and Products: `LEFT JOIN Sales.Products AS p ON o.ProductID = p.ProductID`. You take the product name (renamed `ProductName`) and, since it is in the same table, the price `p.Price`.\n3. **Salespeople.** The employees table has `EmployeeID` as its key, but in Orders the column is called `SalesPersonID`. The names differ; it is the ER diagram that confirms the link: `LEFT JOIN Sales.Employees AS e ON o.SalesPersonID = e.EmployeeID`.\n\nAt each step, the join condition involves **the main table** `o`: you do not link customers to products, you link each table to Orders.\n\n## Step 4: resolve name ambiguities\n\nCustomers and Employees both have `FirstName` and `LastName`. This leads to two problems:\n\n- **Readability**: in the result, two `FirstName` columns side by side, with no way of telling which one is the customer. You rename them with `AS` (`CustomerFirstName`, `EmployeeFirstName`…).\n- **Error**: if you write `FirstName` without a prefix, SQL Server rejects the query (ambiguous column name), because it does not know which table you mean. Prefixing each column with its table's alias is therefore essential as soon as a name exists in several tables.\n\n## Final query\n\n```sql run\nSELECT\n    o.OrderID,\n    o.Sales,\n    c.FirstName AS CustomerFirstName,\n    c.LastName  AS CustomerLastName,\n    p.Product   AS ProductName,\n    p.Price,\n    e.FirstName AS EmployeeFirstName,\n    e.LastName  AS EmployeeLastName\nFROM Sales.Orders AS o\nLEFT JOIN Sales.Customers AS c\nON o.CustomerID = c.CustomerID\nLEFT JOIN Sales.Products AS p\nON o.ProductID = p.ProductID\nLEFT JOIN Sales.Employees AS e\nON o.SalesPersonID = e.EmployeeID\n```\n\nResult (10 rows, one per order):\n\n| OrderID | Sales | CustomerFirstName | CustomerLastName | ProductName | Price | EmployeeFirstName | EmployeeLastName |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 10 | Kevin | Brown | Bottle | 10 | Mary | NULL |\n| 2 | 15 | Mary | NULL | Tire | 15 | Mary | NULL |\n| 3 | 20 | Jossef | Goldberg | Bottle | 10 | Carol | Baker |\n| 4 | 60 | Jossef | Goldberg | Gloves | 30 | Mary | NULL |\n| 5 | 25 | Kevin | Brown | Caps | 25 | Carol | Baker |\n| 6 | 50 | Mary | NULL | Caps | 25 | Carol | Baker |\n| 7 | 30 | Jossef | Goldberg | Tire | 15 | Frank | Lee |\n| 8 | 90 | Mark | Schwarz | Bottle | 10 | Mary | NULL |\n| 9 | 20 | Kevin | Brown | Bottle | 10 | Mary | NULL |\n| 10 | 60 | Mary | NULL | Tire | 15 | Carol | Baker |\n\nThe `NULL`s in `LastName` do not come from the join: the customer Mary and the employee Mary simply have no last name filled in in their tables. Here, every order finds a customer, a product and a salesperson. (In practice the display order follows the primary key, but only an `ORDER BY` guarantees it.)\n\n> [!WARNING|Warning]\n>\n> The more tables and columns there are, the easier it is to use the wrong key in an `ON` (for example `o.CustomerID = p.ProductID`). The query still runs, but the result makes no sense. Reread each join condition.\n\nSummary of the method: a starting point (the important table), `LEFT JOIN`s for everything else, and, if you need to rule out certain cases, a `WHERE`. Joins combine tables **as columns**; the next chapter presents the second way of combining data, set operators, which stack **rows**.\n\n![Récapitulatif de toutes les jointures vues dans les chapitres 8 et 9.](/bootcamp/figs/int-026.png)\n\n*Recap of all the joins covered in chapters 8 and 9.*\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- Anti joins have no keyword: regular join + `WHERE clé IS NULL`. Left: `LEFT JOIN … WHERE B.key IS NULL`; right: `RIGHT JOIN … WHERE A.key IS NULL` (or swapped tables + `LEFT JOIN`); full: `FULL JOIN … WHERE A.key IS NULL OR B.key IS NULL`.\n- In an anti join, the second table provides no data: it acts as a filter to test for existence.\n- `LEFT JOIN … WHERE B.key IS NOT NULL` reproduces an `INNER JOIN`.\n- `CROSS JOIN`: every combination (Cartesian product), without `ON`, number of rows = product of the sizes; keep it for tests and intended combinations.\n- Choosing your join: matches only → `INNER`; everything → `LEFT` (main table) or `FULL`; orphans only → `LEFT ANTI` or `FULL ANTI`.\n- For multiple tables: start from the main table, attach each table to it with a `LEFT JOIN`, prefix and rename columns with the same name, check each key in the ER diagram."
+  lessons/sb09-s08/title:
+    h: 4e503d6dad
+    t: '9.8 Exercise: joining four tables in SalesDB'
+  lessons/sb09-s09/body:
+    h: 43f3ce9154
+    t: '1. **Write the query that lists the customers of** `MyDatabase` **who have never ordered. What does it return?** `SELECT * FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id WHERE o.customer_id IS NULL` → Martin (4) and Peter (5).
+
+      2. **Why does the order of the tables matter for a LEFT ANTI JOIN but not for a FULL ANTI JOIN?** The left version keeps the orphans of only one side (the table after `FROM`); the full version keeps those of both sides, so the tables are symmetrical.
+
+      3. **Rewrite "orders without a customer" without RIGHT JOIN.** `SELECT * FROM orders AS o LEFT JOIN customers AS c ON c.id = o.customer_id WHERE c.id IS NULL` → order 1004.
+
+      4. **In a FULL ANTI JOIN, what happens if you connect the two conditions with AND?** The result is empty: no row has both A''s key and B''s key `NULL`.
+
+      5. **How do you get the result of an INNER JOIN with a LEFT JOIN?** By adding `WHERE o.customer_id IS NOT NULL` (key of the right table filled in); you get Maria, John and Georg.
+
+      6. **How many rows does** `customers CROSS JOIN orders` **return? Why is there no ON?** 5 × 4 = 20 rows; no match is looked for, each row is combined with all the others.
+
+      7. **Name two reasonable uses of the CROSS JOIN.** Generating test data / simulations; producing every combination of two lists (products × colors).
+
+      8. **You want all the orders with, where possible, the customer and product information. Which join, and which table after FROM?** `FROM Sales.Orders` (main table), then a `LEFT JOIN` to Customers and Products.
+
+      9. **In SalesDB, on which condition do you join Orders and Employees, and how do you know?** `o.SalesPersonID = e.EmployeeID`; the names differ, and it is the ER diagram (foreign key → primary key) that tells you.
+
+      10. **Why does the query fail if you write** `FirstName` **without a prefix in the four-table exercise?** The column exists in both Customers and Employees: the name is ambiguous. You must write `c.FirstName` or `e.FirstName` (and ideally rename with `AS`).'
+  lessons/sb09-s09/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: e79b08a5e0
+    t: SQL Bootcamp — 9. Advanced joins
+  summary:
+    h: eb62ba3071
+    t: The four basic joins (INNER, LEFT, RIGHT, FULL) answer the question "which rows go together?
+  title:
+    h: '2348618148'
+    t: Advanced joins

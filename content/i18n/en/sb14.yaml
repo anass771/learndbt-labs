@@ -1,0 +1,204 @@
+# Translation of sb14 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb14
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: a58b1bf6fd
+    t: 14.1 What is a date, a time, a timestamp?
+  intro/objectives/1:
+    h: 223fded9b3
+    t: '14.2 Overview: what can you do with a date?'
+  intro/objectives/2:
+    h: ca75a38f3f
+    t: '14.3 DAY, MONTH, YEAR: the three quick extractions'
+  intro/objectives/3:
+    h: 56ee5778b5
+    t: '14.4 DATEPART: extract any part as a number'
+  intro/objectives/4:
+    h: 72d98032a9
+    t: '14.5 DATENAME: the name of the part, as text'
+  intro/objectives/5:
+    h: ff36c3955d
+    t: '14.6 DATETRUNC: truncate a date to a level of detail'
+  intro/objectives/6:
+    h: 0b7cd3b3d6
+    t: '14.7 EOMONTH: the last day of the month'
+  intro/objectives/7:
+    h: 364c167714
+    t: '14.8 Use cases: why extract date parts?'
+  lessons/sb14-s00/body:
+    h: 0cc77bff02
+    t: 'Dates are everywhere in a database: order date, shipping date, an employee''s birth date, the timestamp of a record''s creation… Knowing how to read them, break them down, present them and calculate with them is one of the skills an analyst uses most every day. This chapter belongs to the large family of **single-row functions**: like string functions or numeric functions, each date function receives a value from a row and returns a value for that same row, without grouping rows together.
+
+
+      ![Place des fonctions de date et d''heure dans la famille des fonctions SQL : ce sont des fonctions ligne à ligne.](/bootcamp/figs/int-054.png)
+
+
+      *Where date and time functions fit in the family of SQL functions: they are single-row functions.*'
+  lessons/sb14-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb14-s01/body:
+    h: 100082f183
+    t: "## The date: three components\n\nTake any day on a calendar, for example **August 20, 2025**. This day might represent a birthday, a project deadline, a delivery… Whatever its meaning, it always breaks down into three pieces:\n\n- the **year**, a four-digit number (2025);\n- the **month**, a number from 1 to 12 (08 for August);\n- the **day**, a number from 1 to 31 depending on the month (20).\n\nThis year-month-day combination is what databases call a **date** (`DATE` type in SQL Server), written by default as `2025-08-20`.\n\n## The time: three more components\n\nA **time** (`TIME` type) refers to a precise moment within a day, for example `18:55:45`. It also has three components:\n\n- the **hours**, from 0 to 23;\n- the **minutes**, from 0 to 59;\n- the **seconds**, from 0 to 59 (possibly followed by fractions of a second).\n\n## Date and time together: the timestamp\n\nBy placing a date and a time side by side, you get a third structure. Most DBMSs (Oracle, PostgreSQL, MySQL) call it a **timestamp**; SQL Server calls it **DATETIME** (or, in its modern and more precise version, `DATETIME2`). It contains six components arranged in a **hierarchy**, from the largest to the finest: year, month, day, hour, minute, second.\n\n![Les trois structures temporelles et la hiérarchie de leurs composantes.](/bootcamp/figs/int-055.png)\n\n*The three time structures and the hierarchy of their components.*\n\n## Dates in the SalesDB database\n\nIn the `Sales.Orders` table, three columns are temporal: `OrderDate` and `ShipDate` are of type `DATE` (year, month, day only), while `CreationTime` is of type `DATETIME2`: it also carries the hour, minutes, seconds and even fractions of a second (displayed as `2025-01-01 12:34:56.0000000`). Running a simple `SELECT OrderID, OrderDate, ShipDate, CreationTime FROM Sales.Orders` shows the difference in structure at a glance.\n\n## Three sources of dates in a query\n\nA date can reach your query in three different ways:\n\n1. **A stored column** in the database (`OrderDate`, `CreationTime`…): the value changes from one row to the next.\n2. **A hard-coded date** written as a string, for example `'2025-08-20'`: it does not exist in the table, you add it yourself and it is the same for every row. It is often used as a boundary or as a parameter of a calculation.\n3. **The** `GETDATE()` **function**: it returns the server's date and time **at the moment the query runs**. It takes no argument (empty parentheses). It is the most important date function: you will find it in many calculations (age, seniority, lead times…).\n\n**Demonstration.** Display for each order its identifier, its creation timestamp, a fixed date and today's date.\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    '2025-08-20' AS HardCoded,\n    current_timestamp::timestamp    AS Today\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     '2025-08-20' AS HardCoded,\n>     GETDATE()    AS Today\n> FROM Sales.Orders;\n> ```\n\nSQL goes through the 10 rows of the table. For each one, it copies `CreationTime` (a value specific to the row), then adds the constant string and the result of `GETDATE()`, evaluated once for the query and therefore repeated on every row.\n\n| OrderID | CreationTime | HardCoded | Today |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 2025-08-20 | (date and time of execution) |\n| 2 | 2025-01-05 23:22:04 | 2025-08-20 | (same) |\n| 3 | 2025-01-10 18:24:08 | 2025-08-20 | (same) |\n| … | … | … | … |\n| 10 | 2025-03-16 23:25:15 | 2025-08-20 | (same) |\n\n> [!IDEA|Key takeaway]\n>\n> The `Today` column depends on when you run the query: the instructor got a date in July 2024 while recording the video; you will get today's date."
+  lessons/sb14-s01/title:
+    h: a58b1bf6fd
+    t: 14.1 What is a date, a time, a timestamp?
+  lessons/sb14-s02/body:
+    h: 4d3eb2ffc8
+    t: 'Let''s start again from August 20, 2025. You can work with it in four main ways:
+
+
+      1. **Extract a part of it**: only the year (2025), only the month (8 or "August"), only the day (20).
+
+      2. **Change its display format**: replace the dashes with slashes (`20/08/2025`), put the month first and the year on two digits (`08/20/25`), separate with spaces…
+
+      3. **Calculate with it**: add three years to it, or measure the gap between two dates (for example 30 days).
+
+      4. **Validate it**: check that a value really is a date SQL can interpret (answer 1 or 0).
+
+
+      These four needs correspond to the four categories into which the **13 functions** covered in this chapter are grouped:
+
+
+      ![Les 13 fonctions de date et d''heure, regroupées en quatre catégories (sans compter GETDATE).](/bootcamp/figs/int-056.png)
+
+
+      *The 13 date and time functions, grouped into four categories (not counting GETDATE).*
+
+
+      The largest and most used category is **part extraction**, with seven functions: that is where we start.'
+  lessons/sb14-s02/title:
+    h: 223fded9b3
+    t: '14.2 Overview: what can you do with a date?'
+  lessons/sb14-s03/body:
+    h: ddbfcd9408
+    t: "Often, you are not interested in the full date: you just want the year of an order, or its month. SQL Server provides three tiny functions for this, whose names say exactly what they return:\n\n- `DAY(date)` returns the day of the month: for `2025-08-20`, you get **20**;\n- `MONTH(date)` returns the month number: **8**;\n- `YEAR(date)` returns the year: **2025**.\n\nThe syntax is as simple as it gets: the name of the part you want, then a single argument in parentheses, the date (or datetime) to break down. All three return an **integer** (`INT`).\n\n![DAY, MONTH et YEAR découpent une date en trois entiers.](/bootcamp/figs/int-057.png)\n\n*DAY, MONTH and YEAR break a date down into three integers.*\n\n**Demonstration.** Extract the year, month and day from the creation timestamp of each order.\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    YEAR(CreationTime)  AS Year,\n    MONTH(CreationTime) AS Month,\n    DAY(CreationTime)   AS Day\nFROM Sales.Orders\n```\n\nFor each row, SQL reads the value of `CreationTime` and isolates the requested component; the time does not get in the way, it is simply ignored.\n\n| OrderID | CreationTime | Year | Month | Day |\n| --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 2025 | 1 | 1 |\n| 2 | 2025-01-05 23:22:04 | 2025 | 1 | 5 |\n| 3 | 2025-01-10 18:24:08 | 2025 | 1 | 10 |\n| 4 | 2025-01-20 05:50:33 | 2025 | 1 | 20 |\n| 5 | 2025-02-01 14:02:41 | 2025 | 2 | 1 |\n| 6 | 2025-02-06 15:34:57 | 2025 | 2 | 6 |\n| 7 | 2025-02-16 06:22:01 | 2025 | 2 | 16 |\n| 8 | 2025-02-18 10:45:22 | 2025 | 2 | 18 |\n| 9 | 2025-03-10 12:59:04 | 2025 | 3 | 10 |\n| 10 | 2025-03-16 23:25:15 | 2025 | 3 | 16 |\n\nAll the orders are from 2025 and spread from January to March."
+  lessons/sb14-s03/title:
+    h: ca75a38f3f
+    t: '14.3 DAY, MONTH, YEAR: the three quick extractions'
+  lessons/sb14-s04/body:
+    h: 94ecfa9367
+    t: "## Why one more function?\n\nA date contains more information than its three visible components. August 20, 2025 also belongs to the **34th week** of the year and to the **3rd quarter**. This information is not written anywhere in the value, but SQL knows how to calculate it. Since it is needed less often than the year or the month, it has no dedicated function: you use the generic `DATEPART` function, telling it which part you want.\n\n![DATEPART sait extraire les parties visibles (année, mois, jour) et les parties « cachées » (semaine, trimestre…), toujours sous forme d'entier.](/bootcamp/figs/int-058.png)\n\n*DATEPART can extract the visible parts (year, month, day) and the \"hidden\" parts (week, quarter…), always as an integer.*\n\n## Syntax\n\n```text\nDATEPART(partie, date)\n-- exemple\nDATEPART(month, OrderDate)\n```\n\nTwo arguments: first the **part** to extract (`year`, `quarter`, `month`, `week`, `weekday`, `day`, `hour`, `minute`, `second`…), then the source **date**. The part is written as a keyword, without quotes.\n\n> [!TIP|Tip]\n>\n> Each part has abbreviations (`mm` for month, `yy` or `yyyy` for year, `dd` for day, `qq` for quarter…). They shorten the code, but the instructor recommends writing the full name (`month`, `year`): it is more readable and closer to what you write in other DBMSs. The script `10c_Date_Time_Date_Parts.sql` lists all the parts and their abbreviations (see the summary at the end of the chapter).\n\n## Demonstration\n\n**Task.** Extract from `CreationTime` the year, month, day, then the hour, quarter, week number and day of the week.\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    DATE_PART('year', CreationTime)    AS Year_dp,\n    DATE_PART('month', CreationTime)   AS Month_dp,\n    DATE_PART('day', CreationTime)     AS Day_dp,\n    DATE_PART('hour', CreationTime)    AS Hour_dp,\n    DATE_PART('quarter', CreationTime) AS Quarter_dp,\n    DATE_PART('week', CreationTime)    AS Week_dp,\n    DATE_PART('dayofweek', CreationTime) AS Weekday_dp\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     DATEPART(year, CreationTime)    AS Year_dp,\n>     DATEPART(month, CreationTime)   AS Month_dp,\n>     DATEPART(day, CreationTime)     AS Day_dp,\n>     DATEPART(hour, CreationTime)    AS Hour_dp,\n>     DATEPART(quarter, CreationTime) AS Quarter_dp,\n>     DATEPART(week, CreationTime)    AS Week_dp,\n>     DATEPART(weekday, CreationTime) AS Weekday_dp\n> FROM Sales.Orders;\n> ```\n\nThe first three columns are strictly identical to `YEAR()`, `MONTH()` and `DAY()`: same value, same integer type. The value of `DATEPART` shows up in the following columns, which are not visible in the original value.\n\n| OrderID | CreationTime | Year_dp | Month_dp | Day_dp | Hour_dp | Quarter_dp | Week_dp | Weekday_dp |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 2025 | 1 | 1 | 12 | 1 | 1 | 4 |\n| 2 | 2025-01-05 23:22:04 | 2025 | 1 | 5 | 23 | 1 | 2 | 1 |\n| 3 | 2025-01-10 18:24:08 | 2025 | 1 | 10 | 18 | 1 | 2 | 6 |\n| 4 | 2025-01-20 05:50:33 | 2025 | 1 | 20 | 5 | 1 | 4 | 2 |\n| 5 | 2025-02-01 14:02:41 | 2025 | 2 | 1 | 14 | 1 | 5 | 7 |\n| 6 | 2025-02-06 15:34:57 | 2025 | 2 | 6 | 15 | 1 | 6 | 5 |\n| 7 | 2025-02-16 06:22:01 | 2025 | 2 | 16 | 6 | 1 | 8 | 1 |\n| 8 | 2025-02-18 10:45:22 | 2025 | 2 | 18 | 10 | 1 | 8 | 3 |\n| 9 | 2025-03-10 12:59:04 | 2025 | 3 | 10 | 12 | 1 | 11 | 2 |\n| 10 | 2025-03-16 23:25:15 | 2025 | 3 | 16 | 23 | 1 | 12 | 1 |\n\nReading the result:\n\n- **Quarter**: all the orders are between January and March, so 1 everywhere;\n- **Week**: January 1 falls in week 1, the orders of January 5 and 10 in week 2, etc.;\n- **Day of the week**: with SQL Server's default US setting, the week starts on Sunday (1); Wednesday, January 1 is therefore 4.\n\n> [!WARNING|Warning]\n>\n> Week numbers and weekday numbers depend on the server setting (first day of the week, language). With a configuration where the week starts on Monday, the `week` and `weekday` values above change. For the European week-numbering standard, SQL Server provides the `iso_week` part.\n\n> [!IDEA|Key takeaway]\n>\n> Everything `DATEPART` returns is an integer, which makes it ideal for calculations, sorting or filtering."
+  lessons/sb14-s04/title:
+    h: 56ee5778b5
+    t: '14.4 DATEPART: extract any part as a number'
+  lessons/sb14-s05/body:
+    h: 6d0cd4096c
+    t: "`DATEPART` gives numbers; but a report is much nicer to read when it says \"August\" rather than 8, or \"Wednesday\" rather than 4. That is the role of `DATENAME`: it returns the **name** of the part, as a **character string**.\n\n```text\nDATENAME(partie, date)\n```\n\nThe syntax is identical to that of `DATEPART`; only the result type changes. For August 20, 2025: `DATENAME(month, …)` gives `'August'` and `DATENAME(weekday, …)` gives `'Wednesday'` (in the server's language, English by default).\n\n**Demonstration.**\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    MONTHNAME(CreationTime)   AS Month_dn,\n    DAYNAME(CreationTime) AS Weekday_dn,\n    CAST(DATE_PART('day', CreationTime) AS VARCHAR)     AS Day_dn,\n    CAST(DATE_PART('year', CreationTime) AS VARCHAR)    AS Year_dn\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     DATENAME(month, CreationTime)   AS Month_dn,\n>     DATENAME(weekday, CreationTime) AS Weekday_dn,\n>     DATENAME(day, CreationTime)     AS Day_dn,\n>     DATENAME(year, CreationTime)    AS Year_dn\n> FROM Sales.Orders;\n> ```\n\n| OrderID | CreationTime | Month_dn | Weekday_dn | Day_dn | Year_dn |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | January | Wednesday | 1 | 2025 |\n| 2 | 2025-01-05 23:22:04 | January | Sunday | 5 | 2025 |\n| 3 | 2025-01-10 18:24:08 | January | Friday | 10 | 2025 |\n| 4 | 2025-01-20 05:50:33 | January | Monday | 20 | 2025 |\n| 5 | 2025-02-01 14:02:41 | February | Saturday | 1 | 2025 |\n| 6 | 2025-02-06 15:34:57 | February | Thursday | 6 | 2025 |\n| 7 | 2025-02-16 06:22:01 | February | Sunday | 16 | 2025 |\n| 8 | 2025-02-18 10:45:22 | February | Tuesday | 18 | 2025 |\n| 9 | 2025-03-10 12:59:04 | March | Monday | 10 | 2025 |\n| 10 | 2025-03-16 23:25:15 | March | Sunday | 16 | 2025 |\n\nNotice the last two columns. A day of the month or a year has no \"name\": so SQL returns the digits. But be careful, these digits are **text**. If you stored `Day_dn` in a table, it would be saved as a string `'1'`, whereas `DATEPART(day, …)` would give the integer `1`. To get the name of the day, you have to ask for the `weekday` part, not `day`.\n\n| Part requested | DATEPART | DATENAME |\n| --- | --- | --- |\n| `month` | 8 (INT) | 'August' (text) |\n| `weekday` | 4 (INT) | 'Wednesday' (text) |\n| `day` | 20 (INT) | '20' (text) |\n| `year` | 2025 (INT) | '2025' (text) |\n\n> [!TIP|Tip]\n>\n> The main use case of `DATENAME` is presentation. In a \"sales by month\" report, displaying *January, February, March…* rather than 1, 2, 3 makes the table immediately understandable for a business user."
+  lessons/sb14-s05/title:
+    h: 72d98032a9
+    t: '14.5 DATENAME: the name of the part, as text'
+  lessons/sb14-s06/body:
+    h: 03938e446c
+    t: "## The principle: keep the top, reset the bottom\n\n`DATETRUNC` (available since SQL Server 2022) does not output an isolated part: it returns a **complete date (or datetime)**, but with all components finer than the chosen level reset. Go back to the hierarchy year → month → day → hour → minute → second: a value like `2025-08-20 18:55:45` is very precise, known to the second. `DATETRUNC` lets you **choose the level of detail** you keep.\n\n- `DATETRUNC(minute, …)`: you keep everything up to the minutes, only the seconds go back to `00` → `2025-08-20 18:55:00`.\n- `DATETRUNC(hour, …)`: minutes and seconds reset to zero → `2025-08-20 18:00:00`.\n- `DATETRUNC(day, …)`: the whole time part disappears → `2025-08-20 00:00:00`.\n- `DATETRUNC(month, …)`: you keep the year and the month; the day cannot be 00 (there is no \"day zero\"), so it goes back to `01` → `2025-08-01 00:00:00`.\n- `DATETRUNC(year, …)`: only the year remains; month and day go back to 01 → `2025-01-01 00:00:00`.\n\n![DATETRUNC : plus le niveau choisi est haut dans la hiérarchie, plus il y a de composantes remises à 01 (date) ou à 00 (heure).](/bootcamp/figs/int-059.png)\n\n*DATETRUNC: the higher the chosen level in the hierarchy, the more components are reset to 01 (date) or 00 (time).*\n\nSo it is not really an extraction: you **navigate the hierarchy** of the date and decide at which level you work. The syntax is the same as for `DATEPART` and `DATENAME`:\n\n```text\nDATETRUNC(partie, date)\n```\n\n## Demonstration: truncating CreationTime\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    DATE_TRUNC('minute', CreationTime) AS Minute_dt,\n    DATE_TRUNC('day', CreationTime)    AS Day_dt,\n    DATE_TRUNC('year', CreationTime)   AS Year_dt\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     DATETRUNC(minute, CreationTime) AS Minute_dt,\n>     DATETRUNC(day, CreationTime)    AS Day_dt,\n>     DATETRUNC(year, CreationTime)   AS Year_dt\n> FROM Sales.Orders;\n> ```\n\n| OrderID | CreationTime | Minute_dt | Day_dt | Year_dt |\n| --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 2025-01-01 12:34:00 | 2025-01-01 00:00:00 | 2025-01-01 00:00:00 |\n| 2 | 2025-01-05 23:22:04 | 2025-01-05 23:22:00 | 2025-01-05 00:00:00 | 2025-01-01 00:00:00 |\n| 3 | 2025-01-10 18:24:08 | 2025-01-10 18:24:00 | 2025-01-10 00:00:00 | 2025-01-01 00:00:00 |\n| … | … | … | … | … |\n| 10 | 2025-03-16 23:25:15 | 2025-03-16 23:25:00 | 2025-03-16 00:00:00 | 2025-01-01 00:00:00 |\n\n(10 rows in total.) `Minute_dt` has lost its seconds, `Day_dt` its whole time part, and `Year_dt` is brought back to January 1, 2025 at midnight for every order. The result remains a datetime type (`DATETIME2`, like the original column).\n\n## Why DATETRUNC is valuable in analysis\n\n**Task.** Count the orders by creation date.\n\n```sql run\nSELECT\n    CreationTime,\n    COUNT(*) AS OrderCount\nFROM Sales.Orders\nGROUP BY CreationTime\n```\n\nYou get 10 rows with 1 everywhere: the **granularity** of `CreationTime` is the second, and no two orders were created in the same second. So the grouping aggregates nothing.\n\nLet's truncate to the month, in the `SELECT` **and** in the `GROUP BY`:\n\n```sql run\nSELECT\n    DATE_TRUNC('month', CreationTime) AS Creation,\n    COUNT(*)                       AS OrderCount\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', CreationTime)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     DATETRUNC(month, CreationTime) AS Creation,\n>     COUNT(*)                       AS OrderCount\n> FROM Sales.Orders\n> GROUP BY DATETRUNC(month, CreationTime);\n> ```\n\n| Creation | OrderCount |\n| --- | --- |\n| 2025-01-01 00:00:00 | 4 |\n| 2025-02-01 00:00:00 | 4 |\n| 2025-03-01 00:00:00 | 2 |\n\nAll the orders of the same month now have the same truncated value, so they fall into the same group: you have \"moved up\" to the month level. Replace `month` with `year` and you get a single row, `2025-01-01 00:00:00` with 10 orders: the highest level of aggregation.\n\n> [!TIP|Tip]\n>\n> `DATETRUNC` is a real zoom button: by changing a single word (`day`, `month`, `quarter`, `year`), you vary the aggregation level of an analysis without rewriting the query. And unlike `MONTH()`, the truncated month keeps its year: January 2025 and January 2026 would not be mixed up."
+  lessons/sb14-s06/title:
+    h: ff36c3955d
+    t: '14.6 DATETRUNC: truncate a date to a level of detail'
+  lessons/sb14-s07/body:
+    h: 69eb7891e3
+    t: "`EOMONTH` (*End Of Month*) returns the **last day of the month** of the date it receives. Only the day is changed; the year and the month stay intact:\n\n- `2025-08-20` becomes `2025-08-31`;\n- `2025-02-01` becomes `2025-02-28` (2025 is not a leap year);\n- `2025-03-31` stays `2025-03-31`: the date is already at the end of the month, nothing changes.\n\nIts syntax is similar to that of `DAY`, `MONTH`, `YEAR`: a single argument, the date. The result is always of type `DATE` (no time), even if you start from a `DATETIME2`.\n\n```text\nEOMONTH(date)\n```\n\n**Demonstration.** Display the end of the month for each order.\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    LAST_DAY(CreationTime) AS EndOfMonth\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     EOMONTH(CreationTime) AS EndOfMonth\n> FROM Sales.Orders;\n> ```\n\n| OrderID | CreationTime | EndOfMonth |\n| --- | --- | --- |\n| 1 to 4 | January 2025 | 2025-01-31 |\n| 5 to 8 | February 2025 | 2025-02-28 |\n| 9 and 10 | March 2025 | 2025-03-31 |\n\n(Condensed result: the query returns 10 rows, one per order, each with the end of its month.)\n\n## What about the first day of the month?\n\nThere is no \"start of month\" function, but you already have the tool: `DATETRUNC(month, …)` resets the day to 01 and the time to zero. Since `DATETRUNC` returns a datetime, you wrap the whole thing in a `CAST(… AS DATE)` (a function covered later) to keep only the date and get the same format as `EOMONTH`.\n\n```sql run\nSELECT\n    OrderID,\n    CreationTime,\n    CAST(DATE_TRUNC('month', CreationTime) AS DATE) AS StartOfMonth,\n    LAST_DAY(CreationTime)                        AS EndOfMonth\nFROM Sales.Orders\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     OrderID,\n>     CreationTime,\n>     CAST(DATETRUNC(month, CreationTime) AS DATE) AS StartOfMonth,\n>     EOMONTH(CreationTime)                        AS EndOfMonth\n> FROM Sales.Orders;\n> ```\n\n| OrderID | CreationTime | StartOfMonth | EndOfMonth |\n| --- | --- | --- | --- |\n| 1 | 2025-01-01 12:34:56 | 2025-01-01 | 2025-01-31 |\n| 5 | 2025-02-01 14:02:41 | 2025-02-01 | 2025-02-28 |\n| 9 | 2025-03-10 12:59:04 | 2025-03-01 | 2025-03-31 |\n| … | … | … | … |\n\n> [!TIP|Tip]\n>\n> Having the start and end of the month side by side is very handy in monthly reports (billing periods, filter boundaries, period labels)."
+  lessons/sb14-s07/title:
+    h: 0b7cd3b3d6
+    t: '14.7 EOMONTH: the last day of the month'
+  lessons/sb14-s08/body:
+    h: 4395162eac
+    t: "## Case 1: aggregating and reporting\n\nReports group data by unit of time: sales by year, by quarter (Q1 to Q4), by month… Each date part offers a different level of detail: the further down you go (year → quarter → month), the finer the report.\n\n![Les parties de date permettent d'agréger les mêmes données à différents niveaux de granularité (valeurs illustratives).](/bootcamp/figs/int-060.png)\n\n*Date parts let you aggregate the same data at different levels of granularity (illustrative values).*\n\n**Task 1.** How many orders were placed each year?\n\nA natural first attempt: group by `OrderDate`. You then get a count per *day*, not per year: the full date is too detailed. You need to keep only the year, both in the `SELECT` and in the `GROUP BY`:\n\n```sql run\nSELECT\n    YEAR(OrderDate) AS OrderYear,\n    COUNT(*)        AS TotalOrders\nFROM Sales.Orders\nGROUP BY YEAR(OrderDate)\n```\n\n| OrderYear | TotalOrders |\n| --- | --- |\n| 2025 | 10 |\n\nA single row, since all the orders are from 2025.\n\n**Task 2.** How many orders each month? You just need to change the function:\n\n```sql run\nSELECT\n    MONTH(OrderDate) AS OrderMonth,\n    COUNT(*)         AS TotalOrders\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```\n\n| OrderMonth | TotalOrders |\n| --- | --- |\n| 1 | 4 |\n| 2 | 4 |\n| 3 | 2 |\n\n**Task 3.** Same question, but with month names, which are easier to read:\n\n```sql run\nSELECT\n    MONTHNAME(OrderDate) AS OrderMonth,\n    COUNT(*)                   AS TotalOrders\nFROM Sales.Orders\nGROUP BY MONTHNAME(OrderDate)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     DATENAME(month, OrderDate) AS OrderMonth,\n>     COUNT(*)                   AS TotalOrders\n> FROM Sales.Orders\n> GROUP BY DATENAME(month, OrderDate);\n> ```\n\n| OrderMonth | TotalOrders |\n| --- | --- |\n| January | 4 |\n| February | 4 |\n| March | 2 |\n\n> [!WARNING|Warning]\n>\n> Without `ORDER BY`, the order of the rows is not guaranteed. And if you sort on the month name, the order will be alphabetical (February, January, March), not chronological: for a chronological sort, sort on `MONTH(OrderDate)`.\n\n## Case 2: filtering on a date part\n\n**Task 4.** Display all the orders placed in February.\n\nA `SELECT *` shows orders from January, February and March. You want a subset defined by the month alone: so you put `MONTH(OrderDate)` in the `WHERE` and compare it to the number 2.\n\n```sql run\nSELECT *\nFROM Sales.Orders\nWHERE MONTH(OrderDate) = 2\n```\n\n| OrderID | ProductID | CustomerID | SalesPersonID | OrderDate | ShipDate | OrderStatus | Quantity | Sales | CreationTime |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 5 | 104 | 2 | 5 | 2025-02-01 | 2025-02-05 | Delivered | 1 | 25 | 2025-02-01 14:02:41 |\n| 6 | 104 | 3 | 5 | 2025-02-05 | 2025-02-10 | Delivered | 2 | 50 | 2025-02-06 15:34:57 |\n| 7 | 102 | 1 | 1 | 2025-02-15 | 2025-02-27 | Delivered | 2 | 30 | 2025-02-16 06:22:01 |\n| 8 | 101 | 4 | 3 | 2025-02-18 | 2025-02-27 | Shipped | 3 | 90 | 2025-02-18 10:45:22 |\n\n(Address columns hidden for readability.)\n\n> [!TIP|Tip]\n>\n> To filter, always use a function that returns a **number** (`MONTH`, `YEAR`, `DAY`, `DATEPART`) rather than `DATENAME`: comparing integers is faster than comparing strings, and you avoid language issues (\"February\" or \"février\"?)."
+  lessons/sb14-s08/title:
+    h: 364c167714
+    t: '14.8 Use cases: why extract date parts?'
+  lessons/sb14-s09/body:
+    h: a451bf00fb
+    t: '## The result type
+
+
+      All seven functions do "extraction", but they do not return the same data type. Knowing it avoids surprises (alphabetical sorting instead of numeric, implicit conversion…).
+
+
+      | Function | Result type | Example for 2025-08-20 |
+
+      | --- | --- | --- |
+
+      | `DAY`, `MONTH`, `YEAR`, `DATEPART` | INT | 20, 8, 2025, 34 (week) |
+
+      | `DATENAME` | string (NVARCHAR) | ''August'', ''Wednesday'' |
+
+      | `DATETRUNC` | datetime (same type as the input, DATETIME2 here) | 2025-08-01 00:00:00 |
+
+      | `EOMONTH` | DATE | 2025-08-31 |
+
+
+      ## Which function should you choose?
+
+
+      The instructor follows a simple line of reasoning, summarized below: you start from the part you want, then ask yourself whether you want it as a number or as a name.
+
+
+      ![Arbre de décision pour choisir la fonction d''extraction.](/bootcamp/figs/int-061.png)
+
+
+      *Decision tree for choosing the extraction function.*
+
+
+      ## Table of all the parts
+
+
+      Here is what the three functions with a "part" parameter return for the value `2025-08-20 09:45:21.000`. The abbreviations column gives the accepted shortcuts.
+
+
+      | Part | Abbreviations | DATEPART (INT) | DATENAME (text) | DATETRUNC (DATETIME2) |
+
+      | --- | --- | --- | --- | --- |
+
+      | year | yy, yyyy | 2025 | 2025 | 2025-01-01 00:00:00 |
+
+      | quarter | qq, q | 3 | 3 | 2025-07-01 00:00:00 |
+
+      | month | mm, m | 8 | August | 2025-08-01 00:00:00 |
+
+      | dayofyear | dy, y | 232 | 232 | 2025-08-20 00:00:00 |
+
+      | day | dd, d | 20 | 20 | 2025-08-20 00:00:00 |
+
+      | weekday | dw | 4 | Wednesday | not supported |
+
+      | week | wk, ww | 34 | 34 | 2025-08-17 00:00:00 |
+
+      | iso_week | isowk, isoww | 34 | 34 | 2025-08-18 00:00:00 |
+
+      | hour | hh | 9 | 9 | 2025-08-20 09:00:00 |
+
+      | minute | mi, n | 45 | 45 | 2025-08-20 09:45:00 |
+
+      | second | ss, s | 21 | 21 | 2025-08-20 09:45:21 |
+
+      | millisecond | ms | 0 | 0 | 2025-08-20 09:45:21 |
+
+      | microsecond | mcs | 0 | 0 | 2025-08-20 09:45:21 |
+
+      | nanosecond | ns | 0 | 0 | not supported |
+
+      | tzoffset | tz | 0 | +00:00 | not supported |
+
+
+      Two rows deserve a closer look: truncating to `week` brings you back to the Sunday that starts the week (August 17), whereas `iso_week` brings you back to the Monday (August 18), following the ISO standard.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The script `10c_Date_Time_Date_Parts.sql` provided with the course chains, with `UNION ALL`, one row per part with the three functions applied to `GETDATE()`. Copy it into SSMS and run it: you get this table for the present moment, ideal for practice.'
+  lessons/sb14-s09/title:
+    h: 456db82959
+    t: 14.9 Comparing the extraction functions and choosing the right one
+  pdf_chapters/0:
+    h: 41ececc292
+    t: SQL Bootcamp — 14. Date and time functions
+  summary:
+    h: a63ca783e5
+    t: 'Dates are everywhere in a database: order date, shipping date, an employee''s birth date, the timestamp of a record''s creation… Knowing how to read them, break them down, present them and calculate '
+  title:
+    h: e38ae4eacf
+    t: Date and time functions

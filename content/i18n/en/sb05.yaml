@@ -1,0 +1,280 @@
+# Translation of sb05 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb05
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: 191be9be5a
+    t: Where does DDL fit among SQL commands?
+  intro/objectives/1:
+    h: 3804b8425b
+    t: 'CREATE: create a new table'
+  intro/objectives/2:
+    h: 3bf139aab0
+    t: 'ALTER: change a table''s definition'
+  intro/objectives/3:
+    h: e6ed5705fc
+    t: 'DROP: delete a table'
+  intro/objectives/4:
+    h: cb7826e310
+    t: Chapter recap
+  intro/objectives/5:
+    h: cbe5cbf592
+    t: Check yourself
+  lessons/sb05-s00/body:
+    h: 32df44bf0b
+    t: 'So far, you have mostly **queried** data that already existed, with `SELECT`. In this chapter, you switch roles: you no longer read, you **build**. The starting point is an empty database (or a database that is missing a table), and the question is: how do I describe to SQL the shape my data should have? That is the job of **DDL**, the *Data Definition Language*.'
+  lessons/sb05-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb05-s01/body:
+    h: 0354dfda0f
+    t: 'SQL commands are grouped into families according to what they do. The course presents three of them:
+
+
+      - **DQL** (*Data Query Language*): query the data. A single command: `SELECT`. This is what you learned in the previous chapter.
+
+      - **DDL** (*Data Definition Language*): define the **structure** of the database. Three commands: `CREATE`, `ALTER`, `DROP`. This is the topic of this chapter.
+
+      - **DML** (*Data Manipulation Language*): change the **content** of the tables. Three commands: `INSERT`, `UPDATE`, `DELETE`. This will be chapter 6.
+
+
+      ![Les trois familles de commandes vues dans le cours. Ce chapitre traite la famille du milieu : le DDL.](/bootcamp/figs/deb-026.png)
+
+
+      *The three families of commands covered in the course. This chapter deals with the middle family: DDL.*
+
+
+      The general idea of DDL fits in one picture: you are the person who **draws the blueprint** of the database. With `CREATE` you make a new object appear (for example a table), with `ALTER` you adjust an object that already exists (for example by adding a column to it), and with `DROP` you make an object you no longer need disappear.
+
+
+      ![Les trois gestes du DDL : créer une table, retoucher sa définition (ici ajouter une colonne), supprimer une table.](/bootcamp/figs/deb-027.png)
+
+
+      *The three DDL actions: create a table, adjust its definition (here, add a column), delete a table.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > All the examples in this chapter are done in the `MyDatabase` database. Always start your session with `USE MyDatabase;` to make sure you are working in the right place.'
+  lessons/sb05-s01/title:
+    h: 191be9be5a
+    t: Where does DDL fit among SQL commands?
+  lessons/sb05-s02/body:
+    h: a0ce5b7d18
+    t: "## What is CREATE for?\n\nThe first thing to do in an empty database is to create tables. The `CREATE` command builds a new object in the database; in our case, that object is a table. Right after it runs, you get a brand-new table, usually **empty**: it has columns, but no rows. `CREATE` sets up the \"mold\"; it does not put any data in it.\n\n## The task\n\n**Task:** create a new table called `persons`, with the columns `id`, `person_name`, `birth_date` and `phone`.\n\n## Building the command, column by column\n\nThis time, the command does not start with `SELECT`, but with `CREATE TABLE`. You tell SQL \"create a table\", give its name (`persons`), then open a pair of parentheses. Everything that describes the table goes between these parentheses, one column per line, separated by commas.\n\nFor **each column**, you provide three pieces of information, always in the same order:\n\n![Anatomie d'une définition de colonne : nom, type, contrainte.](/bootcamp/figs/deb-028.png)\n\n*Anatomy of a column definition: name, type, constraint.*\n\nHere is the reasoning followed for each of the four columns:\n\n| Column | Chosen type | Why this type? | Constraint | Why this constraint? |\n| --- | --- | --- | --- | --- |\n| `id` | `INT` | An identifier is a whole number, without any letters. | `NOT NULL` | A person without an identifier makes no sense: the value is required. |\n| `person_name` | `VARCHAR(50)` | A name is made of characters. `VARCHAR` = variable-length text; `50` = 50 characters at most. | `NOT NULL` | Every person must have a name. |\n| `birth_date` | `DATE` | It is neither a number nor free text: it is a date. | (none) | It is personal information that some people will not give. It is left **optional**: `NULL` values are allowed. |\n| `phone` | `VARCHAR(15)` | A number can contain digits, but also symbols (`+`, spaces, dashes…). So it is stored as text, 15 characters at most. | `NOT NULL` | In the imagined application, the phone is used to check that this is a real person: it is required. |\n\n> [!TIP|Tip]\n>\n> When you write nothing after the type, the column accepts missing values (`NULL`). Writing `NOT NULL` amounts to saying \"this cell can never stay empty\". The choice depends on the system you are building: what is required in one application may be optional in another. The same goes for lengths (`50`, `15`): you pick a reasonable value for your case.\n\n## Adding the primary key\n\nLast step: every table should have a **primary key**, that is, a column whose value uniquely identifies each row. It guarantees the **integrity** of the table (no two people with the same `id`, no empty `id`) and makes it possible to **link** the table to other tables.\n\nYou add it after the last column, after a comma, as a named constraint:\n\n```text\nCONSTRAINT pk_persons PRIMARY KEY (id)\n```\n\nThis line reads in three parts:\n\n- `CONSTRAINT`: \"I am adding a rule to the table\";\n- `pk_persons`: the **name** you give this rule. It is internal to the database (you will not see it in results). The convention used here: `pk` for *primary key*, followed by the table name;\n- `PRIMARY KEY (id)`: the type of rule (primary key) and, in parentheses, the column it applies to.\n\n## The complete command\n\n```sql\nCREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n)\n```\n\n## What happens when it runs\n\n1. You run the command. SQL displays **no data**: only a message such as \"Commands completed successfully\" followed by the completion time.\n2. In the Object Explorer (left panel), the table does not necessarily appear right away: **right-click the database → Refresh**, then open the **Tables** folder. The `persons` table is there.\n3. To check, run `SELECT * FROM persons`: you get the four column headers, but **zero rows**.\n\n| Database `MyDatabase`: list of tables |   |\n| --- | --- |\n| Before `CREATE TABLE` | After `CREATE TABLE` |\n| `customers`, `orders` | `customers`, `orders`, `persons` (new) |\n\nResult of `SELECT * FROM persons` right after creation:\n\n| id | person_name | birth_date | phone |\n| --- | --- | --- | --- |\n| *(no rows: the table is empty)* |   |   |   |\n\n> [!IDEA|Key takeaway]\n>\n> A DDL command **never returns data**. It is not for reading: it **changes the structure** of the database. The only response is a success (or error) message. That is why we talk about data \"definition\": you define the database, you do not query it.\n\n## Getting back a table's creation script\n\nIt is important to **keep** your `CREATE` commands in a script file: you might need to recreate the table later. But if you have lost the script, SQL Server Management Studio can rebuild it for you from the information it keeps about the table (its *metadata*):\n\n1. In the Object Explorer, find the `persons` table in the **Tables** folder.\n2. **Right-click** the table.\n3. Choose **Script Table as**.\n4. Choose **CREATE To**.\n5. Choose **New Query Editor Window**.\n\nA new window opens with an automatically generated script. It contains many lines you never wrote (it is the tool's standard template), but in the middle you find the essentials: `CREATE TABLE [dbo]. [persons]` (`dbo` is the default schema), then your columns, their types and their constraints.\n\n> [!TIP|Tip]\n>\n> The instructor's advice goes further than this workaround: keep your code in a **Git** repository and keep it up to date. That way you can always reread your work and make it evolve."
+  lessons/sb05-s02/title:
+    h: 3804b8425b
+    t: 'CREATE: create a new table'
+  lessons/sb05-s03/body:
+    h: b58952cf17
+    t: '## What is ALTER for?
+
+
+      Once the table is created, its needs may change. `ALTER` means "adjust": you do not create a new table, you **change the definition** of an existing table. For example, you can add a column, remove one, or change a data type.
+
+
+      ## Task 1: add a column
+
+
+      **Task:** add a new column `email` to the `persons` table.
+
+
+      ```sql
+
+      ALTER TABLE persons
+
+      ADD email VARCHAR(50) NOT NULL
+
+      ```
+
+
+      Reading the command:
+
+
+      1. `ALTER TABLE persons`: "I want to change something in the `persons` table".
+
+      2. `ADD`: you have to specify **what** to change. Here, you add.
+
+      3. `email VARCHAR(50) NOT NULL`: since the column is new, you describe it fully, exactly as in a `CREATE TABLE`: name (`email`), type (`VARCHAR(50)`, because an address contains letters, digits and special characters), constraint (`NOT NULL`: every person must have an email).
+
+
+      When it runs, the behavior is the same as for `CREATE`: no data, just the success message. A `SELECT * FROM persons` lets you check.
+
+
+      | Structure of `persons` |   |   |   |   |
+
+      | --- | --- | --- | --- | --- |
+
+      | State | Column 1 | Column 2 | Column 3 | Next columns |
+
+      | **Before** | `id` | `person_name` | `birth_date` | `phone` |
+
+      | **After** `ADD email` | `id` | `person_name` | `birth_date` | `phone`, `email` (added at the end) |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > A column added with `ALTER TABLE … ADD` is **always placed at the end** of the table. If you really want `email` in the middle, for example right after `person_name`, there is no shortcut: you have to delete the table (`DROP`) and recreate it entirely (`CREATE`) with the columns in the order you want. That is a problem if the table already contains data, since it will be lost. If the position at the end of the table suits you, `ALTER` is enough.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Here the table is empty, so adding a `NOT NULL` column causes no problem. On a table that already contains rows, SQL Server would refuse: it would not know which value to put in the new column for the existing rows. You would then have to allow `NULL` values or provide a default value. (Additional note, not covered in the video.)
+
+
+      ## Task 2: remove a column
+
+
+      **Task:** remove the `phone` column from the `persons` table.
+
+
+      ```sql
+
+      ALTER TABLE persons
+
+      DROP COLUMN phone
+
+      ```
+
+
+      This is the reverse operation. You start the same way (`ALTER TABLE persons`: you adjust the definition of `persons`), but instead of adding you write `DROP COLUMN`, followed by the column name.
+
+
+      Notice the difference with adding: here, **no type and no constraint**. That information is only needed when you create something new. To delete, the database already knows the column: its name is enough.
+
+
+      | Structure of `persons` |   |
+
+      | --- | --- |
+
+      | Before `DROP COLUMN phone` | After `DROP COLUMN phone` |
+
+      | `id`, `person_name`, `birth_date`, `phone`, `email` | `id`, `person_name`, `birth_date`, `email` |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Deleting a column also deletes **all the values** it contained, for every row. In our example the table is empty, but on a real table you would lose all the phone numbers.'
+  lessons/sb05-s03/title:
+    h: 3bf139aab0
+    t: 'ALTER: change a table''s definition'
+  lessons/sb05-s04/body:
+    h: 4fbb12fa47
+    t: '## What is DROP for?
+
+
+      You created an object, you changed its definition; one last possibility remains: making it disappear. If a table is no longer needed, `DROP` removes it completely from the database. "Completely" means: **the structure and the data** it contains.
+
+
+      ## The task
+
+
+      **Task:** delete the `persons` table from the database.
+
+
+      ```sql
+
+      DROP TABLE persons
+
+      ```
+
+
+      Three words, and nothing else to specify: `DROP TABLE` then the table name. It is the simplest command in SQL, and yet the riskiest.
+
+
+      After it runs (success message), refresh the Object Explorer (right-click the database → **Refresh**) and open **Tables**: `persons` is no longer there.
+
+
+      | Database `MyDatabase`: list of tables |   |
+
+      | --- | --- |
+
+      | Before `DROP TABLE persons` | After `DROP TABLE persons` |
+
+      | `customers`, `orders`, `persons` | `customers`, `orders` |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Compare the length of `CREATE TABLE` (several lines of thinking) and of `DROP TABLE` (three words): destroying is much easier than building. SQL does not ask for confirmation. Always check the table name and the database you are in before running a `DROP`.'
+  lessons/sb05-s04/title:
+    h: e6ed5705fc
+    t: 'DROP: delete a table'
+  lessons/sb05-s05/body:
+    h: 0bdb7d4bb6
+    t: '| Command | Role | Form used in the course | Effect on the data |
+
+      | --- | --- | --- | --- |
+
+      | `CREATE` | Create a new object (table) | `CREATE TABLE nom ( colonne type contrainte, … )` | No data: the table starts out empty. |
+
+      | `ALTER` + `ADD` | Add a column | `ALTER TABLE nom ADD colonne type contrainte` | New column at the end of the table. |
+
+      | `ALTER` + `DROP COLUMN` | Remove a column | `ALTER TABLE nom DROP COLUMN colonne` | The column''s values are lost. |
+
+      | `DROP` | Delete an object (table) | `DROP TABLE nom` | The table and all its rows disappear. |
+
+
+      The full journey of the `persons` table in this chapter:
+
+
+      | Step | Command | State of `persons` after the command |
+
+      | --- | --- | --- |
+
+      | 1 | `CREATE TABLE persons (…)` | Exists, empty. Columns: `id`, `person_name`, `birth_date`, `phone` |
+
+      | 2 | `ALTER TABLE persons ADD email …` | Columns: `id`, `person_name`, `birth_date`, `phone`, `email` |
+
+      | 3 | `ALTER TABLE persons DROP COLUMN phone` | Columns: `id`, `person_name`, `birth_date`, `email` |
+
+      | 4 | `DROP TABLE persons` | No longer exists. |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - **DDL** defines the **structure** of the database: `CREATE` (create), `ALTER` (change the definition), `DROP` (delete).
+
+      - A DDL command **never returns data**, only a success message; remember to **refresh** the Object Explorer to see the change.
+
+      - Each column is described by **name + type + constraint**; `NOT NULL` makes the value required, no constraint allows `NULL`.
+
+      - Every table should have a **primary key**: `CONSTRAINT pk_table PRIMARY KEY (colonne)`.
+
+      - `ALTER TABLE … ADD` places the column **at the end**; `ALTER TABLE … DROP COLUMN` also erases the column''s data.
+
+      - `DROP TABLE` is very short and irreversible: the table **and** its data disappear. Keep your `CREATE` scripts (ideally in Git).'
+  lessons/sb05-s05/title:
+    h: cb7826e310
+    t: Chapter recap
+  lessons/sb05-s06/body:
+    h: 6947d9076e
+    t: "1. **What does DDL stand for and what are its three commands?** Answer: *Data Definition Language*, the language that defines the structure of the database. Commands: `CREATE`, `ALTER`, `DROP`.\n\n2. **What does SQL return when you run a** `CREATE TABLE`**?** Answer: no data, only a message saying the command completed successfully (with the time).\n\n3. **What are the three pieces of information needed to define a column?** Answer: its name, its data type (with a length for `VARCHAR`) and, if needed, a constraint such as `NOT NULL`.\n\n4. **Why is the phone stored as** `VARCHAR` **and not as** `INT`**?** Answer: a number can contain more than digits (`+` sign, spaces, dashes…). Text accepts all these characters.\n\n5. **In** `persons`**, which column accepts** `NULL` **values, and why?** Answer: `birth_date`, because no `NOT NULL` was written: the birth date is personal information, left optional.\n\n6. **Exercise: write the command that adds to** `persons` **a column** `city`**, text of 30 characters at most, optional.** Answer:\n\n   ```sql\n   ALTER TABLE persons\n   ADD city VARCHAR(30)\n   ```\n\n7. **You want the new column to appear in second position. What do you have to do?** Answer: `ALTER` does not allow it (columns are always added at the end of the table). You have to delete the table with `DROP TABLE` then recreate it with `CREATE TABLE` in the right order, knowing that the existing data will be lost.\n\n8. **Why don't you write the type in** `ALTER TABLE persons DROP COLUMN phone`**?** Answer: the type and the constraint are only used to create a column. For a deletion, the database already knows the column; its name is enough.\n\n9. **You lost your creation script. How do you get it back in SSMS?** Answer: right-click the table → **Script Table as** → **CREATE To** → **New Query Editor Window**.\n\n10. **What is the difference between** `ALTER TABLE persons DROP COLUMN phone` **and** `DROP TABLE persons`**?** Answer: the first removes a single column (and its values) but the table continues to exist; the second deletes the entire table, structure and data."
+  lessons/sb05-s06/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: cb126de2ad
+    t: 'SQL Bootcamp — 5. Defining the structure: DDL commands'
+  summary:
+    h: 862fe89d27
+    t: So far, you have mostly queried data that already existed, with SELECT.
+  title:
+    h: feda251578
+    t: 'Defining the structure: DDL commands'

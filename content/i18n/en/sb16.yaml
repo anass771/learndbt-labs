@@ -1,0 +1,159 @@
+# Translation of sb16 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
+doc: sb16
+from: fr
+to: en
+units:
+  intro/objectives/0:
+    h: fcc45c9756
+    t: 16.1 The principle and syntax of CASE
+  intro/objectives/1:
+    h: 064c03f8f5
+    t: 16.2 How SQL executes CASE, row by row
+  intro/objectives/2:
+    h: 941ce0d9ae
+    t: '16.3 What CASE is for: creating new information'
+  intro/objectives/3:
+    h: ea88599308
+    t: '16.4 Use case #1: categorizing data'
+  intro/objectives/4:
+    h: bc701d4b0d
+    t: 16.5 The data type rule, and where to place CASE
+  intro/objectives/5:
+    h: 94ca7a9201
+    t: '16.6 Use case #2: mapping values'
+  intro/objectives/6:
+    h: 11881c64f1
+    t: 16.7 The quick form of CASE
+  intro/objectives/7:
+    h: 40c2fb71bd
+    t: '16.8 Use case #3: handling NULLs'
+  lessons/sb16-s00/body:
+    h: 7a9dcc0710
+    t: 'Until now, every function covered in the course applied the same transformation to all rows: `UPPER` turns everything into uppercase, `COALESCE` replaces every NULL. With `CASE`, things change: you can **decide row by row** what to return, based on conditions. It is the SQL equivalent of the "if… else if… else…" of programming languages, and it is one of the tools you will use most in real data preparation and analysis projects.'
+  lessons/sb16-s00/title:
+    h: de0d964326
+    t: Overview
+  lessons/sb16-s01/body:
+    h: a01ae7697d
+    t: "The `CASE` statement goes through a **list of conditions**, in the order you wrote them, and returns the value associated with the **first true condition**. As soon as a condition is met, the rest of the list is ignored.\n\n## The keywords, one by one\n\n- `CASE` opens the logic block: from there on, SQL knows it has to evaluate conditions.\n- `WHEN` introduces a condition to test (for example `Sales > 50`).\n- `THEN` gives the value to return if that condition is true.\n- You can chain as many `WHEN … THEN …` pairs as you need.\n- `ELSE` (optional) sets a **default value**, used only when none of the conditions is true.\n- `END` closes the block. Without it, SQL does not know where the logic stops and returns a syntax error.\n\n```text\nCASE\n    WHEN condition1 THEN resultat1\n    WHEN condition2 THEN resultat2\n    ...\n    ELSE resultat_par_defaut   -- facultatif\nEND\n```\n\nIt reads almost like a sentence in everyday language: \"*when* condition 1 is met, *then* show result 1; *when* condition 2 is met, *then* show result 2; *otherwise* show the default value\". Remember that `CASE`, `WHEN`, `THEN` and `END` are mandatory, and that only `ELSE` can be left out.\n\n![Anatomie d'une instruction CASE : CASE ouvre, END ferme, chaque WHEN porte une condition et son THEN la valeur associée, ELSE donne la valeur par défaut.](/bootcamp/figs/int-077.png)\n\n*Anatomy of a CASE statement: CASE opens, END closes, each WHEN carries a condition and its THEN the associated value, ELSE gives the default value.*\n\n> [!WARNING|Warning]\n>\n> The **order of the conditions matters**. SQL reads them from top to bottom and stops at the first one that is true. So put the most restrictive (or most important) conditions first; otherwise a broad condition placed at the top \"captures\" rows that were meant for the following ones."
+  lessons/sb16-s01/title:
+    h: fcc45c9756
+    t: 16.1 The principle and syntax of CASE
+  lessons/sb16-s02/body:
+    h: 1ce47f79fd
+    t: "To see clearly what happens behind the scenes, let's follow four sales values, **60**, **30**, **15** and **NULL**, through three increasingly complete versions of the same logic.\n\n## Version 1: a single condition, no ELSE\n\n```text\nCASE\n    WHEN Sales > 50 THEN 'High'\nEND\n```\n\nFor each row, SQL asks a single question: are the sales greater than 50?\n\n- **60**: yes, the condition is true, you get `'High'`.\n- **30**: no. SQL takes the \"false\" branch… and that branch leads to no value, since no `ELSE` was provided. The result is therefore **NULL**.\n- **15**: same reasoning, result NULL.\n- **NULL**: a comparison with NULL is never true, so NULL as well.\n\n## Version 2: two conditions, still no ELSE\n\n```text\nCASE\n    WHEN Sales > 50 THEN 'High'\n    WHEN Sales > 20 THEN 'Medium'\nEND\n```\n\n- **60**: the first condition is true, you get `'High'`. Key point: SQL **does not even evaluate** the second condition. As soon as it finds a \"true\", it returns the value and moves on to the next row, without wasting time on the rest.\n- **30**: the first condition is false, so SQL moves down to the second one: 30 &gt; 20 is true, you get `'Medium'`. Here, both conditions were evaluated.\n- **15**: false for both conditions, and no default value: NULL.\n- **NULL**: meets no condition: NULL.\n\nNotice that the condition `Sales > 20` is enough to describe \"between 20 and 50\": since it is only tested if `Sales > 50` failed, you already know the sales are at most 50. It is precisely the evaluation order that allows this short form.\n\n## Version 3: two conditions and an ELSE\n\n```text\nCASE\n    WHEN Sales > 50 THEN 'High'\n    WHEN Sales > 20 THEN 'Medium'\n    ELSE 'Low'\nEND\n```\n\n- **60** gives `'High'` and **30** gives `'Medium'`, exactly as before.\n- **15**: no condition is true, so SQL runs the `ELSE` branch: `'Low'`.\n- **NULL**: same thing, it lands in the `ELSE`: `'Low'`.\n\nIn this version, **every path of the flowchart leads to a value**: it becomes impossible to get a NULL as output.\n\n![Logigramme de la version complète : SQL teste les conditions de gauche à droite (de haut en bas dans le code) et s'arrête au premier « vrai ». Sans ELSE, la branche finale ne produit rien, d'où un NULL.](/bootcamp/figs/int-078.png)\n\n*Flowchart of the complete version: SQL tests the conditions from left to right (top to bottom in the code) and stops at the first \"true\". Without ELSE, the final branch produces nothing, hence a NULL.*\n\n> [!IDEA|Key takeaway]\n>\n> Without `ELSE`, any row that meets no condition gets NULL. Adding an `ELSE` guarantees there will always be a value as output."
+  lessons/sb16-s02/title:
+    h: 064c03f8f5
+    t: 16.2 How SQL executes CASE, row by row
+  lessons/sb16-s03/body:
+    h: d840e25007
+    t: 'The whole point of `CASE` is **data transformation**. In every data project, you need to derive new information from what already exists: a category, a readable label, a cleaned value, an indicator. `CASE` lets you build these **new columns** directly in the query, at analysis time, **without changing anything in the source database**.
+
+
+      The course presents four main uses, which we will go through in order:
+
+
+      ![Les quatre cas d''usage de CASE étudiés dans ce chapitre.](/bootcamp/figs/int-079.png)
+
+
+      *The four use cases of CASE covered in this chapter.*'
+  lessons/sb16-s03/title:
+    h: 941ce0d9ae
+    t: '16.3 What CASE is for: creating new information'
+  lessons/sb16-s04/body:
+    h: 978dcdbfd7
+    t: "Categorizing means sorting rows into **groups** defined by conditions. This is fundamental in analysis: classified data is easier to understand and to track over time, and above all you can then **aggregate by category**, which is exactly what most reports ask for.\n\n![Catégoriser : chaque valeur est dirigée vers un groupe selon la première condition qu'elle satisfait (exemple de seuils montré sur la slide).](/bootcamp/figs/int-080.png)\n\n*Categorizing: each value is sent to a group according to the first condition it meets (example thresholds shown on the slide).*\n\n## Demo: total sales by category\n\n**Task.** Produce a report of total sales for each of these categories: `High` if the sales are above 50, `Medium` if they are between 20 and 50, `Low` if they are 20 or less. Sort the categories from highest to lowest.\n\n**Step 1: build the category column.** The category does not exist in the `Sales.Orders` table: you first have to create it, row by row, before you can aggregate anything. Start from a simple query on the ID and the amount, then add the `CASE`.\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    CASE\n        WHEN Sales > 50 THEN 'High'\n        WHEN Sales > 20 THEN 'Medium'\n        ELSE 'Low'\n    END AS Category\nFROM Sales.Orders\n```\n\nNo need to write a condition for `Low`: if the first two fail, the sales are necessarily 20 or less, and the `ELSE` takes care of it. Don't forget the `END` and the alias of the new column.\n\n| OrderID | Sales | Category |\n| --- | --- | --- |\n| 1 | 10 | Low |\n| 2 | 15 | Low |\n| 3 | 20 | Low |\n| 4 | 60 | High |\n| 5 | 25 | Medium |\n| 6 | 50 | Medium |\n| 7 | 30 | Medium |\n| 8 | 90 | High |\n| 9 | 20 | Low |\n| 10 | 60 | High |\n\nLet's check the edge cases: order 6 (50) is `Medium`, because 50 is not strictly greater than 50 but is greater than 20; orders 3 and 9 (20) are `Low`, because 20 is not strictly greater than 20.\n\n**Step 2: aggregate by category.** Put the previous query in a **subquery** (in the `FROM`, with an alias), then group on the new column and sum the sales.\n\n```sql run\nSELECT\n    Category,\n    SUM(Sales) AS TotalSales\nFROM (\n    SELECT\n        OrderID,\n        Sales,\n        CASE\n            WHEN Sales > 50 THEN 'High'\n            WHEN Sales > 20 THEN 'Medium'\n            ELSE 'Low'\n        END AS Category\n    FROM Sales.Orders\n) AS t\nGROUP BY Category\n```\n\nThe **granularity** changes: you no longer see the 10 orders, but one row per category.\n\n**Step 3: sort.** Finish with `ORDER BY TotalSales DESC` to rank from the largest total to the smallest.\n\n| Category | TotalSales |\n| --- | --- |\n| High | 210 |\n| Medium | 105 |\n| Low | 65 |\n\nCheck: High = 60 + 90 + 60 = 210; Medium = 25 + 50 + 30 = 105; Low = 10 + 15 + 20 + 20 = 65. You first **created new information** (the category), then used it to **build a report**. This is the typical pattern of this use case.\n\n> [!TIP|Tip]\n>\n> In SQL Server, you cannot reuse the alias `Category` directly in the `GROUP BY` of the same query, hence the subquery. An alternative is to repeat the full `CASE` expression in the `GROUP BY`, but the subquery is more readable."
+  lessons/sb16-s04/title:
+    h: ea88599308
+    t: '16.4 Use case #1: categorizing data'
+  lessons/sb16-s05/body:
+    h: 45bcee2a35
+    t: "`CASE` imposes **only one rule**: all the values it can return must be of **compatible types**. In the previous example, `'High'`, `'Medium'` and `'Low'` are all character strings: everything is fine.\n\nWhat happens if you mix types? Let's replace `'Medium'` with the number `2`:\n\n```text\nCASE\n    WHEN Sales > 50 THEN 'High'\n    WHEN Sales > 20 THEN 2        -- nombre au milieu de chaînes\n    ELSE 'Low'\nEND\n```\n\nThe query fails: since one of the branches is an integer, SQL Server tries to convert all the other values to integers, and converting `'Low'` (or `'High'`) to a number is impossible. The error occurs the same way if it is the `ELSE` value that is a number (for example `ELSE 1`): the `ELSE` is one of the possible results, so it follows the same rule.\n\n> [!WARNING|Warning]\n>\n> The values after each `THEN` **and** after the `ELSE` must have the same data type. If you really need a number in a text column, write it as text (`'2'`) or convert it explicitly.\n\nOn the other hand, there is **no restriction on where** you write a `CASE`: in the `SELECT`, but also in `WHERE`, in join conditions, in `GROUP BY`, in `ORDER BY`… anywhere an expression is expected."
+  lessons/sb16-s05/title:
+    h: bc701d4b0d
+    t: 16.5 The data type rule, and where to place CASE
+  lessons/sb16-s06/body:
+    h: 8644e581c0
+    t: "Mapping means **translating one value into another** to make it more readable or more convenient. Why do you need it? Because application developers often store information as **codes** or **flags**: a status stored as `1`/`0` instead of \"active\"/\"inactive\", a gender stored as `F`/`M`… It is a sensible choice on the application side (a small code takes less space and is processed faster than a whole string), but a report is read by humans. If you show them 0s and 1s, every reader will come and ask you what they mean. `CASE` lets you translate these technical values into understandable terms.\n\n![Mapping de valeurs : on transforme une forme de la donnée en une autre, plus courte ou plus parlante ; le ELSE attrape les valeurs imprévues (dont NULL).](/bootcamp/figs/int-081.png)\n\n*Value mapping: you turn one form of the data into another, shorter or more meaningful; the ELSE catches unexpected values (including NULL).*\n\n## Demo 1: showing the gender in full\n\n**Task.** Retrieve employee information, showing the gender as full text.\n\nStart by exploring the table: `SELECT EmployeeID, FirstName, LastName, Gender FROM Sales.Employees;`. The `Gender` column only contains one letter, `F` or `M`. Add a `CASE` with one condition per value to translate, plus a safety `ELSE`:\n\n```sql run\nSELECT\n    EmployeeID,\n    FirstName,\n    LastName,\n    Gender,\n    CASE\n        WHEN Gender = 'F' THEN 'Female'\n        WHEN Gender = 'M' THEN 'Male'\n        ELSE 'Not Available'\n    END AS GenderFullText\nFROM Sales.Employees\n```\n\n| EmployeeID | FirstName | LastName | Gender | GenderFullText |\n| --- | --- | --- | --- | --- |\n| 1 | Frank | Lee | M | Male |\n| 2 | Kevin | Brown | M | Male |\n| 3 | Mary | NULL | F | Female |\n| 4 | Michael | Ray | M | Male |\n| 5 | Carol | Baker | F | Female |\n\nHere no employee has a missing gender, so the default value does not appear. But on a real table with several million rows, a NULL will eventually slip in somewhere: showing \"Not Available\" is then more meaningful than an empty cell.\n\n> [!WARNING|Warning]\n>\n> The comparison is made on the exact stored value: depending on the database configuration (collation), `'f'` and `'F'` can be considered different. Write the values exactly as they appear in the table.\n\n## Demo 2: abbreviating country names\n\n**Task.** Retrieve customer information with an abbreviated country code. This is the opposite of the previous case: in a reporting tool like Power BI or Tableau, there is often not enough room to show long labels, so short codes are preferred.\n\nBefore writing any `CASE`, you need to **know all the possible values** of the column. On a small table, a quick look is enough; on a table with thousands or millions of rows, it is impossible. The good habit is to run a separate query:\n\n```sql run\nSELECT DISTINCT Country\nFROM Sales.Customers\n```\n\n| Country |\n| --- |\n| Germany |\n| USA |\n\nOnly two values exist. You can then write the mapping, respecting the exact spelling (capital initial for `Germany`):\n\n```sql run\nSELECT\n    CustomerID,\n    FirstName,\n    LastName,\n    Country,\n    CASE\n        WHEN Country = 'Germany' THEN 'DE'\n        WHEN Country = 'USA'     THEN 'US'\n        ELSE 'n/a'\n    END AS CountryAbbr\nFROM Sales.Customers\n```\n\n| CustomerID | FirstName | LastName | Country | CountryAbbr |\n| --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | DE |\n| 2 | Kevin | Brown | USA | US |\n| 3 | Mary | NULL | USA | US |\n| 4 | Mark | Schwarz | Germany | DE |\n| 5 | Anna | Adams | USA | US |\n\nThe `ELSE 'n/a'` is not mandatory, but it protects the report the day a NULL or a new country appears in the data.\n\n> [!TIP|Tip]\n>\n> A habit to adopt: `SELECT DISTINCT colonne` before any mapping. A forgotten value will silently fall into the `ELSE` (or become NULL), and the error will go unnoticed."
+  lessons/sb16-s06/title:
+    h: 94ca7a9201
+    t: '16.6 Use case #2: mapping values'
+  lessons/sb16-s07/body:
+    h: d0a40f78ee
+    t: "When you map many values, you end up repeating the same thing over and over: `Country = 'Germany'`, `Country = 'India'`, `Country = 'United States'`… All the conditions are on **the same column** and use **the same operator, equality**. For this specific case, SQL offers a more compact syntax: you write the column only once, right after `CASE`, and each `WHEN` then contains only a value to compare.\n\n| Full form | Quick form |\n| --- | --- |\n| `CASE WHEN Country = 'Germany' THEN 'DE' WHEN Country = 'India' THEN 'IN' WHEN Country = 'France' THEN 'FR' ELSE 'n/a' END` | `CASE Country -- colonne évaluée WHEN 'Germany' THEN 'DE' -- valeur comparée WHEN 'India' THEN 'IN' WHEN 'France' THEN 'FR' ELSE 'n/a' END` |\n\nIn the quick form, `WHEN 'Germany'` reads \"when `Country` equals `'Germany'`\". Applied to our example, it gives exactly the same result:\n\n```sql run\nSELECT\n    CustomerID,\n    FirstName,\n    LastName,\n    Country,\n    CASE\n        WHEN Country = 'Germany' THEN 'DE'\n        WHEN Country = 'USA'     THEN 'US'\n        ELSE 'n/a'\n    END AS CountryAbbr,\n    CASE Country\n        WHEN 'Germany' THEN 'DE'\n        WHEN 'USA'     THEN 'US'\n        ELSE 'n/a'\n    END AS CountryAbbr2\nFROM Sales.Customers\n```\n\nThe `CountryAbbr` and `CountryAbbr2` columns are identical row by row (DE, US, US, DE, US).\n\n## Limitations of the quick form\n\n- **Only one column** can be evaluated; you cannot combine two columns in the conditions.\n- **Equality only**: no `>`, `LIKE`, `IS NULL`, `AND`/`OR`…\n\n> [!TIP|Tip]\n>\n> The instructor recommends favoring the full form. The day you need to add a small rule (another column, another operator), a quick form has to be completely rewritten. The quick form remains perfectly fine for a simple, stable mapping on a single column."
+  lessons/sb16-s07/title:
+    h: 11881c64f1
+    t: 16.7 The quick form of CASE
+  lessons/sb16-s08/body:
+    h: ecd999df87
+    t: "Handling NULLs means **replacing a NULL with a value**. You saw it with window aggregate functions: NULLs can silently distort a calculation, and a wrong calculation leads to wrong decisions. A whole chapter will be devoted to the functions dedicated to NULLs; let's see here how `CASE` already lets you deal with them.\n\n## Demo: average score, NULL counted as 0\n\n**Task.** Calculate the average customer score, treating NULLs as zeros, and also show each customer's ID and last name.\n\nThe task mixes **details** (one row per customer) and an **aggregate** (the average): this is the territory of window functions, with an empty `OVER ()` since you want the average of all customers, with no partition.\n\n**Step 1: the \"naive\" average, for comparison.**\n\n```sql run\nSELECT\n    CustomerID,\n    LastName,\n    Score,\n    AVG(Score) OVER () AS AvgCustomer\nFROM Sales.Customers\n```\n\nResult: 625 on every row. `AVG` ignores Anna's NULL: it computes (350 + 900 + 750 + 500) / 4 = 2500 / 4 = 625. Yet, for the business, a missing score means zero, not \"missing information\".\n\n**Step 2: clean the score with CASE.**\n\n```text\nCASE\n    WHEN Score IS NULL THEN 0\n    ELSE Score\nEND AS ScoreClean\n```\n\nTwo important details: you test for NULL with `IS NULL`, never with `= NULL`; and the `ELSE` returns **the column itself**, which leaves all non-null values untouched. Only the NULL is replaced.\n\n**Step 3: calculate the average on the cleaned value.** Put the whole `CASE` (without its alias, since it is now inside a function) in `AVG(…) OVER ()`:\n\n```sql run\nSELECT\n    CustomerID,\n    LastName,\n    Score,\n    CASE\n        WHEN Score IS NULL THEN 0\n        ELSE Score\n    END AS ScoreClean,\n    AVG(\n        CASE\n            WHEN Score IS NULL THEN 0\n            ELSE Score\n        END\n    ) OVER () AS AvgCustomerClean,\n    AVG(Score) OVER () AS AvgCustomer\nFROM Sales.Customers\n```\n\n| CustomerID | LastName | Score | ScoreClean | AvgCustomerClean | AvgCustomer |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Goldberg | 350 | 350 | 500 | 625 |\n| 2 | Brown | 900 | 900 | 500 | 625 |\n| 3 | NULL | 750 | 750 | 500 | 625 |\n| 4 | Schwarz | 500 | 500 | 500 | 625 |\n| 5 | Adams | NULL | 0 | 500 | 625 |\n\nWith the zero, the division is over 5 customers: 2500 / 5 = **500**, the correct value from a business point of view. The gap with 625 shows that you must always know **what a NULL means in your context** before calculating."
+  lessons/sb16-s08/title:
+    h: 40c2fb71bd
+    t: '16.8 Use case #3: handling NULLs'
+  lessons/sb16-s09/body:
+    h: '43238606e2'
+    t: "A conditional aggregation applies an aggregate function (`SUM`, `AVG`, `COUNT`…) **only to a subset of rows** that meet a condition, while keeping the other rows in the query. It is a valuable tool for targeted analyses and, according to the instructor, the use of `CASE` he comes across most often in his projects.\n\n## Demo: number of orders above 30 per customer\n\n**Task.** For each customer, count how many orders have a sales amount greater than 30.\n\n**Step 1: look at the data.** Show `OrderID`, `CustomerID` and `Sales`, sorted by customer. Customer 1 has three orders (20, 60, 30) but only one is strictly above 30: so you expect 1. Customer 2 has three orders (10, 25, 20), none above 30: you expect 0. A simple `COUNT` is not enough, it would count everything.\n\n**Step 2: set a flag on each row.** The idea: mark each order with a **1** if it meets the condition, a **0** otherwise. Summing these flags then amounts to counting the orders that meet the condition.\n\n```sql run\nSELECT\n    OrderID,\n    CustomerID,\n    Sales,\n    CASE\n        WHEN Sales > 30 THEN 1\n        ELSE 0\n    END AS SalesFlag\nFROM Sales.Orders\nORDER BY CustomerID\n```\n\n| OrderID | CustomerID | Sales | SalesFlag |\n| --- | --- | --- | --- |\n| 3 | 1 | 20 | 0 |\n| 4 | 1 | 60 | 1 |\n| 7 | 1 | 30 | 0 |\n| 1 | 2 | 10 | 0 |\n| 5 | 2 | 25 | 0 |\n| 9 | 2 | 20 | 0 |\n| 2 | 3 | 15 | 0 |\n| 6 | 3 | 50 | 1 |\n| 10 | 3 | 60 | 1 |\n| 8 | 4 | 90 | 1 |\n\n(The order of the orders within the same customer is not guaranteed, since you only sort on `CustomerID`.)\n\n**Step 3: aggregate the flags.** Keep only `CustomerID` (the desired granularity), remove the `ORDER BY`, group by customer and sum the `CASE`. For comparison, add a classic `COUNT(*)`:\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(\n        CASE\n            WHEN Sales > 30 THEN 1\n            ELSE 0\n        END\n    ) AS TotalOrdersHighSales,\n    COUNT(*) AS TotalOrders\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | TotalOrdersHighSales | TotalOrders |\n| --- | --- | --- |\n| 1 | 1 | 3 |\n| 2 | 0 | 3 |\n| 3 | 2 | 3 |\n| 4 | 1 | 1 |\n\nThe `TotalOrders` column is a \"normal\" aggregation (all orders), `TotalOrdersHighSales` a **conditional** aggregation: customer 1 placed 3 orders, only one of which is above 30.\n\n![Principe de l'agrégation conditionnelle : CASE transforme chaque ligne en 1 ou 0, puis SUM additionne les 1, ce qui revient à compter les lignes qui remplissent la condition.](/bootcamp/figs/int-082.png)\n\n*Principle of conditional aggregation: CASE turns each row into 1 or 0, then SUM adds up the 1s, which amounts to counting the rows that meet the condition.*\n\n> [!TIP|Tip]\n>\n> The same pattern works for summing amounts under a condition: `SUM(CASE WHEN Country = 'USA' THEN Sales ELSE 0 END)` gives the revenue made with American customers, in the same query as the overall total."
+  lessons/sb16-s09/title:
+    h: 24033b65f3
+    t: '16.9 Use case #4: conditional aggregation'
+  lessons/sb16-s10/body:
+    h: f6eed5adf1
+    t: '![Fiche de synthèse de CASE.](/bootcamp/figs/int-083.png)
+
+
+      *CASE summary sheet.*
+
+
+      This chapter wraps up the study of **row-level functions**, the ones that transform one value at a time, widely used by data engineers in particular. Now it is time for data analysis proper, with aggregate functions and analytical functions.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - `CASE WHEN … THEN … [ELSE …] END` evaluates the conditions from top to bottom and stops at the first true one: the order of the conditions is decisive.
+
+      - Without `ELSE`, a row that meets no condition gets NULL; with `ELSE`, there is always a value.
+
+      - Only rule: all returned values (THEN and ELSE) must be of the same type. CASE can be used in any clause.
+
+      - Four uses: categorizing (then aggregating by category), mapping codes to labels, replacing NULLs, aggregating under a condition with `SUM(CASE … THEN 1 ELSE 0 END)`.
+
+      - Before a mapping, list the existing values with `SELECT DISTINCT`; the quick form `CASE colonne WHEN valeur …` only works for one column and equality.'
+  lessons/sb16-s10/title:
+    h: 4f3278b919
+    t: 16.10 Chapter recap
+  lessons/sb16-s11/body:
+    h: 5b6370f3b6
+    t: '1. **What does** `CASE WHEN Sales > 50 THEN ''High'' END` **return for sales of 40?** Answer: NULL, because the condition is false and no `ELSE` is defined.
+
+      2. **You write** `CASE WHEN Sales > 20 THEN ''Medium'' WHEN Sales > 50 THEN ''High'' ELSE ''Low'' END`**. Which category do sales of 90 get?** Answer: `''Medium''`. The first condition (90 &gt; 20) is already true, so SQL stops there; `''High''` is never reached. You need to reverse the order of the conditions.
+
+      3. **Why does** `CASE WHEN Sales > 50 THEN ''High'' ELSE 0 END` **cause an error?** Answer: the results mix a string and an integer; SQL Server tries to convert `''High''` to a number and fails. All results must have the same type.
+
+      4. **Rewrite in quick form:** `CASE WHEN Gender = ''F'' THEN ''Female'' WHEN Gender = ''M'' THEN ''Male'' ELSE ''n/a'' END`**.** Answer: `CASE Gender WHEN ''F'' THEN ''Female'' WHEN ''M'' THEN ''Male'' ELSE ''n/a'' END`.
+
+      5. **Can you write in quick form** `CASE Sales WHEN > 50 THEN ''High'' END` **?** Answer: no, the quick form only accepts equality comparisons with values; you need the full form.
+
+      6. **What should you do before writing a mapping on a column of a large table?** Answer: list its distinct values (`SELECT DISTINCT colonne FROM …`) so you don''t forget any and respect their exact spelling.
+
+      7. **Why does the average score go from 625 to 500 when you replace NULL with 0?** Answer: `AVG` ignores NULLs and divides 2500 by 4; with a 0 instead, the customer counts and 2500 is divided by 5.
+
+      8. **Write a query giving, per customer, the number of delivered orders (**`OrderStatus = ''Delivered''`**) and the total number of orders.** Answer: `SELECT CustomerID, SUM(CASE WHEN OrderStatus = ''Delivered'' THEN 1 ELSE 0 END) AS Delivered, COUNT(*) AS TotalOrders FROM Sales.Orders GROUP BY CustomerID;`
+
+      9. **In the High/Medium/Low categorization, why do you need a subquery to group by category?** Answer: the category is a computed column whose alias cannot be used in the `GROUP BY` of the same query; you create it in a subquery and then aggregate outside (or repeat the CASE in the GROUP BY).'
+  lessons/sb16-s11/title:
+    h: cbe5cbf592
+    t: Check yourself
+  pdf_chapters/0:
+    h: cabe16a9a7
+    t: SQL Bootcamp — 16. CASE WHEN
+  summary:
+    h: c3b3c0741a
+    t: 'Until now, every function covered in the course applied the same transformation to all rows: UPPER turns everything into uppercase, COALESCE replaces every NULL.'
+  title:
+    h: 92687c089c
+    t: CASE WHEN

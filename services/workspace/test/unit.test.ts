@@ -12,7 +12,7 @@ process.env.WORKSPACE_SECRET = 'unit-secret';
 const { resolveInside, homeDir, assertWorkspaceId, assertLabId } = await import('../src/paths.js');
 const { recordVersion, listVersions, getVersion, readBlob, scanAndRecord } = await import('../src/history.js');
 const { queryPath, partialMatch, matchesDependency } = await import('../src/validator.js');
-const { verifyToken } = await import('../src/app.js');
+const { verifyToken, redactUrl } = await import('../src/app.js');
 
 const WS = 'ws_unittest01';
 fs.mkdirSync(homeDir(WS), { recursive: true });
@@ -95,5 +95,15 @@ describe('validator helpers', () => {
     assert.ok(!matchesDependency('source.northwind.raw.orders_v2', 'source.raw.orders'));
     assert.ok(matchesDependency('model.northwind.stg_orders', 'model.northwind.stg_orders'));
     assert.ok(matchesDependency('model.northwind.stg_orders', 'stg_orders'));
+  });
+});
+
+describe('logs', () => {
+  it('never keep the access token of a URL', () => {
+    assert.equal(redactUrl('/terminal?token=abc.def&cwd=&cols=80'), '/terminal?token=[redacted]&cwd=&cols=80');
+    assert.equal(redactUrl('/file?path=a.sql&token=xyz'), '/file?path=a.sql&token=[redacted]');
+    assert.equal(redactUrl('/ide/ws_abcdef/__open?TOKEN=xyz&folder=labs'), '/ide/ws_abcdef/__open?TOKEN=[redacted]&folder=labs');
+    assert.equal(redactUrl('/files?root=labs'), '/files?root=labs', 'other parameters are kept');
+    assert.equal(redactUrl('/status'), '/status');
   });
 });

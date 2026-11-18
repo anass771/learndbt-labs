@@ -59,10 +59,19 @@ function tree(ws: string, rel = '', depth = 0, budget = { n: 4000 }): TreeNode[]
 
 const isBinary = (buf: Buffer) => buf.subarray(0, 8000).includes(0);
 
+/**
+ * The browser authenticates some requests with a token in the URL (the terminal WebSocket cannot send a header).
+ * Logs keep the request but never the token: whoever reads them must not be able to open a learner's terminal.
+ */
+export const redactUrl = (url: string) => url.replace(/([?&](?:token|t)=)[^&#]*/gi, '$1[redacted]');
+
 export async function buildApp(opts: { logger?: boolean; driver?: Driver } = {}) {
   const driver = opts.driver ?? (await getDriver());
   fs.mkdirSync(config.dataDir, { recursive: true });
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
+  const logger = opts.logger
+    ? { serializers: { req: (req: FastifyRequest) => ({ method: req.method, url: redactUrl(req.url), host: req.headers.host, remoteAddress: req.ip, remotePort: req.socket?.remotePort }) } }
+    : false;
+  const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024 });
   await app.register(websocket);
 
   const userAuth = async (req: FastifyRequest, reply: FastifyReply) => {

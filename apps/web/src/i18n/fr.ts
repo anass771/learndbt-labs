@@ -1637,4 +1637,6 @@ export const FR: Record<string, string> = {
   "Draw a line from {0}": "Tracer un lien depuis {0}",
   "Choices": "Choix",
   "Join to {0}": "Relier à {0}",
+  "Video: {0}": "Vidéo : {0}",
+  "Video · {0} · {1}": "Vidéo · {0} · {1}",
 };

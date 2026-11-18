@@ -11,6 +11,7 @@ import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../compo
 
 import { tx } from '../i18n/tx';
 import { t, tn } from '../i18n';
+import { lessonVideo } from '../lib/lessonVideos';
 // Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
 // chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
 // side column shrinks to its chips and the lesson takes the room (wider reading width).
@@ -123,6 +124,15 @@ export default function LessonPage() {
           <Eyebrow tone="primary">{tx('{0} · {1} min', d.lesson.kind === 'demo' ? t('Demonstration') : t('Lesson'), d.lesson.minutes)}</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
+        {(() => {
+          const video = lessonVideo(id!);
+          return video && (
+            <figure className="lesson-video" key={id}>
+              <video controls preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
+              <figcaption><Icon name="play" size={14} /> {tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
+            </figure>
+          );
+        })()}
         <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} open={!!focus || toPractice} focus={focus} finish={
           <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
             {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> {t('Previous lesson')}</Link>}

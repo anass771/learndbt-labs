@@ -16,6 +16,7 @@ export default function AdminRequests() {
   const [selected, setSelected] = useState<number[]>([]);
   const [dialog, setDialog] = useState<null | 'approve' | 'reject'>(null);
   const [plan, setPlan] = useState('');
+  const [withSql, setWithSql] = useState(false);
   const [cohort, setCohort] = useState('');
   const [message, setMessage] = useState('');
   const [reason, setReason] = useState('');
@@ -29,7 +30,7 @@ export default function AdminRequests() {
     setBusy(true);
     try {
       if (dialog === 'approve') {
-        const r = await post('/admin/requests/approve', { user_ids: selected, plan_id: plan || null, cohort_id: cohort ? Number(cohort) : null, message: message || undefined });
+        const r = await post('/admin/requests/approve', { user_ids: selected, plan_id: plan || null, sql: withSql, cohort_id: cohort ? Number(cohort) : null, message: message || undefined });
         toast(t('{0} account(s) approved — welcome email sent', r.approved));
       } else {
         const r = await post('/admin/requests/reject', { user_ids: selected, reason: reason || undefined, notify });
@@ -87,6 +88,7 @@ export default function AdminRequests() {
               <option value="">{t('Let the learner choose')}</option>
               {(catalog.data?.plans ?? []).filter((p: any) => !p.is_custom).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select></div>
+          <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={withSql} disabled={!plan} onChange={(e) => setWithSql(e.target.checked)} /> {t('Include the SQL Bootcamp (38 modules before the dbt chapters)')}</label>
           <div className="field"><label htmlFor="ap-cohort">{t('Cohort')}</label>
             <select id="ap-cohort" className="select" value={cohort} onChange={(e) => setCohort(e.target.value)}>
               <option value="">{t('No cohort')}</option>

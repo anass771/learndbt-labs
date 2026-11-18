@@ -87,7 +87,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
   });
 
   app.post('/api/admin/requests/approve', { preHandler: requireAdmin }, async (req, reply) => {
-    const { user_ids, plan_id, cohort_id, message } = (req.body ?? {}) as { user_ids?: number[]; plan_id?: string | null; cohort_id?: number | null; message?: string };
+    const { user_ids, plan_id, cohort_id, message, sql } = (req.body ?? {}) as { user_ids?: number[]; plan_id?: string | null; cohort_id?: number | null; message?: string; sql?: boolean };
     const ids = [...new Set((user_ids ?? []).map(Number).filter(Number.isInteger))];
     if (!ids.length) return reply.code(400).send({ error: 'Select at least one request' });
     if (plan_id && !db.get('SELECT id FROM training_plans WHERE id = ? AND is_custom = 0', plan_id)) return reply.code(400).send({ error: 'Unknown plan (custom plans are chosen by the learner)' });
@@ -100,8 +100,8 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
         db.run("UPDATE users SET status = 'active', status_reason = NULL, status_changed_at = datetime('now'), status_changed_by = ?, cohort_id = coalesce(?, cohort_id) WHERE id = ?", req.user!.id, cohort_id ?? null, id);
       });
       let planName: string | null = null;
-      if (plan_id) planName = startLearningSession(db, id, plan_id).name;
-      audit(db, actorOf(req), 'account.approved', { id, email: u.email }, { plan_id: plan_id ?? null, cohort_id: cohort_id ?? null, message: message ? true : false });
+      if (plan_id) planName = startLearningSession(db, id, plan_id, { sql: sql === true }).name;
+      audit(db, actorOf(req), 'account.approved', { id, email: u.email }, { plan_id: plan_id ?? null, with_sql: sql === true, cohort_id: cohort_id ?? null, message: message ? true : false });
       enqueueEmail(db, u.email, 'approved', toLocale(u.locale), { name: u.name, email: u.email, plan: planName, cohort: cohortName(cohort_id ?? u.cohort_id), message: message?.trim() || null,
         link: resetLink(createResetToken(db, id, req.user!.id, WELCOME_DAYS * 24 * 60)), days: WELCOME_DAYS });
       done.push(id);
@@ -151,7 +151,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       `SELECT date(created_at) day, round(sum(seconds) / 60.0) minutes FROM activity WHERE user_id = ? AND created_at >= datetime('now','-30 days') GROUP BY 1 ORDER BY 1`, id);
     return {
       user: { ...summary(u), motivation: u.motivation, status_reason: u.status_reason, status_changed_at: u.status_changed_at, consent_at: u.consent_at },
-      session: session ? { plan_id: session.plan_id, plan_name: session.plan_name, started_at: session.started_at, target_date: session.target_date, weekly_hours: session.weekly_hours, starting_point: session.starting_point } : null,
+      session: session ? { plan_id: session.plan_id, plan_name: session.plan_name, with_sql: session.with_sql, started_at: session.started_at, target_date: session.target_date, weekly_hours: session.weekly_hours, starting_point: session.starting_point } : null,
       modules: states.map((s) => ({ id: s.id, ord: s.ord, phase: s.phase, title: s.title, status: s.status, pct: s.pct, lessons: s.lessons, labs: s.labs, quiz: s.quiz })),
       labs: db.all(
         `SELECT s.lab_id, l.title, s.status, s.attempts, s.started_at, s.completed_at, s.step_state, l.data FROM lab_sessions s JOIN labs l ON l.id = s.lab_id WHERE s.user_id = ? ORDER BY s.id DESC`, id)
@@ -183,7 +183,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
     const id = Number((req.params as any).id);
     const u = db.get('SELECT * FROM users WHERE id = ?', id);
     if (!u) return reply.code(404).send({ error: 'User not found' });
-    const { plan_id, cohort_id, role } = (req.body ?? {}) as { plan_id?: string; cohort_id?: number | null; role?: string };
+    const { plan_id, cohort_id, role, sql } = (req.body ?? {}) as { plan_id?: string; cohort_id?: number | null; role?: string; sql?: boolean };
     if (role !== undefined) {
       if (!['learner', 'trainer', 'admin'].includes(role)) return reply.code(400).send({ error: 'Invalid role' });
       if (id === req.user!.id && role !== 'admin') return reply.code(400).send({ error: 'You cannot remove your own admin role' });
@@ -196,7 +196,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       audit(db, actorOf(req), 'account.cohort_changed', { id, email: u.email }, { cohort: cohortName(cohort_id) });
     }
     if (plan_id) {
-      try { startLearningSession(db, id, plan_id); } catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
+      try { startLearningSession(db, id, plan_id, typeof sql === 'boolean' ? { sql } : {}); } catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
       audit(db, actorOf(req), 'account.plan_changed', { id, email: u.email }, { plan_id });
     }
     return { user: summary(db.get('SELECT * FROM users WHERE id = ?', id)) };

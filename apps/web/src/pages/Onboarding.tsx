@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { post, fmtMinutes } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -24,13 +24,24 @@ export default function Onboarding() {
   const [goal, setGoal] = useState(t('Pass the dbt Analytics Engineer certification'));
   const [planId, setPlanId] = useState('analytics-engineer');
   const [custom, setCustom] = useState<string[]>([]);
+  const [sql, setSql] = useState(false);
+  const current = useApi<any>('/me/plan');
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !current.data?.session) return;
+    prefilled.current = true;
+    setSql(!!current.data.session.with_sql);
+  }, [current.data]);
   const [hours, setHours] = useState<number | ''>('');
   const [target, setTarget] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const plan = data?.plans.find((p: any) => p.id === planId);
-  const moduleIds: string[] = plan?.is_custom ? custom : plan?.module_ids ?? [];
+  const sqlIds: string[] = data?.tracks?.['sql-bootcamp'] ?? [];
+  const baseIds: string[] = plan?.is_custom ? custom : plan?.module_ids ?? [];
+  const withSql = !plan?.is_custom && sql;
+  const moduleIds: string[] = withSql ? [...baseIds, ...sqlIds] : baseIds;
   const modules = (data?.modules ?? []).filter((m: any) => moduleIds.includes(m.id));
   const minutes = modules.reduce((a: number, m: any) => a + m.minutes, 0);
   const weekly = Number(hours || plan?.weekly_hours || 5);
@@ -41,7 +52,7 @@ export default function Onboarding() {
   const submit = async () => {
     setBusy(true); setError('');
     try {
-      await post('/me/session', { plan_id: planId, module_ids: custom, level, known_skills: known, goal, weekly_hours: weekly, target_date: target || null });
+      await post('/me/session', { plan_id: planId, module_ids: custom, level, known_skills: known, goal, weekly_hours: weekly, target_date: target || null, sql: withSql });
       await refresh();
       nav('/app');
     } catch (e: any) { setError(e.message); setBusy(false); }
@@ -89,6 +100,23 @@ export default function Onboarding() {
                     </button>
                   ))}
                 </div>
+                {!plan?.is_custom && (
+                  <div className="stack" style={{ gap: 10 }}>
+                    <div className="stack" style={{ gap: 4 }}><Eyebrow tone="primary">{t('Your path')}</Eyebrow><h2 className="title-md">{t('Do you want to learn SQL first?')}</h2></div>
+                    <div className="grid g-2">
+                      <button type="button" className={`card plan-card ${!sql ? 'selected' : ''}`} onClick={() => setSql(false)} aria-pressed={!sql}>
+                        <strong style={{ fontSize: 17 }}>{t('dbt Analytics Engineer only')}</strong>
+                        <span className="muted" style={{ fontSize: 14 }}>{t('You already write SQL. Go straight to dbt.')}</span>
+                        <span className="subtle" style={{ fontSize: 13 }}>{t('{0} modules', baseIds.length)}</span>
+                      </button>
+                      <button type="button" className={`card plan-card ${sql ? 'selected' : ''}`} onClick={() => setSql(true)} aria-pressed={sql}>
+                        <strong style={{ fontSize: 17 }}>{t('dbt + SQL Bootcamp')}</strong>
+                        <span className="muted" style={{ fontSize: 14 }}>{t('A full SQL course comes first, then the dbt chapters.')}</span>
+                        <span className="subtle" style={{ fontSize: 13 }}>{t('{0} modules', baseIds.length + sqlIds.length)}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {plan?.is_custom && (
                   <div className="card">
                     <div className="eyebrow" style={{ marginBottom: 12 }}>{t('Select modules')}</div>
@@ -126,6 +154,7 @@ export default function Onboarding() {
               <dt className="muted">{t('Current level')}</dt><dd>{LEVELS.find((l) => l.id === level)?.label}</dd>
               <dt className="muted">{t('Skills acquired')}</dt><dd>{known.length ? KNOWN.filter(([id]) => known.includes(id)).map(([, l]) => l).join(', ') : '—'}</dd>
               <dt className="muted">{t('Training plan')}</dt><dd>{plan?.name}</dd>
+              {!plan?.is_custom && <><dt className="muted">{t('Your path')}</dt><dd>{withSql ? t('dbt + SQL Bootcamp') : t('dbt Analytics Engineer only')}</dd></>}
               <dt className="muted">{t('Final objective')}</dt><dd>{goal || '—'}</dd>
             </dl>
             <div className="grid g-2">

@@ -168,6 +168,7 @@ export function AdminLearnerDetail() {
                   {(catalog.data?.plans ?? []).filter((p: any) => !p.is_custom).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   {d.session && !(catalog.data?.plans ?? []).some((p: any) => p.id === d.session.plan_id && !p.is_custom) && <option value={d.session.plan_id}>{d.session.plan_name}</option>}
                 </select></div>
+              {d.session && <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={!!d.session.with_sql} onChange={(e) => change({ plan_id: d.session.plan_id, sql: e.target.checked }, t('Path updated (progress kept)'))} /> {t('Include the SQL Bootcamp')}</label>}
               <div className="field"><label htmlFor="ld-cohort">{t('Cohort')}</label>
                 <select id="ld-cohort" className="select" value={u.cohort_id ?? ''} onChange={(e) => change({ cohort_id: e.target.value ? Number(e.target.value) : null }, t('Cohort updated'))}>
                   <option value="">{t('No cohort')}</option>{(cohorts.data?.cohorts ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}

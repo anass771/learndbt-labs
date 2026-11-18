@@ -14,7 +14,7 @@ import { traps } from '../services/practice.js';
 import { memoryFor } from '../services/i18n-content.js';
 import { sqlPractice } from '../services/sql.js';
 import { search } from '../services/search.js';
-import { OPTIONAL_TRACKS, planModules, trackModules } from '../services/sessions.js';
+import { chosenTracks, OPTIONAL_TRACKS, planModules, trackModules } from '../services/sessions.js';
 
 export function learningRoutes(app: FastifyInstance, db: Db) {
   // ── Public catalog ─────────────────────────────────────────────
@@ -43,11 +43,11 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
 
   // ── Onboarding: create the learning session ─────────────────────
   app.post('/api/me/session', { preHandler: requireUser }, async (req, reply) => {
-    const body = (req.body ?? {}) as { plan_id?: string; module_ids?: string[]; tracks?: string[]; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number; target_date?: string };
+    const body = (req.body ?? {}) as { plan_id?: string; module_ids?: string[]; tracks?: string[]; sql?: boolean; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number; target_date?: string };
     const plan = body.plan_id ? db.get('SELECT * FROM training_plans WHERE id = ?', body.plan_id) : undefined;
     if (!plan) return reply.code(400).send({ error: 'Unknown training plan' });
     let moduleIds: string[];
-    try { moduleIds = planModules(db, plan.id, body.module_ids, body.tracks).moduleIds; } catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
+    try { moduleIds = planModules(db, plan.id, body.module_ids, chosenTracks(body)).moduleIds; } catch (e) { return reply.code(400).send({ error: (e as Error).message }); }
     if (body.target_date && Number.isNaN(Date.parse(body.target_date))) return reply.code(400).send({ error: 'Invalid target date' });
     db.tx(() => {
       db.run("UPDATE learning_sessions SET status = 'archived' WHERE user_id = ? AND status = 'active'", req.user!.id);
@@ -67,9 +67,7 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const uid = req.user!.id;
     const session = activeSession(db, uid);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
-    const all = moduleStates(db, uid, session.module_ids);
-    // The SQL Bootcamp is a bonus: it is not part of the journey, of the progress or of the daily mission (it stays in the plan and its own page).
-    const states = all.filter((s) => s.phase < 10).length ? all.filter((s) => s.phase < 10) : all;
+    const states = moduleStates(db, uid, session.module_ids);
     const skills = skillsMastery(db, uid, session.module_ids);
     const items = states.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
     const done = states.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
@@ -79,7 +77,7 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
       `SELECT s.lab_id, l.title, s.step_state FROM lab_sessions s JOIN labs l ON l.id = s.lab_id
        WHERE s.user_id = ? AND s.status = 'in_progress' ORDER BY s.id DESC LIMIT 1`, uid);
     return {
-      session: { id: session.id, plan_id: session.plan_id, plan_name: session.plan_name, started_at: session.started_at, target_date: session.target_date, weekly_hours: session.weekly_hours, starting_point: session.starting_point },
+      session: { id: session.id, plan_id: session.plan_id, plan_name: session.plan_name, with_sql: session.with_sql, started_at: session.started_at, target_date: session.target_date, weekly_hours: session.weekly_hours, starting_point: session.starting_point },
       progress: {
         pct: items ? Math.round((done / items) * 100) : 0,
         modules_completed: states.filter((s) => s.status === 'completed').length,
@@ -147,13 +145,12 @@ export function learningRoutes(app: FastifyInstance, db: Db) {
     const session = activeSession(db, req.user!.id);
     if (!session) return reply.code(409).send({ error: 'No active learning session', code: 'NO_SESSION' });
     const states = moduleStates(db, req.user!.id, session.module_ids);
-    // Progress and remaining time count the book only: the SQL Bootcamp is a bonus (shown in the plan, marked as such).
-    const core = states.filter((s) => s.phase < 10).length ? states.filter((s) => s.phase < 10) : states;
+    const core = states;
     const items = core.reduce((a, s) => a + s.lessons.total + s.labs.total + (s.quiz ? 1 : 0), 0);
     const done = core.reduce((a, s) => a + s.lessons.completed + s.labs.completed + (s.quiz?.passed ? 1 : 0), 0);
     const remainingMin = core.filter((s) => s.status !== 'completed').reduce((a, s) => a + Math.round(s.minutes * (1 - s.pct / 100)), 0);
     return {
-      session: { plan_id: session.plan_id, plan_name: session.plan_name, weekly_hours: session.weekly_hours, target_date: session.target_date, started_at: session.started_at, starting_point: session.starting_point },
+      session: { plan_id: session.plan_id, plan_name: session.plan_name, with_sql: session.with_sql, weekly_hours: session.weekly_hours, target_date: session.target_date, started_at: session.started_at, starting_point: session.starting_point },
       pct: items ? Math.round((done / items) * 100) : 0,
       remaining_minutes: remainingMin,
       phases: trajectory(states),

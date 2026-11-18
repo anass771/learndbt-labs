@@ -4,6 +4,7 @@
  * (progress rows, answers, attempts, activity) so the formulas can evolve
  * without migrating data.
  */
+import { hasSqlTrack } from './sessions.js';
 import { Db, json } from '../db.js';
 import { makeP, makeT, type Lang } from '../i18n.js';
 
@@ -49,7 +50,8 @@ export function activeSession(db: Db, userId: number) {
      FROM learning_sessions ls JOIN training_plans tp ON tp.id = ls.plan_id
      WHERE ls.user_id = ? AND ls.status = 'active' ORDER BY ls.id DESC LIMIT 1`, userId);
   if (!s) return undefined;
-  return { ...s, module_ids: json.parse<string[]>(s.module_ids, []), starting_point: json.parse(s.starting_point, {}) };
+  const module_ids = json.parse<string[]>(s.module_ids, []);
+  return { ...s, module_ids, starting_point: json.parse(s.starting_point, {}), with_sql: hasSqlTrack(db, module_ids) };
 }
 
 export function moduleStates(db: Db, userId: number, moduleIds: string[]): ModuleState[] {

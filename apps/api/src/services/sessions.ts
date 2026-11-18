@@ -3,6 +3,19 @@ import { json } from '../db.js';
 
 /** Courses outside the dbt book that a learner can add to any plan. */
 export const OPTIONAL_TRACKS = ['sql-bootcamp'];
+export const SQL_TRACK = 'sql-bootcamp';
+
+/** True when the module list contains the SQL Bootcamp (the learner chose "dbt + SQL Bootcamp"). */
+export function hasSqlTrack(db: Db, moduleIds: string[]): boolean {
+  const sql = new Set(trackModules(db, SQL_TRACK));
+  return moduleIds.some((id) => sql.has(id));
+}
+
+/** The tracks to add: `sql` (true / false) wins; else an explicit `tracks` list; else none. */
+export function chosenTracks(opts: { sql?: boolean; tracks?: string[] }): string[] {
+  if (typeof opts.sql === 'boolean') return opts.sql ? [SQL_TRACK] : [];
+  return Array.isArray(opts.tracks) ? opts.tracks : [];
+}
 
 /** Published module ids of a track (for example `sql-bootcamp`), in course order. */
 export function trackModules(db: Db, track: string): string[] {
@@ -45,10 +58,12 @@ export function planModules(db: Db, planId: string, customModules: string[] = []
 
 /** Archives the current learning session (history is kept) and starts a new one on `planId`. */
 export function startLearningSession(db: Db, uid: number, planId: string, opts: {
-  module_ids?: string[]; tracks?: string[]; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number | null; target_date?: string | null;
+  module_ids?: string[]; tracks?: string[]; sql?: boolean; level?: string; known_skills?: string[]; goal?: string; weekly_hours?: number | null; target_date?: string | null;
 } = {}) {
-  const { plan, moduleIds } = planModules(db, planId, opts.module_ids, opts.tracks);
-  const previous = db.get("SELECT starting_point FROM learning_sessions WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1", uid);
+  const previous = db.get("SELECT starting_point, module_ids FROM learning_sessions WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1", uid);
+  // Not told: keep the learner's current choice (an administrator changing the plan does not remove or add the SQL Bootcamp).
+  const wantsSql = typeof opts.sql === 'boolean' || opts.tracks ? chosenTracks(opts) : (previous && hasSqlTrack(db, json.parse<string[]>(previous.module_ids, [])) ? [SQL_TRACK] : []);
+  const { plan, moduleIds } = planModules(db, planId, opts.module_ids, wantsSql);
   const start = opts.level || opts.known_skills || opts.goal
     ? { level: opts.level ?? 'beginner', known_skills: opts.known_skills ?? [], goal: opts.goal ?? '' }
     : json.parse(previous?.starting_point, { level: 'beginner', known_skills: [], goal: '' });

@@ -38,7 +38,7 @@ export default function Settings() {
         </section>
         <section className="card stack">
           <Eyebrow>{t('Training plan')}</Eyebrow>
-          <p className="muted" style={{ margin: 0 }}>{t('Switch plan or update your starting point. Your progress, labs and results are kept.')}</p>
+          <p className="muted" style={{ margin: 0 }}>{t('Switch plan, add or remove the SQL Bootcamp, or update your starting point. Your progress, labs and results are kept.')}</p>
           <div><button className="btn btn-secondary" onClick={() => nav('/onboarding')}>{t('Change my plan')}</button></div>
         </section>
         <section className="card stack">

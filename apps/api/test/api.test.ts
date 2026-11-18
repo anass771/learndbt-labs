@@ -6,6 +6,7 @@ import { ensureSeeded } from '../src/seed.js';
 import { importContent, loadContent, shuffleOptions, validateContent } from '../src/content.js';
 import { config } from '../src/config.js';
 import { isCorrect } from '../src/services/quiz.js';
+import { startLearningSession } from '../src/services/sessions.js';
 
 // Unit tests never reach a real Workspace Service (port 9 = discard, nothing listens).
 config.workspaceInternalUrl = 'http://127.0.0.1:9';
@@ -101,33 +102,44 @@ describe('learning journey', () => {
     assert.deepEqual(r.json().session.module_ids, ['c07-models-sources-dag', 'c18-data-tests']);
     r = await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', level: 'intermediate', known_skills: ['sql'], target_date: '2027-03-01' });
     assert.equal(r.statusCode, 200);
-    assert.equal(r.json().session.module_ids.length, 28 + 38, 'one module per book chapter (0 to 27), plus the SQL Bootcamp');
+    assert.equal(r.json().session.module_ids.length, 28, 'dbt only by default: one module per book chapter (0 to 27)');
+    assert.equal(r.json().session.with_sql, false);
+    r = await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', level: 'intermediate', known_skills: ['sql'], target_date: '2027-03-01', sql: true });
+    assert.equal(r.json().session.module_ids.length, 28 + 38, 'the chapters plus the SQL Bootcamp');
+    assert.equal(r.json().session.with_sql, true);
   });
 
-  it('puts the SQL Bootcamp in every plan, right after Start here', async () => {
+  it('adds the SQL Bootcamp only when chosen, right after Start here', async () => {
     const cat = (await as('GET', '/api/catalog')).json();
     const sql: string[] = cat.tracks['sql-bootcamp'];
     assert.equal(sql.length, 38);
     assert.ok(!cat.plans.some((p: any) => p.id === 'sql-bootcamp'), 'no separate SQL Bootcamp plan');
-    for (const p of cat.plans.filter((x: any) => !x.is_custom)) {
-      assert.equal(p.module_ids[0], 'c00-start-here', p.id);
-      assert.deepEqual(p.module_ids.slice(1, 39), sql, `${p.id}: the SQL Bootcamp after Start here, in course order`);
-    }
-    let r = await as('POST', '/api/me/session', { plan_id: 'certification' });
+    for (const p of cat.plans.filter((x: any) => !x.is_custom)) assert.ok(!p.module_ids.some((id: string) => sql.includes(id)), `${p.id}: plans are dbt only`);
+    let r = await as('POST', '/api/me/session', { plan_id: 'certification', sql: true });
     const ids: string[] = r.json().session.module_ids;
     assert.equal(ids.length, 22 + 38);
+    assert.equal(ids[0], 'c00-start-here');
+    assert.deepEqual(ids.slice(1, 39), sql, 'the SQL Bootcamp after Start here, in course order');
     assert.equal(ids[39], 'c06-first-project');
-    const p = (await as('GET', '/api/me/plan')).json();
+    let p = (await as('GET', '/api/me/plan')).json();
     assert.deepEqual(p.phases.map((ph: any) => ph.phase).slice(0, 6), [0, 10, 11, 12, 13, 2]);
-    // Sessions started before (book chapters only, or the old separate SQL Bootcamp plan) follow on the next import.
+    assert.equal(p.session.with_sql, true);
+    // without the choice: no SQL lessons at all in the plan
+    r = await as('POST', '/api/me/session', { plan_id: 'certification', sql: false });
+    assert.equal(r.json().session.module_ids.length, 22);
+    p = (await as('GET', '/api/me/plan')).json();
+    assert.ok(!p.phases.some((ph: any) => ph.phase >= 10));
+    // a plan change without the option keeps the learner's current choice
     const uid = db.get("SELECT id FROM users WHERE email = 'demo@learndbt.dev'")!.id;
-    const book = cat.plans.find((x: any) => x.id === 'analytics-engineer').module_ids.filter((id: string) => !sql.includes(id));
-    db.run("UPDATE learning_sessions SET status = 'archived' WHERE user_id = ?", uid);
-    db.run("INSERT INTO learning_sessions (user_id, plan_id, module_ids, starting_point) VALUES (?, 'analytics-engineer', ?, '{}')", uid, JSON.stringify(book));
+    await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', sql: true });
+    startLearningSession(db, uid, 'certification', {});
+    assert.equal(JSON.parse(db.get("SELECT module_ids FROM learning_sessions WHERE user_id = ? AND status = 'active'", uid)!.module_ids).length, 22 + 38, 'keeps SQL');
+    startLearningSession(db, uid, 'certification', { sql: false });
+    assert.equal(JSON.parse(db.get("SELECT module_ids FROM learning_sessions WHERE user_id = ? AND status = 'active'", uid)!.module_ids).length, 22, 'removed on request');
+    // existing accounts with SQL keep it after a content import
+    await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', sql: true });
     importContent(db, loadContent(config.contentDir));
-    const upgraded = JSON.parse(db.get("SELECT module_ids FROM learning_sessions WHERE user_id = ? AND status = 'active'", uid)!.module_ids);
-    assert.equal(upgraded.length, 28 + 38);
-    assert.deepEqual(upgraded.slice(1, 39), sql);
+    assert.equal(JSON.parse(db.get("SELECT module_ids FROM learning_sessions WHERE user_id = ? AND status = 'active'", uid)!.module_ids).length, 28 + 38);
     // (the old plan row is gone, as in a database from before: foreign keys are off for this simulation only)
     db.raw.exec('PRAGMA foreign_keys = OFF');
     db.run("UPDATE learning_sessions SET plan_id = 'sql-bootcamp' WHERE user_id = ? AND status = 'active'", uid);
@@ -135,18 +147,18 @@ describe('learning journey', () => {
     importContent(db, loadContent(config.contentDir));
     assert.equal(db.get("SELECT count(*) n FROM learning_sessions WHERE user_id = ? AND status = 'active'", uid)!.n, 0, 'a session on a removed plan is archived');
     r = await as('POST', '/api/me/session', { plan_id: 'analytics-engineer', level: 'intermediate', known_skills: ['sql'], target_date: '2027-03-01' });
-    assert.equal(r.json().session.module_ids.length, 28 + 38);
+    assert.equal(r.json().session.module_ids.length, 28);
   });
 
   it('builds the dashboard, plan and next step', async () => {
     const d = (await as('GET', '/api/me/dashboard')).json();
-    assert.equal(d.progress.modules_total, 28, 'the SQL Bootcamp is a bonus: not counted in the journey');
-    assert.deepEqual(d.trajectory.map((p: any) => p.phase), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'the journey is the book only: the SQL Bootcamp is a bonus');
+    assert.equal(d.progress.modules_total, 28, 'dbt only: the SQL Bootcamp is not in the plan');
+    assert.deepEqual(d.trajectory.map((p: any) => p.phase), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'the journey is the book only');
     assert.equal(d.next_step.type, 'lesson');
     assert.equal(d.next_step.id, 'c00-s00');
     const p = (await as('GET', '/api/me/plan')).json();
-    assert.equal(p.phases.length, 14, 'the book parts 0 to IX and the 4 SQL Bootcamp parts');
-    assert.deepEqual(p.phases.slice(0, 6).map((ph: any) => ph.phase), [0, 10, 11, 12, 13, 1], 'SQL before dbt');
+    assert.equal(p.phases.length, 10, 'the book parts 0 to IX');
+    assert.deepEqual(p.phases.slice(0, 3).map((ph: any) => ph.phase), [0, 1, 2]);
     assert.equal(p.phases.find((ph: any) => ph.phase === 1).modules[1].status, 'locked', 'Chapter 2 requires chapter 1 first');
   });
 

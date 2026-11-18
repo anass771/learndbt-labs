@@ -20,7 +20,7 @@ export default function Demo() {
       <div className="l-wrap tour-top">
         <span className="kick">{t('Guided tour')}</span>
         <h1>{tx('The whole platform, {0}', <em>{t('screen by screen.')}</em>)}</h1>
-        <p>{t('This is what you find when you sign in: {0} features, shown with real screenshots. The SQL Bootcamp is included as a bonus.', total)}</p>
+        <p>{t('This is what you find when you sign in: {0} features, shown with real screenshots. The SQL Bootcamp is optional.', total)}</p>
       </div>
       <nav className="toc" aria-label={t('Guided tour')}><div className="l-wrap">
         {DEMO.map((g, i) => <a key={g.title} href={`#g${i}`}>{t(g.title)}</a>)}
@@ -39,7 +39,7 @@ export default function Demo() {
                   <div className={`tf${wide ? ' wide' : ''}`} key={it.key}>
                     <div className="sc"><div className="fb"><i /><i /><i /></div><Shot name={it.key} alt={t(it.title)} /></div>
                     <div className="tx">
-                      <span className="n">{String(n).padStart(2, '0')} · {t(it.label).toUpperCase()}{it.key === 'sqllab' && <span className="tag">{t('Bonus')}</span>}</span>
+                      <span className="n">{String(n).padStart(2, '0')} · {t(it.label).toUpperCase()}{it.key === 'sqllab' && <span className="tag">{t('Optional')}</span>}</span>
                       <h3>{t(it.title)}</h3><p>{t(it.desc)}</p>
                       <ul>{it.bullets.map((b) => <li key={b}>{t(b)}</li>)}</ul>
                     </div>

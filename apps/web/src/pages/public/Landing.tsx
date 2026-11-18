@@ -129,9 +129,9 @@ export default function Landing() {
       </div></section>
 
       <section style={{ paddingTop: 0 }}><div className="l-wrap"><div className="bonus">
-        <div><span className="tag">{t('★ Bonus included')}</span>
-          <h3>{tx('The SQL Bootcamp, {0}', <em>{t('included as a bonus.')}</em>)}</h3>
-          <p>{t('Starting from zero in SQL? A full course is added to every plan: follow it when you need it, before or during dbt.')}</p>
+        <div><span className="tag">{t('★ Optional')}</span>
+          <h3>{tx('The SQL Bootcamp, {0}', <em>{t('optional.')}</em>)}</h3>
+          <p>{t('Starting from zero in SQL? You choose it when you start: a full course comes first, then the dbt chapters. Already comfortable with SQL? Go straight to dbt.')}</p>
           <p style={{ margin: 0, fontSize: 15 }}>{tx('From your first {0} to window functions, with exercises that run in your browser.', <code>SELECT</code>)}</p>
           <div className="nums"><div><b>{sqlMods || '—'}</b><span>{t('modules')}</span></div><div><b>3</b><span>{t('levels + projects')}</span></div></div></div>
         <div className="frame"><div className="fb"><i /><i /><i /></div><Shot name="sqllab" alt={t('SQL exercises in your browser')} /></div>

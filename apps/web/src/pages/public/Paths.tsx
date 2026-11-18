@@ -15,6 +15,7 @@ export default function PathsPage() {
         <Eyebrow tone="primary">{t('Learning paths')}</Eyebrow>
         <h1 className="title-xl" style={{ margin: '8px 0 12px' }}>{t('Choose the plan that fits your goal.')}</h1>
         <p className="lede">{t('Every plan uses the same curriculum, labs and assessments — they differ by scope and pace. You can change plan at any time without losing progress.')}</p>
+        <p className="muted" style={{ marginTop: 24, marginBottom: 0 }}>{t('Every plan is dbt only. When you start, you can add the SQL Bootcamp (optional, +{0} modules) before the dbt chapters.', data.tracks?.['sql-bootcamp']?.length ?? 38)}</p>
         <div className="grid g-3" style={{ marginTop: 32 }}>
           {data.plans.map((p: any) => (
             <div className="card stack" key={p.id}>

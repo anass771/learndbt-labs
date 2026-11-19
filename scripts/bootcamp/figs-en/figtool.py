@@ -68,7 +68,7 @@ def detect(name):
     import subprocess
     for i, (x0, y0, x1, y1, k) in enumerate(lines):
         crop = Image.fromarray(a[max(0, y0 - 3):y1 + 3, max(0, x0 - 3):x1 + 3].astype('uint8')).resize(((x1 - x0 + 6) * 3, (y1 - y0 + 6) * 3), Image.LANCZOS)
-        p = os.path.join(WORK, '_ocr.png'); crop.save(p)
+        p = os.path.join(WORK, f'_ocr-{name}.png'); crop.save(p)
         txt = subprocess.run(['tesseract', p, '-', '-l', 'fra+eng', '--psm', '7'], capture_output=True, text=True).stdout.strip()
         boxes.append({'id': i, 'box': [x0, y0, x1, y1], 'ocr': txt})
     json.dump(boxes, open(os.path.join(WORK, name + '.boxes.json'), 'w'), ensure_ascii=False, indent=1)

@@ -23,6 +23,7 @@ FIGS = '/home/user/learndbtlabs/apps/web/public/bootcamp/figs'
 WORK, OUT = os.path.join(HERE, 'work'), os.path.join(HERE, 'out')
 FONT = os.path.join(HERE, 'font', 'Virgil.ttf')
 FALLBACK = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+SANS = FALLBACK
 os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 
 
@@ -111,6 +112,80 @@ def draw_text(d, cx, cy, s, size, color, img=None):
     d._image.paste(solid, (x0, y0), small)
 
 
+
+def text_mask(s, size, sans=False):
+    """Anti-aliased mask of a text line (4x supersampled), origin at (4, 4). sans: the web page font (captures)."""
+    S = 4; fnt = (lambda c, z: ImageFont.truetype(SANS, z)) if sans else char_font
+    w = sum(fnt(c, size * S).getlength(c) for c in s); asc, desc = fnt('A', size * S).getmetrics()
+    layer = Image.new('L', (int(w) + 8 * S, asc + desc + 8 * S), 0); ld = ImageDraw.Draw(layer); x = 4 * S
+    for c in s:
+        f = fnt(c, size * S); ld.text((x, 4 * S), c, fill=255, font=f); x += f.getlength(c)
+    small = layer.resize((max(1, layer.width // S), max(1, layer.height // S)), Image.LANCZOS)
+    bb = small.getbbox() or (0, 0, small.width, small.height)
+    return small.crop(bb)
+
+
+def ring_bg(a, x0, y0, x1, y1):
+    H, W = a.shape[:2]
+    ring = np.concatenate([a[max(0, y0 - 2), x0:x1], a[min(H - 1, y1 + 1), x0:x1], a[y0:y1, max(0, x0 - 2)], a[y0:y1, min(W - 1, x1 + 1)]])
+    vals, counts = np.unique(ring, axis=0, return_counts=True); return tuple(int(v) for v in vals[counts.argmax()])
+
+
+def to_rgb(c):
+    return c if isinstance(c, tuple) else tuple(int(c.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def apply_patches(a, img, spec):
+    """'erase': boxes painted with the colour around them. 'patch': a box erased, then new text drawn in it
+    (light-on-dark titles, rotated labels, lines the detector missed)."""
+    for x0, y0, x1, y1 in spec.get('erase', []):
+        bg = ring_bg(a, x0, y0, x1, y1); ImageDraw.Draw(img).rectangle([x0, y0, x1 - 1, y1 - 1], fill=bg)
+    for p in spec.get('patch', []):
+        x0, y0, x1, y1 = p['box']; rot = int(p.get('rotate', 0))
+        bg = to_rgb(p['bg']) if 'bg' in p else ring_bg(a, x0, y0, x1, y1)
+        if 'color' in p: color = to_rgb(p['color'])
+        else:
+            reg = a[y0:y1, x0:x1].reshape(-1, 3); dist = np.abs(reg - np.array(bg)).sum(1)
+            far = reg[dist >= np.percentile(dist, 90)] if len(reg) else np.array([[29, 35, 48]])
+            color = tuple(int(v) for v in np.median(far, 0))
+        ImageDraw.Draw(img).rectangle([x0, y0, x1 - 1, y1 - 1], fill=bg)
+        if not p.get('text', '').strip(): continue
+        along, across = ((x1 - x0), (y1 - y0)) if rot % 180 == 0 else ((y1 - y0), (x1 - x0))
+        size = p.get('size') or max(9, round(across * 0.95))
+        sans = p.get('font') == 'sans'
+        while size > 8 and text_mask(p['text'], size, sans).width > along - 4: size -= 1
+        m = text_mask(p['text'], size, sans)
+        if rot: m = m.rotate(rot, expand=True, resample=Image.BICUBIC)
+        if p.get('align') == 'left' and rot == 0: px = x0 + 2
+        else: px = round((x0 + x1) / 2 - m.width / 2)
+        py = round((y0 + y1) / 2 - m.height / 2) + int(p.get('dy', 0))
+        img.paste(Image.new('RGB', m.size, color), (px + int(p.get('dx', 0)), py), m)
+
+
+def light(name):
+    """Light text on a dark fill (e.g. white titles on dark blue): candidate line boxes, ids L0, L1…"""
+    a = load(name); lum = a @ np.array([0.299, 0.587, 0.114])
+    darkfill = ndimage.binary_closing(lum < 150, structure=np.ones((5, 5)), iterations=3)
+    m = (lum > 200) & ndimage.binary_erosion(darkfill | (lum > 200), iterations=1) & ndimage.binary_dilation(lum < 150, iterations=3)
+    lab, n = ndimage.label(m, structure=np.ones((3, 3))); glyphs = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if 3 <= h <= 26 and w <= 40 and (lab[sl] == i + 1).sum() >= 4:
+            glyphs.append([sl[1].start, sl[0].start, sl[1].stop, sl[0].stop])
+    lines = []
+    for g in sorted(glyphs, key=lambda g: g[0]):
+        for L in lines:
+            if abs((L[1] + L[3]) / 2 - (g[1] + g[3]) / 2) < 7 and -2 <= g[0] - L[2] <= 12:
+                L[0], L[1], L[2], L[3] = min(L[0], g[0]), min(L[1], g[1]), max(L[2], g[2]), max(L[3], g[3]); L[4] += 1; break
+        else: lines.append(g + [1])
+    lines = [L for L in lines if L[4] >= 3]
+    im = Image.fromarray(a.astype('uint8')).resize((a.shape[1] * 2, a.shape[0] * 2)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FALLBACK, 18)
+    for i, (x0, y0, x1, y1, k) in enumerate(lines):
+        print(f'L{i}', [x0 - 2, y0 - 2, x1 + 2, y1 + 2], k, 'glyphs')
+        d.rectangle([x0 * 2 - 4, y0 * 2 - 4, x1 * 2 + 4, y1 * 2 + 4], outline=(255, 0, 200), width=2); d.text((x0 * 2, y0 * 2 - 24), f'L{i}', fill=(255, 0, 200), font=f)
+    im.save(os.path.join(WORK, name + '.light.png'))
+
+
 def render(name):
     spec = json.load(open(os.path.join(WORK, name + '.en.json'), encoding='utf-8'))
     out = os.path.join(OUT, name + '.png')
@@ -161,6 +236,7 @@ def render(name):
         draw_text(d, (x0 + x1) / 2, origin, text, size, color)
     for t in spec.get('add', []):
         draw_text(d, t['x'], t['y'] - t.get('size', 15) * 0.6, t['text'], t.get('size', 15), t.get('color', '#1d2330'))
+    apply_patches(a, img, spec)
     img.save(out)
     cmp_ = Image.new('RGB', (W, H * 2 + 10), 'white'); cmp_.paste(Image.fromarray(a.astype('uint8')), (0, 0)); cmp_.paste(img, (0, H + 10))
     cmp_.save(os.path.join(WORK, name + '.compare.png'))
@@ -168,4 +244,4 @@ def render(name):
 
 
 if __name__ == '__main__':
-    {'detect': detect, 'render': render}[sys.argv[1]](sys.argv[2])
+    {'detect': detect, 'render': render, 'light': light}[sys.argv[1]](sys.argv[2])

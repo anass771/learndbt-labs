@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
+import PromoVideo from '../../components/PromoVideo';
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
 import { LandingHeader, LandingFooter, Shot } from './LandingChrome';
@@ -22,6 +23,7 @@ export default function Demo() {
         <h1>{tx('The whole platform, {0}', <em>{t('screen by screen.')}</em>)}</h1>
         <p>{t('This is what you find when you sign in: {0} features, shown with real screenshots. The SQL Bootcamp is optional.', total)}</p>
       </div>
+      <div className="l-wrap" style={{ marginBottom: 32 }}><PromoVideo /></div>
       <nav className="toc" aria-label={t('Guided tour')}><div className="l-wrap">
         {DEMO.map((g, i) => <a key={g.title} href={`#g${i}`}>{t(g.title)}</a>)}
       </div></nav>

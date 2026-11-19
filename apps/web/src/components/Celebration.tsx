@@ -18,7 +18,8 @@ export interface CelebrationData {
 type Listener = (c: CelebrationData[], badges: BadgeData[]) => void;
 const listeners = new Set<Listener>();
 /** Shows the congratulations (and the badges earned with them); badges alone are announced with a toast. */
-export const celebrate = (list?: CelebrationData[] | null, badges?: BadgeData[] | null) => {
+export const celebrate = (all?: CelebrationData[] | null, badges?: BadgeData[] | null) => {
+  const list = all?.filter((c) => c.kind !== 'lesson');   // finishing a lesson shows nothing; the chapter, lab, etc. still do
   if (list?.length || badges?.length) listeners.forEach((l) => l(list ?? [], badges ?? []));
 };
 
@@ -97,9 +98,12 @@ function pickGif(c: CelebrationData) {
 }
 const gifUrl = (g: Gif) => (g.file ? `/celebrations/${g.file}` : `https://media.giphy.com/media/${g.id}/giphy.gif`);
 
+/** The animated GIF is kept for the big moments: a finished lab, a finished chapter (module) and above. Lessons and quizzes get the emoji only. */
+const GIF_KINDS = new Set<CelebrationData['kind']>(['lab', 'capstone', 'module', 'phase', 'plan']);
+
 function Sticker({ c, emoji }: { c: CelebrationData; emoji: string }) {
   const [gif] = useState(() => pickGif(c));
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>(GIF_KINDS.has(c.kind) ? 'loading' : 'failed');
   return (
     <div className="celebration-sticker">
       {state !== 'ready' && <div className="celebration-emoji" aria-hidden="true">{emoji}</div>}

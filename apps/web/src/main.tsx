@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import '@fontsource/jetbrains-mono/400.css';
@@ -45,6 +45,7 @@ import AdminRequests from './pages/admin/Requests';
 import { AdminLearnerDetail, AdminLearners } from './pages/admin/Learners';
 import AdminCohorts from './pages/admin/Cohorts';
 import AdminAudit from './pages/admin/Audit';
+import AdminVisits from './pages/admin/Visits';
 import AdminEmails from './pages/admin/Emails';
 import AdminWorkspaces from './pages/admin/Workspaces';
 import AdminDiscussions from './pages/admin/Discussions';
@@ -69,9 +70,21 @@ function RequireAuth({ children, admin, session = true }: { children: ReactNode;
   return <>{children}</>;
 }
 
+/** Records each page shown (public pages and the app; not the admin portal) for the admin "Visits" page. */
+function PageTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return;
+    fetch('/api/track', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: true,
+      body: JSON.stringify({ path: pathname, referrer: document.referrer }) }).catch(() => { /* statistics only */ });
+  }, [pathname]);
+  return null;
+}
+
 function App() {
   return (
     <Suspense fallback={<Loading />}>
+      <PageTracker />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/paths" element={<PathsPage />} />
@@ -120,6 +133,7 @@ function App() {
           <Route path="learners/:id" element={<AdminLearnerDetail />} />
           <Route path="cohorts" element={<AdminCohorts />} />
           <Route path="audit" element={<AdminAudit />} />
+          <Route path="visits" element={<AdminVisits />} />
           <Route path="emails" element={<AdminEmails />} />
           <Route path="workspaces" element={<AdminWorkspaces />} />
           <Route path="discussions" element={<AdminDiscussions />} />

@@ -491,3 +491,22 @@ CREATE TABLE IF NOT EXISTS highlights (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_highlights_user ON highlights(user_id, lesson_id);
+
+-- Page views of the whole site (public pages and the app), for the admin "Visits" page. visitor_id is a random id in
+-- a first-party cookie (ldl_vid) that recognises a browser between visits; the IP address is stored truncated
+-- (IPv4 /24, IPv6 /48). Bots are not recorded. Rows older than 180 days are deleted.
+CREATE TABLE IF NOT EXISTS page_views (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  visitor_id TEXT NOT NULL,
+  user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  path       TEXT NOT NULL,
+  referrer   TEXT,
+  ip         TEXT,
+  device     TEXT,
+  browser    TEXT,
+  os         TEXT,
+  lang       TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_page_views_created ON page_views(created_at);
+CREATE INDEX IF NOT EXISTS idx_page_views_visitor ON page_views(visitor_id, created_at);

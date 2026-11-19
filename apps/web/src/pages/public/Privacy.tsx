@@ -20,6 +20,7 @@ export default function Privacy() {
             <li>{tx('{0}: name, email, company or school, job title, motivation, preferred language.', <strong>{t('Account')}</strong>)}</li>
             <li>{tx('{0}: chosen plan, lessons completed, lab results, quiz and mock exam answers, notes, time spent and activity.', <strong>{t('Training')}</strong>)}</li>
             <li>{tx('{0}: the files you create in your VS Code workspace and their version history.', <strong>{t('Your environment')}</strong>)}</li>
+            <li>{tx('{0}: the pages you open, when, your browser and type of device, the site you came from and your IP address without its last part. A cookie ({1}) recognises your browser between visits. Kept 6 months, seen only by the administrators.', <strong>{t('Visits')}</strong>, <code>ldl_vid</code>)}</li>
           </ul>
           <h2>{t('Why')}</h2>
           <p>{t('To review your access request, provide the training, follow your progress and prepare you for the certification. Administrators and trainers of the platform can see your progress and, to help you, open your environment — every such access is recorded and visible in your activity.')}</p>

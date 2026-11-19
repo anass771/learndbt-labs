@@ -14,6 +14,7 @@ const PEOPLE: NavItem[] = [
   ['', 'dashboard', t('Dashboard'), ['admin', 'trainer']],
   ['requests', 'inbox', t('Access requests'), ['admin']],
   ['learners', 'users', t('Learners'), ['admin', 'trainer']],
+  ['visits', 'eye', t('Visits'), ['admin']],
   ['cohorts', 'group', t('Cohorts'), ['admin', 'trainer']],
   ['discussions', 'chat', t('Discussions'), ['admin', 'trainer']],
   ['feedback', 'star', t('Feedback'), ['admin', 'trainer']],

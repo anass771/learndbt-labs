@@ -10,6 +10,7 @@ import { learningRoutes } from './routes/learning.js';
 import { assessmentRoutes } from './routes/assessment.js';
 import { labRoutes } from './routes/labs.js';
 import { adminRoutes } from './routes/admin.js';
+import { visitRoutes } from './routes/visits.js';
 import { practiceRoutes } from './routes/practice.js';
 import { portalRoutes } from './routes/portal.js';
 import { discussionRoutes } from './routes/discussions.js';
@@ -68,6 +69,7 @@ export function buildApp(db: Db, opts: { logger?: boolean } = {}) {
     feedbackRoutes(scope, db);
     practiceRoutes(scope, db);
     adminRoutes(scope, db);
+    visitRoutes(scope, db);
   });
 
   app.setErrorHandler((err: any, _req, reply) => {

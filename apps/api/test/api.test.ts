@@ -418,6 +418,44 @@ describe('learning journey', () => {
   });
 });
 
+describe('visits', () => {
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+  const track = (payload: unknown, headers: Record<string, string> = {}) =>
+    app.inject({ method: 'POST', url: '/api/track', payload: payload as any, headers: { 'content-type': 'application/json', 'user-agent': UA, ...headers } });
+  it('records a page view with a visitor cookie, a truncated IP and only the referrer host', async () => {
+    const r = await track({ path: '/paths?utm=x', referrer: 'https://www.linkedin.com/feed/update/123?u=me' });
+    assert.equal(r.statusCode, 204);
+    const cookie = String(r.headers['set-cookie']).split(';')[0];
+    assert.match(cookie, /^ldl_vid=[a-f0-9]{32}$/);
+    const row = db.get('SELECT * FROM page_views ORDER BY id DESC LIMIT 1') as any;
+    assert.equal(row.path, '/paths'); assert.equal(row.referrer, 'linkedin.com'); assert.equal(row.browser, 'Chrome'); assert.equal(row.os, 'Windows');
+    assert.ok(!row.ip || /\.0$|::$/.test(row.ip), row.ip);
+    // The same browser keeps its id; a reload within 10 s counts once.
+    await track({ path: '/paths' }, { cookie }); await track({ path: '/demo' }, { cookie });
+    assert.equal((db.get('SELECT COUNT(*) n FROM page_views WHERE visitor_id = ?', cookie.split('=')[1]) as any).n, 2);
+  });
+  it('ignores bots, admin pages and bad paths', async () => {
+    const n = () => (db.get('SELECT COUNT(*) n FROM page_views') as any).n;
+    const before = n();
+    await track({ path: '/' }, { 'user-agent': 'Googlebot/2.1' }); await track({ path: '/admin/learners' }); await track({ path: 'javascript:x' });
+    assert.equal(n(), before);
+  });
+  it('shows visits to admins only, with the account of signed-in visitors', async () => {
+    const learner = await login('demo@learndbt.dev', 'demo1234');
+    await learner('POST', '/api/track', { path: '/app' }, { 'user-agent': UA });
+    assert.equal((await learner('GET', '/api/admin/visits')).statusCode, 403);
+    const admin = await login('admin@learndbt.dev', 'admin1234');
+    const v = (await admin('GET', '/api/admin/visits?days=7')).json();
+    assert.ok(v.totals.visitors >= 2 && v.totals.views >= 3);
+    const demo = v.visitors.find((x: any) => x.email === 'demo@learndbt.dev');
+    assert.ok(demo, 'the signed-in learner is named');
+    assert.ok(v.pages.some((p: any) => p.path === '/paths'));
+    const path = (await admin('GET', `/api/admin/visits/${demo.id}`)).json();
+    assert.equal(path.views[0].path, '/app');
+    assert.equal((await admin('GET', '/api/admin/visits/not-an-id')).statusCode, 400);
+  });
+});
+
 describe('admin', () => {
   it('is forbidden to learners', async () => {
     const as = await login('demo@learndbt.dev', 'demo1234');

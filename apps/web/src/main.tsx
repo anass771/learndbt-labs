@@ -76,7 +76,7 @@ function PageTracker() {
   useEffect(() => {
     if (pathname.startsWith('/admin')) return;
     fetch('/api/track', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: true,
-      body: JSON.stringify({ path: pathname, referrer: document.referrer }) }).catch(() => { /* statistics only */ });
+      body: JSON.stringify({ path: pathname, referrer: document.referrer, screen: `${window.screen.width}x${window.screen.height}` }) }).catch(() => { /* statistics only */ });
   }, [pathname]);
   return null;
 }

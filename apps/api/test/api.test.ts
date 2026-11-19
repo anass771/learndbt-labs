@@ -434,6 +434,10 @@ describe('visits', () => {
     await track({ path: '/paths' }, { cookie }); await track({ path: '/demo' }, { cookie });
     assert.equal((db.get('SELECT COUNT(*) n FROM page_views WHERE visitor_id = ?', cookie.split('=')[1]) as any).n, 2);
   });
+  it('finds the country of an IP address locally', async () => {
+    const { countryOf } = await import('../src/services/visits.js');
+    assert.equal(countryOf('8.8.8.8'), 'US'); assert.equal(countryOf('90.84.1.1'), 'FR'); assert.equal(countryOf('127.0.0.1'), null);
+  });
   it('ignores bots, admin pages and bad paths', async () => {
     const n = () => (db.get('SELECT COUNT(*) n FROM page_views') as any).n;
     const before = n();
@@ -447,8 +451,10 @@ describe('visits', () => {
     const admin = await login('admin@learndbt.dev', 'admin1234');
     const v = (await admin('GET', '/api/admin/visits?days=7')).json();
     assert.ok(v.totals.visitors >= 2 && v.totals.views >= 3);
-    const demo = v.visitors.find((x: any) => x.email === 'demo@learndbt.dev');
+    const demo = v.visitors.find((x: any) => x.user?.email === 'demo@learndbt.dev');
     assert.ok(demo, 'the signed-in learner is named');
+    assert.equal(demo.user.name.length > 0, true); assert.equal(demo.visits, 1); assert.ok(demo.seconds >= 30);
+    assert.equal(demo.landing.path, '/app');
     assert.ok(v.pages.some((p: any) => p.path === '/paths'));
     const path = (await admin('GET', `/api/admin/visits/${demo.id}`)).json();
     assert.equal(path.views[0].path, '/app');

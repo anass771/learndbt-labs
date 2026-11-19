@@ -1,4 +1,18 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { Reader } from 'mmdb-lib';
 import type { Db } from '../db.js';
+
+/** Country of an IP address, read from a local database (geo-whois-asn-country, CC0 / NRO data): nothing leaves the server. */
+let reader: Reader<any> | null | undefined;
+export function countryOf(ip: string | undefined) {
+  if (!ip) return null;
+  if (reader === undefined) {
+    try { reader = new Reader(fs.readFileSync(createRequire(import.meta.url).resolve('@ip-location-db/geo-whois-asn-country-mmdb/geo-whois-asn-country.mmdb'))); }
+    catch { reader = null; }
+  }
+  try { return reader?.get(ip.replace(/^::ffff:/, ''))?.country_code ?? null; } catch { return null; }
+}
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|curl|wget|python-requests|httpclient|monitor|uptime/i;
 
@@ -35,13 +49,15 @@ export function referrerHost(ref: unknown, ownHost: string | undefined) {
 }
 
 let inserts = 0;
-export function recordView(db: Db, v: { visitor: string; userId: number | null; path: string; referrer: string | null; ip: string | null; ua: string; lang: string | null }) {
+export function recordView(db: Db, v: { visitor: string; userId: number | null; path: string; referrer: string | null; ip: string | null; ua: string; lang: string | null; country?: string | null; screen?: string | null }) {
   // The same browser reloading the same page within 10 seconds counts once.
   const dup = db.get("SELECT 1 FROM page_views WHERE visitor_id = ? AND path = ? AND created_at > datetime('now', '-10 seconds')", v.visitor, v.path);
   if (dup) return false;
   const { device, browser, os } = parseAgent(v.ua);
-  db.run('INSERT INTO page_views (visitor_id, user_id, path, referrer, ip, device, browser, os, lang) VALUES (?,?,?,?,?,?,?,?,?)',
-    v.visitor, v.userId, v.path, v.referrer, v.ip, device, browser, os, v.lang);
+  db.run('INSERT INTO page_views (visitor_id, user_id, path, referrer, ip, device, browser, os, lang, country, screen) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    v.visitor, v.userId, v.path, v.referrer, v.ip, device, browser, os, v.lang, v.country ?? null, v.screen ?? null);
+  // A visitor who signs in later: their earlier anonymous pages are theirs too.
+  if (v.userId) db.run('UPDATE page_views SET user_id = ? WHERE visitor_id = ? AND user_id IS NULL', v.userId, v.visitor);
   if (++inserts % 500 === 1) db.run("DELETE FROM page_views WHERE created_at < datetime('now', '-180 days')");
   return true;
 }

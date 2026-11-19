@@ -41,6 +41,8 @@ export class Db {
     addTo('questions', 'extra', "TEXT NOT NULL DEFAULT '{}'");
     addTo('mock_exams', 'question_ids', 'TEXT');
     addTo('lessons', 'checkpoints', "TEXT NOT NULL DEFAULT '[]'");
+    addTo('page_views', 'country', 'TEXT');   // ISO code, from the visitor's IP (local database, nothing sent outside)
+    addTo('page_views', 'screen', 'TEXT');    // e.g. 1920x1080
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

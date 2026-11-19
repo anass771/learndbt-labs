@@ -506,6 +506,8 @@ CREATE TABLE IF NOT EXISTS page_views (
   browser    TEXT,
   os         TEXT,
   lang       TEXT,
+  country    TEXT,
+  screen     TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_page_views_created ON page_views(created_at);

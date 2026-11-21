@@ -11,7 +11,7 @@ import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../compo
 
 import { tx } from '../i18n/tx';
 import { getLocale, t, tn } from '../i18n';
-import { lessonVideo } from '../lib/lessonVideos';
+import { lessonVideos } from '../lib/lessonVideos';
 // Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
 // chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
 // side column shrinks to its chips and the lesson takes the room (wider reading width).
@@ -124,17 +124,7 @@ export default function LessonPage() {
           <Eyebrow tone="primary">{tx('{0} · {1} min', d.lesson.kind === 'demo' ? t('Demonstration') : t('Lesson'), d.lesson.minutes)}</Eyebrow>
           <h1 className="title-xl">{d.lesson.title}</h1>
         </div>
-        {(() => {
-          const video = lessonVideo(id!, getLocale());
-          return video && (
-            <figure className="lesson-video" key={video.src}>
-              {/* No download button, no "Save video as…" menu, no picture-in-picture: the video stays in the lesson. */}
-              <video controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback
-                onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)} />
-              <figcaption><Icon name="play" size={14} /> {tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
-            </figure>
-          );
-        })()}
+        <LessonVideos key={id} lessonId={id!} />
         <LessonSteps lessonId={id!} body={d.lesson.body_md} checkpoints={d.checkpoints ?? []} open={!!focus || toPractice} focus={focus} finish={
           <div className="row" style={{ maxWidth: 'var(--reading-max)', marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
             {idx > 0 && <Link className="btn btn-secondary" to={`/app/lessons/${d.siblings[idx - 1].id}`}><Icon name="back" size={16} /> {t('Previous lesson')}</Link>}
@@ -195,5 +185,31 @@ export default function LessonPage() {
       </aside>
     </div>
     </div>
+  );
+}
+
+/** The lesson's explanation videos: one player, and when there are several, the list to switch between them. */
+function LessonVideos({ lessonId }: { lessonId: string }) {
+  const videos = lessonVideos(lessonId, getLocale());
+  const [i, setI] = useState(0);
+  const video = videos[i];
+  if (!video) return null;
+  return (
+    <figure className="lesson-video">
+      {/* No download button, no "Save video as…" menu, no picture-in-picture: the video stays in the lesson. */}
+      <video key={video.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback
+        onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)}
+        onEnded={() => { if (i < videos.length - 1) setI(i + 1); }} />
+      <figcaption><Icon name="play" size={14} /> {videos.length > 1 ? tx('Video {0}/{1} · {2} · {3}', i + 1, videos.length, video.title, video.minutes) : tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
+      {videos.length > 1 && (
+        <div className="row wrap" style={{ gap: 8, marginTop: 8 }} role="tablist" aria-label={t('Videos of this lesson')}>
+          {videos.map((v, k) => (
+            <button key={v.src} role="tab" aria-selected={k === i} className={`btn btn-sm ${k === i ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setI(k)}>
+              {k + 1}. {v.title} · {v.minutes}
+            </button>
+          ))}
+        </div>
+      )}
+    </figure>
   );
 }

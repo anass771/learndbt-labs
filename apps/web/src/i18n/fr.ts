@@ -1719,4 +1719,6 @@ export const FR: Record<string, string> = {
   "Time": "Temps",
   "Entry → last page": "Entrée → dernière page",
   "Country from the IP address, with a local database (data: {0}, CC BY 4.0). Nothing is sent to another service.": "Pays déduit de l'adresse IP avec une base locale (données : {0}, CC BY 4.0). Rien n'est envoyé à un autre service.",
+  "Video {0}/{1} · {2} · {3}": "Vidéo {0}/{1} · {2} · {3}",
+  "Videos of this lesson": "Vidéos de cette leçon",
 };

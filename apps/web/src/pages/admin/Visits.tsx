@@ -205,7 +205,7 @@ export default function AdminVisits() {
               <input className="input" placeholder={t('Visited page (name or path)')} value={f.page} onChange={set('page')} aria-label={t('Visited page')} />
               <input className="input" placeholder={t('Entry page')} value={f.entry} onChange={set('entry')} aria-label={t('Entry page')} />
               <input className="input" placeholder={t('Last page')} value={f.exit} onChange={set('exit')} aria-label={t('Last page')} />
-              <div className="row" style={{ gap: 6 }}><label className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{t('Between')}</label>
+              <div className="row" style={{ gap: 6, gridColumn: 'span 2' }}><label className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{t('Between')}</label>
                 <input type="date" className="input" value={f.from} onChange={set('from')} aria-label={t('From')} />
                 <input type="date" className="input" value={f.to} onChange={set('to')} aria-label={t('To')} /></div>
               <input type="number" min={1} className="input" placeholder={t('At least … visits')} value={f.minVisits} onChange={set('minVisits')} aria-label={t('Minimum visits')} />
@@ -237,7 +237,7 @@ export default function AdminVisits() {
               ))}</tbody>
             </table>
           </div>
-          <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{tx('Country from the IP address, with a local database (data: {0}, CC BY 4.0). Nothing is sent to another service.', <a href="https://www.nro.net" target="_blank" rel="noopener noreferrer">nro.net</a>)}</p>
+          <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>{tx('Country from the IP address, with a local database: {0} (CC BY 4.0). Nothing is sent to another service.', <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>)}</p>
         </>
       )}
     </div>

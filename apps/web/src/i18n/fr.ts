@@ -1742,4 +1742,5 @@ export const FR: Record<string, string> = {
   "Minimum time": "Temps minimum",
   "To": "Au",
   "{0} visitor(s) have an internal network address: their real address does not reach the server, so their country is unknown. Check the proxy settings (TRUST_PROXY).": "{0} visiteur(s) ont une adresse de réseau interne : leur vraie adresse n'arrive pas au serveur, donc leur pays est inconnu. Vérifie les réglages du proxy (TRUST_PROXY).",
+  "Country from the IP address, with a local database: {0} (CC BY 4.0). Nothing is sent to another service.": "Pays déduit de l’adresse IP avec une base locale : {0} (CC BY 4.0). Rien n’est envoyé à un autre service.",
 };

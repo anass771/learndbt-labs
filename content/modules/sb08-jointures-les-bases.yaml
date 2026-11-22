@@ -552,5 +552,199 @@ lessons:
       9. **Pourquoi SQL renvoie-t-il une erreur avec** `SELECT id FROM customers INNER JOIN orders ON ...` **si les deux tables ont une colonne** `id` **?** Réponse : la colonne est ambiguë, SQL ne sait pas de quelle table elle vient. Il faut la préfixer : `customers.id` ou, avec un alias, `c.id`.
 
       10. **Tu veux ajouter à chaque client le code postal de son pays, stocké dans une table de référence, sans perdre aucun client. Quelle jointure ?** Réponse : un `LEFT JOIN`, avec la table des clients dans le `FROM`. C'est un cas d'enrichissement de données.
-quiz: null
+quiz:
+  id: "sb08-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb08-q01"
+      type: "single"
+      prompt: "Tu veux afficher les commandes de l'année sous celles de l'archive, qui ont exactement les mêmes colonnes. Quelle méthode utilises-tu ?"
+      options:
+        - "Un opérateur ensembliste, car on empile des lignes"
+        - "Un `INNER JOIN`, car les deux tables ont les mêmes colonnes"
+        - "Un `LEFT JOIN`, pour ne perdre aucune commande"
+        - "Un `FULL JOIN`, pour garder les deux tables en entier"
+      answer:
+        - 0
+      explanation: "Empiler des lignes de même structure, c'est le rôle des opérateurs ensemblistes : le résultat devient plus long. Une jointure accole des colonnes grâce à une clé : le résultat devient plus large, ce n'est pas ce qu'on veut ici."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q02"
+      type: "single"
+      prompt: "Avec les tables du cours (5 clients ; commandes 1001 à 1004 des clients 1, 2, 3 et 6), combien de lignes renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT c.id, c.first_name, o.order_id
+
+        FROM customers AS c
+
+        LEFT JOIN orders AS o
+
+        \    ON c.id = o.customer_id
+
+        ```"
+      options:
+        - "5"
+        - "3"
+        - "4"
+        - "6"
+      answer:
+        - 0
+      explanation: "La `LEFT JOIN` garde tous les clients de la table de gauche : Maria, John et Georg avec leur commande, Martin et Peter avec `NULL` dans `order_id`. La commande 1004, sans client, reste dehors. 3 serait le résultat de l'`INNER JOIN`, 6 celui du `FULL JOIN`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q03"
+      type: "single"
+      prompt: "Un collègue veut tous les clients et écrit :
+
+
+        ```sql
+
+        SELECT c.id, c.first_name, o.order_id
+
+        FROM orders AS o
+
+        LEFT JOIN customers AS c
+
+        \    ON c.id = o.customer_id
+
+        ```
+
+
+        Qu'obtient-il ?"
+      options:
+        - "Les 4 commandes ; Martin et Peter manquent, et la commande 1004 a `NULL` côté client"
+        - "Les 5 clients, comme prévu"
+        - "Une erreur, car `orders` doit être à droite"
+        - "Les 3 correspondances seulement"
+      answer:
+        - 0
+      explanation: "Avec `LEFT JOIN`, c'est la table du `FROM` qui est gardée en entier. Ici, c'est `orders` : on a toutes les commandes et seulement les clients correspondants. Pour avoir tous les clients, il faut partir de `customers`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q04"
+      type: "multiple"
+      prompt: "Pour quels types de jointure l'ordre des tables (`FROM A … JOIN B` ou `FROM B … JOIN A`) ne change-t-il pas les lignes renvoyées ?"
+      options:
+        - "`INNER JOIN`"
+        - "`LEFT JOIN`"
+        - "`RIGHT JOIN`"
+        - "`FULL JOIN`"
+      answer:
+        - 0
+        - 3
+      explanation: "Avec `INNER` et `FULL`, les deux tables ont le même poids : on garde les correspondances seules, ou tout des deux côtés. `LEFT` et `RIGHT` gardent en entier une table précise, donc échanger les tables change le résultat."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q05"
+      type: "fill"
+      prompt: "Si tu écris seulement `JOIN`, sans préciser le type, SQL exécute un \\_\\_\\_ JOIN."
+      answer: []
+      extra:
+        blanks:
+          - - "INNER"
+            - "inner"
+      explanation: "La jointure interne est le type par défaut. Il vaut quand même mieux écrire `INNER JOIN` en entier : la requête se relit sans hésitation."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q06"
+      type: "matching"
+      prompt: "Associe chaque jointure à ce qu'elle garde (A = table du `FROM`, B = table du `JOIN`)."
+      options:
+        - "`INNER JOIN`"
+        - "`LEFT JOIN`"
+        - "`RIGHT JOIN`"
+        - "`FULL JOIN`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "seulement les lignes qui se correspondent"
+          - "tout A, plus les correspondances de B"
+          - "tout B, plus les correspondances de A"
+          - "tout A et tout B"
+      explanation: "Quand une ligne gardée n'a pas de partenaire, les colonnes de l'autre table valent `NULL`. L'`INNER JOIN` n'a jamais ce cas, puisqu'il écarte les lignes sans partenaire."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q07"
+      type: "single"
+      prompt: "Les tables `customers` et `orders` ont toutes deux une colonne `id`. Pourquoi cette requête échoue-t-elle ?
+
+
+        ```sql
+
+        SELECT id
+
+        FROM customers
+
+        INNER JOIN orders
+
+        \    ON customers.id = orders.customer_id
+
+        ```"
+      options:
+        - "La colonne `id` est ambiguë : il faut la préfixer, par exemple `customers.id`"
+        - "Un `INNER JOIN` interdit de sélectionner la clé de jointure"
+        - "Il manque un `WHERE`"
+        - "La condition `ON` doit utiliser des alias"
+      answer:
+        - 0
+      explanation: "SQL ne sait pas de quelle table vient `id` : c'est une erreur de colonne ambiguë. On écrit le nom (ou l'alias) de la table, un point, puis la colonne. Les alias sont pratiques mais pas obligatoires."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q08"
+      type: "single"
+      prompt: "Tu veux ajouter à chaque client le code postal de son pays, stocké dans une petite table de référence, sans perdre aucun client. Quelle requête choisis-tu ?"
+      options:
+        - "`FROM customers` puis `LEFT JOIN` vers la table de référence"
+        - "`FROM` la table de référence puis `LEFT JOIN customers`"
+        - "`FROM customers` puis `INNER JOIN` vers la table de référence"
+        - "Deux requêtes séparées par un point-virgule"
+      answer:
+        - 0
+      explanation: "C'est un cas d'enrichissement : la table principale (les clients) va dans le `FROM` et la jointure gauche la garde en entier. L'`INNER JOIN` perdrait les clients dont le pays manque dans la référence ; partir de la référence garderait les pays, pas les clients."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q09"
+      type: "single"
+      prompt: "Combien de lignes renvoie `customers FULL JOIN orders ON c.id = o.customer_id` sur les tables du cours ?"
+      options:
+        - "6"
+        - "9"
+        - "5"
+        - "20"
+      answer:
+        - 0
+      explanation: "3 paires qui se correspondent, 2 clients sans commande (Martin, Peter) et 1 commande sans client (1004) : 6 lignes. 9 serait l'addition des deux tables sans appariement, 20 le produit 5 × 4 de toutes les combinaisons."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb08-q10"
+      type: "single"
+      prompt: "Quelle écriture donne le même résultat que `FROM customers AS c RIGHT JOIN orders AS o ON c.id = o.customer_id`, sans `RIGHT JOIN` ?"
+      options:
+        - "`FROM orders AS o LEFT JOIN customers AS c ON c.id = o.customer_id`"
+        - "`FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id`"
+        - "`FROM customers AS c LEFT JOIN orders AS o ON o.customer_id = c.id`"
+        - "`FROM orders AS o INNER JOIN customers AS c ON c.id = o.customer_id`"
+      answer:
+        - 0
+      explanation: "Il faut deux changements à la fois : inverser les tables et remplacer `RIGHT` par `LEFT`. Changer seulement le mot-clé redonne tous les clients, et inverser les membres de la condition `ON` ne change rien avec `=`. L'`INNER JOIN` perdrait la commande 1004."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

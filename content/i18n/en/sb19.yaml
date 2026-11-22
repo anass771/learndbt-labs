@@ -1,47 +1,47 @@
 # Translation of sb19 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb19
-from: fr
-to: en
+doc: "sb19"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: d01dec8b62
-    t: 19.1 Principle and syntax of window aggregates
+    h: "d01dec8b62"
+    t: "19.1 Principle and syntax of window aggregates"
   intro/objectives/1:
-    h: 84975b097d
-    t: '19.2 COUNT: counting the rows of a window'
+    h: "84975b097d"
+    t: "19.2 COUNT: counting the rows of a window"
   intro/objectives/2:
-    h: caac07309a
-    t: '19.3 SUM: adding up the values of a window'
+    h: "caac07309a"
+    t: "19.3 SUM: adding up the values of a window"
   intro/objectives/3:
-    h: e634c5927f
-    t: '19.4 AVG: the average in a window'
+    h: "e634c5927f"
+    t: "19.4 AVG: the average in a window"
   intro/objectives/4:
-    h: b41b9c13d0
-    t: '19.5 MIN and MAX: the extremes of a window'
+    h: "b41b9c13d0"
+    t: "19.5 MIN and MAX: the extremes of a window"
   intro/objectives/5:
-    h: fc6b1f9225
-    t: 19.6 Running total and rolling total
+    h: "fc6b1f9225"
+    t: "19.6 Running total and rolling total"
   intro/objectives/6:
-    h: e93080cb72
-    t: 19.7 Moving average and rolling average in SalesDB
+    h: "e93080cb72"
+    t: "19.7 Moving average and rolling average in SalesDB"
   intro/objectives/7:
-    h: 4184524af5
-    t: '19.8 Summary: the window defines the use case'
+    h: "4184524af5"
+    t: "19.8 Summary: the window defines the use case"
   lessons/sb19-s00/body:
-    h: 2d8659a6a1
-    t: 'Window functions fall into three families: **aggregates** (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), **ranking** functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `CUME_DIST`, `PERCENT_RANK`) and **value** functions (`LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE`). This chapter is entirely devoted to the first family. You already know these five functions in their classic version with `GROUP BY`; the goal here is to use them with `OVER()`, which lets you compute a total, an average or an extreme **without losing the row details**. All the demos use the `SalesDB` database (`Sales` schema).
+    h: "2d8659a6a1"
+    t: "Window functions fall into three families: **aggregates** (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), **ranking** functions (`ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `CUME_DIST`, `PERCENT_RANK`) and **value** functions (`LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE`). This chapter is entirely devoted to the first family. You already know these five functions in their classic version with `GROUP BY`; the goal here is to use them with `OVER()`, which lets you compute a total, an average or an extreme **without losing the row details**. All the demos use the `SalesDB` database (`Sales` schema).
 
 
       ![Les trois familles de fonctions de fenêtrage : ce chapitre traite des agrégats.](/bootcamp/figs/int-094.png)
 
 
-      *The three families of window functions: this chapter covers aggregates.*'
+      *The three families of window functions: this chapter covers aggregates.*"
   lessons/sb19-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb19-s01/body:
-    h: 1dfc125455
-    t: '## What does aggregating mean?
+    h: "1dfc125455"
+    t: "## What does aggregating mean?
 
 
       Aggregating means **summarizing several values into a single one**. Take a small monthly sales series: January 20, February 10, March 30, April 5, June 70, July 40. If you ask for the sum, SQL goes through all the rows of the set considered and returns a single number: 175. You could also have asked for the average, the number of rows, the minimum or the maximum: in every case, the result is **a single value** for the whole set.
@@ -53,7 +53,7 @@ units:
       *Aggregating: combining several values into a single summary (here the sum 20 + 10 + 30 + 5 + 70 + 40).*
 
 
-      The "window" version does exactly the same calculation, but instead of squashing the rows into one, it **copies the aggregated value onto each row** of the window. That is the whole difference with `GROUP BY`: you keep the finest level of detail (each order) and, alongside it, you have the level of aggregation you want (the grand total, the total per product…).
+      The \"window\" version does exactly the same calculation, but instead of squashing the rows into one, it **copies the aggregated value onto each row** of the window. That is the whole difference with `GROUP BY`: you keep the finest level of detail (each order) and, alongside it, you have the level of aggregation you want (the grand total, the total per product…).
 
 
       ## The general syntax
@@ -75,7 +75,7 @@ units:
       ```
 
 
-      - **The function name**, then **the expression in parentheses**. The expression is **required**: you cannot write `AVG()`. For `SUM`, `AVG`, `MIN` and `MAX`, it must be **numeric** (it would make no sense to compute the average of the customers'' first names).
+      - **The function name**, then **the expression in parentheses**. The expression is **required**: you cannot write `AVG()`. For `SUM`, `AVG`, `MIN` and `MAX`, it must be **numeric** (it would make no sense to compute the average of the customers' first names).
 
       - `PARTITION BY`: optional. Without it, the window is the entire table.
 
@@ -84,7 +84,7 @@ units:
       - **The frame clause**: optional, usable only with an `ORDER BY`.
 
 
-      Consequence: the window definition can be **completely empty**. `SUM(Sales) OVER ()` is perfectly valid and means "the sum over all the rows".
+      Consequence: the window definition can be **completely empty**. `SUM(Sales) OVER ()` is perfectly valid and means \"the sum over all the rows\".
 
 
       | Function | What it returns in the window | Accepted expression type | PARTITION BY | ORDER BY | Frame |
@@ -109,65 +109,1342 @@ units:
       > Only `COUNT` accepts any column type. For the other four, you need a column of numbers. For all five, everything inside `OVER(...)` is optional.
 
 
-      The rest of the chapter takes the functions one by one: first the mechanism on a small example ("Caps" and "Gloves" products), then practice in `SalesDB` with concrete use cases.'
+      The rest of the chapter takes the functions one by one: first the mechanism on a small example (\"Caps\" and \"Gloves\" products), then practice in `SalesDB` with concrete use cases."
   lessons/sb19-s01/title:
-    h: d01dec8b62
-    t: 19.1 Principle and syntax of window aggregates
+    h: "d01dec8b62"
+    t: "19.1 Principle and syntax of window aggregates"
   lessons/sb19-s02/body:
-    h: 92acd09350
-    t: "`COUNT` returns **the number of rows present in each window**. It is the function that answers \"how many?\" questions: how many orders per product, per customer, in total…\n\n## The mechanism step by step\n\nLet's start from a tiny table of six orders: three for the Caps product (sales 20, 10, 5) and three for Gloves (30, 70, 40). Question: how many orders are there for each product?\n\n```text\nCOUNT(*) OVER (PARTITION BY Product)\n```\n\n1. **Splitting.** SQL starts by forming the windows according to `PARTITION BY Product`: one Caps partition, one Gloves partition.\n2. **Calculation.** In each partition, it counts the rows: 3 for Caps, 3 for Gloves. The partitions are processed independently of each other.\n3. **Output.** The result of each partition is written on all its rows: you get 3, 3, 3 then 3, 3, 3.\n\n![COUNT() par produit : chaque ligne reçoit le nombre de lignes de sa partition.](/bootcamp/figs/int-096.png)\n\n*COUNT(\\*) per product: each row receives the number of rows in its partition.*\n\n## COUNT(\\*) or COUNT(column): the NULL trap\n\nLet's change the example: the third Gloves sale is unknown (`NULL` instead of 40). Two different questions can then arise.\n\n- **\"How many rows?\"** You write `COUNT(*)`. The star does not look at any particular column: SQL counts the rows, period. The row whose sale is `NULL` does exist, so it is counted. Result: 3 for Caps, 3 for Gloves.\n- **\"How many sales are filled in?\"** You write `COUNT(Sales)`. This time SQL examines the values of the column and **ignores the NULLs**. For Gloves, only 30 and 70 are values: result 2. For Caps, nothing changes: 3.\n\n| Product | Sales | `COUNT(*)` / `COUNT(1)` | `COUNT(Sales)` |\n| --- | --- | --- | --- |\n| Caps | 20 | 3 | 3 |\n| Caps | 10 | 3 | 3 |\n| Caps | 5 | 3 | 3 |\n| Gloves | 30 | 3 | 2 |\n| Gloves | 70 | 3 | 2 |\n| Gloves | *NULL* | 3 (row counted) | 2 (row ignored) |\n\nThere is a third form, which you will often come across in existing code: `COUNT(1)`. It behaves exactly like `COUNT(*)` (the `1` is a constant, never `NULL`, so every row is counted). The instructor sees no noticeable performance difference between the two; he tends to use the star, but it is a matter of preference.\n\n> [!WARNING|Warning]\n>\n> Choose what you put in the parentheses according to the question. `COUNT(*)` counts rows; `COUNT(colonne)` counts non-null values. On a column containing `NULL`s, the two results differ.\n\n## A special feature: COUNT accepts all types\n\nUnlike the other aggregates, `COUNT` works on text, dates, and so on. So you can write `COUNT(Product) OVER (PARTITION BY Product)`: for Caps, you get 3. Be careful, `COUNT` does **not count distinct values**: the three \"Caps\" are three rows, not one.\n\n## Use case 1: overall analysis (the \"big numbers\")\n\n**Task:** find the total number of orders.\n\nWith ten rows, a `SELECT * FROM Sales.Orders` is enough to count them by eye, but on millions of rows you need a function. The classic version:\n\n```sql run\nSELECT COUNT(*) AS TotalOrders\nFROM Sales.Orders\n```\n\n| TotalOrders |\n| --- |\n| 10 |\n\nThis is what is called an **overall analysis**: a few big numbers (number of orders, customers, products, employees) that give an overview of the business and form the basis of any reporting.\n\n**Extension:** also display the details, the `OrderID` and the `OrderDate`. If you simply add these columns to the `SELECT` above, SQL Server rejects the query: you are mixing detail columns and an aggregate without `GROUP BY`. All you need is to add `OVER()` to turn `COUNT` into a window function. Then you add the number of orders **per customer**, which requires partitioning on `CustomerID`:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    CustomerID,\n    COUNT(*) OVER()                        AS TotalOrders,\n    COUNT(*) OVER(PARTITION BY CustomerID) AS OrdersByCustomers\nFROM Sales.Orders\n```\n\n**What SQL does:** for `TotalOrders`, the empty window covers the whole table, hence 10 everywhere. For `OrdersByCustomers`, it forms four partitions (customers 1 to 4) and counts the rows of each.\n\n| OrderID | OrderDate | CustomerID | TotalOrders | OrdersByCustomers |\n| --- | --- | --- | --- | --- |\n| 3 | 2025-01-10 | 1 | 10 | 3 |\n| 4 | 2025-01-20 | 1 | 10 | 3 |\n| 7 | 2025-02-15 | 1 | 10 | 3 |\n| 1 | 2025-01-01 | 2 | 10 | 3 |\n| 5 | 2025-02-01 | 2 | 10 | 3 |\n| 9 | 2025-03-10 | 2 | 10 | 3 |\n| 2 | 2025-01-05 | 3 | 10 | 3 |\n| 6 | 2025-02-05 | 3 | 10 | 3 |\n| 10 | 2025-03-15 | 3 | 10 | 3 |\n| 8 | 2025-02-18 | 4 | 10 | 1 |\n\n(The rows come out grouped by partition; the order within a partition is not guaranteed without a final `ORDER BY`.)\n\n## Use case 2: analysis by category\n\nThe previous result already reads like a small behavior study: three customers placed exactly three orders each, while customer 4 placed only one. This is no longer an overall analysis but a **comparison between categories** (here, the customers). With a single query, you immediately spot the \"atypical\" customer.\n\n## Use case 3: checking for NULLs (data quality)\n\n**Task:** display all the customers with, on each row, the total number of customers, then the number of scores and the number of countries filled in.\n\n```sql run\nSELECT\n    *,\n    COUNT(*)       OVER () AS TotalCustomersStar,\n    COUNT(1)       OVER () AS TotalCustomersOne,\n    COUNT(Score)   OVER () AS TotalScores,\n    COUNT(Country) OVER () AS TotalCountries\nFROM Sales.Customers\n```\n\n| CustomerID | FirstName | LastName | Country | Score | TotalCustomersStar | TotalCustomersOne | TotalScores | TotalCountries |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | 350 | 5 | 5 | 4 | 5 |\n| 2 | Kevin | Brown | USA | 900 | 5 | 5 | 4 | 5 |\n| 3 | Mary | *NULL* | USA | 750 | 5 | 5 | 4 | 5 |\n| 4 | Mark | Schwarz | Germany | 500 | 5 | 5 | 4 | 5 |\n| 5 | Anna | Adams | USA | *NULL* | 5 | 5 | 4 | 5 |\n\n**Reading the result:**\n\n- `COUNT(*)` and `COUNT(1)` both give 5: there are five rows, whatever `NULL`s they contain (Mary's last name, Anna's score). The two columns are identical, which confirms that the two forms are equivalent.\n- `COUNT(Score)` gives 4: Anna's score is `NULL` and is not counted.\n- `COUNT(Country)` gives 5: no missing country.\n\nThe idea to remember: by comparing the number of rows with the number of values in a column, you know **without going through the data** how many `NULL`s it contains. 5 versus 4 for `Score`: one missing score. 5 versus 5 for `Country`: complete column, satisfactory quality. If a column is not supposed to contain blanks, this test immediately flags a problem.\n\n## Use case 4: detecting duplicates\n\nThe data used for analysis is often of poor quality, and one of the most frequent defects is the presence of **duplicates**. Analyzing duplicated data means producing wrong numbers, and therefore wrong decisions. `COUNT` as a window function is the ideal tool to track them down.\n\n**Method:**\n\n1. Identify the table's **primary key** (by looking at the data model). For `Sales.Orders`, it is `OrderID`: each value should be unique.\n2. Count the rows by partitioning **on the primary key**: `COUNT(*) OVER (PARTITION BY OrderID)`.\n3. Interpret: if each partition contains only one row, the result is 1 everywhere and the key is unique. Any value greater than 1 reveals a duplicate.\n\nYou may wonder why you should check, since the `PRIMARY KEY` constraint of the DDL already prevents duplicates. That is true when the constraint exists. But in data analysis, you often import files and extracts into a working database **without** defining these rules: you then have to check for yourself what comes from the source.\n\n**Task:** check whether the `Orders` table contains duplicates.\n\n```sql run\nSELECT\n    OrderID,\n    COUNT(*) OVER (PARTITION BY OrderID) AS CheckPK\nFROM Sales.Orders\n```\n\nResult: ten rows, with `CheckPK = 1` for each. The `Orders` table is clean.\n\n**Same check on** `Sales.OrdersArchive`, a table with the same structure that archives orders from 2024:\n\n```sql run\nSELECT\n    OrderID,\n    COUNT(*) OVER (PARTITION BY OrderID) AS CheckPK\nFROM Sales.OrdersArchive\n```\n\n| OrderID | CheckPK |\n| --- | --- |\n| 1 | 1 |\n| 2 | 1 |\n| 3 | 1 |\n| 4 | **2** |\n| 4 | **2** |\n| 5 | 1 |\n| 6 | **3** |\n| 6 | **3** |\n| 6 | **3** |\n| 7 | 1 |\n\nOrder 4 appears twice and order 6 three times: this goes against the data model. To produce a **list of only the problematic cases**, you put the query in a subquery and filter (you cannot filter directly on a window function in the `WHERE`):\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        *,\n        COUNT(*) OVER (PARTITION BY OrderID) AS CheckDuplicates\n    FROM Sales.OrdersArchive\n) t\nWHERE CheckDuplicates > 1\n```\n\n| OrderID | ProductID | CustomerID | OrderDate | OrderStatus | Sales | CheckDuplicates |\n| --- | --- | --- | --- | --- | --- | --- |\n| 4 | 105 | 1 | 2024-04-20 | Shipped | 60 | 2 |\n| 4 | 105 | 1 | 2024-04-20 | Delivered | 60 | 2 |\n| 6 | 104 | 3 | 2024-05-05 | Delivered | 50 | 3 |\n| 6 | 104 | 3 | 2024-05-05 | Delivered | 50 | 3 |\n| 6 | 101 | 3 | 2024-05-05 | Delivered | 50 | 3 |\n\n(Only a few columns are shown here; the query returns all the columns of the table plus `CheckDuplicates`. Five rows in total, for orders 4 and 6.)\n\n> [!TIP|Tip]\n>\n> The four uses of `COUNT` as a window function to keep in mind: overall analysis, analysis by category, detecting `NULL`s, detecting duplicates. The last one is a reflex to have as soon as you receive a new table."
-  lessons/sb19-s02/title:
-    h: 84975b097d
-    t: '19.2 COUNT: counting the rows of a window'
-  lessons/sb19-s03/body:
-    h: 5b38da53c7
-    t: "`SUM` returns **the sum of the values of each window**. The process is the same as for `COUNT`: splitting into partitions, separate calculation in each one, then copying the result onto each row.\n\n## The mechanism step by step\n\nWith our six orders and `SUM(Sales) OVER (PARTITION BY Product)`:\n\n1. SQL creates the Caps partition and the Gloves partition.\n2. In Caps, it adds 20 + 10 + 5 = 35, without ever looking at the Gloves rows.\n3. In Gloves, it adds 30 + 70 + 40 = 140.\n4. Each row receives the total of its partition: 35, 35, 35, then 140, 140, 140.\n\nIf the last Gloves sale is `NULL`, it is simply **ignored**: the total becomes 30 + 70 = 100. Apart from this behavior with `NULL`s, `SUM` holds no surprises. Two rules, though: the star is not allowed (`SUM(*)` does not exist) and the expression must be numeric (`SUM(Product)` is impossible, these are characters).\n\n![Un agrégat de fenêtrage calcule une valeur par partition, puis la renvoie sur chacune des lignes de cette partition.](/bootcamp/figs/int-097.png)\n\n*A window aggregate computes one value per partition, then returns it on each of the rows of that partition.*\n\n## Demo: grand total and total per product\n\n**Task:** find the total sales across all orders, then the total per product, displaying the order ID and date.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    Sales,\n    ProductID,\n    SUM(Sales) OVER ()                       AS TotalSales,\n    SUM(Sales) OVER (PARTITION BY ProductID) AS SalesByProduct\nFROM Sales.Orders\n```\n\n**Step by step:** `TotalSales` uses an empty window, so the sum of all sales: 10 + 15 + 20 + 60 + 25 + 50 + 30 + 90 + 20 + 60 = 380. This is the \"big number\" of the overall analysis. `SalesByProduct` splits into four partitions (products 101, 102, 104, 105) and adds up within each. The instructor adds `ProductID` to the `SELECT` afterward, because without it the result is unreadable.\n\n| OrderID | OrderDate | Sales | ProductID | TotalSales | SalesByProduct |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | 10 | 101 | 380 | 140 |\n| 3 | 2025-01-10 | 20 | 101 | 380 | 140 |\n| 8 | 2025-02-18 | 90 | 101 | 380 | 140 |\n| 9 | 2025-03-10 | 20 | 101 | 380 | 140 |\n| 2 | 2025-01-05 | 15 | 102 | 380 | 105 |\n| 7 | 2025-02-15 | 30 | 102 | 380 | 105 |\n| 10 | 2025-03-15 | 60 | 102 | 380 | 105 |\n| 5 | 2025-02-01 | 25 | 104 | 380 | 75 |\n| 6 | 2025-02-05 | 50 | 104 | 380 | 75 |\n| 4 | 2025-01-20 | 60 | 105 | 380 | 60 |\n\nReading: product 101 is the \"winner\" (140), 105 the weakest (60). Combined with `PARTITION BY`, `SUM` becomes a tool for **comparing performance** between categories.\n\n## Use case: comparative analysis\n\nA very common use of window aggregates (not just `SUM`) is to **compare the value of the current row with an aggregated value**. Imagine you are on the month of March, with 30 in sales. Depending on the aggregate you compare it with, you answer different questions:\n\n![Analyse comparative : la valeur de la ligne est rapprochée d'un agrégat calculé sur la fenêtre.](/bootcamp/figs/int-098.png)\n\n*Comparative analysis: the row's value is compared with an aggregate computed over the window.*\n\n- Compared with the **total**, the value shows its relative weight: this is **part-to-whole** analysis (\"what share of the whole?\").\n- Compared with the **maximum** or the **minimum**, it is positioned relative to the extremes (the best and the worst month).\n- Compared with the **average**, it tells you whether you are above or below the usual level.\n\n## Demo: each order's share of the total\n\n**Task:** compute the percentage contribution of each order's sales to the total sales.\n\n**Step 1.** Display `OrderID`, `ProductID` and `Sales`: this is the numerator of the formula.\n\n**Step 2.** Add the denominator, the grand total: `SUM(Sales) OVER ()`.\n\n**Step 3.** Write the formula `Sales / SUM(Sales) OVER () * 100`. Surprise: the column only contains **0**s. The reason is the type: `Sales` is an `INT`, and dividing two integers in SQL Server is an **integer division** (10 / 380 gives 0).\n\n**Step 4.** You just need to convert one of the two operands into a decimal number: `CAST(Sales AS FLOAT)`. The percentages appear, but with many decimals.\n\n**Step 5.** Round with `ROUND(…, 2)` to keep only two decimals.\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    Sales,\n    SUM(Sales) OVER () AS TotalSales,\n    ROUND(CAST(Sales AS FLOAT) / SUM(Sales) OVER () * 100, 2) AS PercentageOfTotal\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | Sales | TotalSales | PercentageOfTotal |\n| --- | --- | --- | --- | --- |\n| 1 | 101 | 10 | 380 | 2.63 |\n| 2 | 102 | 15 | 380 | 3.95 |\n| 3 | 101 | 20 | 380 | 5.26 |\n| 4 | 105 | 60 | 380 | 15.79 |\n| 5 | 104 | 25 | 380 | 6.58 |\n| 6 | 104 | 50 | 380 | 13.16 |\n| 7 | 102 | 30 | 380 | 7.89 |\n| 8 | 101 | 90 | 380 | **23.68** |\n| 9 | 101 | 20 | 380 | 5.26 |\n| 10 | 102 | 60 | 380 | 15.79 |\n\nOrder 8 is the largest contributor (nearly a quarter of the revenue). The column adds up to 100% (give or take rounding).\n\n> [!WARNING|Warning]\n>\n> Dividing two integers gives a truncated integer. As soon as a ratio or percentage calculation returns 0, think about the column types and convert one of them (`CAST(… AS FLOAT)` or `DECIMAL`).\n\n> [!TIP|Tip]\n>\n> The query above measures the share of each **order**. For the share of each **product**, you replace the numerator with the product total, `SUM(Sales) OVER (PARTITION BY ProductID)` (a variant suggested in the course script): 101 weighs 36.84%, 102 27.63%, 104 19.74% and 105 15.79%."
-  lessons/sb19-s03/title:
-    h: caac07309a
-    t: '19.3 SUM: adding up the values of a window'
-  lessons/sb19-s04/body:
-    h: bb7df3454d
-    t: "`AVG` returns **the average of the values of each window**: the sum of the values divided by their number.\n\n## The mechanism, and what happens to NULLs\n\nWith `AVG(Sales) OVER (PARTITION BY Product)` on our six complete orders: for Caps, (20 + 10 + 5) / 3 ≈ 11; for Gloves, (30 + 70 + 40) / 3 ≈ 46. Each row receives the average of its partition.\n\nThe tricky point is `NULL`s. If the third Gloves sale is `NULL`, `AVG` removes it **from both the numerator and the denominator**: it computes (30 + 70) / 2 = 50. Mathematically, this is consistent. But is it correct for the business? Suppose that, for the users, a `NULL` sale actually means \"no sale\", so 0, simply recorded as a blank. Then the right average is (30 + 70 + 0) / 3 ≈ 33, and 50 is wrong.\n\nThe solution is to **handle the NULLs before aggregating**. The `COALESCE` function (studied in detail in the chapter on `NULL`s) replaces a `NULL` with a substitute value:\n\n```text\nAVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)\n```\n\nSQL first turns each `NULL` into 0, then computes the average over three rows: 33 for Gloves. Caps, which contained no `NULL`, does not change.\n\n![Même partition, deux moyennes : tout dépend de ce que signifie le NULL pour le métier.](/bootcamp/figs/int-099.png)\n\n*Same partition, two averages: it all depends on what the NULL means for the business.*\n\n> [!WARNING|Warning]\n>\n> Before any aggregation, ask yourself what a `NULL` represents in the column: an unknown value (to exclude) or a zero (to replace). The choice directly changes the result of `AVG`.\n\n## Demo: overall average and average per product\n\n**Task:** find the average sales across all orders and the average per product, with the details of each order.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    Sales,\n    ProductID,\n    AVG(Sales) OVER ()                       AS AvgSales,\n    AVG(Sales) OVER (PARTITION BY ProductID) AS AvgSalesByProduct\nFROM Sales.Orders\n```\n\n**Step by step:** for `AvgSales`, SQL adds up the ten sales (380) and divides by 10: 38. This is again an overall analysis. For `AvgSalesByProduct`, the division is done partition by partition: product 101, 140 / 4 = 35; product 102, 105 / 3 = 35; product 104, 75 / 2; product 105, a single order, so 60. (In the demo, the instructor first forgets the words `PARTITION BY` and gets an error: you do have to write them.)\n\n| OrderID | OrderDate | Sales | ProductID | AvgSales | AvgSalesByProduct |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | 10 | 101 | 38 | 35 |\n| 3 | 2025-01-10 | 20 | 101 | 38 | 35 |\n| 8 | 2025-02-18 | 90 | 101 | 38 | 35 |\n| 9 | 2025-03-10 | 20 | 101 | 38 | 35 |\n| 2 | 2025-01-05 | 15 | 102 | 38 | 35 |\n| 7 | 2025-02-15 | 30 | 102 | 38 | 35 |\n| 10 | 2025-03-15 | 60 | 102 | 38 | 35 |\n| 5 | 2025-02-01 | 25 | 104 | 38 | 37 |\n| 6 | 2025-02-05 | 50 | 104 | 38 | 37 |\n| 4 | 2025-01-20 | 60 | 105 | 38 | 60 |\n\n> [!IDEA|Key takeaway]\n>\n> In SQL Server, the average of an `INT` column is itself an `INT`: 75 / 2 = 37.5 is displayed as **37** (decimal part truncated). For an exact average, convert the column: `AVG(CAST(Sales AS FLOAT))`.\n\n## Demo: handling NULLs before averaging\n\n**Task:** find the average customer score, displaying `CustomerID` and `LastName`.\n\n**Step 1.** Compute `AVG(Score) OVER ()`: you get 625. SQL added up the four known scores (350 + 900 + 750 + 500 = 2,500) and divided by **4**, because Anna's score is `NULL`.\n\n**Step 2.** You then need to check with the business: is a missing score a zero? Let's assume it is. So you replace the `NULL` with 0 using `COALESCE(Score, 0)`, first in a separate column to check the effect (the value only changes where it was blank).\n\n**Step 3.** Copy the average, passing it the corrected column:\n\n```sql run\nSELECT\n    CustomerID,\n    LastName,\n    Score,\n    COALESCE(Score, 0)              AS CustomerScore,\n    AVG(Score) OVER ()              AS AvgScore,\n    AVG(COALESCE(Score, 0)) OVER () AS AvgScoreWithoutNull\nFROM Sales.Customers\n```\n\n| CustomerID | LastName | Score | CustomerScore | AvgScore | AvgScoreWithoutNull |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Goldberg | 350 | 350 | 625 | 500 |\n| 2 | Brown | 900 | 900 | 625 | 500 |\n| 3 | *NULL* | 750 | 750 | 625 | 500 |\n| 4 | Schwarz | 500 | 500 | 625 | 500 |\n| 5 | Adams | *NULL* | 0 | 625 | 500 |\n\n2,500 / 5 = 500: this is the valid average **if and only if** a missing score is worth zero. If, on the other hand, the `NULL` means \"not yet evaluated\", 625 remains the right answer.\n\n## Use case: filtering the rows above the average\n\n**Task:** find all the orders whose amount is above the average sales.\n\n**Step 1.** Display `OrderID`, `ProductID` and `Sales` (the current value), then the overall average `AVG(Sales) OVER ()`, which is 38. You can already see that order 1 (10) is below and order 4 (60) is above.\n\n**Step 2.** All that remains is filtering. But a window function **cannot appear in the** `WHERE`: the filter is applied before the windows are computed. So you have to go through a subquery, then filter outside:\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        OrderID,\n        ProductID,\n        Sales,\n        AVG(Sales) OVER () AS Avg_Sales\n    FROM Sales.Orders\n) t\nWHERE Sales > Avg_Sales\n```\n\n| OrderID | ProductID | Sales | Avg_Sales |\n| --- | --- | --- | --- |\n| 4 | 105 | 60 | 38 |\n| 6 | 104 | 50 | 38 |\n| 8 | 101 | 90 | 38 |\n| 10 | 102 | 60 | 38 |\n\nYou would like to do everything in a single query, but the rule about the `WHERE` forces this detour. This is a classic comparative analysis: positioning each piece of data relative to the average level."
-  lessons/sb19-s04/title:
-    h: e634c5927f
-    t: '19.4 AVG: the average in a window'
-  lessons/sb19-s05/body:
-    h: 0514ac5c00
-    t: "These are two very simple functions, but extremely useful in analysis: `MIN` returns **the smallest value** of each window, `MAX` **the largest**.\n\n## The mechanism step by step\n\nPut `MIN(Sales) OVER (PARTITION BY Product)` and `MAX(Sales) OVER (PARTITION BY Product)` side by side, on data where the last Gloves sale is `NULL`.\n\n1. SQL prepares the two partitions, Caps and Gloves.\n2. **MIN**: in Caps (20, 10, 5), the smallest is 5, copied onto the three rows. In Gloves (30, 70, `NULL`), the `NULL` is ignored: it is **not** considered the smallest value. The minimum is 30.\n3. **MAX**: in Caps, 20; in Gloves, 70.\n\nNow let's go back to the business rule seen with `AVG`: a `NULL` in the sales means 0. If you apply `COALESCE(Sales, 0)` before aggregating, the Gloves maximum does not move (70), but the **minimum becomes 0** instead of 30. Once again, these functions are sensitive to `NULL`s: you have to decide what they mean before computing.\n\n| Product | Sales | `MIN(Sales)` | `MAX(Sales)` | `MIN(COALESCE(Sales,0))` | `MAX(COALESCE(Sales,0))` |\n| --- | --- | --- | --- | --- | --- |\n| Caps | 20 | 5 | 20 | 5 | 20 |\n| Caps | 10 | 5 | 20 | 5 | 20 |\n| Caps | 5 | 5 | 20 | 5 | 20 |\n| Gloves | 30 | 30 | 70 | **0** | 70 |\n| Gloves | 70 | 30 | 70 | **0** | 70 |\n| Gloves | *NULL* | 30 | 70 | **0** | 70 |\n\n## Demo: highest and lowest sale, overall and per product\n\nAs a reminder, the classic version without window functions gives only two numbers:\n\n```sql run\nSELECT\n    MIN(Sales) AS MinSales,\n    MAX(Sales) AS MaxSales\nFROM Sales.Orders\n```\n\n| MinSales | MaxSales |\n| --- | --- |\n| 10 | 90 |\n\n**Task:** display these extremes on each order, at the overall level and then per product.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    Sales,\n    MAX(Sales) OVER ()                       AS HighestSales,\n    MIN(Sales) OVER ()                       AS LowestSales,\n    MAX(Sales) OVER (PARTITION BY ProductID) AS HighestSalesByProduct,\n    MIN(Sales) OVER (PARTITION BY ProductID) AS LowestSalesByProduct\nFROM Sales.Orders\n```\n\n**Step by step:** over the whole table, the highest sale is that of order 8 (90) and the lowest that of order 1 (10). Per product, SQL looks for the extremes separately in each partition.\n\n| OrderID | OrderDate | ProductID | Sales | HighestSales | LowestSales | HighestSalesByProduct | LowestSalesByProduct |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2025-01-01 | 101 | 10 | 90 | 10 | 90 | 10 |\n| 3 | 2025-01-10 | 101 | 20 | 90 | 10 | 90 | 10 |\n| 8 | 2025-02-18 | 101 | 90 | 90 | 10 | 90 | 10 |\n| 9 | 2025-03-10 | 101 | 20 | 90 | 10 | 90 | 10 |\n| 2 | 2025-01-05 | 102 | 15 | 90 | 10 | 60 | 15 |\n| 7 | 2025-02-15 | 102 | 30 | 90 | 10 | 60 | 15 |\n| 10 | 2025-03-15 | 102 | 60 | 90 | 10 | 60 | 15 |\n| 5 | 2025-02-01 | 104 | 25 | 90 | 10 | 50 | 25 |\n| 6 | 2025-02-05 | 104 | 50 | 90 | 10 | 50 | 25 |\n| 4 | 2025-01-20 | 105 | 60 | 90 | 10 | 60 | 60 |\n\nReading: for product 101, the extremes match those of the whole table (10 to 90). For 102, the range goes from 15 to 60. 105 has only one order: its sale is both the minimum and the maximum. You thus get a **range of values specific to each product**. (The course script only keeps the `MIN` columns; the query above combines the four calculations shown in the video.)\n\n## Use case: filtering on the extreme (the highest salaries)\n\n**Task:** display the employee or employees with the highest salary.\n\n**Step 1.** Look at the `Sales.Employees` table: five employees, salaries from 55,000 to 90,000.\n\n**Step 2.** Add `MAX(Salary) OVER ()` without a partition: each row receives 90,000.\n\n**Step 3.** Keep only the rows whose salary equals this maximum. As with the average, filtering on a window function goes through a subquery:\n\n```sql run\nSELECT *\nFROM (\n    SELECT\n        *,\n        MAX(Salary) OVER () AS HighestSalary\n    FROM Sales.Employees\n) t\nWHERE Salary = HighestSalary\n```\n\n| EmployeeID | FirstName | LastName | Department | BirthDate | Gender | Salary | ManagerID | HighestSalary |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 4 | Michael | Ray | Sales | 1977-02-10 | M | 90000 | 2 | 90000 |\n\nIf several employees shared the 90,000 salary, they would all appear: the comparison is an equality, not a \"first found\". The instructor takes the opportunity to joke: Michael is not the one who will need to change jobs…\n\n## Use case: the deviation from the extremes\n\n**Task:** compute, for each sale, its deviation from the minimum sale and from the maximum sale.\n\nYou already have, on each row, the current value, the maximum and the minimum: all that remains is to subtract.\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate,\n    ProductID,\n    Sales,\n    MAX(Sales) OVER ()         AS HighestSales,\n    MIN(Sales) OVER ()         AS LowestSales,\n    Sales - MIN(Sales) OVER () AS DeviationFromMin,\n    MAX(Sales) OVER () - Sales AS DeviationFromMax\nFROM Sales.Orders\n```\n\n| OrderID | Sales | HighestSales | LowestSales | DeviationFromMin | DeviationFromMax |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 10 | 90 | 10 | 0 | 80 |\n| 2 | 15 | 90 | 10 | 5 | 75 |\n| 3 | 20 | 90 | 10 | 10 | 70 |\n| 4 | 60 | 90 | 10 | 50 | 30 |\n| 5 | 25 | 90 | 10 | 15 | 65 |\n| 6 | 50 | 90 | 10 | 40 | 40 |\n| 7 | 30 | 90 | 10 | 20 | 60 |\n| 8 | 90 | 90 | 10 | 80 | 0 |\n| 9 | 20 | 90 | 10 | 10 | 70 |\n| 10 | 60 | 90 | 10 | 50 | 30 |\n\n(The `OrderDate` and `ProductID` columns are omitted here for readability.)\n\n**Reading the result:** the smaller `DeviationFromMin` is, the closer the sale is to the floor. Order 1 **is** the minimum (deviation 0), order 2 is very close to it (5), order 8 is very far from it (80). `DeviationFromMax` gives the opposite point of view: order 8 is the maximum (deviation 0) and order 1 the farthest (80). It is a quick way to **position each data point relative to the extremes**."
-  lessons/sb19-s05/title:
-    h: b41b9c13d0
-    t: '19.5 MIN and MAX: the extremes of a window'
-  lessons/sb19-s06/body:
-    h: d018f31b61
-    t: "Here is an essential use case in data analysis and reporting. Running and rolling totals are mainly used for **tracking** (comparing total sales to date with a target, monitoring a budget) and for **historical trend analysis** (is the business growing or shrinking?). This is called **analysis over time**, because the aggregated sequence is usually a chronological one.\n\n## Two related notions\n\nIn both cases, you aggregate a **sequence** of values, and the result is updated each time a new element enters the sequence. The difference lies in what you keep:\n\n- **Running total**: you aggregate everything from the beginning up to the current point, **never dropping** the old values. The frame only grows.\n- **Rolling total**: you aggregate only the values of a **fixed-size window** (the last 30 days, the last 3 months…). When a new element arrives, **the oldest one leaves**. The window moves: it is called a sliding or moving window.\n\n## How SQL produces a running total\n\nYou just combine an aggregate with an `ORDER BY` in `OVER`:\n\n```text\nSUM(Sales) OVER (ORDER BY Month)\n```\n\nWhy does this simple sort create a running total? Because of the **default frame**. As soon as an `ORDER BY` is present without an explicit frame, SQL implicitly applies:\n\n```text\nRANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n```\n\nIn other words: \"from the very first row up to the current row\". That is word for word the definition of a running total. This principle applies to all aggregate functions: `AVG` + `ORDER BY` gives a running average, `MAX` + `ORDER BY` a running maximum, `COUNT` + `ORDER BY` a running count, and so on.\n\n> [!WARNING|Warning]\n>\n> In the video, the default frame is stated with `ROWS`; in SQL Server it is actually `RANGE` (as the slides indicate). Both give the same result as long as the sort values are all different. When there are ties on the sort column, `RANGE` includes all the tied rows in the running total at once: if you want a strictly row-by-row running total, write `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` explicitly.\n\n## How SQL produces a rolling total\n\nYou start from the same base (aggregate + `ORDER BY`), but you **replace the default frame**, otherwise the window would keep expanding. For a three-month rolling total:\n\n```text\nSUM(Sales) OVER (ORDER BY Month\n                 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)\n```\n\nEach frame contains at most three rows: the two previous ones and the current row. (The slides use the shorthand `ROWS 2 PRECEDING`, which means the same thing.)\n\n## Row-by-row walkthrough\n\nLet's take the monthly series again: January 20, February 10, March 30, April 5, June 70, July 40. SQL first sorts the months in ascending order, then goes through the rows from top to bottom.\n\n| Current row | Sales | Running frame (from Jan to the row) | Running total | Rolling frame (2 previous + current) | Rolling total |\n| --- | --- | --- | --- | --- | --- |\n| January | 20 | Jan | 20 | Jan (nothing before) | 20 |\n| February | 10 | Jan–Feb | 30 | Jan–Feb | 30 |\n| March | 30 | Jan–Mar | 60 | Jan–Mar (full frame for the 1st time) | 60 |\n| April | 5 | Jan–Apr | 65 | Feb–Apr (January leaves) | **45** |\n| June | 70 | Jan–Jun | 135 | Mar–Jun (February leaves) | **105** |\n| July | 40 | Jan–Jul | 175 | Apr–Jul (March leaves) | **115** |\n\n- **January.** The `UNBOUNDED PRECEDING` bound is fixed, anchored on the first row; the current row is also January. The frame contains only one row: 20. On the rolling side, \"two rows before\" points outside the table; the frame also shrinks to January: 20.\n- **February.** The running frame expands: 20 + 10 = 30. You can also see it as \"previous total + new value\": 20 + 10. On the rolling side, still nothing to drop: 30.\n- **March.** Running: 30 + 30 = 60. On the rolling side, the \"2 PRECEDING\" bound finally reaches January: this is the first time the frame has its three rows. Still 60. So far, no difference.\n- **April.** This is where the paths split. The running total moves to four months: 65. The rolling frame, however, cannot exceed three rows: the lower bound moves down to February, January leaves. Total: 10 + 30 + 5 = 45. Careful, you do not compute \"60 + 5\": you only add up the contents of the new frame.\n- **June.** Running: 135, the frame keeps growing. Rolling: March, April, June = 105.\n- **July.** The running total covers the whole table: 175, the maximum possible value, equal to the grand total. Rolling: April, June, July = 5 + 70 + 40 = 115.\n\n> [!WARNING|Warning]\n>\n> For the last row, the video and one of the slides show 105; the correct calculation is 5 + 70 + 40 = **115** (which is, by the way, the value displayed on another slide of the same animation).\n\n![À la même ligne courante, le cadre cumulé couvre tout l'historique, le cadre glissant seulement les trois dernières lignes.](/bootcamp/figs/int-100.png)\n\n*For the same current row, the running frame covers the whole history, the rolling frame only the last three rows.*\n\n## What are they used for?\n\nThe running total always considers the whole history: it is ideal for **progress tracking** (budget consumed, sales to date compared with the target). The rolling total performs a **focused analysis** on a fixed period (the last three months) and smooths out variations. Both are aggregations over time, but with a very different analytical scope."
-  lessons/sb19-s06/title:
-    h: fc6b1f9225
-    t: 19.6 Running total and rolling total
-  lessons/sb19-s07/body:
-    h: 243a904ca2
-    t: "## Demo: the moving average per product\n\n**Task:** compute the moving average of each product's sales over time.\n\nThe moving average is the equivalent of the running total, with `AVG` instead of `SUM`. You build it in two steps, to clearly see the effect of the `ORDER BY`.\n\n**Step 1: the average per product, without sorting.** Display `OrderID`, `ProductID`, `OrderDate` (since you are reasoning over time) and `Sales`, then `AVG(Sales) OVER (PARTITION BY ProductID)`. Each product receives a single fixed average (35 for 101): no progression over time.\n\n**Step 2: add the chronological sort.** Copy the same function, adding `ORDER BY OrderDate` (ascending order, from the oldest date to the most recent). (Incidentally, the instructor leaves an extra comma after his copy-paste, which causes a syntax error: watch out for this.)\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    OrderDate,\n    Sales,\n    AVG(Sales) OVER (PARTITION BY ProductID)                    AS AvgByProduct,\n    AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate) AS MovingAvg\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | OrderDate | Sales | AvgByProduct | MovingAvg | MovingAvg calculation |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 101 | 2025-01-01 | 10 | 35 | 10 | 10 / 1 |\n| 3 | 101 | 2025-01-10 | 20 | 35 | 15 | (10+20) / 2 |\n| 8 | 101 | 2025-02-18 | 90 | 35 | 40 | (10+20+90) / 3 |\n| 9 | 101 | 2025-03-10 | 20 | 35 | 35 | (10+20+90+20) / 4 |\n| 2 | 102 | 2025-01-05 | 15 | 35 | 15 | 15 / 1 (new partition) |\n| 7 | 102 | 2025-02-15 | 30 | 35 | 22 | (15+30) / 2 = 22.5 truncated |\n| 10 | 102 | 2025-03-15 | 60 | 35 | 35 | (15+30+60) / 3 |\n| 5 | 104 | 2025-02-01 | 25 | 37 | 25 | 25 / 1 |\n| 6 | 104 | 2025-02-05 | 50 | 37 | 37 | (25+50) / 2 = 37.5 truncated |\n| 4 | 105 | 2025-01-20 | 60 | 60 | 60 | 60 / 1 |\n\n**Reading the result:**\n\n- For product 101, the average changes row after row (10, 15, 40, 35): with each new order, SQL recomputes the average of all the orders since the first one.\n- On the **last** row of a partition, the moving average matches `AvgByProduct` exactly: at that point, the frame contains all the rows of the product, so it is the same calculation.\n- When moving to product 102, the average **starts again from scratch** (15): the values of product 101 are not taken into account, each partition is computed in isolation.\n\n## Demo: the rolling average (current order + next one)\n\n**Task:** compute the moving average of sales per product over time, including only the next order.\n\nThe first part of the task is already done (partition by product, sort by date). The detail \"only the next order\" requires a **fixed frame** of at most two orders: the current one and the next one. So you cannot keep the default frame; you define it explicitly:\n\n```sql run\nSELECT\n    OrderID,\n    ProductID,\n    OrderDate,\n    Sales,\n    AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate\n                     ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING) AS RollingAvg\nFROM Sales.Orders\n```\n\n| OrderID | ProductID | OrderDate | Sales | RollingAvg | Frame used |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 101 | 2025-01-01 | 10 | 15 | (10 + 20) / 2 |\n| 3 | 101 | 2025-01-10 | 20 | 55 | (20 + 90) / 2: order 1 has left |\n| 8 | 101 | 2025-02-18 | 90 | 55 | (90 + 20) / 2 |\n| 9 | 101 | 2025-03-10 | 20 | 20 | 20 alone: no next order in the partition |\n| 2 | 102 | 2025-01-05 | 15 | 22 | (15 + 30) / 2 = 22.5 truncated |\n| 7 | 102 | 2025-02-15 | 30 | 45 | (30 + 60) / 2 |\n| 10 | 102 | 2025-03-15 | 60 | 60 | 60 alone |\n| 5 | 104 | 2025-02-01 | 25 | 37 | (25 + 50) / 2 = 37.5 truncated |\n| 6 | 104 | 2025-02-05 | 50 | 50 | 50 alone |\n| 4 | 105 | 2025-01-20 | 60 | 60 | 60 alone |\n\n**What SQL does:** on the first row of product 101, the frame covers the current row and the next one (10 and 20), hence 15. It then slides by one row: order 1 leaves, order 8 enters (20 and 90, average 55). On the last row of the partition, there is no longer a \"next\" one **in this partition** (the next order belongs to another product and is never taken into account): the frame contains only the row itself, hence 20.\n\n> [!TIP|Tip]\n>\n> The integer values of these averages come from the `INT` type of `Sales`. For decimal moving averages, write `AVG(CAST(Sales AS FLOAT)) OVER (…)`."
-  lessons/sb19-s07/title:
-    h: e93080cb72
-    t: 19.7 Moving average and rolling average in SalesDB
-  lessons/sb19-s08/body:
-    h: afc4165d72
-    t: "The same aggregate, `SUM(Sales)`, answers four different questions depending on what you put in `OVER`. The same holds for `AVG`, `COUNT`, `MIN` and `MAX`.\n\n| Window definition | Use case | What you get |\n| --- | --- | --- |\n| `SUM(Sales) OVER ()` | **Overall total** | the whole dataset aggregated, copied onto each row: overview |\n| `SUM(Sales) OVER (PARTITION BY Product)` | **Total per group** | one total per category: comparing categories with each other |\n| `SUM(Sales) OVER (ORDER BY Month)` | **Running total** | a value that accumulates: progression over time |\n| `SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)` | **Rolling total** | progression over time on a fixed window |\n\n![En enrichissant progressivement la définition de la fenêtre, on passe d'un cas d'usage à l'autre.](/bootcamp/figs/int-101.png)\n\n*By gradually enriching the window definition, you move from one use case to another.*\n\n## Chapter recap\n\n- **Principle:** a window aggregate summarizes a set of values and returns that single value **on each row**. It is close to `GROUP BY`, but without losing detail.\n\n- **Syntax rules:** the expression must be numeric for all the functions except `COUNT`, which accepts all types; all the clauses of `OVER` (partition, sort, frame) are optional.\n\n- **Use cases:**\n\n  - overall analysis (empty window, one big number);\n  - analysis by group (`PARTITION BY` to compare products, customers…);\n  - part-to-whole analysis (share of each row in the total);\n  - comparative analysis: relative to the average, or to the extremes (highest / lowest);\n  - quality control: detecting duplicates (and `NULL`s) with `COUNT`;\n  - detecting outliers (above or below the average);\n  - running total, to track progress;\n  - rolling total, to track a fixed window;\n  - moving average.\n\nThe combination \"aggregate + `ORDER BY`\" opens the door to all analysis over time. The next chapter covers the second family: ranking functions.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` + `OVER(...)`: the aggregated value of the window is copied onto each row, and the detail is kept.\n- `COUNT(*)` and `COUNT(1)` count rows; `COUNT(colonne)` ignores `NULL`s. `COUNT(*) OVER (PARTITION BY clé)` &gt; 1 flags a duplicate.\n- All aggregates ignore `NULL`s: if a `NULL` means 0 for the business, apply `COALESCE(col, 0)` before aggregating.\n- A window function cannot be filtered in the `WHERE`: you go through a subquery.\n- Division or average of integers = integer result: convert with `CAST(… AS FLOAT)`.\n- Aggregate + `ORDER BY` = running total (default frame from the first row to the current row); with a fixed `ROWS BETWEEN …` frame, you get a rolling total or average."
-  lessons/sb19-s08/title:
-    h: 4184524af5
-    t: '19.8 Summary: the window defines the use case'
-  lessons/sb19-s09/body:
-    h: 2b7a5e93ce
-    t: '1. **What is the difference between** `SUM(Sales)` **with** `GROUP BY ProductID` **and** `SUM(Sales) OVER (PARTITION BY ProductID)` **?** Answer: `GROUP BY` returns one row per product (4 rows); the window version returns the 10 orders, with the product total repeated on each row, which also lets you display `OrderID`, `OrderDate`…
+    h: "92acd09350"
+    t: "`COUNT` returns **the number of rows present in each window**. It is the function that answers \"how many?\" questions: how many orders per product, per customer, in total…
 
-      2. **In** `Sales.Customers`**, what are the values of** `COUNT(*) OVER ()`**,** `COUNT(Score) OVER ()` **and** `COUNT(LastName) OVER ()` **?** Answer: 5, 4 (Anna''s score is `NULL`) and 4 (Mary''s last name is `NULL`).
+
+      ## The mechanism step by step
+
+
+      Let's start from a tiny table of six orders: three for the Caps product (sales 20, 10, 5) and three for Gloves (30, 70, 40). Question: how many orders are there for each product?
+
+
+      ```text
+
+      COUNT(*) OVER (PARTITION BY Product)
+
+      ```
+
+
+      1. **Splitting.** SQL starts by forming the windows according to `PARTITION BY Product`: one Caps partition, one Gloves partition.
+
+      2. **Calculation.** In each partition, it counts the rows: 3 for Caps, 3 for Gloves. The partitions are processed independently of each other.
+
+      3. **Output.** The result of each partition is written on all its rows: you get 3, 3, 3 then 3, 3, 3.
+
+
+      ![COUNT() par produit : chaque ligne reçoit le nombre de lignes de sa partition.](/bootcamp/figs/int-096.png)
+
+
+      *COUNT(\\*) per product: each row receives the number of rows in its partition.*
+
+
+      ## COUNT(\\*) or COUNT(column): the NULL trap
+
+
+      Let's change the example: the third Gloves sale is unknown (`NULL` instead of 40). Two different questions can then arise.
+
+
+      - **\"How many rows?\"** You write `COUNT(*)`. The star does not look at any particular column: SQL counts the rows, period. The row whose sale is `NULL` does exist, so it is counted. Result: 3 for Caps, 3 for Gloves.
+
+      - **\"How many sales are filled in?\"** You write `COUNT(Sales)`. This time SQL examines the values of the column and **ignores the NULLs**. For Gloves, only 30 and 70 are values: result 2. For Caps, nothing changes: 3.
+
+
+      | Product | Sales | `COUNT(*)` / `COUNT(1)` | `COUNT(Sales)` |
+
+      | --- | --- | --- | --- |
+
+      | Caps | 20 | 3 | 3 |
+
+      | Caps | 10 | 3 | 3 |
+
+      | Caps | 5 | 3 | 3 |
+
+      | Gloves | 30 | 3 | 2 |
+
+      | Gloves | 70 | 3 | 2 |
+
+      | Gloves | *NULL* | 3 (row counted) | 2 (row ignored) |
+
+
+      There is a third form, which you will often come across in existing code: `COUNT(1)`. It behaves exactly like `COUNT(*)` (the `1` is a constant, never `NULL`, so every row is counted). The instructor sees no noticeable performance difference between the two; he tends to use the star, but it is a matter of preference.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Choose what you put in the parentheses according to the question. `COUNT(*)` counts rows; `COUNT(colonne)` counts non-null values. On a column containing `NULL`s, the two results differ.
+
+
+      ## A special feature: COUNT accepts all types
+
+
+      Unlike the other aggregates, `COUNT` works on text, dates, and so on. So you can write `COUNT(Product) OVER (PARTITION BY Product)`: for Caps, you get 3. Be careful, `COUNT` does **not count distinct values**: the three \"Caps\" are three rows, not one.
+
+
+      ## Use case 1: overall analysis (the \"big numbers\")
+
+
+      **Task:** find the total number of orders.
+
+
+      With ten rows, a `SELECT * FROM Sales.Orders` is enough to count them by eye, but on millions of rows you need a function. The classic version:
+
+
+      ```sql run
+
+      SELECT COUNT(*) AS TotalOrders
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | TotalOrders |
+
+      | --- |
+
+      | 10 |
+
+
+      This is what is called an **overall analysis**: a few big numbers (number of orders, customers, products, employees) that give an overview of the business and form the basis of any reporting.
+
+
+      **Extension:** also display the details, the `OrderID` and the `OrderDate`. If you simply add these columns to the `SELECT` above, SQL Server rejects the query: you are mixing detail columns and an aggregate without `GROUP BY`. All you need is to add `OVER()` to turn `COUNT` into a window function. Then you add the number of orders **per customer**, which requires partitioning on `CustomerID`:
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate,
+
+      \    CustomerID,
+
+      \    COUNT(*) OVER()                        AS TotalOrders,
+
+      \    COUNT(*) OVER(PARTITION BY CustomerID) AS OrdersByCustomers
+
+      FROM Sales.Orders
+
+      ```
+
+
+      **What SQL does:** for `TotalOrders`, the empty window covers the whole table, hence 10 everywhere. For `OrdersByCustomers`, it forms four partitions (customers 1 to 4) and counts the rows of each.
+
+
+      | OrderID | OrderDate | CustomerID | TotalOrders | OrdersByCustomers |
+
+      | --- | --- | --- | --- | --- |
+
+      | 3 | 2025-01-10 | 1 | 10 | 3 |
+
+      | 4 | 2025-01-20 | 1 | 10 | 3 |
+
+      | 7 | 2025-02-15 | 1 | 10 | 3 |
+
+      | 1 | 2025-01-01 | 2 | 10 | 3 |
+
+      | 5 | 2025-02-01 | 2 | 10 | 3 |
+
+      | 9 | 2025-03-10 | 2 | 10 | 3 |
+
+      | 2 | 2025-01-05 | 3 | 10 | 3 |
+
+      | 6 | 2025-02-05 | 3 | 10 | 3 |
+
+      | 10 | 2025-03-15 | 3 | 10 | 3 |
+
+      | 8 | 2025-02-18 | 4 | 10 | 1 |
+
+
+      (The rows come out grouped by partition; the order within a partition is not guaranteed without a final `ORDER BY`.)
+
+
+      ## Use case 2: analysis by category
+
+
+      The previous result already reads like a small behavior study: three customers placed exactly three orders each, while customer 4 placed only one. This is no longer an overall analysis but a **comparison between categories** (here, the customers). With a single query, you immediately spot the \"atypical\" customer.
+
+
+      ## Use case 3: checking for NULLs (data quality)
+
+
+      **Task:** display all the customers with, on each row, the total number of customers, then the number of scores and the number of countries filled in.
+
+
+      ```sql run
+
+      SELECT
+
+      \    *,
+
+      \    COUNT(*)       OVER () AS TotalCustomersStar,
+
+      \    COUNT(1)       OVER () AS TotalCustomersOne,
+
+      \    COUNT(Score)   OVER () AS TotalScores,
+
+      \    COUNT(Country) OVER () AS TotalCountries
+
+      FROM Sales.Customers
+
+      ```
+
+
+      | CustomerID | FirstName | LastName | Country | Score | TotalCustomersStar | TotalCustomersOne | TotalScores | TotalCountries |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 | 5 | 5 | 4 | 5 |
+
+      | 2 | Kevin | Brown | USA | 900 | 5 | 5 | 4 | 5 |
+
+      | 3 | Mary | *NULL* | USA | 750 | 5 | 5 | 4 | 5 |
+
+      | 4 | Mark | Schwarz | Germany | 500 | 5 | 5 | 4 | 5 |
+
+      | 5 | Anna | Adams | USA | *NULL* | 5 | 5 | 4 | 5 |
+
+
+      **Reading the result:**
+
+
+      - `COUNT(*)` and `COUNT(1)` both give 5: there are five rows, whatever `NULL`s they contain (Mary's last name, Anna's score). The two columns are identical, which confirms that the two forms are equivalent.
+
+      - `COUNT(Score)` gives 4: Anna's score is `NULL` and is not counted.
+
+      - `COUNT(Country)` gives 5: no missing country.
+
+
+      The idea to remember: by comparing the number of rows with the number of values in a column, you know **without going through the data** how many `NULL`s it contains. 5 versus 4 for `Score`: one missing score. 5 versus 5 for `Country`: complete column, satisfactory quality. If a column is not supposed to contain blanks, this test immediately flags a problem.
+
+
+      ## Use case 4: detecting duplicates
+
+
+      The data used for analysis is often of poor quality, and one of the most frequent defects is the presence of **duplicates**. Analyzing duplicated data means producing wrong numbers, and therefore wrong decisions. `COUNT` as a window function is the ideal tool to track them down.
+
+
+      **Method:**
+
+
+      1. Identify the table's **primary key** (by looking at the data model). For `Sales.Orders`, it is `OrderID`: each value should be unique.
+
+      2. Count the rows by partitioning **on the primary key**: `COUNT(*) OVER (PARTITION BY OrderID)`.
+
+      3. Interpret: if each partition contains only one row, the result is 1 everywhere and the key is unique. Any value greater than 1 reveals a duplicate.
+
+
+      You may wonder why you should check, since the `PRIMARY KEY` constraint of the DDL already prevents duplicates. That is true when the constraint exists. But in data analysis, you often import files and extracts into a working database **without** defining these rules: you then have to check for yourself what comes from the source.
+
+
+      **Task:** check whether the `Orders` table contains duplicates.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    COUNT(*) OVER (PARTITION BY OrderID) AS CheckPK
+
+      FROM Sales.Orders
+
+      ```
+
+
+      Result: ten rows, with `CheckPK = 1` for each. The `Orders` table is clean.
+
+
+      **Same check on** `Sales.OrdersArchive`, a table with the same structure that archives orders from 2024:
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    COUNT(*) OVER (PARTITION BY OrderID) AS CheckPK
+
+      FROM Sales.OrdersArchive
+
+      ```
+
+
+      | OrderID | CheckPK |
+
+      | --- | --- |
+
+      | 1 | 1 |
+
+      | 2 | 1 |
+
+      | 3 | 1 |
+
+      | 4 | **2** |
+
+      | 4 | **2** |
+
+      | 5 | 1 |
+
+      | 6 | **3** |
+
+      | 6 | **3** |
+
+      | 6 | **3** |
+
+      | 7 | 1 |
+
+
+      Order 4 appears twice and order 6 three times: this goes against the data model. To produce a **list of only the problematic cases**, you put the query in a subquery and filter (you cannot filter directly on a window function in the `WHERE`):
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT
+
+      \        *,
+
+      \        COUNT(*) OVER (PARTITION BY OrderID) AS CheckDuplicates
+
+      \    FROM Sales.OrdersArchive
+
+      ) t
+
+      WHERE CheckDuplicates > 1
+
+      ```
+
+
+      | OrderID | ProductID | CustomerID | OrderDate | OrderStatus | Sales | CheckDuplicates |
+
+      | --- | --- | --- | --- | --- | --- | --- |
+
+      | 4 | 105 | 1 | 2024-04-20 | Shipped | 60 | 2 |
+
+      | 4 | 105 | 1 | 2024-04-20 | Delivered | 60 | 2 |
+
+      | 6 | 104 | 3 | 2024-05-05 | Delivered | 50 | 3 |
+
+      | 6 | 104 | 3 | 2024-05-05 | Delivered | 50 | 3 |
+
+      | 6 | 101 | 3 | 2024-05-05 | Delivered | 50 | 3 |
+
+
+      (Only a few columns are shown here; the query returns all the columns of the table plus `CheckDuplicates`. Five rows in total, for orders 4 and 6.)
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The four uses of `COUNT` as a window function to keep in mind: overall analysis, analysis by category, detecting `NULL`s, detecting duplicates. The last one is a reflex to have as soon as you receive a new table."
+  lessons/sb19-s02/title:
+    h: "84975b097d"
+    t: "19.2 COUNT: counting the rows of a window"
+  lessons/sb19-s03/body:
+    h: "5b38da53c7"
+    t: "`SUM` returns **the sum of the values of each window**. The process is the same as for `COUNT`: splitting into partitions, separate calculation in each one, then copying the result onto each row.
+
+
+      ## The mechanism step by step
+
+
+      With our six orders and `SUM(Sales) OVER (PARTITION BY Product)`:
+
+
+      1. SQL creates the Caps partition and the Gloves partition.
+
+      2. In Caps, it adds 20 + 10 + 5 = 35, without ever looking at the Gloves rows.
+
+      3. In Gloves, it adds 30 + 70 + 40 = 140.
+
+      4. Each row receives the total of its partition: 35, 35, 35, then 140, 140, 140.
+
+
+      If the last Gloves sale is `NULL`, it is simply **ignored**: the total becomes 30 + 70 = 100. Apart from this behavior with `NULL`s, `SUM` holds no surprises. Two rules, though: the star is not allowed (`SUM(*)` does not exist) and the expression must be numeric (`SUM(Product)` is impossible, these are characters).
+
+
+      ![Un agrégat de fenêtrage calcule une valeur par partition, puis la renvoie sur chacune des lignes de cette partition.](/bootcamp/figs/int-097.png)
+
+
+      *A window aggregate computes one value per partition, then returns it on each of the rows of that partition.*
+
+
+      ## Demo: grand total and total per product
+
+
+      **Task:** find the total sales across all orders, then the total per product, displaying the order ID and date.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate,
+
+      \    Sales,
+
+      \    ProductID,
+
+      \    SUM(Sales) OVER ()                       AS TotalSales,
+
+      \    SUM(Sales) OVER (PARTITION BY ProductID) AS SalesByProduct
+
+      FROM Sales.Orders
+
+      ```
+
+
+      **Step by step:** `TotalSales` uses an empty window, so the sum of all sales: 10 + 15 + 20 + 60 + 25 + 50 + 30 + 90 + 20 + 60 = 380. This is the \"big number\" of the overall analysis. `SalesByProduct` splits into four partitions (products 101, 102, 104, 105) and adds up within each. The instructor adds `ProductID` to the `SELECT` afterward, because without it the result is unreadable.
+
+
+      | OrderID | OrderDate | Sales | ProductID | TotalSales | SalesByProduct |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 2025-01-01 | 10 | 101 | 380 | 140 |
+
+      | 3 | 2025-01-10 | 20 | 101 | 380 | 140 |
+
+      | 8 | 2025-02-18 | 90 | 101 | 380 | 140 |
+
+      | 9 | 2025-03-10 | 20 | 101 | 380 | 140 |
+
+      | 2 | 2025-01-05 | 15 | 102 | 380 | 105 |
+
+      | 7 | 2025-02-15 | 30 | 102 | 380 | 105 |
+
+      | 10 | 2025-03-15 | 60 | 102 | 380 | 105 |
+
+      | 5 | 2025-02-01 | 25 | 104 | 380 | 75 |
+
+      | 6 | 2025-02-05 | 50 | 104 | 380 | 75 |
+
+      | 4 | 2025-01-20 | 60 | 105 | 380 | 60 |
+
+
+      Reading: product 101 is the \"winner\" (140), 105 the weakest (60). Combined with `PARTITION BY`, `SUM` becomes a tool for **comparing performance** between categories.
+
+
+      ## Use case: comparative analysis
+
+
+      A very common use of window aggregates (not just `SUM`) is to **compare the value of the current row with an aggregated value**. Imagine you are on the month of March, with 30 in sales. Depending on the aggregate you compare it with, you answer different questions:
+
+
+      ![Analyse comparative : la valeur de la ligne est rapprochée d'un agrégat calculé sur la fenêtre.](/bootcamp/figs/int-098.png)
+
+
+      *Comparative analysis: the row's value is compared with an aggregate computed over the window.*
+
+
+      - Compared with the **total**, the value shows its relative weight: this is **part-to-whole** analysis (\"what share of the whole?\").
+
+      - Compared with the **maximum** or the **minimum**, it is positioned relative to the extremes (the best and the worst month).
+
+      - Compared with the **average**, it tells you whether you are above or below the usual level.
+
+
+      ## Demo: each order's share of the total
+
+
+      **Task:** compute the percentage contribution of each order's sales to the total sales.
+
+
+      **Step 1.** Display `OrderID`, `ProductID` and `Sales`: this is the numerator of the formula.
+
+
+      **Step 2.** Add the denominator, the grand total: `SUM(Sales) OVER ()`.
+
+
+      **Step 3.** Write the formula `Sales / SUM(Sales) OVER () * 100`. Surprise: the column only contains **0**s. The reason is the type: `Sales` is an `INT`, and dividing two integers in SQL Server is an **integer division** (10 / 380 gives 0).
+
+
+      **Step 4.** You just need to convert one of the two operands into a decimal number: `CAST(Sales AS FLOAT)`. The percentages appear, but with many decimals.
+
+
+      **Step 5.** Round with `ROUND(…, 2)` to keep only two decimals.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    ProductID,
+
+      \    Sales,
+
+      \    SUM(Sales) OVER () AS TotalSales,
+
+      \    ROUND(CAST(Sales AS FLOAT) / SUM(Sales) OVER () * 100, 2) AS PercentageOfTotal
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | OrderID | ProductID | Sales | TotalSales | PercentageOfTotal |
+
+      | --- | --- | --- | --- | --- |
+
+      | 1 | 101 | 10 | 380 | 2.63 |
+
+      | 2 | 102 | 15 | 380 | 3.95 |
+
+      | 3 | 101 | 20 | 380 | 5.26 |
+
+      | 4 | 105 | 60 | 380 | 15.79 |
+
+      | 5 | 104 | 25 | 380 | 6.58 |
+
+      | 6 | 104 | 50 | 380 | 13.16 |
+
+      | 7 | 102 | 30 | 380 | 7.89 |
+
+      | 8 | 101 | 90 | 380 | **23.68** |
+
+      | 9 | 101 | 20 | 380 | 5.26 |
+
+      | 10 | 102 | 60 | 380 | 15.79 |
+
+
+      Order 8 is the largest contributor (nearly a quarter of the revenue). The column adds up to 100% (give or take rounding).
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Dividing two integers gives a truncated integer. As soon as a ratio or percentage calculation returns 0, think about the column types and convert one of them (`CAST(… AS FLOAT)` or `DECIMAL`).
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The query above measures the share of each **order**. For the share of each **product**, you replace the numerator with the product total, `SUM(Sales) OVER (PARTITION BY ProductID)` (a variant suggested in the course script): 101 weighs 36.84%, 102 27.63%, 104 19.74% and 105 15.79%."
+  lessons/sb19-s03/title:
+    h: "caac07309a"
+    t: "19.3 SUM: adding up the values of a window"
+  lessons/sb19-s04/body:
+    h: "bb7df3454d"
+    t: "`AVG` returns **the average of the values of each window**: the sum of the values divided by their number.
+
+
+      ## The mechanism, and what happens to NULLs
+
+
+      With `AVG(Sales) OVER (PARTITION BY Product)` on our six complete orders: for Caps, (20 + 10 + 5) / 3 ≈ 11; for Gloves, (30 + 70 + 40) / 3 ≈ 46. Each row receives the average of its partition.
+
+
+      The tricky point is `NULL`s. If the third Gloves sale is `NULL`, `AVG` removes it **from both the numerator and the denominator**: it computes (30 + 70) / 2 = 50. Mathematically, this is consistent. But is it correct for the business? Suppose that, for the users, a `NULL` sale actually means \"no sale\", so 0, simply recorded as a blank. Then the right average is (30 + 70 + 0) / 3 ≈ 33, and 50 is wrong.
+
+
+      The solution is to **handle the NULLs before aggregating**. The `COALESCE` function (studied in detail in the chapter on `NULL`s) replaces a `NULL` with a substitute value:
+
+
+      ```text
+
+      AVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)
+
+      ```
+
+
+      SQL first turns each `NULL` into 0, then computes the average over three rows: 33 for Gloves. Caps, which contained no `NULL`, does not change.
+
+
+      ![Même partition, deux moyennes : tout dépend de ce que signifie le NULL pour le métier.](/bootcamp/figs/int-099.png)
+
+
+      *Same partition, two averages: it all depends on what the NULL means for the business.*
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Before any aggregation, ask yourself what a `NULL` represents in the column: an unknown value (to exclude) or a zero (to replace). The choice directly changes the result of `AVG`.
+
+
+      ## Demo: overall average and average per product
+
+
+      **Task:** find the average sales across all orders and the average per product, with the details of each order.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate,
+
+      \    Sales,
+
+      \    ProductID,
+
+      \    AVG(Sales) OVER ()                       AS AvgSales,
+
+      \    AVG(Sales) OVER (PARTITION BY ProductID) AS AvgSalesByProduct
+
+      FROM Sales.Orders
+
+      ```
+
+
+      **Step by step:** for `AvgSales`, SQL adds up the ten sales (380) and divides by 10: 38. This is again an overall analysis. For `AvgSalesByProduct`, the division is done partition by partition: product 101, 140 / 4 = 35; product 102, 105 / 3 = 35; product 104, 75 / 2; product 105, a single order, so 60. (In the demo, the instructor first forgets the words `PARTITION BY` and gets an error: you do have to write them.)
+
+
+      | OrderID | OrderDate | Sales | ProductID | AvgSales | AvgSalesByProduct |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 2025-01-01 | 10 | 101 | 38 | 35 |
+
+      | 3 | 2025-01-10 | 20 | 101 | 38 | 35 |
+
+      | 8 | 2025-02-18 | 90 | 101 | 38 | 35 |
+
+      | 9 | 2025-03-10 | 20 | 101 | 38 | 35 |
+
+      | 2 | 2025-01-05 | 15 | 102 | 38 | 35 |
+
+      | 7 | 2025-02-15 | 30 | 102 | 38 | 35 |
+
+      | 10 | 2025-03-15 | 60 | 102 | 38 | 35 |
+
+      | 5 | 2025-02-01 | 25 | 104 | 38 | 37 |
+
+      | 6 | 2025-02-05 | 50 | 104 | 38 | 37 |
+
+      | 4 | 2025-01-20 | 60 | 105 | 38 | 60 |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > In SQL Server, the average of an `INT` column is itself an `INT`: 75 / 2 = 37.5 is displayed as **37** (decimal part truncated). For an exact average, convert the column: `AVG(CAST(Sales AS FLOAT))`.
+
+
+      ## Demo: handling NULLs before averaging
+
+
+      **Task:** find the average customer score, displaying `CustomerID` and `LastName`.
+
+
+      **Step 1.** Compute `AVG(Score) OVER ()`: you get 625. SQL added up the four known scores (350 + 900 + 750 + 500 = 2,500) and divided by **4**, because Anna's score is `NULL`.
+
+
+      **Step 2.** You then need to check with the business: is a missing score a zero? Let's assume it is. So you replace the `NULL` with 0 using `COALESCE(Score, 0)`, first in a separate column to check the effect (the value only changes where it was blank).
+
+
+      **Step 3.** Copy the average, passing it the corrected column:
+
+
+      ```sql run
+
+      SELECT
+
+      \    CustomerID,
+
+      \    LastName,
+
+      \    Score,
+
+      \    COALESCE(Score, 0)              AS CustomerScore,
+
+      \    AVG(Score) OVER ()              AS AvgScore,
+
+      \    AVG(COALESCE(Score, 0)) OVER () AS AvgScoreWithoutNull
+
+      FROM Sales.Customers
+
+      ```
+
+
+      | CustomerID | LastName | Score | CustomerScore | AvgScore | AvgScoreWithoutNull |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | Goldberg | 350 | 350 | 625 | 500 |
+
+      | 2 | Brown | 900 | 900 | 625 | 500 |
+
+      | 3 | *NULL* | 750 | 750 | 625 | 500 |
+
+      | 4 | Schwarz | 500 | 500 | 625 | 500 |
+
+      | 5 | Adams | *NULL* | 0 | 625 | 500 |
+
+
+      2,500 / 5 = 500: this is the valid average **if and only if** a missing score is worth zero. If, on the other hand, the `NULL` means \"not yet evaluated\", 625 remains the right answer.
+
+
+      ## Use case: filtering the rows above the average
+
+
+      **Task:** find all the orders whose amount is above the average sales.
+
+
+      **Step 1.** Display `OrderID`, `ProductID` and `Sales` (the current value), then the overall average `AVG(Sales) OVER ()`, which is 38. You can already see that order 1 (10) is below and order 4 (60) is above.
+
+
+      **Step 2.** All that remains is filtering. But a window function **cannot appear in the** `WHERE`: the filter is applied before the windows are computed. So you have to go through a subquery, then filter outside:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT
+
+      \        OrderID,
+
+      \        ProductID,
+
+      \        Sales,
+
+      \        AVG(Sales) OVER () AS Avg_Sales
+
+      \    FROM Sales.Orders
+
+      ) t
+
+      WHERE Sales > Avg_Sales
+
+      ```
+
+
+      | OrderID | ProductID | Sales | Avg_Sales |
+
+      | --- | --- | --- | --- |
+
+      | 4 | 105 | 60 | 38 |
+
+      | 6 | 104 | 50 | 38 |
+
+      | 8 | 101 | 90 | 38 |
+
+      | 10 | 102 | 60 | 38 |
+
+
+      You would like to do everything in a single query, but the rule about the `WHERE` forces this detour. This is a classic comparative analysis: positioning each piece of data relative to the average level."
+  lessons/sb19-s04/title:
+    h: "e634c5927f"
+    t: "19.4 AVG: the average in a window"
+  lessons/sb19-s05/body:
+    h: "0514ac5c00"
+    t: "These are two very simple functions, but extremely useful in analysis: `MIN` returns **the smallest value** of each window, `MAX` **the largest**.
+
+
+      ## The mechanism step by step
+
+
+      Put `MIN(Sales) OVER (PARTITION BY Product)` and `MAX(Sales) OVER (PARTITION BY Product)` side by side, on data where the last Gloves sale is `NULL`.
+
+
+      1. SQL prepares the two partitions, Caps and Gloves.
+
+      2. **MIN**: in Caps (20, 10, 5), the smallest is 5, copied onto the three rows. In Gloves (30, 70, `NULL`), the `NULL` is ignored: it is **not** considered the smallest value. The minimum is 30.
+
+      3. **MAX**: in Caps, 20; in Gloves, 70.
+
+
+      Now let's go back to the business rule seen with `AVG`: a `NULL` in the sales means 0. If you apply `COALESCE(Sales, 0)` before aggregating, the Gloves maximum does not move (70), but the **minimum becomes 0** instead of 30. Once again, these functions are sensitive to `NULL`s: you have to decide what they mean before computing.
+
+
+      | Product | Sales | `MIN(Sales)` | `MAX(Sales)` | `MIN(COALESCE(Sales,0))` | `MAX(COALESCE(Sales,0))` |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Caps | 20 | 5 | 20 | 5 | 20 |
+
+      | Caps | 10 | 5 | 20 | 5 | 20 |
+
+      | Caps | 5 | 5 | 20 | 5 | 20 |
+
+      | Gloves | 30 | 30 | 70 | **0** | 70 |
+
+      | Gloves | 70 | 30 | 70 | **0** | 70 |
+
+      | Gloves | *NULL* | 30 | 70 | **0** | 70 |
+
+
+      ## Demo: highest and lowest sale, overall and per product
+
+
+      As a reminder, the classic version without window functions gives only two numbers:
+
+
+      ```sql run
+
+      SELECT
+
+      \    MIN(Sales) AS MinSales,
+
+      \    MAX(Sales) AS MaxSales
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | MinSales | MaxSales |
+
+      | --- | --- |
+
+      | 10 | 90 |
+
+
+      **Task:** display these extremes on each order, at the overall level and then per product.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate,
+
+      \    ProductID,
+
+      \    Sales,
+
+      \    MAX(Sales) OVER ()                       AS HighestSales,
+
+      \    MIN(Sales) OVER ()                       AS LowestSales,
+
+      \    MAX(Sales) OVER (PARTITION BY ProductID) AS HighestSalesByProduct,
+
+      \    MIN(Sales) OVER (PARTITION BY ProductID) AS LowestSalesByProduct
+
+      FROM Sales.Orders
+
+      ```
+
+
+      **Step by step:** over the whole table, the highest sale is that of order 8 (90) and the lowest that of order 1 (10). Per product, SQL looks for the extremes separately in each partition.
+
+
+      | OrderID | OrderDate | ProductID | Sales | HighestSales | LowestSales | HighestSalesByProduct | LowestSalesByProduct |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 2025-01-01 | 101 | 10 | 90 | 10 | 90 | 10 |
+
+      | 3 | 2025-01-10 | 101 | 20 | 90 | 10 | 90 | 10 |
+
+      | 8 | 2025-02-18 | 101 | 90 | 90 | 10 | 90 | 10 |
+
+      | 9 | 2025-03-10 | 101 | 20 | 90 | 10 | 90 | 10 |
+
+      | 2 | 2025-01-05 | 102 | 15 | 90 | 10 | 60 | 15 |
+
+      | 7 | 2025-02-15 | 102 | 30 | 90 | 10 | 60 | 15 |
+
+      | 10 | 2025-03-15 | 102 | 60 | 90 | 10 | 60 | 15 |
+
+      | 5 | 2025-02-01 | 104 | 25 | 90 | 10 | 50 | 25 |
+
+      | 6 | 2025-02-05 | 104 | 50 | 90 | 10 | 50 | 25 |
+
+      | 4 | 2025-01-20 | 105 | 60 | 90 | 10 | 60 | 60 |
+
+
+      Reading: for product 101, the extremes match those of the whole table (10 to 90). For 102, the range goes from 15 to 60. 105 has only one order: its sale is both the minimum and the maximum. You thus get a **range of values specific to each product**. (The course script only keeps the `MIN` columns; the query above combines the four calculations shown in the video.)
+
+
+      ## Use case: filtering on the extreme (the highest salaries)
+
+
+      **Task:** display the employee or employees with the highest salary.
+
+
+      **Step 1.** Look at the `Sales.Employees` table: five employees, salaries from 55,000 to 90,000.
+
+
+      **Step 2.** Add `MAX(Salary) OVER ()` without a partition: each row receives 90,000.
+
+
+      **Step 3.** Keep only the rows whose salary equals this maximum. As with the average, filtering on a window function goes through a subquery:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT
+
+      \        *,
+
+      \        MAX(Salary) OVER () AS HighestSalary
+
+      \    FROM Sales.Employees
+
+      ) t
+
+      WHERE Salary = HighestSalary
+
+      ```
+
+
+      | EmployeeID | FirstName | LastName | Department | BirthDate | Gender | Salary | ManagerID | HighestSalary |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 4 | Michael | Ray | Sales | 1977-02-10 | M | 90000 | 2 | 90000 |
+
+
+      If several employees shared the 90,000 salary, they would all appear: the comparison is an equality, not a \"first found\". The instructor takes the opportunity to joke: Michael is not the one who will need to change jobs…
+
+
+      ## Use case: the deviation from the extremes
+
+
+      **Task:** compute, for each sale, its deviation from the minimum sale and from the maximum sale.
+
+
+      You already have, on each row, the current value, the maximum and the minimum: all that remains is to subtract.
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate,
+
+      \    ProductID,
+
+      \    Sales,
+
+      \    MAX(Sales) OVER ()         AS HighestSales,
+
+      \    MIN(Sales) OVER ()         AS LowestSales,
+
+      \    Sales - MIN(Sales) OVER () AS DeviationFromMin,
+
+      \    MAX(Sales) OVER () - Sales AS DeviationFromMax
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | OrderID | Sales | HighestSales | LowestSales | DeviationFromMin | DeviationFromMax |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 10 | 90 | 10 | 0 | 80 |
+
+      | 2 | 15 | 90 | 10 | 5 | 75 |
+
+      | 3 | 20 | 90 | 10 | 10 | 70 |
+
+      | 4 | 60 | 90 | 10 | 50 | 30 |
+
+      | 5 | 25 | 90 | 10 | 15 | 65 |
+
+      | 6 | 50 | 90 | 10 | 40 | 40 |
+
+      | 7 | 30 | 90 | 10 | 20 | 60 |
+
+      | 8 | 90 | 90 | 10 | 80 | 0 |
+
+      | 9 | 20 | 90 | 10 | 10 | 70 |
+
+      | 10 | 60 | 90 | 10 | 50 | 30 |
+
+
+      (The `OrderDate` and `ProductID` columns are omitted here for readability.)
+
+
+      **Reading the result:** the smaller `DeviationFromMin` is, the closer the sale is to the floor. Order 1 **is** the minimum (deviation 0), order 2 is very close to it (5), order 8 is very far from it (80). `DeviationFromMax` gives the opposite point of view: order 8 is the maximum (deviation 0) and order 1 the farthest (80). It is a quick way to **position each data point relative to the extremes**."
+  lessons/sb19-s05/title:
+    h: "b41b9c13d0"
+    t: "19.5 MIN and MAX: the extremes of a window"
+  lessons/sb19-s06/body:
+    h: "d018f31b61"
+    t: "Here is an essential use case in data analysis and reporting. Running and rolling totals are mainly used for **tracking** (comparing total sales to date with a target, monitoring a budget) and for **historical trend analysis** (is the business growing or shrinking?). This is called **analysis over time**, because the aggregated sequence is usually a chronological one.
+
+
+      ## Two related notions
+
+
+      In both cases, you aggregate a **sequence** of values, and the result is updated each time a new element enters the sequence. The difference lies in what you keep:
+
+
+      - **Running total**: you aggregate everything from the beginning up to the current point, **never dropping** the old values. The frame only grows.
+
+      - **Rolling total**: you aggregate only the values of a **fixed-size window** (the last 30 days, the last 3 months…). When a new element arrives, **the oldest one leaves**. The window moves: it is called a sliding or moving window.
+
+
+      ## How SQL produces a running total
+
+
+      You just combine an aggregate with an `ORDER BY` in `OVER`:
+
+
+      ```text
+
+      SUM(Sales) OVER (ORDER BY Month)
+
+      ```
+
+
+      Why does this simple sort create a running total? Because of the **default frame**. As soon as an `ORDER BY` is present without an explicit frame, SQL implicitly applies:
+
+
+      ```text
+
+      RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+
+      ```
+
+
+      In other words: \"from the very first row up to the current row\". That is word for word the definition of a running total. This principle applies to all aggregate functions: `AVG` + `ORDER BY` gives a running average, `MAX` + `ORDER BY` a running maximum, `COUNT` + `ORDER BY` a running count, and so on.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > In the video, the default frame is stated with `ROWS`; in SQL Server it is actually `RANGE` (as the slides indicate). Both give the same result as long as the sort values are all different. When there are ties on the sort column, `RANGE` includes all the tied rows in the running total at once: if you want a strictly row-by-row running total, write `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` explicitly.
+
+
+      ## How SQL produces a rolling total
+
+
+      You start from the same base (aggregate + `ORDER BY`), but you **replace the default frame**, otherwise the window would keep expanding. For a three-month rolling total:
+
+
+      ```text
+
+      SUM(Sales) OVER (ORDER BY Month
+
+      \                 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+
+      ```
+
+
+      Each frame contains at most three rows: the two previous ones and the current row. (The slides use the shorthand `ROWS 2 PRECEDING`, which means the same thing.)
+
+
+      ## Row-by-row walkthrough
+
+
+      Let's take the monthly series again: January 20, February 10, March 30, April 5, June 70, July 40. SQL first sorts the months in ascending order, then goes through the rows from top to bottom.
+
+
+      | Current row | Sales | Running frame (from Jan to the row) | Running total | Rolling frame (2 previous + current) | Rolling total |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | January | 20 | Jan | 20 | Jan (nothing before) | 20 |
+
+      | February | 10 | Jan–Feb | 30 | Jan–Feb | 30 |
+
+      | March | 30 | Jan–Mar | 60 | Jan–Mar (full frame for the 1st time) | 60 |
+
+      | April | 5 | Jan–Apr | 65 | Feb–Apr (January leaves) | **45** |
+
+      | June | 70 | Jan–Jun | 135 | Mar–Jun (February leaves) | **105** |
+
+      | July | 40 | Jan–Jul | 175 | Apr–Jul (March leaves) | **115** |
+
+
+      - **January.** The `UNBOUNDED PRECEDING` bound is fixed, anchored on the first row; the current row is also January. The frame contains only one row: 20. On the rolling side, \"two rows before\" points outside the table; the frame also shrinks to January: 20.
+
+      - **February.** The running frame expands: 20 + 10 = 30. You can also see it as \"previous total + new value\": 20 + 10. On the rolling side, still nothing to drop: 30.
+
+      - **March.** Running: 30 + 30 = 60. On the rolling side, the \"2 PRECEDING\" bound finally reaches January: this is the first time the frame has its three rows. Still 60. So far, no difference.
+
+      - **April.** This is where the paths split. The running total moves to four months: 65. The rolling frame, however, cannot exceed three rows: the lower bound moves down to February, January leaves. Total: 10 + 30 + 5 = 45. Careful, you do not compute \"60 + 5\": you only add up the contents of the new frame.
+
+      - **June.** Running: 135, the frame keeps growing. Rolling: March, April, June = 105.
+
+      - **July.** The running total covers the whole table: 175, the maximum possible value, equal to the grand total. Rolling: April, June, July = 5 + 70 + 40 = 115.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > For the last row, the video and one of the slides show 105; the correct calculation is 5 + 70 + 40 = **115** (which is, by the way, the value displayed on another slide of the same animation).
+
+
+      ![À la même ligne courante, le cadre cumulé couvre tout l'historique, le cadre glissant seulement les trois dernières lignes.](/bootcamp/figs/int-100.png)
+
+
+      *For the same current row, the running frame covers the whole history, the rolling frame only the last three rows.*
+
+
+      ## What are they used for?
+
+
+      The running total always considers the whole history: it is ideal for **progress tracking** (budget consumed, sales to date compared with the target). The rolling total performs a **focused analysis** on a fixed period (the last three months) and smooths out variations. Both are aggregations over time, but with a very different analytical scope."
+  lessons/sb19-s06/title:
+    h: "fc6b1f9225"
+    t: "19.6 Running total and rolling total"
+  lessons/sb19-s07/body:
+    h: "243a904ca2"
+    t: "## Demo: the moving average per product
+
+
+      **Task:** compute the moving average of each product's sales over time.
+
+
+      The moving average is the equivalent of the running total, with `AVG` instead of `SUM`. You build it in two steps, to clearly see the effect of the `ORDER BY`.
+
+
+      **Step 1: the average per product, without sorting.** Display `OrderID`, `ProductID`, `OrderDate` (since you are reasoning over time) and `Sales`, then `AVG(Sales) OVER (PARTITION BY ProductID)`. Each product receives a single fixed average (35 for 101): no progression over time.
+
+
+      **Step 2: add the chronological sort.** Copy the same function, adding `ORDER BY OrderDate` (ascending order, from the oldest date to the most recent). (Incidentally, the instructor leaves an extra comma after his copy-paste, which causes a syntax error: watch out for this.)
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    ProductID,
+
+      \    OrderDate,
+
+      \    Sales,
+
+      \    AVG(Sales) OVER (PARTITION BY ProductID)                    AS AvgByProduct,
+
+      \    AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate) AS MovingAvg
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | OrderID | ProductID | OrderDate | Sales | AvgByProduct | MovingAvg | MovingAvg calculation |
+
+      | --- | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 101 | 2025-01-01 | 10 | 35 | 10 | 10 / 1 |
+
+      | 3 | 101 | 2025-01-10 | 20 | 35 | 15 | (10+20) / 2 |
+
+      | 8 | 101 | 2025-02-18 | 90 | 35 | 40 | (10+20+90) / 3 |
+
+      | 9 | 101 | 2025-03-10 | 20 | 35 | 35 | (10+20+90+20) / 4 |
+
+      | 2 | 102 | 2025-01-05 | 15 | 35 | 15 | 15 / 1 (new partition) |
+
+      | 7 | 102 | 2025-02-15 | 30 | 35 | 22 | (15+30) / 2 = 22.5 truncated |
+
+      | 10 | 102 | 2025-03-15 | 60 | 35 | 35 | (15+30+60) / 3 |
+
+      | 5 | 104 | 2025-02-01 | 25 | 37 | 25 | 25 / 1 |
+
+      | 6 | 104 | 2025-02-05 | 50 | 37 | 37 | (25+50) / 2 = 37.5 truncated |
+
+      | 4 | 105 | 2025-01-20 | 60 | 60 | 60 | 60 / 1 |
+
+
+      **Reading the result:**
+
+
+      - For product 101, the average changes row after row (10, 15, 40, 35): with each new order, SQL recomputes the average of all the orders since the first one.
+
+      - On the **last** row of a partition, the moving average matches `AvgByProduct` exactly: at that point, the frame contains all the rows of the product, so it is the same calculation.
+
+      - When moving to product 102, the average **starts again from scratch** (15): the values of product 101 are not taken into account, each partition is computed in isolation.
+
+
+      ## Demo: the rolling average (current order + next one)
+
+
+      **Task:** compute the moving average of sales per product over time, including only the next order.
+
+
+      The first part of the task is already done (partition by product, sort by date). The detail \"only the next order\" requires a **fixed frame** of at most two orders: the current one and the next one. So you cannot keep the default frame; you define it explicitly:
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    ProductID,
+
+      \    OrderDate,
+
+      \    Sales,
+
+      \    AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate
+
+      \                     ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING) AS RollingAvg
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | OrderID | ProductID | OrderDate | Sales | RollingAvg | Frame used |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 101 | 2025-01-01 | 10 | 15 | (10 + 20) / 2 |
+
+      | 3 | 101 | 2025-01-10 | 20 | 55 | (20 + 90) / 2: order 1 has left |
+
+      | 8 | 101 | 2025-02-18 | 90 | 55 | (90 + 20) / 2 |
+
+      | 9 | 101 | 2025-03-10 | 20 | 20 | 20 alone: no next order in the partition |
+
+      | 2 | 102 | 2025-01-05 | 15 | 22 | (15 + 30) / 2 = 22.5 truncated |
+
+      | 7 | 102 | 2025-02-15 | 30 | 45 | (30 + 60) / 2 |
+
+      | 10 | 102 | 2025-03-15 | 60 | 60 | 60 alone |
+
+      | 5 | 104 | 2025-02-01 | 25 | 37 | (25 + 50) / 2 = 37.5 truncated |
+
+      | 6 | 104 | 2025-02-05 | 50 | 50 | 50 alone |
+
+      | 4 | 105 | 2025-01-20 | 60 | 60 | 60 alone |
+
+
+      **What SQL does:** on the first row of product 101, the frame covers the current row and the next one (10 and 20), hence 15. It then slides by one row: order 1 leaves, order 8 enters (20 and 90, average 55). On the last row of the partition, there is no longer a \"next\" one **in this partition** (the next order belongs to another product and is never taken into account): the frame contains only the row itself, hence 20.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The integer values of these averages come from the `INT` type of `Sales`. For decimal moving averages, write `AVG(CAST(Sales AS FLOAT)) OVER (…)`."
+  lessons/sb19-s07/title:
+    h: "e93080cb72"
+    t: "19.7 Moving average and rolling average in SalesDB"
+  lessons/sb19-s08/body:
+    h: "afc4165d72"
+    t: "The same aggregate, `SUM(Sales)`, answers four different questions depending on what you put in `OVER`. The same holds for `AVG`, `COUNT`, `MIN` and `MAX`.
+
+
+      | Window definition | Use case | What you get |
+
+      | --- | --- | --- |
+
+      | `SUM(Sales) OVER ()` | **Overall total** | the whole dataset aggregated, copied onto each row: overview |
+
+      | `SUM(Sales) OVER (PARTITION BY Product)` | **Total per group** | one total per category: comparing categories with each other |
+
+      | `SUM(Sales) OVER (ORDER BY Month)` | **Running total** | a value that accumulates: progression over time |
+
+      | `SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)` | **Rolling total** | progression over time on a fixed window |
+
+
+      ![En enrichissant progressivement la définition de la fenêtre, on passe d'un cas d'usage à l'autre.](/bootcamp/figs/int-101.png)
+
+
+      *By gradually enriching the window definition, you move from one use case to another.*
+
+
+      ## Chapter recap
+
+
+      - **Principle:** a window aggregate summarizes a set of values and returns that single value **on each row**. It is close to `GROUP BY`, but without losing detail.
+
+
+      - **Syntax rules:** the expression must be numeric for all the functions except `COUNT`, which accepts all types; all the clauses of `OVER` (partition, sort, frame) are optional.
+
+
+      - **Use cases:**
+
+
+      \  - overall analysis (empty window, one big number);
+
+      \  - analysis by group (`PARTITION BY` to compare products, customers…);
+
+      \  - part-to-whole analysis (share of each row in the total);
+
+      \  - comparative analysis: relative to the average, or to the extremes (highest / lowest);
+
+      \  - quality control: detecting duplicates (and `NULL`s) with `COUNT`;
+
+      \  - detecting outliers (above or below the average);
+
+      \  - running total, to track progress;
+
+      \  - rolling total, to track a fixed window;
+
+      \  - moving average.
+
+
+      The combination \"aggregate + `ORDER BY`\" opens the door to all analysis over time. The next chapter covers the second family: ranking functions.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` + `OVER(...)`: the aggregated value of the window is copied onto each row, and the detail is kept.
+
+      - `COUNT(*)` and `COUNT(1)` count rows; `COUNT(colonne)` ignores `NULL`s. `COUNT(*) OVER (PARTITION BY clé)` &gt; 1 flags a duplicate.
+
+      - All aggregates ignore `NULL`s: if a `NULL` means 0 for the business, apply `COALESCE(col, 0)` before aggregating.
+
+      - A window function cannot be filtered in the `WHERE`: you go through a subquery.
+
+      - Division or average of integers = integer result: convert with `CAST(… AS FLOAT)`.
+
+      - Aggregate + `ORDER BY` = running total (default frame from the first row to the current row); with a fixed `ROWS BETWEEN …` frame, you get a rolling total or average."
+  lessons/sb19-s08/title:
+    h: "4184524af5"
+    t: "19.8 Summary: the window defines the use case"
+  lessons/sb19-s09/body:
+    h: "2b7a5e93ce"
+    t: "1. **What is the difference between** `SUM(Sales)` **with** `GROUP BY ProductID` **and** `SUM(Sales) OVER (PARTITION BY ProductID)` **?** Answer: `GROUP BY` returns one row per product (4 rows); the window version returns the 10 orders, with the product total repeated on each row, which also lets you display `OrderID`, `OrderDate`…
+
+      2. **In** `Sales.Customers`**, what are the values of** `COUNT(*) OVER ()`**,** `COUNT(Score) OVER ()` **and** `COUNT(LastName) OVER ()` **?** Answer: 5, 4 (Anna's score is `NULL`) and 4 (Mary's last name is `NULL`).
 
       3. **Write a query that lists the duplicate rows of** `Sales.OrdersArchive` **based on** `OrderID`**.** Answer: `SELECT * FROM (SELECT *, COUNT(*) OVER (PARTITION BY OrderID) AS Nb FROM Sales.OrdersArchive) t WHERE Nb > 1;` (5 rows: orders 4 and 6).
 
       4. **Why does** `Sales / SUM(Sales) OVER () * 100` **return 0 everywhere, and how do you fix it?** Answer: `Sales` is an integer, so the division is an integer division. You convert: `CAST(Sales AS FLOAT) / SUM(Sales) OVER () * 100`, optionally rounded with `ROUND(…, 2)`.
 
-      5. **The average customer score is 625 with** `AVG(Score)` **and 500 with** `AVG(COALESCE(Score, 0))`**. Which one is right?** Answer: it depends on the business meaning of the `NULL`. If a missing score is worth 0, it is 500 (2,500 / 5); if it means "unknown", it is 625 (2,500 / 4).
+      5. **The average customer score is 625 with** `AVG(Score)` **and 500 with** `AVG(COALESCE(Score, 0))`**. Which one is right?** Answer: it depends on the business meaning of the `NULL`. If a missing score is worth 0, it is 500 (2,500 / 5); if it means \"unknown\", it is 625 (2,500 / 4).
 
-      6. **Why can''t you write** `WHERE Sales > AVG(Sales) OVER ()` **?** Answer: the `WHERE` is evaluated before window functions are computed. You have to compute the average in a subquery, then filter outside (result: orders 4, 6, 8 and 10).
+      6. **Why can't you write** `WHERE Sales > AVG(Sales) OVER ()` **?** Answer: the `WHERE` is evaluated before window functions are computed. You have to compute the average in a subquery, then filter outside (result: orders 4, 6, 8 and 10).
 
       7. **Write the query that displays the employees with the lowest salary.** Answer: `SELECT * FROM (SELECT *, MIN(Salary) OVER () AS LowestSalary FROM Sales.Employees) t WHERE Salary = LowestSalary;` You get two employees, Frank Lee and Carol Baker (55,000 each).
 
@@ -175,16 +1452,241 @@ units:
 
       9. **Why does** `SUM(Sales) OVER (ORDER BY OrderDate)` **produce a running total even though no frame was written?** Answer: with an `ORDER BY` and no explicit frame, SQL Server applies the default frame `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, from the first row to the current row.
 
-      10. **Write the rolling average of sales per product over the current order and the two previous ones. What is it for order 9 (product 101)?** Answer: `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`. For order 9: (20 + 90 + 20) / 3 = 130 / 3, which is 43 as an integer.'
+      10. **Write the rolling average of sales per product over the current order and the two previous ones. What is it for order 9 (product 101)?** Answer: `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`. For order 9: (20 + 90 + 20) / 3 = 130 / 3, which is 43 as an integer."
   lessons/sb19-s09/title:
-    h: 29eaeb63ea
-    t: 19.9 Check yourself
+    h: "29eaeb63ea"
+    t: "19.9 Check yourself"
   pdf_chapters/0:
-    h: '5054616362'
-    t: 'SQL Bootcamp — 19. Window Functions: Aggregates'
+    h: "5054616362"
+    t: "SQL Bootcamp — 19. Window Functions: Aggregates"
+  quiz/questions/sb19-q01/explanation:
+    h: "6ab9c70152"
+    t: "`COUNT(*)` counts rows, whatever their values: 5. `COUNT(column)` ignores NULLs: 4 scores and 4 last names. Comparing these numbers reveals how many NULLs there are without scanning the data."
+  quiz/questions/sb19-q01/options/0:
+    h: "140e93da7b"
+    t: "5, 5 and 5"
+  quiz/questions/sb19-q01/options/1:
+    h: "0b35223b99"
+    t: "5, 4 and 4"
+  quiz/questions/sb19-q01/options/2:
+    h: "a14afad044"
+    t: "4, 4 and 4"
+  quiz/questions/sb19-q01/options/3:
+    h: "79d0061b30"
+    t: "5, 4 and 5"
+  quiz/questions/sb19-q01/prompt:
+    h: "ac956a9362"
+    t: "In `Sales.Customers` (5 customers; Anna's score and Mary's last name are NULL), what are `COUNT(*) OVER ()`, `COUNT(Score) OVER ()` and `COUNT(LastName) OVER ()`?"
+  quiz/questions/sb19-q02/explanation:
+    h: "4f973f1dde"
+    t: "The `1` is a constant that is never NULL, hence the same result as `*`; `COUNT(column)` ignores NULLs; an empty `OVER ()` is valid. `SUM(*)` does not exist (the star is reserved for `COUNT`), and `COUNT` does not deduplicate: three 'Caps' are three rows."
+  quiz/questions/sb19-q02/options/0:
+    h: "f05c737c24"
+    t: "`COUNT(1)` counts as many rows as `COUNT(*)`."
+  quiz/questions/sb19-q02/options/1:
+    h: "21b3e7b7f4"
+    t: "`COUNT(Score)` ignores the rows where `Score` is NULL."
+  quiz/questions/sb19-q02/options/2:
+    h: "defa51822a"
+    t: "`SUM(*)` adds up all the numeric columns of the row."
+  quiz/questions/sb19-q02/options/3:
+    h: "dc191fd68e"
+    t: "`COUNT(Product)` counts the distinct values of `Product`."
+  quiz/questions/sb19-q02/options/4:
+    h: "84f6d32b87"
+    t: "`SUM(Sales) OVER ()` is valid: every clause of `OVER` is optional."
+  quiz/questions/sb19-q02/prompt:
+    h: "5d6c64aa42"
+    t: "Which statements about window aggregates are true?"
+  quiz/questions/sb19-q03/explanation:
+    h: "7af5ce01df"
+    t: "The `OrderID = 6` partition holds three rows; the count is copied onto each: 3. Any value above 1 flags a duplicate. 1, 2, 3 would be a `ROW_NUMBER` result; and no constraint prevents duplicates here."
+  quiz/questions/sb19-q03/options/0:
+    h: "fe1b5ef19f"
+    t: "1, 2 and 3"
+  quiz/questions/sb19-q03/options/1:
+    h: "b87f1a7da7"
+    t: "3 on each of the three rows"
+  quiz/questions/sb19-q03/options/2:
+    h: "f1318c7af5"
+    t: "1 on each, because `OrderID` is the primary key"
+  quiz/questions/sb19-q03/options/3:
+    h: "684f482c3e"
+    t: "10, the total number of rows"
+  quiz/questions/sb19-q03/prompt:
+    h: "33d96d584a"
+    t: "In `Sales.OrdersArchive`, order 6 appears three times. What is `COUNT(*) OVER (PARTITION BY OrderID)` on its rows?"
+  quiz/questions/sb19-q04/explanation:
+    h: "f94075f080"
+    t: "Integer division truncates the result: every share, below 1, becomes 0. You convert one operand with `CAST(Sales AS FLOAT)`, then round with `ROUND(…, 2)`. `OVER ()` does return 380, and reordering the operations is not the fix taught."
+  quiz/questions/sb19-q04/options/0:
+    h: "1872d17f6d"
+    t: "Because `SUM` ignores NULLs"
+  quiz/questions/sb19-q04/options/1:
+    h: "e9609fd2b4"
+    t: "Because `Sales` is an integer: dividing two integers is an integer division (10 / 380 gives 0)"
+  quiz/questions/sb19-q04/options/2:
+    h: "a3de6f9621"
+    t: "Because an empty `OVER ()` returns 0"
+  quiz/questions/sb19-q04/options/3:
+    h: "41a9cfaf01"
+    t: "Because you must multiply by 100 before dividing"
+  quiz/questions/sb19-q04/prompt:
+    h: "ee823808f5"
+    t: "In SQL Server, `Sales / SUM(Sales) OVER () * 100` returns 0 on every row. Why?"
+  quiz/questions/sb19-q05/explanation:
+    h: "69abe53b8e"
+    t: "In SQL Server, the average of an `INT` column is an `INT`: 75 / 2 = 37.5 is truncated to 37 (not rounded to 38). For 37.5, write `AVG(CAST(Sales AS FLOAT))`. 75 is the sum."
+  quiz/questions/sb19-q05/options/0:
+    h: "62e68abe51"
+    t: "37.5"
+  quiz/questions/sb19-q05/options/1:
+    h: "cb7a1d775e"
+    t: "37"
+  quiz/questions/sb19-q05/options/2:
+    h: "5b384ce32d"
+    t: "38"
+  quiz/questions/sb19-q05/options/3:
+    h: "450ddec8dd"
+    t: "75"
+  quiz/questions/sb19-q05/prompt:
+    h: "4e68a33e5b"
+    t: "Product 104 has two sales, 25 and 50, in an `INT` column. What does `AVG(Sales) OVER (PARTITION BY ProductID)` return for this product in SQL Server?"
+  quiz/questions/sb19-q06/explanation:
+    h: "66d32ff158"
+    t: "You must handle the NULL **before** aggregating: `COALESCE(Sales, 0)` turns it into 0, then the average covers 3 rows: 100 / 3 ≈ 33. `AVG(Sales)` drops the NULL from both numerator and denominator and gives 50, mathematically right but wrong for the business."
+  quiz/questions/sb19-q06/options/0:
+    h: "a99f6ff1d5"
+    t: "`AVG(Sales) OVER (PARTITION BY Product)`: 50"
+  quiz/questions/sb19-q06/options/1:
+    h: "c14ff6ed43"
+    t: "`AVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)`: about 33"
+  quiz/questions/sb19-q06/options/2:
+    h: "e252205def"
+    t: "`COALESCE(AVG(Sales), 0) OVER (PARTITION BY Product)`: 50"
+  quiz/questions/sb19-q06/options/3:
+    h: "3f92dab66e"
+    t: "`AVG(Sales) OVER (PARTITION BY Product)`: about 33"
+  quiz/questions/sb19-q06/prompt:
+    h: "8b7d476ae6"
+    t: "For the Gloves product, the sales are 30, 70 and NULL, and for the business a NULL means 'no sale'. Which expression gives the right average, and what is it?"
+  quiz/questions/sb19-q07/explanation:
+    h: "5f1d7ed346"
+    t: "`MIN` ignores NULLs: the NULL is not treated as the smallest value, so the minimum is 30. You would only get 0 with `MIN(COALESCE(Sales, 0))`."
+  quiz/questions/sb19-q07/options/0:
+    h: "eef19c5430"
+    t: "NULL"
+  quiz/questions/sb19-q07/options/1:
+    h: "b6589fc6ab"
+    t: "0"
+  quiz/questions/sb19-q07/options/2:
+    h: "22d200f867"
+    t: "30"
+  quiz/questions/sb19-q07/options/3:
+    h: "b7103ca278"
+    t: "70"
+  quiz/questions/sb19-q07/prompt:
+    h: "314239bd71"
+    t: "On the same Gloves sales (30, 70, NULL), what does `MIN(Sales) OVER (PARTITION BY Product)` return?"
+  quiz/questions/sb19-q08/explanation:
+    h: "451671f996"
+    t: "A running total aggregates everything from the first row to the current row: the lower bound `UNBOUNDED PRECEDING` stays anchored on the first row and the frame only grows. With a number (`2 PRECEDING`), you would get a rolling total."
+  quiz/questions/sb19-q08/prompt:
+    h: "1da493cb1e"
+    t: "Complete the running total written with an explicit frame:
+
+
+      `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN \\_\\_\\_ PRECEDING AND CURRENT ROW)`"
+  quiz/questions/sb19-q09/explanation:
+    h: "221793e1ce"
+    t: "The frame holds at most three rows: February, March and April (January drops out), so 10 + 30 + 5 = 45. 65 is April's running total (January to April), which never drops old values."
+  quiz/questions/sb19-q09/options/0:
+    h: "2a45938070"
+    t: "65"
+  quiz/questions/sb19-q09/options/1:
+    h: "fb64435156"
+    t: "45"
+  quiz/questions/sb19-q09/options/2:
+    h: "972a67c481"
+    t: "35"
+  quiz/questions/sb19-q09/options/3:
+    h: "e6c3dd6304"
+    t: "60"
+  quiz/questions/sb19-q09/prompt:
+    h: "e2871837a5"
+    t: "On the series January 20, February 10, March 30, April 5, June 70, July 40, what is the rolling total `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` for April?"
+  quiz/questions/sb19-q10/explanation:
+    h: "12b8806bf8"
+    t: "The same aggregate answers four questions depending on the window: empty = the whole table; `PARTITION BY` = one value per category; `ORDER BY` alone = running total (default frame from the start to the current row); fixed frame = rolling window."
+  quiz/questions/sb19-q10/extra/right/0:
+    h: "793002965b"
+    t: "overall total"
+  quiz/questions/sb19-q10/extra/right/1:
+    h: "67b7464571"
+    t: "total per group"
+  quiz/questions/sb19-q10/extra/right/2:
+    h: "b37b52721a"
+    t: "running total"
+  quiz/questions/sb19-q10/extra/right/3:
+    h: "086fb89b82"
+    t: "rolling total"
+  quiz/questions/sb19-q10/options/0:
+    h: "793414ede7"
+    t: "`SUM(Sales) OVER ()`"
+  quiz/questions/sb19-q10/options/1:
+    h: "07d63cc21c"
+    t: "`SUM(Sales) OVER (PARTITION BY Product)`"
+  quiz/questions/sb19-q10/options/2:
+    h: "824d20f780"
+    t: "`SUM(Sales) OVER (ORDER BY Month)`"
+  quiz/questions/sb19-q10/options/3:
+    h: "54b0916993"
+    t: "`SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)`"
+  quiz/questions/sb19-q10/prompt:
+    h: "f07c22b25a"
+    t: "Match each window definition with the use case it produces."
+  quiz/questions/sb19-q11/explanation:
+    h: "66af235b8a"
+    t: "At `WHERE` time, the window has not been computed yet. The subquery computes `AVG(Sales) OVER () AS Avg_Sales`, and the outer query filters `WHERE Sales > Avg_Sales` (orders 4, 6, 8 and 10). `HAVING` filters groups, and there are none here."
+  quiz/questions/sb19-q11/options/0:
+    h: "8c40a4ac56"
+    t: "Because `AVG` does not work with an empty `OVER ()`"
+  quiz/questions/sb19-q11/options/1:
+    h: "6ee274147a"
+    t: "Because `WHERE` is evaluated before window functions; you must compute the average in a subquery, then filter outside"
+  quiz/questions/sb19-q11/options/2:
+    h: "715ab4ebca"
+    t: "Because you must write `HAVING Sales > AVG(Sales)`"
+  quiz/questions/sb19-q11/options/3:
+    h: "cb1481ef69"
+    t: "Because you cannot compare an integer with a decimal average"
+  quiz/questions/sb19-q11/prompt:
+    h: "d1e89f7cbf"
+    t: "Why can't you write `WHERE Sales > AVG(Sales) OVER ()` to keep the orders above the average?"
+  quiz/questions/sb19-q12/explanation:
+    h: "2cc549a517"
+    t: "The default frame goes from the start of the partition to the current row: on the last row it holds all the product's orders, hence the same value as the per-product average (35 for 101). It never spills over to other products."
+  quiz/questions/sb19-q12/options/0:
+    h: "dd9e468e7c"
+    t: "The sale of that order alone"
+  quiz/questions/sb19-q12/options/1:
+    h: "7f5ead5892"
+    t: "The average of that order and the previous one"
+  quiz/questions/sb19-q12/options/2:
+    h: "62a4602506"
+    t: "The average of all the product's orders, like `AVG(Sales) OVER (PARTITION BY ProductID)`"
+  quiz/questions/sb19-q12/options/3:
+    h: "2dbd3cf50d"
+    t: "The average of all orders in the table"
+  quiz/questions/sb19-q12/prompt:
+    h: "f861e57300"
+    t: "With `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate)`, what is the moving average on the **last** order of a product?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: ef9595931a
-    t: 'Window functions fall into three families: aggregates (COUNT, SUM, AVG, MIN, MAX), ranking functions (ROW_NUMBER, RANK, DENSE_RANK, NTILE, CUME_DIST, PERCENT_RANK) and value functions (LEAD, LAG, FIRST_VALUE, LAST_VALUE). This chapter covers the first family: window aggregates.'
+    h: "ef9595931a"
+    t: "Window functions fall into three families: aggregates (COUNT, SUM, AVG, MIN, MAX), ranking functions (ROW_NUMBER, RANK, DENSE_RANK, NTILE, CUME_DIST, PERCENT_RANK) and value functions (LEAD, LAG, FIRST_VALUE, LAST_VALUE). This chapter covers the first family: window aggregates."
   title:
-    h: 0c9f88cb12
-    t: 'Window Functions: Aggregates'
+    h: "0c9f88cb12"
+    t: "Window Functions: Aggregates"

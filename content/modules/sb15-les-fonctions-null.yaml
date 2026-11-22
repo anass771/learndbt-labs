@@ -861,5 +861,198 @@ lessons:
       8. **Pourquoi** `WHERE Score = NULL` **ne renvoie-t-il aucune ligne ?** Réponse : la comparaison avec NULL vaut « inconnu », jamais « vrai » ; le WHERE ne garde que les lignes vraies. Il faut écrire `WHERE Score IS NULL`.
       9. **Écris la requête qui liste les commandes dont le client n'existe pas dans** `Sales.Customers`**.** Réponse : `SELECT o.* FROM Sales.Orders AS o LEFT JOIN Sales.Customers AS c ON o.CustomerID = c.CustomerID WHERE c.CustomerID IS NULL;` (anti-jointure gauche depuis les commandes ; avec SalesDB, elle ne renvoie aucune ligne, car tous les CustomerID des commandes, de 1 à 4, existent).
       10. **Une colonne contient** `'B'`**, NULL,** `''` **et** `' '`**. Quelle expression transforme les trois vides en** `'n/a'` **? Pourquoi** `COALESCE(col, 'n/a')` **ne suffit-il pas ?** Réponse : `COALESCE(NULLIF(TRIM(col), ''), 'n/a')`. COALESCE seul ne remplace que le vrai NULL : la chaîne vide et les espaces sont des valeurs connues, il faut d'abord les ramener à NULL.
-quiz: null
+quiz:
+  id: "sb15-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb15-q01"
+      type: "single"
+      prompt: "Que renvoie `COALESCE(NULL, NULL, 'X', 'Y')` ?"
+      options:
+        - "NULL"
+        - "`'X'`"
+        - "`'Y'`"
+        - "`'XY'`"
+      answer:
+        - 1
+      explanation: "`COALESCE` lit la liste de gauche à droite et s'arrête au premier candidat non NULL : `'X'`. `'Y'` n'est même pas examiné, et `COALESCE` ne concatène rien."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q02"
+      type: "single"
+      prompt: "Dans quel cas `ISNULL(ShipAddress, BillAddress)` renvoie-t-il encore NULL ?"
+      options:
+        - "Jamais : `ISNULL` garantit l'absence de NULL."
+        - "Quand `ShipAddress` est NULL mais pas `BillAddress`."
+        - "Quand `ShipAddress` et `BillAddress` sont tous deux NULL."
+        - "Quand `ShipAddress` est une chaîne vide."
+      answer:
+        - 2
+      explanation: "Si la colonne de secours est elle aussi vide, le remplacement vaut NULL. Seule une constante garantit l'absence de NULL : `COALESCE(ShipAddress, BillAddress, 'N/A')`. Une chaîne vide n'est pas un NULL : elle est renvoyée telle quelle."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q03"
+      type: "single"
+      prompt: "Les scores de `Sales.Customers` sont 350, 900, 750, 500 et NULL. Que renvoient `AVG(Score)` et `AVG(COALESCE(Score, 0))` ?"
+      options:
+        - "500 et 500"
+        - "625 et 625"
+        - "625 et 500"
+        - "NULL et 500"
+      answer:
+        - 2
+      explanation: "Les agrégats ignorent les NULL : `AVG(Score)` divise 2500 par 4, soit 625. Une fois le NULL remplacé par 0, la cinquième ligne compte : 2500 / 5 = 500. Un seul NULL ne rend pas la moyenne NULL."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q04"
+      type: "fill"
+      prompt: "Sur `Sales.Customers` (5 clients, dont Anna sans score), `COUNT(*)` vaut 5 et `COUNT(Score)` vaut \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "4"
+      explanation: "`COUNT(colonne)` ignore les NULL, comme les autres agrégats ; seul `COUNT(*)` compte toutes les lignes, quel que soit leur contenu."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q05"
+      type: "multiple"
+      prompt: "Lesquelles de ces expressions renvoient NULL ?"
+      options:
+        - "`NULLIF(250, 250)`"
+        - "`NULLIF(150, 50)`"
+        - "`NULL * 0`"
+        - "`COALESCE(NULL, 0)`"
+        - "`10 + NULL`"
+      answer:
+        - 0
+        - 2
+        - 4
+      explanation: "`NULLIF(a, b)` renvoie NULL si a = b, sinon a : 250 = 250 donne NULL, mais `NULLIF(150, 50)` renvoie 150. Toute opération mathématique avec un NULL donne NULL, même une multiplication par 0. `COALESCE(NULL, 0)` renvoie 0."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q06"
+      type: "single"
+      prompt: "Pourquoi cette requête ne renvoie-t-elle aucune ligne, alors qu'Anna n'a pas de score ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM Sales.Customers
+
+        WHERE Score = NULL
+
+        ```"
+      options:
+        - "Parce qu'il faut écrire `NULL` entre apostrophes."
+        - "Parce que la comparaison avec NULL vaut « inconnu », jamais « vrai » ; il faut écrire `IS NULL`."
+        - "Parce que `WHERE` ignore les colonnes numériques."
+        - "Parce que le score d'Anna vaut 0."
+      answer:
+        - 1
+      explanation: "Un NULL n'est égal à rien, pas même à un autre NULL : `Score = NULL` vaut « inconnu » sur toutes les lignes, et `WHERE` ne garde que les lignes vraies. On teste l'absence de valeur avec `WHERE Score IS NULL`. `'NULL'` entre apostrophes serait le texte « NULL », pas l'absence de valeur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q07"
+      type: "single"
+      prompt: "Deux tables ont chacune quatre lignes avec les mêmes clés (Year, Type), dont deux avec `Type` NULL. Une `INNER JOIN ... ON t1.Year = t2.Year AND t1.Type = t2.Type` ne renvoie que deux lignes. Quelle condition récupère les quatre ?"
+      options:
+        - "`ON t1.Year = t2.Year AND t1.Type IS NULL`"
+        - "`ON t1.Year = t2.Year AND ISNULL(t1.Type, '') = ISNULL(t2.Type, '')`"
+        - "`ON t1.Year = t2.Year AND ISNULL(t1.Type, 'x') = t2.Type`"
+        - "Utiliser `LEFT JOIN` sans rien changer"
+      answer:
+        - 1
+      explanation: "`NULL = NULL` n'est jamais vrai, donc les lignes à clé NULL ne trouvent pas leur partenaire. On remplace les NULL par la même valeur **des deux côtés** dans le `ON`. Remplacer d'un seul côté compare `'x'` à NULL, toujours inconnu ; un `LEFT JOIN` garderait les lignes de gauche, mais sans les `Sales` de droite."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q08"
+      type: "matching"
+      prompt: "Associe chaque situation à la parade vue dans le chapitre."
+      options:
+        - "Une moyenne biaisée parce que NULL signifie 0"
+        - "Une division par zéro"
+        - "Des NULL en tête d'un tri croissant (SQL Server)"
+        - "Trouver les lignes sans correspondance"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "`AVG(COALESCE(col, 0))`"
+          - "`x / NULLIF(y, 0)`"
+          - "`ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`"
+          - "`LEFT JOIN … WHERE droite.cle IS NULL`"
+      explanation: "`COALESCE` fait compter les NULL comme 0 dans la moyenne ; `NULLIF(y, 0)` transforme le diviseur nul en NULL, ce qui donne NULL au lieu d'une erreur ; le drapeau `CASE` repousse les NULL à la fin sans valeur magique ; l'anti-jointure garde les lignes de gauche dont la clé de droite est NULL."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q09"
+      type: "single"
+      prompt: "Pour trier les clients par score croissant avec les clients sans score à la fin, pourquoi préférer un drapeau `CASE WHEN Score IS NULL THEN 1 ELSE 0 END` à `ORDER BY COALESCE(Score, 999999)` ?"
+      options:
+        - "Parce que `COALESCE` est interdit dans un `ORDER BY`."
+        - "Parce que la valeur 999999 est arbitraire : si un vrai score la dépasse un jour, le tri devient faux."
+        - "Parce que le drapeau doit obligatoirement figurer dans le `SELECT`."
+        - "Parce que `COALESCE` modifie les données de la table."
+      answer:
+        - 1
+      explanation: "La solution « paresseuse » fonctionne aujourd'hui mais repose sur une valeur magique. Le drapeau trie d'abord 0 avant 1, puis départage par le score, sans hypothèse sur les données. Il peut vivre uniquement dans le `ORDER BY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q10"
+      type: "ordering"
+      prompt: "Pour transformer NULL, `''` et `'  '` en `'unknown'` (politique 3), remets les étapes du nettoyage dans l'ordre d'exécution."
+      options:
+        - "`COALESCE` remplace les NULL par `'unknown'`"
+        - "`TRIM` supprime les espaces"
+        - "`NULLIF` transforme les chaînes vides en NULL"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "`COALESCE(NULLIF(TRIM(Category), ''), 'unknown')` se lit de l'intérieur vers l'extérieur : `TRIM` ramène les espaces à une chaîne vide, `NULLIF` ramène la chaîne vide à NULL, et `COALESCE` remplace enfin le NULL. Dans un autre ordre, certaines formes de vide passeraient au travers."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q11"
+      type: "single"
+      prompt: "Une colonne contient `'B'`, NULL, `''` et `' '`. Que renvoie `COALESCE(col, 'n/a')` pour ces quatre valeurs ?"
+      options:
+        - "`'B'`, `'n/a'`, `'n/a'`, `'n/a'`"
+        - "`'B'`, `'n/a'`, `''`, `' '`"
+        - "`'n/a'` partout"
+        - "`'B'`, NULL, `''`, `' '`"
+      answer:
+        - 1
+      explanation: "`COALESCE` ne remplace que le vrai NULL : une chaîne vide et une chaîne d'espaces sont de vraies valeurs, de longueur 0 et 1. Pour les remplacer aussi, il faut d'abord `TRIM`, puis `NULLIF(…, '')`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb15-q12"
+      type: "single"
+      prompt: "Quelle pratique le formateur recommande-t-il pour les valeurs manquantes ?"
+      options:
+        - "Stocker `'unknown'` dans les tables et afficher NULL dans les rapports."
+        - "Stocker des NULL au chargement des données, et afficher une valeur par défaut comme `'unknown'` juste avant le rapport."
+        - "Laisser coexister NULL et chaînes vides partout."
+        - "Remplacer tous les NULL par des espaces."
+      answer:
+        - 1
+      explanation: "Les NULL coûtent le moins en stockage et en performance : on les garde au chargement (politique 2). Un NULL étant peu parlant dans un rapport, on affiche `'unknown'` à la dernière étape (politique 3). Stocker le mot `'unknown'` des milliers de fois gaspillerait de la place."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

@@ -1,41 +1,41 @@
 # Translation of sb30 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb30
-from: fr
-to: en
+doc: "sb30"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: 3220c64120
-    t: 30.1 What is an index?
+    h: "3220c64120"
+    t: "30.1 What is an index?"
   intro/objectives/1:
-    h: ec004431ab
-    t: 30.2 Overview of index types
+    h: "ec004431ab"
+    t: "30.2 Overview of index types"
   intro/objectives/2:
-    h: 1e80620d10
-    t: '30.3 Without an index: data pages and the "heap" structure'
+    h: "1e80620d10"
+    t: "30.3 Without an index: data pages and the \"heap\" structure"
   intro/objectives/3:
-    h: c2ef953294
-    t: 30.4 The clustered index
+    h: "c2ef953294"
+    t: "30.4 The clustered index"
   intro/objectives/4:
-    h: 13bddf1bb9
-    t: 30.5 The non-clustered index
+    h: "13bddf1bb9"
+    t: "30.5 The non-clustered index"
   intro/objectives/5:
-    h: 43abffb4bc
-    t: '30.6 Clustered or non-clustered index: the comparison'
+    h: "43abffb4bc"
+    t: "30.6 Clustered or non-clustered index: the comparison"
   intro/objectives/6:
-    h: 3193a2d73b
-    t: 30.7 Creating and dropping a clustered or non-clustered index
+    h: "3193a2d73b"
+    t: "30.7 Creating and dropping a clustered or non-clustered index"
   intro/objectives/7:
-    h: f0d6384fcf
-    t: 30.8 The composite index and the leftmost prefix rule
+    h: "f0d6384fcf"
+    t: "30.8 The composite index and the leftmost prefix rule"
   lessons/sb30-s00/body:
-    h: 598a067980
-    t: 'This chapter opens the part of the course dedicated to performance. You learn what an index is, how SQL Server physically arranges data on disk, how it builds its different types of indexes (clustered, non-clustered, columnstore, unique, filtered) and, above all, how to choose, monitor and maintain these indexes over time. The instructor insists on an idea that will come up again and again: an index is never free. It speeds up some operations and slows down others; the whole art is to find the right trade-off for the way the table is actually used.'
+    h: "598a067980"
+    t: "This chapter opens the part of the course dedicated to performance. You learn what an index is, how SQL Server physically arranges data on disk, how it builds its different types of indexes (clustered, non-clustered, columnstore, unique, filtered) and, above all, how to choose, monitor and maintain these indexes over time. The instructor insists on an idea that will come up again and again: an index is never free. It speeds up some operations and slows down others; the whole art is to find the right trade-off for the way the table is actually used."
   lessons/sb30-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb30-s01/body:
-    h: fa77fb2cea
-    t: 'An **index** is a **data structure** that the database builds next to (or around) a table to quickly find the rows you are looking for, without having to go through everything. Its only purpose is to speed up queries, and its value grows with the size of the table: on ten rows, you see no difference; on millions, it is often the difference between an instant response and a wait of several minutes.
+    h: "fa77fb2cea"
+    t: "An **index** is a **data structure** that the database builds next to (or around) a table to quickly find the rows you are looking for, without having to go through everything. Its only purpose is to speed up queries, and its value grows with the size of the table: on ten rows, you see no difference; on millions, it is often the difference between an instant response and a wait of several minutes.
 
 
       ## Two analogies to pin down the idea
@@ -43,19 +43,19 @@ units:
 
       - **The index of a book.** To find a specific topic in a big book, you do not turn the pages one by one: you look at the index at the end, which points you straight to the right page number. A database index plays exactly this role for the rows of a table.
 
-      - **The map of a large hotel.** Imagine you are looking for room 5001 in a huge hotel with no signs at all: you would have to walk every floor and check every door. Fortunately, the rooms are numbered according to a system (building, floor, corridor) and the front desk hands you a map. By following the map and a few signs, you reach your room in a few minutes. The database needs the same kind of "map" to locate a row without inspecting everything.
+      - **The map of a large hotel.** Imagine you are looking for room 5001 in a huge hotel with no signs at all: you would have to walk every floor and check every door. Fortunately, the rooms are numbered according to a system (building, floor, corridor) and the front desk hands you a map. By following the map and a few signs, you reach your room in a few minutes. The database needs the same kind of \"map\" to locate a row without inspecting everything.
 
 
       ## The right question to ask first
 
 
-      If someone asks "how do I speed up my big table with indexes?", the instructor''s first answer is another question: **what exactly do you do with this table?** Do you look up specific values in it (finding a customer, an order)? Do you run heavy analyses with aggregations over millions of rows? Do you constantly write new rows to it? There are several families of indexes precisely because these uses are different: an index that is excellent for one can be useless, or even harmful, for another.'
+      If someone asks \"how do I speed up my big table with indexes?\", the instructor's first answer is another question: **what exactly do you do with this table?** Do you look up specific values in it (finding a customer, an order)? Do you run heavy analyses with aggregations over millions of rows? Do you constantly write new rows to it? There are several families of indexes precisely because these uses are different: an index that is excellent for one can be useless, or even harmful, for another."
   lessons/sb30-s01/title:
-    h: 3220c64120
-    t: 30.1 What is an index?
+    h: "3220c64120"
+    t: "30.1 What is an index?"
   lessons/sb30-s02/body:
-    h: 8806b1f265
-    t: 'The instructor sorts indexes into **three categories**, depending on the criterion you look at:
+    h: "8806b1f265"
+    t: "The instructor sorts indexes into **three categories**, depending on the criterion you look at:
 
 
       ![Les trois façons de classer les index présentées dans le cours.](/bootcamp/figs/adv-059.png)
@@ -71,13 +71,13 @@ units:
       3. **By function**: a particular role added to the index. Two types: the **unique** index and the **filtered** index.
 
 
-      Each type has its strengths, but none is free: some speed up reading, others penalize inserts and updates less. The rest of the chapter details each type, how SQL Server builds it and how to create it.'
+      Each type has its strengths, but none is free: some speed up reading, others penalize inserts and updates less. The rest of the chapter details each type, how SQL Server builds it and how to create it."
   lessons/sb30-s02/title:
-    h: ec004431ab
-    t: 30.2 Overview of index types
+    h: "ec004431ab"
+    t: "30.2 Overview of index types"
   lessons/sb30-s03/body:
-    h: fe0a34315c
-    t: 'Before seeing what an index brings, you need to understand how a table is stored when it has none.
+    h: "fe0a34315c"
+    t: "Before seeing what an index brings, you need to understand how a table is stored when it has none.
 
 
       ## What you see and what is actually stored
@@ -89,7 +89,7 @@ units:
       ## The page: the unit of storage
 
 
-      A **page** is the smallest unit of storage SQL Server works with: a fixed-size block of **8 KB**. It can hold table rows, metadata, index entries… A key point: SQL Server never reads an isolated "column" or "row" from disk; it always reads and writes **whole pages**, then uses the rows they contain. The two kinds of pages we are interested in here are the **data page** and the **index page**.
+      A **page** is the smallest unit of storage SQL Server works with: a fixed-size block of **8 KB**. It can hold table rows, metadata, index entries… A key point: SQL Server never reads an isolated \"column\" or \"row\" from disk; it always reads and writes **whole pages**, then uses the rows they contain. The two kinds of pages we are interested in here are the **data page** and the **index page**.
 
 
       ## Anatomy of a data page
@@ -102,7 +102,7 @@ units:
       - **The offset array**, at the end of the page: a small directory that indicates at which position (in bytes from the start of the page) each row begins. Thanks to it, SQL Server reaches a specific row without rereading the whole page.
 
 
-      ![Une page de données de 8 Ko : en-tête, lignes, espace libre et tableau des décalages (la ligne 1 commence à l''octet 96, la ligne 2 à 118, la ligne 3 à 140).](/bootcamp/figs/adv-060.png)
+      ![Une page de données de 8 Ko : en-tête, lignes, espace libre et tableau des décalages (la ligne 1 commence à l'octet 96, la ligne 2 à 118, la ligne 3 à 140).](/bootcamp/figs/adv-060.png)
 
 
       *An 8 KB data page: header, rows, free space and offset array (row 1 starts at byte 96, row 2 at 118, row 3 at 140).*
@@ -111,13 +111,13 @@ units:
       ## A table without an index: the heap
 
 
-      Let''s take a `Customers` table of 20 customers and assume, for simplicity, that a page can hold five rows. Without an index, SQL Server stores the rows **in the order they arrive**: if you first insert customers 12, 5, 15, 6 and 7, they fill the first page in that order. When the page is full, it opens a new one for the next five, and so on until there are four pages. Result: the IDs are scattered with no order at all from one page to the next.
+      Let's take a `Customers` table of 20 customers and assume, for simplicity, that a page can hold five rows. Without an index, SQL Server stores the rows **in the order they arrive**: if you first insert customers 12, 5, 15, 6 and 7, they fill the first page in that order. When the page is full, it opens a new one for the next five, and so on until there are four pages. Result: the IDs are scattered with no order at all from one page to the next.
 
 
       ![Une table « heap » de 20 clients répartis sur quatre pages, sans ordre. Pour trouver le client 14, SQL Server doit lire les quatre pages.](/bootcamp/figs/adv-061.png)
 
 
-      *A "heap" table of 20 customers spread over four pages, in no order. To find customer 14, SQL Server has to read all four pages.*
+      *A \"heap\" table of 20 customers spread over four pages, in no order. To find customer 14, SQL Server has to read all four pages.*
 
 
       A table without a clustered index is therefore called a **heap**: the rows are stored in it in no particular order. This is not a flaw in itself:
@@ -134,16 +134,16 @@ units:
       ## Reading from a heap: the full table scan
 
 
-      Let''s look for customer no. 14. SQL Server does not know where it is; so it loads page 1:100 and examines its five rows: nothing. It moves on to 1:101: nothing. Same for 1:102. Only in the fourth page, 1:103, after examining four more rows, does it finally find Sophia. Outcome: **four pages read and nineteen rows examined** for a single customer. This page-by-page, row-by-row pass is called a **full table scan**. On 20 rows, it is nothing; on hundreds of thousands or millions of rows, it is extremely expensive. This is precisely the problem indexes are there to solve.'
+      Let's look for customer no. 14. SQL Server does not know where it is; so it loads page 1:100 and examines its five rows: nothing. It moves on to 1:101: nothing. Same for 1:102. Only in the fourth page, 1:103, after examining four more rows, does it finally find Sophia. Outcome: **four pages read and nineteen rows examined** for a single customer. This page-by-page, row-by-row pass is called a **full table scan**. On 20 rows, it is nothing; on hundreds of thousands or millions of rows, it is extremely expensive. This is precisely the problem indexes are there to solve."
   lessons/sb30-s03/title:
-    h: 1e80620d10
-    t: '30.3 Without an index: data pages and the "heap" structure'
+    h: "1e80620d10"
+    t: "30.3 Without an index: data pages and the \"heap\" structure"
   lessons/sb30-s04/body:
-    h: 26ad65e2ca
-    t: '## Step 1: physically sorting the data
+    h: "26ad65e2ca"
+    t: "## Step 1: physically sorting the data
 
 
-      Let''s create a clustered index on the `ID` column of our customers. The first thing SQL Server does is **physically sort all the rows** by this column and rewrite them into the pages in that order: the first page contains customers 1 to 5, the second 6 to 10, the third 11 to 15, the last 16 to 20. The smallest values are in the first page, the largest in the last. If the data was stored any old way, everything has to be reordered from scratch.
+      Let's create a clustered index on the `ID` column of our customers. The first thing SQL Server does is **physically sort all the rows** by this column and rewrite them into the pages in that order: the first page contains customers 1 to 5, the second 6 to 10, the third 11 to 15, the last 16 to 20. The smallest values are in the first page, the largest in the last. If the data was stored any old way, everything has to be reordered from scratch.
 
 
       ## Step 2: building a B-tree
@@ -162,7 +162,7 @@ units:
       To find a value, you start from the root and go down from branch to branch: at each level, you rule out a large part of the data.
 
 
-      ![Le principe de l''arbre B : une racine, des niveaux intermédiaires, des feuilles.](/bootcamp/figs/adv-062.png)
+      ![Le principe de l'arbre B : une racine, des niveaux intermédiaires, des feuilles.](/bootcamp/figs/adv-062.png)
 
 
       *The principle of the B-tree: a root, intermediate levels, leaves.*
@@ -173,12 +173,12 @@ units:
 
       - **The leaves contain the data itself**: they are the sorted data pages. This is the main characteristic of the clustered index: the table *is* the leaf level of the index.
 
-      - **The intermediate nodes are index pages**. An index page does not contain complete rows, only **key → pointer** pairs to another page. For example, index page 1:200 says: "key 1 → page 1:100" and "key 6 → page 1:101", in other words "IDs 1 to 5 are in page 1:100, those from 6 to 10 in page 1:101". A second index page, 1:201, does the same for 11-15 (page 1:102) and 16-20 (page 1:103).
+      - **The intermediate nodes are index pages**. An index page does not contain complete rows, only **key → pointer** pairs to another page. For example, index page 1:200 says: \"key 1 → page 1:100\" and \"key 6 → page 1:101\", in other words \"IDs 1 to 5 are in page 1:100, those from 6 to 10 in page 1:101\". A second index page, 1:201, does the same for 11-15 (page 1:102) and 16-20 (page 1:103).
 
-      - **The root is also an index page** (1:300) that points to the intermediate pages: "IDs 1 to 10 → page 1:200", "IDs 11 to 20 → page 1:201".
+      - **The root is also an index page** (1:300) that points to the intermediate pages: \"IDs 1 to 10 → page 1:200\", \"IDs 11 to 20 → page 1:201\".
 
 
-      An important remark: there is **not one pointer per row**, but one pointer per **group** of consecutive rows, per "bundle". It is this grouping (*cluster*) that gives the clustered index its name. It is only possible because the data is physically sorted.
+      An important remark: there is **not one pointer per row**, but one pointer per **group** of consecutive rows, per \"bundle\". It is this grouping (*cluster*) that gives the clustered index its name. It is only possible because the data is physically sorted.
 
 
       ![Index cluster sur ID : les feuilles sont les pages de données triées. En rouge, le chemin suivi pour trouver le client 14 (racine → 1:201 → page 1:102).](/bootcamp/figs/adv-063.png)
@@ -197,16 +197,16 @@ units:
       3. It opens 1:102 and finds row 14, Sophia, directly.
 
 
-      Three "hops" are enough, and **a single data page** is read, compared with four in the heap. You could object that three pages are still read in total. But reading an index page (simple key/pointer pairs) is much lighter than reading a data page full of complete rows. And above all, the gap widens with volume: in a heap, the number of pages read grows with the size of the table, whereas the depth of a B-tree stays very small even for millions of rows.'
+      Three \"hops\" are enough, and **a single data page** is read, compared with four in the heap. You could object that three pages are still read in total. But reading an index page (simple key/pointer pairs) is much lighter than reading a data page full of complete rows. And above all, the gap widens with volume: in a heap, the number of pages read grows with the size of the table, whereas the depth of a B-tree stays very small even for millions of rows."
   lessons/sb30-s04/title:
-    h: c2ef953294
-    t: 30.4 The clustered index
+    h: "c2ef953294"
+    t: "30.4 The clustered index"
   lessons/sb30-s05/body:
-    h: c922a9320b
-    t: '## No change to the data
+    h: "c922a9320b"
+    t: "## No change to the data
 
 
-      Let''s go back to our heap, with its customers stored any old way. If this time you create a **non-clustered** index on the ID, the big difference is that SQL Server **does not touch the data pages**: nothing is sorted or moved. It directly builds, alongside, a B-tree made up only of index pages.
+      Let's go back to our heap, with its customers stored any old way. If this time you create a **non-clustered** index on the ID, the big difference is that SQL Server **does not touch the data pages**: nothing is sorted or moved. It directly builds, alongside, a B-tree made up only of index pages.
 
 
       ## The RID: the exact address of a row
@@ -222,7 +222,7 @@ units:
       - the **offset** of the row in the page.
 
 
-      For example `1:150:96` means "file 1, page 150, row starting at byte 96". SQL Server opens page 1:150 and, thanks to the offset, jumps straight to the right row without going through the rest of the page.
+      For example `1:150:96` means \"file 1, page 150, row starting at byte 96\". SQL Server opens page 1:150 and, thanks to the offset, jumps straight to the right row without going through the rest of the page.
 
 
       ![Le RID combine la page et le décalage : il mène directement à la ligne recherchée.](/bootcamp/figs/adv-064.png)
@@ -242,7 +242,7 @@ units:
       The data pages are **not part** of the tree: they stay underneath, separate, and the tree only points to them.
 
 
-      ![Index non cluster sur ID : trois pages d''index sont lues (racine, intermédiaire, feuille), puis le RID mène à la bonne ligne de la page 1:103.](/bootcamp/figs/adv-065.png)
+      ![Index non cluster sur ID : trois pages d'index sont lues (racine, intermédiaire, feuille), puis le RID mène à la bonne ligne de la page 1:103.](/bootcamp/figs/adv-065.png)
 
 
       *Non-clustered index on ID: three index pages are read (root, intermediate, leaf), then the RID leads to the right row in page 1:103.*
@@ -255,18 +255,18 @@ units:
 
       2. Intermediate page 1:301: 14 is between 11 and 15 → leaf page 1:202.
 
-      3. Leaf page 1:202: you read the entry "14 → 1:103:250".
+      3. Leaf page 1:202: you read the entry \"14 → 1:103:250\".
 
       4. SQL Server opens data page 1:103 and jumps straight to byte 250: it is Sophia.
 
 
-      Three index pages and then one data page: compared with the clustered index, there is **one more level** to cross, since the leaves are not the data but pointers to it. In return, the table has not been reorganized, and you can build several indexes of this type on the same table.'
+      Three index pages and then one data page: compared with the clustered index, there is **one more level** to cross, since the leaves are not the data but pointers to it. In return, the table has not been reorganized, and you can build several indexes of this type on the same table."
   lessons/sb30-s05/title:
-    h: 13bddf1bb9
-    t: 30.5 The non-clustered index
+    h: "13bddf1bb9"
+    t: "30.5 The non-clustered index"
   lessons/sb30-s06/body:
-    h: f96497b514
-    t: '## The book analogy
+    h: "f96497b514"
+    t: "## The book analogy
 
 
       A book offers two navigation tools that match the two types of index well:
@@ -280,7 +280,7 @@ units:
       ## The two structures side by side
 
 
-      ![Index cluster : les feuilles sont les données. Index non cluster : les feuilles sont des pages d''index qui pointent vers des données restées hors de l''arbre.](/bootcamp/figs/adv-066.png)
+      ![Index cluster : les feuilles sont les données. Index non cluster : les feuilles sont des pages d'index qui pointent vers des données restées hors de l'arbre.](/bootcamp/figs/adv-066.png)
 
 
       *Clustered index: the leaves are the data. Non-clustered index: the leaves are index pages that point to data kept outside the tree.*
@@ -347,16 +347,16 @@ units:
       2. and above all values that **rarely change**. A frequently updated column would force SQL Server to re-sort the data constantly, which is very expensive.
 
 
-      This is why the **primary key** is the ideal candidate: it is unique, you never modify it, and new values are usually added after the existing ones. The clustered index is also very efficient for **range queries** ("between this value and that one"), since the rows concerned are physically next to each other.
+      This is why the **primary key** is the ideal candidate: it is unique, you never modify it, and new values are usually added after the existing ones. The clustered index is also very efficient for **range queries** (\"between this value and that one\"), since the rows concerned are physically next to each other.
 
 
-      The non-clustered index suits columns that often appear in **search conditions** (`WHERE`), **join** columns that are not the primary key, and lookups of an **exact value**.'
+      The non-clustered index suits columns that often appear in **search conditions** (`WHERE`), **join** columns that are not the primary key, and lookups of an **exact value**."
   lessons/sb30-s06/title:
-    h: 43abffb4bc
-    t: '30.6 Clustered or non-clustered index: the comparison'
+    h: "43abffb4bc"
+    t: "30.6 Clustered or non-clustered index: the comparison"
   lessons/sb30-s07/body:
-    h: 18a3458776
-    t: '## The syntax
+    h: "18a3458776"
+    t: "## The syntax
 
 
       ```sql
@@ -388,7 +388,7 @@ units:
       ```
 
 
-      ## Where do you see a table''s indexes?
+      ## Where do you see a table's indexes?
 
 
       In the SSMS Object Explorer, expand a table (for example `Sales.Customers` in `SalesDB`): it contains an **Indexes** folder. You already find an index there that nobody created explicitly: as soon as a column is declared the **primary key**, SQL Server automatically creates a **clustered index** on it (its name starts with `PK_` and it is marked *Clustered*). This makes sense: the primary key is almost always the best choice for the clustered index.
@@ -502,7 +502,7 @@ units:
 
       FROM Sales.DBCustomers
 
-      WHERE LastName = ''Brown'';
+      WHERE LastName = 'Brown';
 
       ```
 
@@ -526,7 +526,7 @@ units:
       ```
 
 
-      In the *Indexes* folder, it appears as *Non-Unique, Non-Clustered* (the notion of uniqueness is covered later). And since a table can have several non-clustered indexes, you can add one for another frequent search, for example on the first name (`WHERE FirstName = ''Anna''`). The `NONCLUSTERED` keyword can then be omitted, since it is the default type:
+      In the *Indexes* folder, it appears as *Non-Unique, Non-Clustered* (the notion of uniqueness is covered later). And since a table can have several non-clustered indexes, you can add one for another frequent search, for example on the first name (`WHERE FirstName = 'Anna'`). The `NONCLUSTERED` keyword can then be omitted, since it is the default type:
 
 
       ```sql
@@ -538,19 +538,111 @@ units:
       ```
 
 
-      After refreshing, SQL Server does show this new index as non-clustered.'
+      After refreshing, SQL Server does show this new index as non-clustered."
   lessons/sb30-s07/title:
-    h: 3193a2d73b
-    t: 30.7 Creating and dropping a clustered or non-clustered index
+    h: "3193a2d73b"
+    t: "30.7 Creating and dropping a clustered or non-clustered index"
   lessons/sb30-s08/body:
-    h: 13a28443ad
-    t: "## Indexing several columns at once\n\nUntil now, each index covered a single column. But many search conditions combine several columns. Example: you often look for American customers with a score above 500.\n\n```sql\nSELECT *\nFROM Sales.DBCustomers\nWHERE Country = 'USA'\n  AND Score > 500;\n```\n\n| CustomerID | FirstName | LastName | Country | Score |\n| --- | --- | --- | --- | --- |\n| 2 | Kevin | Brown | USA | 900 |\n| 3 | Mary | NULL | USA | 750 |\n\n(Anna Adams is also in the USA, but her score is NULL: the comparison `Score > 500` is not true for her, so she is excluded.)\n\nTo speed up this query, you create a **composite index** containing both columns:\n\n```sql\nCREATE INDEX idx_DBCustomers_CountryScore\nON Sales.DBCustomers (Country, Score);\n```\n\nThe index sorts its entries first by `Country`, then, for the same country, by `Score`. The instructor insists: the **order of the columns in the index is crucial**. It must match the way your queries filter, starting with the column most often used as the entry point (here the country). Creating such an index is also a commitment: the queries that should benefit from it must filter on these columns accordingly; otherwise, you need to recreate the index in the other order.\n\n> [!WARNING|Warning]\n>\n> The instructor also shows the same query written with the conditions reversed (`WHERE Score > 500 AND Country = 'USA'`), claiming that it would not use the index. This needs to be qualified: in SQL Server, the optimizer does not take into account the order in which you write the conditions of a `WHERE` joined by `AND`; both versions are equivalent. What really matters is the order of the columns **in the index definition** and whether or not the query filters on the leading column. This is exactly what the leftmost prefix rule below expresses.\n\n## What if the query uses only one of the columns?\n\nA query that filters only on the country (`WHERE Country = 'USA'`) **can** use the `(Country, Score)` index: the country is the first column of the index, and the entries are sorted precisely by country. However, a query that filters only on the score (`WHERE Score > 500`) **cannot** use it efficiently for a lookup: the scores are only sorted within each country, there is no global order of scores into which you could \"jump\" directly.\n\n## The leftmost prefix rule\n\nA composite index can only be used if the query uses its columns **starting from the left, without gaps**. Let's take an index defined on the columns `(A, B, C, D)`:\n\n| Columns filtered by the query | Index used? | Why |\n| --- | --- | --- |\n| A | Yes | A is the first column |\n| A, B | Yes | continuous prefix |\n| A, B, C | Yes | continuous prefix |\n| B alone | No | the leading column A is missing |\n| A, C | No (not fully) | B is skipped: only the A part is used |\n| A, B, D | No (not fully) | C is skipped: D does not benefit from the index |\n\n![La règle du préfixe gauche pour un index composite sur (A, B, C, D).](/bootcamp/figs/adv-067.png)\n\n*The leftmost prefix rule for a composite index on (A, B, C, D).*\n\n> [!TIP|Tip]\n>\n> Think of a phone book sorted by last name and then first name: it is perfect for looking up \"Dupont\", or \"Dupont Marie\", but useless for finding all the \"Marie\"s, whatever their last name. That is the leftmost prefix rule in one picture."
+    h: "13a28443ad"
+    t: "## Indexing several columns at once
+
+
+      Until now, each index covered a single column. But many search conditions combine several columns. Example: you often look for American customers with a score above 500.
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.DBCustomers
+
+      WHERE Country = 'USA'
+
+      \  AND Score > 500;
+
+      ```
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 2 | Kevin | Brown | USA | 900 |
+
+      | 3 | Mary | NULL | USA | 750 |
+
+
+      (Anna Adams is also in the USA, but her score is NULL: the comparison `Score > 500` is not true for her, so she is excluded.)
+
+
+      To speed up this query, you create a **composite index** containing both columns:
+
+
+      ```sql
+
+      CREATE INDEX idx_DBCustomers_CountryScore
+
+      ON Sales.DBCustomers (Country, Score);
+
+      ```
+
+
+      The index sorts its entries first by `Country`, then, for the same country, by `Score`. The instructor insists: the **order of the columns in the index is crucial**. It must match the way your queries filter, starting with the column most often used as the entry point (here the country). Creating such an index is also a commitment: the queries that should benefit from it must filter on these columns accordingly; otherwise, you need to recreate the index in the other order.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > The instructor also shows the same query written with the conditions reversed (`WHERE Score > 500 AND Country = 'USA'`), claiming that it would not use the index. This needs to be qualified: in SQL Server, the optimizer does not take into account the order in which you write the conditions of a `WHERE` joined by `AND`; both versions are equivalent. What really matters is the order of the columns **in the index definition** and whether or not the query filters on the leading column. This is exactly what the leftmost prefix rule below expresses.
+
+
+      ## What if the query uses only one of the columns?
+
+
+      A query that filters only on the country (`WHERE Country = 'USA'`) **can** use the `(Country, Score)` index: the country is the first column of the index, and the entries are sorted precisely by country. However, a query that filters only on the score (`WHERE Score > 500`) **cannot** use it efficiently for a lookup: the scores are only sorted within each country, there is no global order of scores into which you could \"jump\" directly.
+
+
+      ## The leftmost prefix rule
+
+
+      A composite index can only be used if the query uses its columns **starting from the left, without gaps**. Let's take an index defined on the columns `(A, B, C, D)`:
+
+
+      | Columns filtered by the query | Index used? | Why |
+
+      | --- | --- | --- |
+
+      | A | Yes | A is the first column |
+
+      | A, B | Yes | continuous prefix |
+
+      | A, B, C | Yes | continuous prefix |
+
+      | B alone | No | the leading column A is missing |
+
+      | A, C | No (not fully) | B is skipped: only the A part is used |
+
+      | A, B, D | No (not fully) | C is skipped: D does not benefit from the index |
+
+
+      ![La règle du préfixe gauche pour un index composite sur (A, B, C, D).](/bootcamp/figs/adv-067.png)
+
+
+      *The leftmost prefix rule for a composite index on (A, B, C, D).*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Think of a phone book sorted by last name and then first name: it is perfect for looking up \"Dupont\", or \"Dupont Marie\", but useless for finding all the \"Marie\"s, whatever their last name. That is the leftmost prefix rule in one picture."
   lessons/sb30-s08/title:
-    h: f0d6384fcf
-    t: 30.8 The composite index and the leftmost prefix rule
+    h: "f0d6384fcf"
+    t: "30.8 The composite index and the leftmost prefix rule"
   lessons/sb30-s09/body:
-    h: e73f93cc2f
-    t: 'We now move on to the second category of indexes, the one about **physical storage**.
+    h: "e73f93cc2f"
+    t: "We now move on to the second category of indexes, the one about **physical storage**.
 
 
       - **Rowstore index** (row-based storage): this is the classic mode, the one behind everything you have seen so far. The table is split into rows and each group of rows is stored in a data page. All the columns of the same row are therefore stored together.
@@ -558,19 +650,19 @@ units:
       - **Columnstore index** (column-based storage): SQL Server splits the table **column by column** and stores the values of the same column together. If you open a page, you only find values from a single column in it (for example only first names), never a whole row.
 
 
-      ![Rowstore : chaque page contient des lignes entières. Columnstore : chaque page ne contient que les valeurs d''une colonne.](/bootcamp/figs/adv-068.png)
+      ![Rowstore : chaque page contient des lignes entières. Columnstore : chaque page ne contient que les valeurs d'une colonne.](/bootcamp/figs/adv-068.png)
 
 
-      *Rowstore: each page contains whole rows. Columnstore: each page contains only the values of one column.*'
+      *Rowstore: each page contains whole rows. Columnstore: each page contains only the values of one column.*"
   lessons/sb30-s09/title:
-    h: 0f50d6d10a
-    t: '30.9 Rowstore and columnstore: the principle'
+    h: "0f50d6d10a"
+    t: "30.9 Rowstore and columnstore: the principle"
   lessons/sb30-s10/body:
-    h: 1c7de31149
-    t: 'Let''s take a `Customers` table with three columns (`ID`, `Name`, `Status`) containing about **2 million rows**. By default, it is a heap stored row by row. When you create a columnstore index on it, SQL Server follows a four-step process.
+    h: "1c7de31149"
+    t: "Let's take a `Customers` table with three columns (`ID`, `Name`, `Status`) containing about **2 million rows**. By default, it is a heap stored row by row. When you create a columnstore index on it, SQL Server follows a four-step process.
 
 
-      ![Les quatre étapes de construction d''un index columnstore.](/bootcamp/figs/adv-069.png)
+      ![Les quatre étapes de construction d'un index columnstore.](/bootcamp/figs/adv-069.png)
 
 
       *The four steps for building a columnstore index.*
@@ -591,7 +683,7 @@ units:
       ## Step 3: compressing (the decisive step)
 
 
-      This is the most important step, the one that largely explains the speed of the columnstore. Several techniques exist; the best known is the **dictionary**. Take the `Status` column: the words "Active" and "Inactive" are repeated millions of times in it and take up a lot of space. SQL Server builds a dictionary that maps each long value to a small code (Active → 1, Inactive → 2), then stores the column as a **data stream** containing only these codes: 1, 2, 1, 1, 2… Each column is handled the same way; the gain depends on the number of distinct values: the fewer there are, the stronger the compression.
+      This is the most important step, the one that largely explains the speed of the columnstore. Several techniques exist; the best known is the **dictionary**. Take the `Status` column: the words \"Active\" and \"Inactive\" are repeated millions of times in it and take up a lot of space. SQL Server builds a dictionary that maps each long value to a small code (Active → 1, Inactive → 2), then stores the column as a **data stream** containing only these codes: 1, 2, 1, 1, 2… Each column is handled the same way; the gain depends on the number of distinct values: the fewer there are, the stronger the compression.
 
 
       ## Step 4: storing in LOB pages
@@ -619,18 +711,18 @@ units:
       ## Clustered or non-clustered columnstore
 
 
-      You do not create a columnstore index "on its own": you also have to choose whether it is clustered or non-clustered. In both cases, SQL Server does not use a B-tree but the column structure described above.
+      You do not create a columnstore index \"on its own\": you also have to choose whether it is clustered or non-clustered. In both cases, SQL Server does not use a B-tree but the column structure described above.
 
 
       - **Clustered columnstore index**: this is a complete overhaul of the table. The whole table is reorganized into columns and the old row structure disappears entirely. Logically, **all the columns** of the table are converted: you do not choose the columns.
 
-      - **Non-clustered columnstore**: it comes **in addition to** the existing table, which stays stored by rows. The data then exists twice: in the original rowstore table and in the columnstore structure alongside it. Since it is an extra structure, you choose the columns to include in it, for example only `Status`.'
+      - **Non-clustered columnstore**: it comes **in addition to** the existing table, which stays stored by rows. The data then exists twice: in the original rowstore table and in the columnstore structure alongside it. Since it is an extra structure, you choose the columns to include in it, for example only `Status`."
   lessons/sb30-s10/title:
-    h: a9de5e5920
-    t: 30.10 How SQL Server builds a columnstore index
+    h: "a9de5e5920"
+    t: "30.10 How SQL Server builds a columnstore index"
   lessons/sb30-s11/body:
-    h: e27014b316
-    t: 'Why separate the columns? For **data analysis**. Analytical queries are typically big queries with lots of aggregations on large tables, and the columnstore is designed for them. This is also why SQL Server, but also BI tools such as Power BI or Tableau, have adopted this storage mode.
+    h: "e27014b316"
+    t: "Why separate the columns? For **data analysis**. Analytical queries are typically big queries with lots of aggregations on large tables, and the columnstore is designed for them. This is also why SQL Server, but also BI tools such as Power BI or Tableau, have adopted this storage mode.
 
 
       ## Demo on five customers
@@ -645,7 +737,7 @@ units:
 
       FROM Customers
 
-      WHERE Status = ''Active'';
+      WHERE Status = 'Active';
 
       ```
 
@@ -681,16 +773,16 @@ units:
 
       | Suitable systems | OLTP (transactional): commerce, banking, financial systems, order processing | OLAP (analytical): data warehouse, data lake, BI, reporting, analyses |
 
-      | Use cases | Applications with a high frequency of transactions; fast access to complete records | Analysis of large volumes (big data); scanning large datasets; fast aggregations |'
+      | Use cases | Applications with a high frequency of transactions; fast access to complete records | Analysis of large volumes (big data); scanning large datasets; fast aggregations |"
   lessons/sb30-s11/title:
-    h: 8c97d3f4dc
-    t: 30.11 Why columnstore is so fast for analysis
+    h: "8c97d3f4dc"
+    t: "30.11 Why columnstore is so fast for analysis"
   lessons/sb30-s12/body:
-    h: b83a584e6c
-    t: '## The syntax
+    h: "b83a584e6c"
+    t: "## The syntax
 
 
-      You just add the `COLUMNSTORE` keyword between the type (`CLUSTERED` / `NONCLUSTERED`) and the word `INDEX`. There is no "ROWSTORE" keyword: without `COLUMNSTORE`, the index is rowstore by default.
+      You just add the `COLUMNSTORE` keyword between the type (`CLUSTERED` / `NONCLUSTERED`) and the word `INDEX`. There is no \"ROWSTORE\" keyword: without `COLUMNSTORE`, the index is rowstore by default.
 
 
       ```sql
@@ -770,7 +862,7 @@ units:
       ## Demo 2: only one columnstore per table
 
 
-      Let''s try to add a non-clustered columnstore on the first name:
+      Let's try to add a non-clustered columnstore on the first name:
 
 
       ```sql
@@ -801,7 +893,7 @@ units:
       ## Demo 3: comparing the space used (heap, rowstore, columnstore)
 
 
-      To check that compression really reduces storage, you need a bigger table than those in `SalesDB`. The instructor uses Microsoft''s sample database `AdventureWorksDW2022` (a more recent version also works) and its large fact table `FactInternetSales`. The plan: create three identical copies of this table, each with a different structure, then compare their size.
+      To check that compression really reduces storage, you need a bigger table than those in `SalesDB`. The instructor uses Microsoft's sample database `AdventureWorksDW2022` (a more recent version also works) and its large fact table `FactInternetSales`. The plan: create three identical copies of this table, each with a different structure, then compare their size.
 
 
       ```sql
@@ -860,13 +952,13 @@ units:
       | _CS (clustered columnstore) | about 1 MB | none | compressed data, no B-tree |
 
 
-      Ranking by space used, from the most economical to the most demanding: **columnstore**, then **heap**, then **clustered rowstore**. The columnstore gain is massive, even if the figures remain modest on a table of this size.'
+      Ranking by space used, from the most economical to the most demanding: **columnstore**, then **heap**, then **clustered rowstore**. The columnstore gain is massive, even if the figures remain modest on a table of this size."
   lessons/sb30-s12/title:
-    h: 4112e433d5
-    t: 30.12 Creating a columnstore index
+    h: "4112e433d5"
+    t: "30.12 Creating a columnstore index"
   lessons/sb30-s13/body:
-    h: 5c41b8a644
-    t: '## Role and benefits
+    h: "5c41b8a644"
+    t: "## Role and benefits
 
 
       A **unique index** guarantees that a column (or a combination of columns) contains **no duplicates**. It has two advantages:
@@ -874,7 +966,7 @@ units:
 
       1. **Data integrity**: on columns such as an email address or a product ID, a duplicate can cause chaos. The unique index prevents these quiet duplicates from creeping in.
 
-      2. **A slight read performance gain**: when SQL Server looks for a value in a unique index, it can stop as soon as it finds it, since it knows there is no other. The instructor''s advice: if you know an indexed column is unique, declare the index as unique.
+      2. **A slight read performance gain**: when SQL Server looks for a value in a unique index, it can stop as soon as it finds it, since it knows there is no other. The instructor's advice: if you know an indexed column is unique, declare the index as unique.
 
 
       The downside: SQL Server has one more task. When building the index, it must check that no value is duplicated; on each insert or update, it must check again. Writing is therefore a little slower than with an ordinary index, reading a little faster: always the same trade-off.
@@ -961,24 +1053,24 @@ units:
 
       INSERT INTO Sales.Products (ProductID, Product)
 
-      VALUES (106, ''Caps'');
+      VALUES (106, 'Caps');
 
       ```
 
 
-      ID 106 is new, but the name *Caps* already exists (product 104). SQL Server rejects the insert with a duplicate key error: the index protects the quality of the table.'
+      ID 106 is new, but the name *Caps* already exists (product 104). SQL Server rejects the insert with a duplicate key error: the index protects the quality of the table."
   lessons/sb30-s13/title:
-    h: cbd0f71399
-    t: 30.13 The unique index
+    h: "cbd0f71399"
+    t: "30.13 The unique index"
   lessons/sb30-s14/body:
-    h: 8b62649a33
-    t: '## Principle
+    h: "8b62649a33"
+    t: "## Principle
 
 
-      A **filtered index** is an ordinary index with one particularity: it contains only the rows that meet a **condition**. If you filter on `Status = ''Active''`, for example, the leaves of the B-tree reference only the active customers; the inactive ones are not in it at all. The tree is therefore smaller than that of a classic non-clustered index on the whole table.
+      A **filtered index** is an ordinary index with one particularity: it contains only the rows that meet a **condition**. If you filter on `Status = 'Active'`, for example, the leaves of the B-tree reference only the active customers; the inactive ones are not in it at all. The tree is therefore smaller than that of a classic non-clustered index on the whole table.
 
 
-      ![Un index filtré n''indexe que les lignes qui satisfont sa condition.](/bootcamp/figs/adv-072.png)
+      ![Un index filtré n'indexe que les lignes qui satisfont sa condition.](/bootcamp/figs/adv-072.png)
 
 
       *A filtered index indexes only the rows that satisfy its condition.*
@@ -1028,7 +1120,7 @@ units:
 
       FROM Sales.Customers
 
-      WHERE Country = ''USA''
+      WHERE Country = 'USA'
 
       ```
 
@@ -1044,7 +1136,7 @@ units:
       | 5 | Anna | Adams | USA | NULL |
 
 
-      If the table grows to millions of rows, a classic non-clustered index on `Country` would also index the customers from Germany and elsewhere, which is useless for this project. So you add the query''s condition to the index:
+      If the table grows to millions of rows, a classic non-clustered index on `Country` would also index the customers from Germany and elsewhere, which is useless for this project. So you add the query's condition to the index:
 
 
       ```sql
@@ -1053,18 +1145,18 @@ units:
 
       ON Sales.Customers (Country)
 
-      WHERE Country = ''USA'';
+      WHERE Country = 'USA';
 
       ```
 
 
-      In the *Indexes* folder, it appears as *Non-Unique, Non-Clustered, Filtered*: duplicates allowed (no `UNIQUE`) and containing only part of the rows. The query on the USA can rely on this index, since all its rows are in it. If you replace `''USA''` with `''Germany''`, the index is no longer of any use: the requested rows are not part of it, and the query is processed without it.'
+      In the *Indexes* folder, it appears as *Non-Unique, Non-Clustered, Filtered*: duplicates allowed (no `UNIQUE`) and containing only part of the rows. The query on the USA can rely on this index, since all its rows are in it. If you replace `'USA'` with `'Germany'`, the index is no longer of any use: the requested rows are not part of it, and the query is processed without it."
   lessons/sb30-s14/title:
-    h: 6c3aa34d0a
-    t: 30.14 The filtered index
+    h: "6c3aa34d0a"
+    t: "30.14 The filtered index"
   lessons/sb30-s15/body:
-    h: 67b7589421
-    t: 'Before moving on to maintenance, the instructor sums up in a practical guide when to use each type.
+    h: "67b7589421"
+    t: "Before moving on to maintenance, the instructor sums up in a practical guide when to use each type.
 
 
       | Type | When to use it |
@@ -1087,43 +1179,573 @@ units:
       ![Aide-mémoire : quel index pour quel besoin.](/bootcamp/figs/adv-073.png)
 
 
-      *Cheat sheet: which index for which need.*'
+      *Cheat sheet: which index for which need.*"
   lessons/sb30-s15/title:
-    h: 81d1eda3d7
-    t: 30.15 Choosing the right index
+    h: "81d1eda3d7"
+    t: "30.15 Choosing the right index"
   lessons/sb30-s16/body:
-    h: 43b7d21a81
-    t: "## An index needs maintenance\n\nCreating indexes and getting fast queries does not close the subject. Over time, indexes become **fragmented**, their statistics become **outdated**, some are **no longer useful at all**. Result: slower queries, growing storage and a database that performs worse overall. The instructor compares indexes to a car: you have to change the oil and the tires regularly. The following sections present his monitoring and maintenance routine.\n\n## Why track down unused indexes?\n\nThe first question to ask is simple: are the indexes you created really used? Or were they a good idea at the start of the project, forgotten afterwards? An index that is never used is pure cost: it **takes up space** and **slows down every write** to the table (it has to be kept up to date on each `INSERT`, `UPDATE` or `DELETE`), without bringing anything in return.\n\n## Listing a table's indexes: sp_helpindex\n\nSQL Server provides a system stored procedure that describes a table's indexes; you just pass it the table name:\n\n```sql\nEXEC sp_helpindex 'Sales.DBCustomers';\n```\n\nThe result has one row per index and three columns:\n\n| Column | Content |\n| --- | --- |\n| `index_name` | the name of the index |\n| `index_description` | a description: clustered or non-clustered, columnstore or not, unique or not, and the location *located on PRIMARY* (`PRIMARY` is the name of the filegroup where data is stored by default) |\n| `index_keys` | the column or columns of the index (two columns separated by a comma for the composite index `Country, Score`) |\n\n## Metadata in the sys schema\n\nSQL Server keeps a large amount of **metadata** (descriptions of tables, views, columns, indexes…) in system views grouped under the `sys` schema. For indexes, the starting view is `sys.indexes`:\n\n```sql\nSELECT * FROM sys.indexes;\n```\n\nIt returns a long list of all the indexes in the database with many columns. There is no need to understand all of them; keep a few in mind: `object_id` (the table identifier), `name` (index name), `type_desc` (clustered, non-clustered, columnstore…), `is_primary_key`, `is_unique`, `is_disabled`. To replace the numeric identifier of the table with its name, and at the same time keep only the indexes of user tables, you do an **inner join** with `sys.tables` (its `name` column gives the table name).\n\n## Usage statistics: sys.dm_db_index_usage_stats\n\nThe usage figures are found in a **dynamic management view** (DMV, *Dynamic Management View*), in the same `sys` schema:\n\n```sql\nSELECT * FROM sys.dm_db_index_usage_stats;\n```\n\nIt has a row only for indexes that have actually been used. In particular, for each index (identified by `object_id` and `index_id`), you find:\n\n- `user_seeks`, `user_scans`, `user_lookups`: how many times the index was used by a targeted search (*seek*), a scan (*scan*) or an additional row lookup (*lookup*). These ideas will be detailed with execution plans;\n- `user_updates`: how many times the index had to be updated because of writes;\n- `last_user_seek`, `last_user_scan`…: the date of the last use of each kind.\n\n## The full usage report\n\nYou put everything together. Key point: the DMV is attached with a **left join** (`LEFT JOIN`). An inner join would keep only the indexes that have already been used, whereas you precisely want to see **all** the indexes, including those that are never used (they will have NULLs). The two last-use dates are merged with `COALESCE`: when one is filled in, the other is often NULL.\n\n```sql\nSELECT\n    tbl.name           AS TableName,\n    idx.name           AS IndexName,\n    idx.type_desc      AS IndexType,\n    idx.is_primary_key AS IsPrimaryKey,\n    idx.is_unique      AS IsUnique,\n    idx.is_disabled    AS IsDisabled,\n    s.user_seeks       AS UserSeeks,\n    s.user_scans       AS UserScans,\n    s.user_lookups     AS UserLookups,\n    s.user_updates     AS UserUpdates,\n    COALESCE(s.last_user_seek, s.last_user_scan) AS LastUpdate\nFROM sys.indexes idx\nJOIN sys.tables tbl\n    ON idx.object_id = tbl.object_id\nLEFT JOIN sys.dm_db_index_usage_stats s\n    ON s.object_id = idx.object_id\n    AND s.index_id = idx.index_id\nORDER BY tbl.name, idx.name;\n```\n\nWhat you read in the result (the numbers depend on what you have run on your machine):\n\n- one row per index of each user table, with its type and its flags (primary key, unique, disabled); the primary key index of `Customers`, for example, has `IsPrimaryKey = 1` and `IsUnique = 1`;\n- NULL counters for many indexes: they have not been used since statistics started being collected. In the instructor's demo, a non-clustered index on the country was never used, because the optimizer preferred another index also covering this column: an obvious candidate for deletion.\n\n## Checking that an index starts being used\n\nThe unique index `idx_Products_Product` appears unused. Let's run a query that filters on the product name:\n\n```sql run\nSELECT *\nFROM Sales.Products\nWHERE Product = 'Caps'\n```\n\nWhen you run the report again, you see that this index now shows some usage: the query used it.\n\n> [!WARNING|Warning]\n>\n> These statistics are kept **in memory** and are reset to zero each time the SQL Server service restarts. On an Express edition installed on your PC, which stops as soon as you turn off the machine, they are therefore very partial. On a real server that runs continuously, they faithfully reflect the activity.\n\n## What should you do with an unused index?\n\nDo not drop it on the spot. Find out first, especially in a team: who created it, and why? It may be used by a rare process, a monthly one for example, which has not run since the last restart. But if nobody can find a real use for it, drop it.\n\n> [!TIP|Tip]\n>\n> The instructor's \"secret\" for shining on your very first day on a project: run this usage report. In his experience (around fifteen years), the vast majority of indexes created in projects (he puts forward the figure of 90%) are never used. He lists them, discusses them with the team and drops those that have no real use. Two immediate gains: freed-up storage space and, above all, faster writes across the whole database."
+    h: "43b7d21a81"
+    t: "## An index needs maintenance
+
+
+      Creating indexes and getting fast queries does not close the subject. Over time, indexes become **fragmented**, their statistics become **outdated**, some are **no longer useful at all**. Result: slower queries, growing storage and a database that performs worse overall. The instructor compares indexes to a car: you have to change the oil and the tires regularly. The following sections present his monitoring and maintenance routine.
+
+
+      ## Why track down unused indexes?
+
+
+      The first question to ask is simple: are the indexes you created really used? Or were they a good idea at the start of the project, forgotten afterwards? An index that is never used is pure cost: it **takes up space** and **slows down every write** to the table (it has to be kept up to date on each `INSERT`, `UPDATE` or `DELETE`), without bringing anything in return.
+
+
+      ## Listing a table's indexes: sp_helpindex
+
+
+      SQL Server provides a system stored procedure that describes a table's indexes; you just pass it the table name:
+
+
+      ```sql
+
+      EXEC sp_helpindex 'Sales.DBCustomers';
+
+      ```
+
+
+      The result has one row per index and three columns:
+
+
+      | Column | Content |
+
+      | --- | --- |
+
+      | `index_name` | the name of the index |
+
+      | `index_description` | a description: clustered or non-clustered, columnstore or not, unique or not, and the location *located on PRIMARY* (`PRIMARY` is the name of the filegroup where data is stored by default) |
+
+      | `index_keys` | the column or columns of the index (two columns separated by a comma for the composite index `Country, Score`) |
+
+
+      ## Metadata in the sys schema
+
+
+      SQL Server keeps a large amount of **metadata** (descriptions of tables, views, columns, indexes…) in system views grouped under the `sys` schema. For indexes, the starting view is `sys.indexes`:
+
+
+      ```sql
+
+      SELECT * FROM sys.indexes;
+
+      ```
+
+
+      It returns a long list of all the indexes in the database with many columns. There is no need to understand all of them; keep a few in mind: `object_id` (the table identifier), `name` (index name), `type_desc` (clustered, non-clustered, columnstore…), `is_primary_key`, `is_unique`, `is_disabled`. To replace the numeric identifier of the table with its name, and at the same time keep only the indexes of user tables, you do an **inner join** with `sys.tables` (its `name` column gives the table name).
+
+
+      ## Usage statistics: sys.dm_db_index_usage_stats
+
+
+      The usage figures are found in a **dynamic management view** (DMV, *Dynamic Management View*), in the same `sys` schema:
+
+
+      ```sql
+
+      SELECT * FROM sys.dm_db_index_usage_stats;
+
+      ```
+
+
+      It has a row only for indexes that have actually been used. In particular, for each index (identified by `object_id` and `index_id`), you find:
+
+
+      - `user_seeks`, `user_scans`, `user_lookups`: how many times the index was used by a targeted search (*seek*), a scan (*scan*) or an additional row lookup (*lookup*). These ideas will be detailed with execution plans;
+
+      - `user_updates`: how many times the index had to be updated because of writes;
+
+      - `last_user_seek`, `last_user_scan`…: the date of the last use of each kind.
+
+
+      ## The full usage report
+
+
+      You put everything together. Key point: the DMV is attached with a **left join** (`LEFT JOIN`). An inner join would keep only the indexes that have already been used, whereas you precisely want to see **all** the indexes, including those that are never used (they will have NULLs). The two last-use dates are merged with `COALESCE`: when one is filled in, the other is often NULL.
+
+
+      ```sql
+
+      SELECT
+
+      \    tbl.name           AS TableName,
+
+      \    idx.name           AS IndexName,
+
+      \    idx.type_desc      AS IndexType,
+
+      \    idx.is_primary_key AS IsPrimaryKey,
+
+      \    idx.is_unique      AS IsUnique,
+
+      \    idx.is_disabled    AS IsDisabled,
+
+      \    s.user_seeks       AS UserSeeks,
+
+      \    s.user_scans       AS UserScans,
+
+      \    s.user_lookups     AS UserLookups,
+
+      \    s.user_updates     AS UserUpdates,
+
+      \    COALESCE(s.last_user_seek, s.last_user_scan) AS LastUpdate
+
+      FROM sys.indexes idx
+
+      JOIN sys.tables tbl
+
+      \    ON idx.object_id = tbl.object_id
+
+      LEFT JOIN sys.dm_db_index_usage_stats s
+
+      \    ON s.object_id = idx.object_id
+
+      \    AND s.index_id = idx.index_id
+
+      ORDER BY tbl.name, idx.name;
+
+      ```
+
+
+      What you read in the result (the numbers depend on what you have run on your machine):
+
+
+      - one row per index of each user table, with its type and its flags (primary key, unique, disabled); the primary key index of `Customers`, for example, has `IsPrimaryKey = 1` and `IsUnique = 1`;
+
+      - NULL counters for many indexes: they have not been used since statistics started being collected. In the instructor's demo, a non-clustered index on the country was never used, because the optimizer preferred another index also covering this column: an obvious candidate for deletion.
+
+
+      ## Checking that an index starts being used
+
+
+      The unique index `idx_Products_Product` appears unused. Let's run a query that filters on the product name:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM Sales.Products
+
+      WHERE Product = 'Caps'
+
+      ```
+
+
+      When you run the report again, you see that this index now shows some usage: the query used it.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > These statistics are kept **in memory** and are reset to zero each time the SQL Server service restarts. On an Express edition installed on your PC, which stops as soon as you turn off the machine, they are therefore very partial. On a real server that runs continuously, they faithfully reflect the activity.
+
+
+      ## What should you do with an unused index?
+
+
+      Do not drop it on the spot. Find out first, especially in a team: who created it, and why? It may be used by a rare process, a monthly one for example, which has not run since the last restart. But if nobody can find a real use for it, drop it.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor's \"secret\" for shining on your very first day on a project: run this usage report. In his experience (around fifteen years), the vast majority of indexes created in projects (he puts forward the figure of 90%) are never used. He lists them, discusses them with the team and drops those that have no real use. Two immediate gains: freed-up storage space and, above all, faster writes across the whole database."
   lessons/sb30-s16/title:
-    h: a0b75c733a
-    t: 30.16 Monitoring index usage
+    h: "a0b75c733a"
+    t: "30.16 Monitoring index usage"
   lessons/sb30-s17/body:
-    h: 8194df0f2e
-    t: "Finding useless indexes is important; finding the ones that are **missing** is just as important. SQL Server helps here: when the optimizer processes a query and notices that an index would have been useful, it keeps a record of this **recommendation**.\n\n## Demo\n\nThe instructor runs an ordinary analysis query in `AdventureWorksDW2022`: a join between the sales fact table and the product dimension, with a filter on the product color (`Color = 'Black'`) and a range filter on the order date key. The query looked like this (a reconstruction, the exact query is not in the script):\n\n```sql\nSELECT p.EnglishProductName, f.OrderDateKey, f.SalesAmount\nFROM FactInternetSales f\nINNER JOIN DimProduct p\n    ON f.ProductKey = p.ProductKey\nWHERE p.Color = 'Black'\n  AND f.OrderDateKey BETWEEN 20101229 AND 20101231;\n```\n\nAfter running it, you query the missing indexes DMV:\n\n```sql\nSELECT *\nFROM sys.dm_db_missing_index_details;\n```\n\nEach row is a suggestion. You find the table identifier (`object_id`), the `statement` column that gives the full name of the table concerned, and the columns the suggested index should contain (`equality_columns` for those filtered by equality, `inequality_columns` for those filtered by range or comparison, `included_columns` for columns that are simply returned). In the demo, four recommendations appear:\n\n- an index on `Color` for the `DimProduct` table, since the query filters on color without an index to help it (a non-clustered index would do the job);\n- three suggestions for `FactInternetSales`, including an index on `OrderDateKey` (used in the filter) and one on `ProductKey` (used in the join).\n\n> [!WARNING|Warning]\n>\n> These recommendations are a help, not orders. Do not blindly accept every suggestion: each additional index slows down writes and uses up space. Ask yourself whether the query is really frequent and important before creating the index. Also, this information is kept in the server's cache: it disappears at each restart."
+    h: "8194df0f2e"
+    t: "Finding useless indexes is important; finding the ones that are **missing** is just as important. SQL Server helps here: when the optimizer processes a query and notices that an index would have been useful, it keeps a record of this **recommendation**.
+
+
+      ## Demo
+
+
+      The instructor runs an ordinary analysis query in `AdventureWorksDW2022`: a join between the sales fact table and the product dimension, with a filter on the product color (`Color = 'Black'`) and a range filter on the order date key. The query looked like this (a reconstruction, the exact query is not in the script):
+
+
+      ```sql
+
+      SELECT p.EnglishProductName, f.OrderDateKey, f.SalesAmount
+
+      FROM FactInternetSales f
+
+      INNER JOIN DimProduct p
+
+      \    ON f.ProductKey = p.ProductKey
+
+      WHERE p.Color = 'Black'
+
+      \  AND f.OrderDateKey BETWEEN 20101229 AND 20101231;
+
+      ```
+
+
+      After running it, you query the missing indexes DMV:
+
+
+      ```sql
+
+      SELECT *
+
+      FROM sys.dm_db_missing_index_details;
+
+      ```
+
+
+      Each row is a suggestion. You find the table identifier (`object_id`), the `statement` column that gives the full name of the table concerned, and the columns the suggested index should contain (`equality_columns` for those filtered by equality, `inequality_columns` for those filtered by range or comparison, `included_columns` for columns that are simply returned). In the demo, four recommendations appear:
+
+
+      - an index on `Color` for the `DimProduct` table, since the query filters on color without an index to help it (a non-clustered index would do the job);
+
+      - three suggestions for `FactInternetSales`, including an index on `OrderDateKey` (used in the filter) and one on `ProductKey` (used in the join).
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > These recommendations are a help, not orders. Do not blindly accept every suggestion: each additional index slows down writes and uses up space. Ask yourself whether the query is really frequent and important before creating the index. Also, this information is kept in the server's cache: it disappears at each restart."
   lessons/sb30-s17/title:
-    h: 3b23be3001
-    t: 30.17 Spotting missing indexes
+    h: "3b23be3001"
+    t: "30.17 Spotting missing indexes"
   lessons/sb30-s18/body:
-    h: 2d71b445b4
-    t: "In a team where several developers optimize queries in parallel, it happens that two people each create an index on the same column of the same table. A good review process should prevent this, but to err is human. Duplicate indexes cost twice in writes and storage for a single benefit. The goal is therefore to find the columns that appear in several indexes.\n\n## The query\n\nYou start from `sys.indexes`, join `sys.tables` for the table name, `sys.index_columns` to know which columns belong to each index, then `sys.columns` to get the names of these columns. To spot duplicates easily on a large schema, you add an indicator computed with a **window function**: the number of indexes in which each (table, column) pair appears.\n\n```sql\nSELECT\n    tbl.name      AS TableName,\n    col.name      AS IndexColumn,\n    idx.name      AS IndexName,\n    idx.type_desc AS IndexType,\n    COUNT(*) OVER (PARTITION BY tbl.name, col.name) AS ColumnCount\nFROM sys.indexes idx\nJOIN sys.tables tbl\n    ON idx.object_id = tbl.object_id\nJOIN sys.index_columns ic\n    ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id\nJOIN sys.columns col\n    ON ic.object_id = col.object_id AND ic.column_id = col.column_id\nORDER BY ColumnCount DESC;\n```\n\nReading the result: `ColumnCount` should be 1 everywhere. A higher value indicates that the same column of the same table appears in several indexes. The duplicates rise to the top thanks to the descending sort. In the demo, columns such as `Country` (in a non-clustered columnstore and in the filtered rowstore index) or `FirstName` (in two indexes on `DBCustomers`) appear twice: a consequence of the previous exercises. In a real project, you would then have to decide which one to keep (for example rowstore or columnstore) and drop the other.\n\n> [!TIP|Tip]\n>\n> A first version, without the computed column, sorted by table name and then column name, is already enough to see the duplicates side by side on a small schema. The `COUNT(*) OVER` indicator becomes essential as soon as there are hundreds of indexes."
+    h: "2d71b445b4"
+    t: "In a team where several developers optimize queries in parallel, it happens that two people each create an index on the same column of the same table. A good review process should prevent this, but to err is human. Duplicate indexes cost twice in writes and storage for a single benefit. The goal is therefore to find the columns that appear in several indexes.
+
+
+      ## The query
+
+
+      You start from `sys.indexes`, join `sys.tables` for the table name, `sys.index_columns` to know which columns belong to each index, then `sys.columns` to get the names of these columns. To spot duplicates easily on a large schema, you add an indicator computed with a **window function**: the number of indexes in which each (table, column) pair appears.
+
+
+      ```sql
+
+      SELECT
+
+      \    tbl.name      AS TableName,
+
+      \    col.name      AS IndexColumn,
+
+      \    idx.name      AS IndexName,
+
+      \    idx.type_desc AS IndexType,
+
+      \    COUNT(*) OVER (PARTITION BY tbl.name, col.name) AS ColumnCount
+
+      FROM sys.indexes idx
+
+      JOIN sys.tables tbl
+
+      \    ON idx.object_id = tbl.object_id
+
+      JOIN sys.index_columns ic
+
+      \    ON idx.object_id = ic.object_id AND idx.index_id = ic.index_id
+
+      JOIN sys.columns col
+
+      \    ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+
+      ORDER BY ColumnCount DESC;
+
+      ```
+
+
+      Reading the result: `ColumnCount` should be 1 everywhere. A higher value indicates that the same column of the same table appears in several indexes. The duplicates rise to the top thanks to the descending sort. In the demo, columns such as `Country` (in a non-clustered columnstore and in the filtered rowstore index) or `FirstName` (in two indexes on `DBCustomers`) appear twice: a consequence of the previous exercises. In a real project, you would then have to decide which one to keep (for example rowstore or columnstore) and drop the other.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > A first version, without the computed column, sorted by table name and then column name, is already enough to see the duplicates side by side on a small schema. The `COUNT(*) OVER` indicator becomes essential as soon as there are hundreds of indexes."
   lessons/sb30-s18/title:
-    h: 1f312c05de
-    t: 30.18 Spotting duplicate indexes
+    h: "1f312c05de"
+    t: "30.18 Spotting duplicate indexes"
   lessons/sb30-s19/body:
-    h: d3ee2c38e3
-    t: "## What are statistics for?\n\nWhen you create a table and insert data into it, SQL Server creates **statistics** behind the scenes: metadata that describes the content of the table, like a small report on the data. It includes the number of rows, the distribution of a column's values (a histogram), the density, the number of distinct values, etc.\n\nWhy? When a `SELECT … FROM … WHERE …` query arrives, the engine must draw up an **execution plan**, a roadmap that describes how to run the query (the topic will be covered in detail later). To load the data, it often has a choice between several methods: scanning the whole table (*table scan*), scanning an index (*index scan*) or searching directly in an index (*index seek*). To choose, it consults the statistics: how many rows, unique values or not, what distribution… It bases its decision on these figures, in particular the choice of using one index or another.\n\n![Le moteur s'appuie sur les statistiques pour choisir la méthode d'accès aux données.](/bootcamp/figs/adv-074.png)\n\n*The engine relies on statistics to choose the method for accessing the data.*\n\n## The danger: outdated statistics\n\nImagine a table of 50 rows. The next day, you insert about a million rows into it, but the statistics are not updated: they still claim that the table has 50 rows. When you query the table, the engine knows nothing about this million rows. It thinks it is dealing with a tiny table and chooses a plan suited to 50 rows (for example by doing without an index that would have been essential). **Stale** statistics thus lead to **bad plans** and slow queries. Hence the need to monitor and refresh them.\n\n## Checking the state of the statistics\n\n```sql\nSELECT\n    SCHEMA_NAME(t.schema_id)                  AS SchemaName,\n    t.name                                    AS TableName,\n    s.name                                    AS StatisticName,\n    sp.last_updated                           AS LastUpdate,\n    DATEDIFF(day, sp.last_updated, GETDATE()) AS LastUpdateDay,\n    sp.rows                                   AS 'Rows',\n    sp.modification_counter                   AS ModificationsSinceLastUpdate\nFROM sys.stats AS s\nJOIN sys.tables AS t\n    ON s.object_id = t.object_id\nCROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) AS sp\nORDER BY sp.modification_counter DESC;\n```\n\n- `sys.stats` lists all the statistics in the database with their name;\n- `sys.tables` provides the table name;\n- the **dynamic management function** `sys.dm_db_stats_properties`, called for each statistic through `CROSS APPLY`, gives the decisive information: the date of the last update, the number of rows and the **number of modifications** since that update.\n\nHow to read the result:\n\n- `LastUpdateDay` indicates the age of the statistics in days (four days in the instructor's demo);\n- `ModificationsSinceLastUpdate` counts all the operations (`INSERT`, `UPDATE`, `DELETE`) that have occurred since. A high number means that the statistics no longer reflect reality and must be updated; 0 means they are up to date;\n- the same table usually has **several statistics**: one per index, plus others created automatically on columns (their name starts with `_WA_Sys_`).\n\nIn the demo, `DBCustomers` had modifications that had not been taken into account since the last update, whereas `Customers` was up to date (0 modifications).\n\n## Updating statistics: three levels\n\n**1. A single statistic**: you give the table name and then the statistic name (copy it from the `StatisticName` column, because it differs from one machine to another).\n\n```sql\nUPDATE STATISTICS Sales.DBCustomers _WA_Sys_00000001_6EF57B66;\n```\n\nWhen you run the check query again, this statistic shows today's update date, the exact number of rows (5) and 0 modifications.\n\n**2. All the statistics of a table**: you leave out the statistic name.\n\n```sql\nUPDATE STATISTICS Sales.DBCustomers;\n```\n\nAll the statistics of `DBCustomers` are refreshed: the table disappears from the top of the list of problem statistics.\n\n**3. The whole database**: the system procedure `sp_updatestats` goes through each table.\n\n```sql\nEXEC sp_updatestats;\n```\n\nIt produces a long log. SQL Server is smart enough to skip statistics that do not need to be refreshed (no modifications). On our small database, it is instant; on a real large database, it can take **a very long time**.\n\n> [!TIP|Tip]\n>\n> The instructor's practice: a scheduled task (*job*) that updates the statistics of the whole database every weekend (every day if the database is small and the operation fast). And in addition, a one-off update right after each big data load or migration, so that the engine immediately knows the new volume."
+    h: "d3ee2c38e3"
+    t: "## What are statistics for?
+
+
+      When you create a table and insert data into it, SQL Server creates **statistics** behind the scenes: metadata that describes the content of the table, like a small report on the data. It includes the number of rows, the distribution of a column's values (a histogram), the density, the number of distinct values, etc.
+
+
+      Why? When a `SELECT … FROM … WHERE …` query arrives, the engine must draw up an **execution plan**, a roadmap that describes how to run the query (the topic will be covered in detail later). To load the data, it often has a choice between several methods: scanning the whole table (*table scan*), scanning an index (*index scan*) or searching directly in an index (*index seek*). To choose, it consults the statistics: how many rows, unique values or not, what distribution… It bases its decision on these figures, in particular the choice of using one index or another.
+
+
+      ![Le moteur s'appuie sur les statistiques pour choisir la méthode d'accès aux données.](/bootcamp/figs/adv-074.png)
+
+
+      *The engine relies on statistics to choose the method for accessing the data.*
+
+
+      ## The danger: outdated statistics
+
+
+      Imagine a table of 50 rows. The next day, you insert about a million rows into it, but the statistics are not updated: they still claim that the table has 50 rows. When you query the table, the engine knows nothing about this million rows. It thinks it is dealing with a tiny table and chooses a plan suited to 50 rows (for example by doing without an index that would have been essential). **Stale** statistics thus lead to **bad plans** and slow queries. Hence the need to monitor and refresh them.
+
+
+      ## Checking the state of the statistics
+
+
+      ```sql
+
+      SELECT
+
+      \    SCHEMA_NAME(t.schema_id)                  AS SchemaName,
+
+      \    t.name                                    AS TableName,
+
+      \    s.name                                    AS StatisticName,
+
+      \    sp.last_updated                           AS LastUpdate,
+
+      \    DATEDIFF(day, sp.last_updated, GETDATE()) AS LastUpdateDay,
+
+      \    sp.rows                                   AS 'Rows',
+
+      \    sp.modification_counter                   AS ModificationsSinceLastUpdate
+
+      FROM sys.stats AS s
+
+      JOIN sys.tables AS t
+
+      \    ON s.object_id = t.object_id
+
+      CROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) AS sp
+
+      ORDER BY sp.modification_counter DESC;
+
+      ```
+
+
+      - `sys.stats` lists all the statistics in the database with their name;
+
+      - `sys.tables` provides the table name;
+
+      - the **dynamic management function** `sys.dm_db_stats_properties`, called for each statistic through `CROSS APPLY`, gives the decisive information: the date of the last update, the number of rows and the **number of modifications** since that update.
+
+
+      How to read the result:
+
+
+      - `LastUpdateDay` indicates the age of the statistics in days (four days in the instructor's demo);
+
+      - `ModificationsSinceLastUpdate` counts all the operations (`INSERT`, `UPDATE`, `DELETE`) that have occurred since. A high number means that the statistics no longer reflect reality and must be updated; 0 means they are up to date;
+
+      - the same table usually has **several statistics**: one per index, plus others created automatically on columns (their name starts with `_WA_Sys_`).
+
+
+      In the demo, `DBCustomers` had modifications that had not been taken into account since the last update, whereas `Customers` was up to date (0 modifications).
+
+
+      ## Updating statistics: three levels
+
+
+      **1. A single statistic**: you give the table name and then the statistic name (copy it from the `StatisticName` column, because it differs from one machine to another).
+
+
+      ```sql
+
+      UPDATE STATISTICS Sales.DBCustomers _WA_Sys_00000001_6EF57B66;
+
+      ```
+
+
+      When you run the check query again, this statistic shows today's update date, the exact number of rows (5) and 0 modifications.
+
+
+      **2. All the statistics of a table**: you leave out the statistic name.
+
+
+      ```sql
+
+      UPDATE STATISTICS Sales.DBCustomers;
+
+      ```
+
+
+      All the statistics of `DBCustomers` are refreshed: the table disappears from the top of the list of problem statistics.
+
+
+      **3. The whole database**: the system procedure `sp_updatestats` goes through each table.
+
+
+      ```sql
+
+      EXEC sp_updatestats;
+
+      ```
+
+
+      It produces a long log. SQL Server is smart enough to skip statistics that do not need to be refreshed (no modifications). On our small database, it is instant; on a real large database, it can take **a very long time**.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor's practice: a scheduled task (*job*) that updates the statistics of the whole database every weekend (every day if the database is small and the operation fast). And in addition, a one-off update right after each big data load or migration, so that the engine immediately knows the new volume."
   lessons/sb30-s19/title:
-    h: 76c070a3e5
-    t: 30.19 Keeping statistics up to date
+    h: "76c070a3e5"
+    t: "30.19 Keeping statistics up to date"
   lessons/sb30-s20/body:
-    h: 9f6872a565
-    t: "## What is fragmentation?\n\nAfter many inserts, updates and deletes, an index becomes **fragmented**. Two phenomena combine:\n\n- **empty spaces** appear in the pages and are not reused, which wastes storage;\n- the physical order of the pages no longer matches the **logical order** of the index: the data is no longer correctly sorted.\n\nConsequence: poorly used storage and slower queries.\n\n## Two remedies: REORGANIZE and REBUILD\n\n|   | REORGANIZE | REBUILD |\n| --- | --- | --- |\n| Principle | Defragments the leaf level of the index to put the pages back in logical order | Drops the index and rebuilds it completely |\n| Weight | Lightweight operation | Heavy operation, takes longer |\n| Impact on users | Does not block access to the table | More resource-intensive |\n| Effect | Restores the order of the data | Restores the order and also removes the empty spaces in the pages |\n\n## Measuring fragmentation\n\nYou use the dynamic management function `sys.dm_db_index_physical_stats`. It expects five parameters: the database identifier (`DB_ID()` for the current database), three `NULL` values (table, index, partition: all) and the scan mode, here `'LIMITED'` (the fastest). You join it to `sys.tables` and `sys.indexes` to retrieve the names, and sort by descending fragmentation to see the problems first:\n\n```sql\nSELECT\n    tbl.name AS TableName,\n    idx.name AS IndexName,\n    s.avg_fragmentation_in_percent,\n    s.page_count\nFROM sys.dm_db_index_physical_stats(DB_ID(), NULL, NULL, NULL, 'LIMITED') AS s\nINNER JOIN sys.tables tbl\n    ON s.object_id = tbl.object_id\nINNER JOIN sys.indexes AS idx\n    ON idx.object_id = s.object_id\n    AND idx.index_id = s.index_id\nORDER BY s.avg_fragmentation_in_percent DESC;\n```\n\nThe key column is `avg_fragmentation_in_percent`: 0 means a perfectly healthy index, 100 a completely disordered one. (`page_count` gives the number of pages of the index.) On a practice database where almost nothing has been modified, you mostly get zero or low values; on a real project, the figures are quite different.\n\n## Which action for which rate?\n\n![Les seuils recommandés par le formateur pour traiter la fragmentation.](/bootcamp/figs/adv-075.png)\n\n*The thresholds recommended by the instructor for dealing with fragmentation.*\n\n- **From 0 to 10%**: all is well, no action.\n- **From 10 to 30%**: you **reorganize** to restore the order.\n- **Above 30%**: you **rebuild**: not only is the order wrong, but the pages also contain too much empty space.\n\n## Demo\n\nSuppose the filtered index `idx_Customers_Country` shows 15% fragmentation. You reorganize it with `ALTER INDEX`, followed by the index name, the table, then the action:\n\n```sql\nALTER INDEX idx_Customers_Country\nON Sales.Customers REORGANIZE;\n```\n\nThe operation is immediate on a small table (longer on a big index). When you run the measurement query again, the fragmentation should be back to 0. If an index shows about 50%, you rebuild it:\n\n```sql\nALTER INDEX idx_Customers_Country\nON Sales.Customers REBUILD;\n```\n\nSQL Server drops the index and recreates it from scratch, which usually takes longer than a reorganization. You then check the fragmentation again.\n\n> [!NOTE|The instructor's conclusion]\n>\n> Optimizing performance does not stop at creating indexes: you need to stay proactive. Monitor index **usage**, look for **missing** and **duplicate** indexes, keep **statistics** up to date and monitor **fragmentation** to keep your indexes healthy.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- SQL Server stores data in 8 KB pages. Without a clustered index, the table is a **heap**: fast writes, but a lookup requires a full table scan.\n- The **clustered index** physically sorts the table (only one per table, ideally on the primary key); its leaves are the data. The **non-clustered index** is a separate tree of pointers (RID or key): several per table, one more level to cross.\n- A **composite index** follows the leftmost prefix rule: the query must filter on the first column of the index, with no gap in the sequence.\n- The **columnstore** (row groups, segments, dictionary compression, LOB pages) excels at analysis (OLAP) and compresses heavily, but writes slowly; only one per table in SQL Server, and no column list for the clustered columnstore.\n- The **unique index** prevents duplicates (and speeds up reads slightly); the **filtered index** (`WHERE`, non-clustered only) indexes only a subset.\n- An index needs maintenance: usage (`sys.dm_db_index_usage_stats`), missing and duplicate indexes, statistics (`UPDATE STATISTICS`, `sp_updatestats`), fragmentation (`REORGANIZE` from 10 to 30%, `REBUILD` above)."
+    h: "9f6872a565"
+    t: "## What is fragmentation?
+
+
+      After many inserts, updates and deletes, an index becomes **fragmented**. Two phenomena combine:
+
+
+      - **empty spaces** appear in the pages and are not reused, which wastes storage;
+
+      - the physical order of the pages no longer matches the **logical order** of the index: the data is no longer correctly sorted.
+
+
+      Consequence: poorly used storage and slower queries.
+
+
+      ## Two remedies: REORGANIZE and REBUILD
+
+
+      |   | REORGANIZE | REBUILD |
+
+      | --- | --- | --- |
+
+      | Principle | Defragments the leaf level of the index to put the pages back in logical order | Drops the index and rebuilds it completely |
+
+      | Weight | Lightweight operation | Heavy operation, takes longer |
+
+      | Impact on users | Does not block access to the table | More resource-intensive |
+
+      | Effect | Restores the order of the data | Restores the order and also removes the empty spaces in the pages |
+
+
+      ## Measuring fragmentation
+
+
+      You use the dynamic management function `sys.dm_db_index_physical_stats`. It expects five parameters: the database identifier (`DB_ID()` for the current database), three `NULL` values (table, index, partition: all) and the scan mode, here `'LIMITED'` (the fastest). You join it to `sys.tables` and `sys.indexes` to retrieve the names, and sort by descending fragmentation to see the problems first:
+
+
+      ```sql
+
+      SELECT
+
+      \    tbl.name AS TableName,
+
+      \    idx.name AS IndexName,
+
+      \    s.avg_fragmentation_in_percent,
+
+      \    s.page_count
+
+      FROM sys.dm_db_index_physical_stats(DB_ID(), NULL, NULL, NULL, 'LIMITED') AS s
+
+      INNER JOIN sys.tables tbl
+
+      \    ON s.object_id = tbl.object_id
+
+      INNER JOIN sys.indexes AS idx
+
+      \    ON idx.object_id = s.object_id
+
+      \    AND idx.index_id = s.index_id
+
+      ORDER BY s.avg_fragmentation_in_percent DESC;
+
+      ```
+
+
+      The key column is `avg_fragmentation_in_percent`: 0 means a perfectly healthy index, 100 a completely disordered one. (`page_count` gives the number of pages of the index.) On a practice database where almost nothing has been modified, you mostly get zero or low values; on a real project, the figures are quite different.
+
+
+      ## Which action for which rate?
+
+
+      ![Les seuils recommandés par le formateur pour traiter la fragmentation.](/bootcamp/figs/adv-075.png)
+
+
+      *The thresholds recommended by the instructor for dealing with fragmentation.*
+
+
+      - **From 0 to 10%**: all is well, no action.
+
+      - **From 10 to 30%**: you **reorganize** to restore the order.
+
+      - **Above 30%**: you **rebuild**: not only is the order wrong, but the pages also contain too much empty space.
+
+
+      ## Demo
+
+
+      Suppose the filtered index `idx_Customers_Country` shows 15% fragmentation. You reorganize it with `ALTER INDEX`, followed by the index name, the table, then the action:
+
+
+      ```sql
+
+      ALTER INDEX idx_Customers_Country
+
+      ON Sales.Customers REORGANIZE;
+
+      ```
+
+
+      The operation is immediate on a small table (longer on a big index). When you run the measurement query again, the fragmentation should be back to 0. If an index shows about 50%, you rebuild it:
+
+
+      ```sql
+
+      ALTER INDEX idx_Customers_Country
+
+      ON Sales.Customers REBUILD;
+
+      ```
+
+
+      SQL Server drops the index and recreates it from scratch, which usually takes longer than a reorganization. You then check the fragmentation again.
+
+
+      > [!NOTE|The instructor's conclusion]
+
+      >
+
+      > Optimizing performance does not stop at creating indexes: you need to stay proactive. Monitor index **usage**, look for **missing** and **duplicate** indexes, keep **statistics** up to date and monitor **fragmentation** to keep your indexes healthy.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - SQL Server stores data in 8 KB pages. Without a clustered index, the table is a **heap**: fast writes, but a lookup requires a full table scan.
+
+      - The **clustered index** physically sorts the table (only one per table, ideally on the primary key); its leaves are the data. The **non-clustered index** is a separate tree of pointers (RID or key): several per table, one more level to cross.
+
+      - A **composite index** follows the leftmost prefix rule: the query must filter on the first column of the index, with no gap in the sequence.
+
+      - The **columnstore** (row groups, segments, dictionary compression, LOB pages) excels at analysis (OLAP) and compresses heavily, but writes slowly; only one per table in SQL Server, and no column list for the clustered columnstore.
+
+      - The **unique index** prevents duplicates (and speeds up reads slightly); the **filtered index** (`WHERE`, non-clustered only) indexes only a subset.
+
+      - An index needs maintenance: usage (`sys.dm_db_index_usage_stats`), missing and duplicate indexes, statistics (`UPDATE STATISTICS`, `sp_updatestats`), fragmentation (`REORGANIZE` from 10 to 30%, `REBUILD` above)."
   lessons/sb30-s20/title:
-    h: 32e48e9abd
-    t: 30.20 Index fragmentation
+    h: "32e48e9abd"
+    t: "30.20 Index fragmentation"
   lessons/sb30-s21/body:
-    h: e86e091783
-    t: '1. **Why does looking up customer 14 in a four-page heap require reading all the pages?** Answer: the rows are stored in insertion order, without any landmarks; SQL Server does not know where the row is and must scan the whole table (*full table scan*) until it finds it.
+    h: "e86e091783"
+    t: "1. **Why does looking up customer 14 in a four-page heap require reading all the pages?** Answer: the rows are stored in insertion order, without any landmarks; SQL Server does not know where the row is and must scan the whole table (*full table scan*) until it finds it.
 
       2. **Why can you create only one clustered index per table, whereas you can create many non-clustered indexes?** Answer: the clustered index physically sorts the rows, and a table can be physically sorted in only one way. A non-clustered index contains only pointers, and several lists of pointers can target the same pages.
 
@@ -1133,26 +1755,258 @@ units:
 
       5. **An index is defined on** `(Country, Score)`**. Which of these queries can use it for a lookup: a filter on** `Country` **alone, on** `Score` **alone, on both?** Answer: `Country` alone and both columns, yes. `Score` alone, no: the leading column is missing (leftmost prefix rule).
 
-      6. **Why is** `SELECT COUNT(*) FROM Customers WHERE Status = ''Active''` **faster on a columnstore?** Answer: the engine reads only the `Status` column, compressed as small dictionary codes, instead of loading all the rows with all their columns.
+      6. **Why is** `SELECT COUNT(*) FROM Customers WHERE Status = 'Active'` **faster on a columnstore?** Answer: the engine reads only the `Status` column, compressed as small dictionary codes, instead of loading all the rows with all their columns.
 
       7. **Why does** `CREATE CLUSTERED COLUMNSTORE INDEX idx ON Sales.DBCustomers (CustomerID);` **fail?** Answer: a clustered columnstore covers the whole table; you must not give it a list of columns. (It would also fail if the table already had a clustered index.)
 
       8. **Why does** `CREATE UNIQUE INDEX idx_Products_Category ON Sales.Products (Category);` **fail, while the same index on** `Product` **succeeds?** Answer: `Category` already contains duplicates (Accessories ×2, Clothing ×3), whereas the five product names are distinct.
 
-      9. **Write an index that indexes only the German customers of** `Sales.Customers`**. Can it be clustered?** Answer: `CREATE NONCLUSTERED INDEX idx_Customers_Germany ON Sales.Customers (Country) WHERE Country = ''Germany'';`. No: a filtered index is necessarily non-clustered.
+      9. **Write an index that indexes only the German customers of** `Sales.Customers`**. Can it be clustered?** Answer: `CREATE NONCLUSTERED INDEX idx_Customers_Germany ON Sales.Customers (Country) WHERE Country = 'Germany';`. No: a filtered index is necessarily non-clustered.
 
       10. **One index shows 22% fragmentation, another 45%. What do you do?** Answer: `ALTER INDEX … REORGANIZE` for the first (10 to 30%), `ALTER INDEX … REBUILD` for the second (more than 30%).
 
-      11. **Why do you need to update statistics after a big data load?** Answer: otherwise the engine keeps believing the table is small, chooses an unsuitable execution plan (for example without the right index) and the query becomes slow.'
+      11. **Why do you need to update statistics after a big data load?** Answer: otherwise the engine keeps believing the table is small, chooses an unsuitable execution plan (for example without the right index) and the query becomes slow."
   lessons/sb30-s21/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: 7a07e8b25f
-    t: SQL Bootcamp — 30. Indexes
+    h: "7a07e8b25f"
+    t: "SQL Bootcamp — 30. Indexes"
+  quiz/questions/sb30-q01/explanation:
+    h: "e51134bccb"
+    t: "In a heap, nothing tells where a row is: SQL Server reads page after page until it finds it. In the course example, it happens to be in the last page, not by design. Storing by column is columnstore."
+  quiz/questions/sb30-q01/options/0:
+    h: "48c153e1a2"
+    t: "Because the pages of a heap are compressed and must all be decompressed."
+  quiz/questions/sb30-q01/options/1:
+    h: "a7d81002b0"
+    t: "Because the rows are stored in arrival order, with no landmark: SQL Server must scan the whole table (full table scan)."
+  quiz/questions/sb30-q01/options/2:
+    h: "85613a889b"
+    t: "Because customer 14 is necessarily in the last page."
+  quiz/questions/sb30-q01/options/3:
+    h: "4b5fb1ac2c"
+    t: "Because a heap stores each column in a different page."
+  quiz/questions/sb30-q01/prompt:
+    h: "0362321b2b"
+    t: "A `Customers` table with no index at all (a heap) takes four pages. Why does looking for customer 14 force SQL Server to read the four pages?"
+  quiz/questions/sb30-q02/explanation:
+    h: "6d4fecd99e"
+    t: "In a clustered index, the table *is* the leaf level: the sorted data pages. One RID per row is the leaf level of a non-clustered index on a heap, which therefore adds one level to cross."
+  quiz/questions/sb30-q02/options/0:
+    h: "8213723d62"
+    t: "The data pages themselves, physically sorted by the key"
+  quiz/questions/sb30-q02/options/1:
+    h: "0a80ca1bec"
+    t: "One RID (file:page:offset) per row"
+  quiz/questions/sb30-q02/options/2:
+    h: "77a1a2678c"
+    t: "A dictionary of compressed codes"
+  quiz/questions/sb30-q02/options/3:
+    h: "eeeb9f582b"
+    t: "The keys and a pointer to the root"
+  quiz/questions/sb30-q02/prompt:
+    h: "763a6056a0"
+    t: "What do the leaf nodes of a clustered index contain?"
+  quiz/questions/sb30-q03/explanation:
+    h: "0d4c0da13f"
+    t: "The data can only be physically stored in one order. Several lists of pointers, on the other hand, can target the same pages. The primary key is the ideal candidate, but not a requirement."
+  quiz/questions/sb30-q03/options/0:
+    h: "3f51f0b6e0"
+    t: "Because the clustered index is bigger and SQL Server limits space."
+  quiz/questions/sb30-q03/options/1:
+    h: "5598f94ff7"
+    t: "Because the clustered index physically sorts the rows, which is only possible in one way; non-clustered indexes only hold pointers."
+  quiz/questions/sb30-q03/options/2:
+    h: "54c3c75a32"
+    t: "Because the clustered index is always created on the primary key."
+  quiz/questions/sb30-q03/options/3:
+    h: "8b81ed2a8f"
+    t: "That is false: you can create as many clustered indexes as you want."
+  quiz/questions/sb30-q03/prompt:
+    h: "f83ad2a02b"
+    t: "Why can you create only one clustered index per table, but several non-clustered indexes?"
+  quiz/questions/sb30-q04/explanation:
+    h: "0a00d94608"
+    t: "With no keyword, SQL Server uses the defaults: `NONCLUSTERED`, rowstore (there is no \"ROWSTORE\" keyword, you must write `COLUMNSTORE` for the other mode) and duplicates allowed (no `UNIQUE`)."
+  quiz/questions/sb30-q04/options/0:
+    h: "fee0f9539f"
+    t: "A clustered, rowstore, unique index"
+  quiz/questions/sb30-q04/options/1:
+    h: "7509450f0f"
+    t: "A non-clustered, rowstore, non-unique index"
+  quiz/questions/sb30-q04/options/2:
+    h: "56ef02f44e"
+    t: "A non-clustered, columnstore, non-unique index"
+  quiz/questions/sb30-q04/options/3:
+    h: "68893e6876"
+    t: "A clustered, rowstore, non-unique index"
+  quiz/questions/sb30-q04/prompt:
+    h: "86a78f5cb0"
+    t: "What exactly does this statement create?
+
+
+      ```sql
+
+      CREATE INDEX idx_DBCustomers_LastName ON Sales.DBCustomers (LastName);
+
+      ```"
+  quiz/questions/sb30-q05/explanation:
+    h: "647698cc6b"
+    t: "The heap has no structure to maintain; the non-clustered index only adds pointers; the clustered index must keep the rows sorted and sometimes reorganize the pages. It is the reverse of the read ranking."
+  quiz/questions/sb30-q05/options/0:
+    h: "cd93c6e693"
+    t: "Clustered index"
+  quiz/questions/sb30-q05/options/1:
+    h: "977169a2f5"
+    t: "Heap"
+  quiz/questions/sb30-q05/options/2:
+    h: "76340f5e57"
+    t: "Non-clustered index"
+  quiz/questions/sb30-q05/prompt:
+    h: "34fe798c71"
+    t: "Rank the structures from the fastest to the slowest for writing (inserts, updates)."
+  quiz/questions/sb30-q06/explanation:
+    h: "13b0939450"
+    t: "Leftmost prefix rule: the query must filter on the leading column, `Country`. The order in which conditions joined by `AND` are written does not matter to the optimizer. `Score` alone cannot benefit: scores are only sorted within each country."
+  quiz/questions/sb30-q06/options/0:
+    h: "3e630ab91f"
+    t: "`WHERE Country = 'USA'`"
+  quiz/questions/sb30-q06/options/1:
+    h: "a38d0add9b"
+    t: "`WHERE Score > 500`"
+  quiz/questions/sb30-q06/options/2:
+    h: "4538a88fed"
+    t: "`WHERE Country = 'USA' AND Score > 500`"
+  quiz/questions/sb30-q06/options/3:
+    h: "0e2f10ce47"
+    t: "`WHERE Score > 500 AND Country = 'USA'`"
+  quiz/questions/sb30-q06/prompt:
+    h: "9d0639c7d8"
+    t: "An index is defined on `(Country, Score)`. Which queries can use it for a search?"
+  quiz/questions/sb30-q07/explanation:
+    h: "cc3576b4d7"
+    t: "Rowstore keeps whole rows together: ideal for transactions that read or write complete records. Columnstore only reads the useful columns, compressed: ideal for analysis (OLAP), but slow to write."
+  quiz/questions/sb30-q07/extra/right/0:
+    h: "16c03edfbb"
+    t: "Rowstore"
+  quiz/questions/sb30-q07/extra/right/1:
+    h: "c77616f2ea"
+    t: "Columnstore"
+  quiz/questions/sb30-q07/options/0:
+    h: "6107da64a9"
+    t: "OLTP order processing system"
+  quiz/questions/sb30-q07/options/1:
+    h: "88f092f201"
+    t: "Data warehouse and BI reporting"
+  quiz/questions/sb30-q07/options/2:
+    h: "fb9ce95b4f"
+    t: "Aggregations over millions of rows reading few columns"
+  quiz/questions/sb30-q07/options/3:
+    h: "e6ea13796e"
+    t: "Fast access to complete records"
+  quiz/questions/sb30-q07/prompt:
+    h: "643e4bee34"
+    t: "Match each use with the suitable storage mode."
+  quiz/questions/sb30-q08/explanation:
+    h: "b5900ad22a"
+    t: "The clustered columnstore converts every column: listing columns causes an error. It would also fail if the table already had a clustered index (only one per table). `ROWSTORE` is not a keyword."
+  quiz/questions/sb30-q08/options/0:
+    h: "9275e36352"
+    t: "Because a clustered columnstore covers the whole table and accepts no column list."
+  quiz/questions/sb30-q08/options/1:
+    h: "27916df375"
+    t: "Because `CustomerID` contains duplicates."
+  quiz/questions/sb30-q08/options/2:
+    h: "317183e3f5"
+    t: "Because you must write `ROWSTORE` before `COLUMNSTORE`."
+  quiz/questions/sb30-q08/options/3:
+    h: "e190809da5"
+    t: "Because a columnstore can only cover text columns."
+  quiz/questions/sb30-q08/prompt:
+    h: "a7c3d8fad5"
+    t: "Why does this statement fail?
+
+
+      ```sql
+
+      CREATE CLUSTERED COLUMNSTORE INDEX idx_DBCustomers_CS
+
+      ON Sales.DBCustomers (CustomerID);
+
+      ```"
+  quiz/questions/sb30-q09/explanation:
+    h: "2dc9531823"
+    t: "SQL Server cannot guarantee the uniqueness of data that is not unique: the creation is refused. On `Product`, the names are all different; afterwards, any insert of an existing name (for example `'Caps'`) is rejected."
+  quiz/questions/sb30-q09/options/0:
+    h: "30a53f6af3"
+    t: "Because a unique index must be clustered."
+  quiz/questions/sb30-q09/options/1:
+    h: "ca37acfca6"
+    t: "Because `Category` already contains duplicates (Accessories ×2, Clothing ×3), while the five product names are distinct."
+  quiz/questions/sb30-q09/options/2:
+    h: "50616d83b1"
+    t: "Because a unique index can only cover a numeric column."
+  quiz/questions/sb30-q09/options/3:
+    h: "445143c3cc"
+    t: "Because `Sales.Products` already has a unique index."
+  quiz/questions/sb30-q09/prompt:
+    h: "0e9130e7bc"
+    t: "Why does `CREATE UNIQUE INDEX idx_Products_Category ON Sales.Products (Category);` fail, while the same index on `Product` succeeds?"
+  quiz/questions/sb30-q10/explanation:
+    h: "ea54c1d141"
+    t: "A filtered index ends with a `WHERE`, like a `SELECT`. It is necessarily non-clustered: a clustered index reorganizes the whole table and cannot cover only part of the rows."
+  quiz/questions/sb30-q10/prompt:
+    h: "9ff5999ad8"
+    t: "To index only the American customers, you add a clause at the end: `CREATE NONCLUSTERED INDEX idx_Customers_Country ON Sales.Customers (Country) \\_\\_\\_ Country = 'USA';`"
+  quiz/questions/sb30-q11/explanation:
+    h: "ab1d7f62f0"
+    t: "From 0 to 10% all is well; from 10 to 30% you reorganize (a light operation that restores the order); above 30% you rebuild (heavier, but also removes the empty space)."
+  quiz/questions/sb30-q11/extra/right/0:
+    h: "77b96b4582"
+    t: "No action"
+  quiz/questions/sb30-q11/extra/right/1:
+    h: "e0ff31d0a6"
+    t: "`ALTER INDEX … REORGANIZE`"
+  quiz/questions/sb30-q11/extra/right/2:
+    h: "6bfb252406"
+    t: "`ALTER INDEX … REBUILD`"
+  quiz/questions/sb30-q11/options/0:
+    h: "611dee0e5d"
+    t: "5%"
+  quiz/questions/sb30-q11/options/1:
+    h: "2edbe64fb5"
+    t: "22%"
+  quiz/questions/sb30-q11/options/2:
+    h: "32a4fdf710"
+    t: "45%"
+  quiz/questions/sb30-q11/prompt:
+    h: "dbf0a9e77d"
+    t: "Match each fragmentation rate with the action recommended by the instructor."
+  quiz/questions/sb30-q12/explanation:
+    h: "f869d637ff"
+    t: "The DMV only has rows for indexes that were used. An inner join would remove exactly the ones you are looking for: unused indexes, candidates for removal (after discussing with the team)."
+  quiz/questions/sb30-q12/options/0:
+    h: "690858d56d"
+    t: "To also keep the indexes never used, which have no row in the DMV and show up with NULLs."
+  quiz/questions/sb30-q12/options/1:
+    h: "5b9d9279e8"
+    t: "Because an inner join is forbidden on system views."
+  quiz/questions/sb30-q12/options/2:
+    h: "ea048965dc"
+    t: "To sort the indexes by number of uses."
+  quiz/questions/sb30-q12/options/3:
+    h: "57166890f3"
+    t: "To remove duplicate indexes."
+  quiz/questions/sb30-q12/prompt:
+    h: "2912dc6b67"
+    t: "In the index usage report, why is `sys.dm_db_index_usage_stats` attached with a `LEFT JOIN` rather than an inner join?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 6e8eb97377
-    t: This chapter opens the part of the course dedicated to performance.
+    h: "6e8eb97377"
+    t: "This chapter opens the part of the course dedicated to performance."
   title:
-    h: 69c2ef294e
-    t: Indexes
+    h: "69c2ef294e"
+    t: "Indexes"

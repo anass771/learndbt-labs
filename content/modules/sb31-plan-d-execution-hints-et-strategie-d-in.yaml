@@ -498,5 +498,239 @@ lessons:
       8. **Écris la requête qui joint** `Sales.Customers` **et** `Sales.Orders` **en forçant une jointure par hachage.** `SELECT o.OrderID, c.FirstName FROM Sales.Customers AS c INNER JOIN Sales.Orders AS o ON c.CustomerID = o.CustomerID OPTION (HASH JOIN);`
       9. **Cite deux raisons pour lesquelles la sur-indexation dégrade les performances.** Chaque écriture doit mettre à jour tous les index (INSERT/UPDATE/DELETE plus lents) ; l'optimiseur a plus de mal à construire un plan et risque d'en choisir un mauvais.
       10. **Une table a une fragmentation de 18 %. Que faire ? Et à 45 % ?** À 18 % : réorganiser l'index (`REORGANIZE`). À 45 % : le reconstruire (`REBUILD`).
-quiz: null
+quiz:
+  id: "sb31-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb31-q01"
+      type: "single"
+      prompt: "Dans SSMS, tu affiches le plan graphique d'une requête qui lit une table. Dans quel sens le lis-tu, et où se trouve l'opérateur qui lit la table ?"
+      options:
+        - "De gauche à droite ; la lecture de la table est tout à gauche, le `SELECT` tout à droite"
+        - "De droite à gauche ; la lecture de la table est tout à droite, le `SELECT` tout à gauche"
+        - "De bas en haut ; la lecture de la table est en bas, le `SELECT` en haut"
+        - "Dans n'importe quel sens : seuls les pourcentages de coût comptent"
+      answer:
+        - 1
+      explanation: "Un plan se lit de droite à gauche (et de haut en bas quand il y a plusieurs branches) : l'opérateur le plus à droite, en général un scan ou un seek, est la première chose que fait le moteur, et le `SELECT` final est tout à gauche. Le sens « naturel » de lecture, de gauche à droite, est justement le piège : on commencerait par la fin."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q02"
+      type: "matching"
+      prompt: "Associe chaque bouton de SSMS au moment où le plan est obtenu."
+      options:
+        - "Display Estimated Execution Plan"
+        - "Include Actual Execution Plan"
+        - "Include Live Query Statistics"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "Avant l'exécution, sans lancer la requête"
+          - "Après l'exécution, avec les nombres de lignes réels"
+          - "Pendant l'exécution, avec les lignes qui circulent en direct"
+      explanation: "Le plan estimé est une prévision calculée sans exécuter la requête ; le plan réel est celui effectivement utilisé, il apparaît dans un onglet *Execution plan* après l'exécution ; les statistiques en direct animent le plan pendant l'exécution. Un fort écart entre estimé et réel (par exemple sur le nombre de lignes) signale souvent des statistiques périmées."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q03"
+      type: "single"
+      prompt: "`FactResellerSales` a un index clustered, `FactResellerSales_HP` est un heap avec les mêmes données. Pourquoi ces deux requêtes coûtent-elles à peu près la même chose ?
+
+
+        ```sql
+
+        SELECT * FROM FactResellerSales;
+
+        SELECT * FROM FactResellerSales_HP;
+
+        ```"
+      options:
+        - "Parce que SQL Server ignore les index clustered pour les `SELECT *`"
+        - "Parce que la requête demande toutes les lignes : le moteur doit tout lire dans les deux cas (Table Scan ou Clustered Index Scan complet)"
+        - "Parce que le plan du heap est mis en cache et réutilisé pour la table indexée"
+        - "Parce que l'index clustered n'a pas encore de statistiques"
+      answer:
+        - 1
+      explanation: "Sans filtre ni tri, il faut tout lire, quelle que soit l'organisation de la table : le heap donne un Table Scan, la table indexée un Clustered Index Scan qui lit aussi toutes les lignes, avec des coûts CPU et I/O presque identiques. L'index n'est pas ignoré (il apparaît bien dans le plan), il n'a simplement rien à apporter ici."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q04"
+      type: "single"
+      prompt: "On ajoute `ORDER BY SalesOrderNumber` (la clé de l'index clustered) aux deux requêtes précédentes. Quel opérateur apparaît dans le plan du heap, mais pas dans celui de la table indexée ?"
+      options:
+        - "Key Lookup"
+        - "Index Seek"
+        - "Sort"
+        - "Hash Match"
+      answer:
+        - 2
+      explanation: "Sur le heap, les lignes sont en vrac : il faut un opérateur Sort, coûteux, après le Table Scan. Dans un index clustered, les lignes sont déjà rangées dans l'ordre de la clé, le moteur les lit dans l'ordre et le Sort disparaît : un `ORDER BY` sur la clé est « gratuit ». Il n'y a pas d'Index Seek, car aucun filtre ne permet de cibler des lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q05"
+      type: "ordering"
+      prompt: "Classe ces trois façons de lire une table, de la plus lente à la plus efficace."
+      options:
+        - "Index Seek"
+        - "Table Scan"
+        - "Index Scan"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "Le Table Scan lit toutes les lignes d'un heap ; l'Index Scan parcourt un index, en entier ou sur une plage ; l'Index Seek descend directement dans le B-tree jusqu'aux lignes voulues. Un Index Scan n'est pas forcément meilleur qu'un Table Scan sur toute la table : seules les propriétés (*Number of Rows Read*) disent combien de lignes ont été lues."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q06"
+      type: "single"
+      prompt: "Après `CREATE NONCLUSTERED INDEX idx_FactReseller_CTA ON FactResellerSales (CarrierTrackingNumber);`, le plan de cette requête montre un Index Seek, un Key Lookup et un Nested Loops. Quelle réécriture fait disparaître le Key Lookup ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM FactResellerSales
+
+        WHERE CarrierTrackingNumber = '4911-403C-98';
+
+        ```"
+      options:
+        - "Ajouter `ORDER BY SalesOrderNumber`"
+        - "Remplacer `SELECT *` par `SELECT CarrierTrackingNumber`"
+        - "Ajouter `OPTION (HASH JOIN)`"
+        - "Remplacer `=` par `LIKE '4911%'`"
+      answer:
+        - 1
+      explanation: "L'index non-clustered ne contient que `CarrierTrackingNumber` (et un pointeur) : avec `SELECT *`, le Key Lookup va chercher les autres colonnes dans l'index clustered pour chaque ligne trouvée. Si la requête ne demande que la colonne indexée, l'index la couvre entièrement et le plan se réduit à Index Seek + SELECT. Un hint de jointure ne change rien : le Nested Loops ne fait que réunir le seek et le lookup."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q07"
+      type: "matching"
+      prompt: "Associe chaque jointure physique à la situation à laquelle elle est adaptée."
+      options:
+        - "Nested Loops"
+        - "Merge Join"
+        - "Hash Join / Hash Match"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "Petits volumes, ou une petite entrée face à un index"
+          - "Deux entrées déjà triées sur la clé de jointure"
+          - "Gros volumes non triés"
+      explanation: "Nested Loops cherche, pour chaque ligne d'une entrée, les correspondances dans l'autre : parfait pour quelques lignes. Merge Join parcourt en parallèle deux listes déjà triées, comme dans la requête analytique où la dimension sort triée de son index clustered. Hash Match construit une table de hachage sur une entrée puis la sonde avec l'autre : adapté aux gros volumes non triés. Ces jointures décrivent *comment* rapprocher les lignes, pas *quelles* lignes garder (INNER, LEFT…)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q08"
+      type: "single"
+      prompt: "Pour la même requête filtrée, le plan du heap contient deux opérateurs (Table Scan, SELECT) et celui de la table indexée quatre (Index Seek, Key Lookup, Nested Loops, SELECT). Que peux-tu en conclure ?"
+      options:
+        - "Le plan du heap est plus rapide, puisqu'il a moins d'étapes"
+        - "Rien sur le nombre de boîtes : il faut comparer les coûts et les lignes lues, et ici la version indexée lit 12 lignes au lieu d'environ 60 000"
+        - "Les deux plans coûtent la même chose, car ils renvoient les mêmes 12 lignes"
+        - "Le Key Lookup prouve que l'index n'est pas utilisé"
+      answer:
+        - 1
+      explanation: "Un plan court n'est pas forcément un plan rapide. Le Table Scan lit toute la table pour garder 12 lignes ; l'Index Seek en lit 12, et le Key Lookup ne porte que sur ces 12 lignes. En additionnant les coûts, la version indexée est de loin la moins chère. Le Key Lookup montre au contraire que l'index est utilisé : il complète les colonnes absentes de l'index."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q09"
+      type: "fill"
+      prompt: "Complète pour forcer une jointure par hachage sur toute la requête (hint de requête) :
+
+
+        ```sql
+
+        SELECT o.OrderID, c.FirstName
+
+        FROM Sales.Customers AS c
+
+        INNER JOIN Sales.Orders AS o
+
+        \    ON c.CustomerID = o.CustomerID
+
+        \\_\\_\\_ (HASH JOIN);
+
+        ```"
+      answer: []
+      extra:
+        blanks:
+          - - "OPTION"
+            - "option"
+      explanation: "Un hint de requête se place à la toute fin, dans une clause `OPTION (…)` : `OPTION (HASH JOIN)`, `OPTION (MERGE JOIN)` ou `OPTION (LOOP JOIN)`. Le résultat ne change pas, seule la technique de jointure change. `WITH (…)`, lui, s'écrit après le nom d'une table : c'est un hint de table."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q10"
+      type: "single"
+      prompt: "Que se passe-t-il quand on lance cette requête ?
+
+
+        ```sql
+
+        SELECT o.OrderID, c.FirstName
+
+        FROM Sales.Customers AS c WITH (FORCESEEK)
+
+        INNER JOIN Sales.Orders AS o
+
+        \    ON c.CustomerID = o.CustomerID
+
+        OPTION (HASH JOIN);
+
+        ```"
+      options:
+        - "SQL Server applique le hint qu'il juge le plus utile et ignore l'autre"
+        - "La requête s'exécute avec un Hash Match et un Index Seek sur `Customers`"
+        - "La requête échoue : SQL Server ne peut pas produire de plan qui respecte les deux contraintes"
+        - "La requête s'exécute, mais renvoie moins de lignes"
+      answer:
+        - 2
+      explanation: "Les hints sont des ordres, pas des suggestions. Une jointure par hachage lit son entrée en bloc, alors qu'un seek suppose d'aller chercher les lignes une par une à partir des valeurs de l'autre table (ce que permettent les boucles imbriquées) : la combinaison est impossible et la requête échoue. Une fois le `OPTION (HASH JOIN)` retiré, elle passe avec un Nested Loops et un Index Seek sur `Customers`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q11"
+      type: "multiple"
+      prompt: "Pourquoi la sur-indexation dégrade-t-elle les performances ? (plusieurs réponses)"
+      options:
+        - "Chaque `INSERT`, `UPDATE` ou `DELETE` doit mettre à jour tous les index de la table"
+        - "Les requêtes `SELECT` peuvent renvoyer des résultats faux"
+        - "L'optimiseur met plus de temps à construire le plan et risque de choisir un mauvais index"
+        - "SQL Server refuse de créer plus de deux index par table"
+      answer:
+        - 0
+        - 2
+      explanation: "Les deux raisons de la règle d'or « éviter la sur-indexation » : les écritures ralentissent, car tous les index doivent être maintenus, et l'éventail des plans possibles s'élargit, ce qui allonge la planification et augmente le risque d'un mauvais choix. Un index ne rend jamais un résultat faux : il change la façon de lire, pas ce qui est lu."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb31-q12"
+      type: "single"
+      prompt: "Ton projet est un data warehouse (OLAP) : de très grosses tables de faits en schéma en étoile, agrégées sans cesse par des rapports. Quelle stratégie initiale d'indexation correspond à la phase 1 du formateur ?"
+      options:
+        - "Optimiser l'écriture : ne créer aucun index en dehors des clés primaires"
+        - "Optimiser la lecture : passer en columnstore les grandes tables de faits fréquemment utilisées"
+        - "Créer un index non-clustered sur chaque colonne de chaque table"
+        - "Forcer `OPTION (LOOP JOIN)` dans tous les rapports"
+      answer:
+        - 1
+      explanation: "Dans un système OLAP, le point faible est le plus souvent la lecture : les rapports agrègent de gros volumes. L'index idéal est le columnstore, d'où la règle « toutes les grandes tables de faits fréquemment utilisées passent en columnstore ». Optimiser l'écriture avec un index clustered sur la clé primaire et peu d'autres index, c'est la stratégie typique d'un système OLTP."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

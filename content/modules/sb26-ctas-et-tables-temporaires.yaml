@@ -572,5 +572,225 @@ lessons:
       9. **Après avoir fermé et rouvert SSMS, que reste-t-il de** `#Orders` **et de** `Sales.OrdersTest` **?** Réponse : `#Orders` a été supprimée automatiquement à la fin de la session ; `Sales.OrdersTest`, table permanente, est toujours là avec ses 5 lignes.
 
       10. **Quel est le principal avantage d'une table temporaire dans un processus ETL, et pourquoi le formateur lui préfère-t-il souvent une table normale ?** Réponse : le nettoyage automatique en fin de session, sans avoir à gérer la suppression. Mais en cas de problème dans l'entrepôt, on veut pouvoir consulter la copie transformée pour déboguer, ce qu'une table temporaire disparue ne permet pas.
-quiz: null
+quiz:
+  id: "sb26-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb26-q01"
+      type: "single"
+      prompt: "Quelle est la différence essentielle entre la méthode CREATE/INSERT et le CTAS ?"
+      options:
+        - "CREATE/INSERT se fait en deux étapes à partir de rien ; le CTAS crée la table en une étape à partir du résultat d'une requête sur une table existante."
+        - "CREATE/INSERT crée une table temporaire ; le CTAS crée une table permanente."
+        - "Le CTAS ne stocke aucune donnée, il enregistre seulement la requête."
+        - "CREATE/INSERT déduit les types de colonnes du résultat ; le CTAS oblige à les déclarer."
+      answer:
+        - 0
+      explanation: "CREATE/INSERT définit d'abord la structure (table vide) puis la remplit ; le CTAS exécute une requête et la table prend la structure et le contenu de son résultat, ce qui suppose une table existante à interroger. Les deux produisent des tables permanentes, et c'est le CTAS (pas CREATE/INSERT) qui déduit les types du résultat."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q02"
+      type: "single"
+      prompt: "Dans SQL Server, où place-t-on la clause `INTO` pour écrire un CTAS ?"
+      options:
+        - "Avant le `SELECT` : `INTO Nouvelle SELECT … FROM …`"
+        - "Entre la liste du `SELECT` et le `FROM` : `SELECT … INTO Nouvelle FROM …`"
+        - "Après le `WHERE` : `SELECT … FROM … WHERE … INTO Nouvelle`"
+        - "On écrit `CREATE TABLE Nouvelle AS (SELECT …)`, SQL Server n'a pas de `INTO`."
+      answer:
+        - 1
+      explanation: "SQL Server n'accepte pas `CREATE TABLE … AS` : on glisse `INTO NouvelleTable` juste après la liste des colonnes, avant le `FROM`. La forme `CREATE TABLE … AS (SELECT …)` est celle de MySQL, PostgreSQL et Oracle."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q03"
+      type: "matching"
+      prompt: "Associe chaque caractéristique à l'objet qu'elle décrit."
+      options:
+        - "La requête est exécutée à chaque interrogation"
+        - "La requête est exécutée une seule fois, à la création"
+        - "Les données sont toujours à jour"
+        - "Il faut relancer la création pour rafraîchir les données"
+        - "Aucune donnée stockée sur disque"
+      answer:
+        - 0
+        - 1
+        - 0
+        - 1
+        - 0
+      extra:
+        right:
+          - "Vue"
+          - "Table CTAS"
+      explanation: "La vue n'enregistre que le texte de la requête : elle la réexécute à chaque lecture, ne stocke rien et reste toujours fraîche. La table CTAS exécute la requête une fois, stocke le résultat sur disque (lecture rapide) mais reste figée jusqu'à ce qu'on la supprime et la recrée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q04"
+      type: "single"
+      prompt: "Une vue `V` et une table CTAS `T` contiennent la même logique : `SELECT COUNT(*) AS Nb FROM Sales.Orders`. Toutes deux ont été créées hier, quand la table avait 10 commandes. Ce matin, 3 commandes ont été ajoutées. Que renvoient `SELECT Nb FROM V` et `SELECT Nb FROM T` ?"
+      options:
+        - "V : 13, T : 13"
+        - "V : 13, T : 10"
+        - "V : 10, T : 13"
+        - "V : 10, T : 10"
+      answer:
+        - 1
+      explanation: "La vue réexécute sa requête à chaque lecture et voit donc les 13 commandes. La table CTAS contient la « photo » prise à sa création (10) : elle ne sera à jour qu'après avoir été supprimée et recréée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q05"
+      type: "single"
+      prompt: "On exécute deux fois de suite ce script dans SQL Server. Que se passe-t-il la deuxième fois ?
+
+
+        ```sql
+
+        SELECT DATENAME(month, OrderDate) AS OrderMonth,
+
+        \       COUNT(OrderID) AS TotalOrders
+
+        INTO Sales.MonthlyOrders
+
+        FROM Sales.Orders
+
+        GROUP BY DATENAME(month, OrderDate);
+
+        ```"
+      options:
+        - "La table est remplacée par une version recalculée."
+        - "Les 3 lignes sont ajoutées à la suite : la table en contient 6."
+        - "Une erreur : un objet nommé `MonthlyOrders` existe déjà."
+        - "Rien : SQL Server voit que les données n'ont pas changé."
+      answer:
+        - 2
+      explanation: "`SELECT … INTO` ne sait que créer une table, jamais la remplacer ni la compléter. Pour rafraîchir, il faut d'abord la supprimer (`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE …` ou `DROP TABLE IF EXISTS`), puis relancer le CTAS."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q06"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les étapes du script de rafraîchissement d'une table CTAS dans SQL Server."
+      options:
+        - "`GO` termine le bloc T-SQL"
+        - "`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL` teste si la table existe"
+        - "`SELECT … INTO Sales.MonthlyOrders FROM …` recrée la table"
+        - "`DROP TABLE Sales.MonthlyOrders` supprime l'ancienne version"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "On teste l'existence de la table, on la supprime si elle existe, on ferme le bloc avec `GO`, puis le CTAS habituel la recrée avec des données recalculées. Le script peut ainsi être relancé autant de fois qu'on veut."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q07"
+      type: "multiple"
+      prompt: "Quels sont les trois cas d'usage du CTAS présentés dans le chapitre ?"
+      options:
+        - "Remplacer une vue trop lente pour améliorer les performances"
+        - "Figer un instantané (snapshot) des données pour analyser un problème de qualité"
+        - "Garantir que les utilisateurs voient toujours les données les plus fraîches"
+        - "Construire des data marts physiques à la place de data marts virtuels"
+        - "Supprimer automatiquement un résultat intermédiaire à la fin de la session"
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "Performance (une logique lourde calculée une seule fois, la nuit), snapshot (une copie qui ne bouge plus pendant l'enquête) et data marts physiques. La fraîcheur est au contraire le point faible du CTAS (c'est la force de la vue), et le nettoyage en fin de session est l'avantage de la table temporaire."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q08"
+      type: "single"
+      prompt: "Une vue de data mart met 30 minutes à s'exécuter et tous les analystes l'interrogent chaque matin. Que recommande le formateur ?"
+      options:
+        - "Remplacer immédiatement toutes les vues du projet par des tables CTAS."
+        - "Essayer d'abord d'optimiser la requête ; sinon, la remplacer par une table CTAS recalculée par exemple la nuit."
+        - "Remplacer la vue par une table temporaire que chaque analyste crée en arrivant."
+        - "Garder la vue : c'est la seule façon d'avoir des données à jour."
+      answer:
+        - 1
+      explanation: "On paie les 30 minutes une seule fois (la nuit) et les analystes lisent une table prête. Mais on commence toujours par des vues et on ne convertit en CTAS, au cas par cas, que ce qui est trop lent. Une table temporaire ferait payer les 30 minutes à chaque session."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q09"
+      type: "fill"
+      prompt: "Dans SQL Server, pour créer une table temporaire, on ajoute un \\_\\_\\_ devant le nom de la table : `SELECT * INTO \\_\\_\\_Orders FROM Sales.Orders;`"
+      answer: []
+      extra:
+        blanks:
+          - - "#"
+            - "dièse"
+            - "diese"
+            - "hash"
+          - - "#"
+      explanation: "Le dièse `#` indique au moteur qu'il s'agit d'une table temporaire : elle est rangée dans la base système `tempdb` et supprimée à la fin de la session. Dans MySQL ou PostgreSQL, on écrit `CREATE TEMPORARY TABLE … AS`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q10"
+      type: "single"
+      prompt: "On exécute :
+
+
+        ```sql
+
+        SELECT * INTO #Orders FROM Sales.Orders;
+
+        DELETE FROM #Orders WHERE OrderStatus = 'Delivered';
+
+        SELECT * INTO Sales.OrdersTest FROM #Orders;
+
+        ```
+
+
+        On ferme SSMS puis on se reconnecte. Que reste-t-il ?"
+      options:
+        - "`#Orders` (5 lignes) et `Sales.OrdersTest` (5 lignes)"
+        - "Seulement `Sales.OrdersTest`, avec 5 lignes ; `Sales.Orders` a toujours 10 lignes"
+        - "Seulement `Sales.OrdersTest`, vide, car `#Orders` a disparu"
+        - "Rien : `Sales.Orders` n'a plus que 5 lignes et les deux nouvelles tables ont disparu"
+      answer:
+        - 1
+      explanation: "`#Orders` est supprimée automatiquement à la fin de la session. `Sales.OrdersTest` est une table permanente : elle a reçu une copie des 5 commandes Shipped et reste là. Le `DELETE` ne portait que sur la copie : `Sales.Orders` n'a pas été touchée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q11"
+      type: "single"
+      prompt: "Dans un processus ETL, quel est l'avantage décisif d'une table temporaire pour le résultat intermédiaire ?"
+      options:
+        - "Elle est plus rapide à lire qu'une table permanente."
+        - "Elle reste disponible pour déboguer après le chargement."
+        - "Elle est nettoyée automatiquement à la fin de la session, sans prévoir de suppression."
+        - "Elle se met à jour automatiquement quand la source change."
+      answer:
+        - 2
+      explanation: "Le seul avantage décisif est le nettoyage automatique. C'est justement pour cela que le formateur lui préfère souvent une table normale : une fois la session finie, la copie transformée a disparu et on ne peut plus s'en servir pour déboguer."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb26-q12"
+      type: "multiple"
+      prompt: "Que se passe-t-il lorsqu'un analyste lance `SELECT … INTO #Table` ?"
+      options:
+        - "Le moteur exécute d'abord la requête."
+        - "Les métadonnées de la nouvelle table sont enregistrées dans le catalogue système."
+        - "La table est créée dans `tempdb`, le stockage temporaire."
+        - "La table est créée dans le schéma `Sales` de `SalesDB`."
+        - "La table est supprimée dès la fin de l'exécution de la requête."
+      answer:
+        - 0
+        - 1
+        - 2
+      explanation: "Exécution, enregistrement dans le catalogue, création dans `tempdb` ; l'analyste peut ensuite l'interroger autant qu'il veut pendant la session. Elle n'est supprimée qu'à la fin de la session (c'est la CTE qui disparaît à la fin de la requête), et elle ne vit pas dans `SalesDB`."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

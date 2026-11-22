@@ -1,38 +1,214 @@
 # Translation of sb13 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb13
-from: fr
-to: en
+doc: "sb13"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: 6ddcef31c0
-    t: '13.1 ROUND: rounding a number'
+    h: "6ddcef31c0"
+    t: "13.1 ROUND: rounding a number"
   intro/objectives/1:
-    h: 2d80795e65
-    t: '13.2 ABS: the absolute value'
+    h: "2d80795e65"
+    t: "13.2 ABS: the absolute value"
   intro/objectives/2:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   lessons/sb13-s00/body:
-    h: 60bd21580c
-    t: 'The second subgroup of single-row functions: the ones that transform numbers. The instructor focuses on two simple but ubiquitous functions: `ROUND` to round, and `ABS` to get the absolute value. The demonstrations need no table: you work on literal values directly in the `SELECT`.'
+    h: "60bd21580c"
+    t: "The second subgroup of single-row functions: the ones that transform numbers. The instructor focuses on two simple but ubiquitous functions: `ROUND` to round, and `ABS` to get the absolute value. The demonstrations need no table: you work on literal values directly in the `SELECT`."
   lessons/sb13-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb13-s01/body:
-    h: 7469abad79
-    t: "## The principle\n\n`ROUND` takes two arguments: the number to round and the **number of decimal places** to keep.\n\n```text\nROUND(nombre, nombre_de_decimales)\n```\n\nThe mechanism comes down to three steps:\n\n1. SQL keeps the requested number of decimal places;\n2. it looks at the **next digit**, the first one being dropped: this is the one that decides. If it is **5 or more**, the last kept digit goes up by 1 (rounding up); if it is **less than 5**, the last kept digit does not change;\n3. all the digits after the kept part are set to zero.\n\n## The number 3.516 rounded three ways\n\n| Call | Digits kept | Deciding digit | Decision | Displayed result |\n| --- | --- | --- | --- | --- |\n| `ROUND(3.516, 2)` | 3.51 | 6 (≥ 5) | the 1 becomes 2 | 3.520 |\n| `ROUND(3.516, 1)` | 3.5 | 1 (&lt; 5) | nothing changes | 3.500 |\n| `ROUND(3.516, 0)` | 3 | 5 (≥ 5) | the 3 becomes 4 | 4.000 |\n\nThe last case shows that 5 is enough to trigger rounding up: the threshold is \"5 or more\", not \"more than 5\". With 0 decimal places, you round to the integer.\n\n![Le chiffre en orange, juste après la dernière décimale conservée, décide de l'arrondi.](/bootcamp/figs/int-052.png)\n\n*The orange digit, right after the last kept decimal place, decides the rounding.*\n\n## Demonstration\n\n**Task.** Round 3.516 to two, one, then zero decimal places. You start by displaying the number alone to check the starting value, then add one column per rounding:\n\n```sql run\nSELECT\n    3.516           AS original_number,\n    ROUND(3.516, 2) AS round_2,\n    ROUND(3.516, 1) AS round_1,\n    ROUND(3.516, 0) AS round_0\n```\n\n| original_number | round_2 | round_1 | round_0 |\n| --- | --- | --- | --- |\n| 3.516 | 3.520 | 3.500 | 4.000 |\n\nYou find exactly the reasoning above. Notice that SQL Server keeps the same number of digits after the decimal point as the original value (three here): the dropped positions do not disappear from the display, they are filled with zeros.\n\n> [!TIP|Tip]\n>\n> If you really want to remove these zeros, convert the result to a type with fewer decimal places, for example `CAST(ROUND(3.516, 2) AS DECIMAL(10,2))`, which displays `3.52`. Also, the number of decimal places can be negative to round to the nearest ten, hundred…: `ROUND(1234, -2)` gives `1200`.\n\n> [!WARNING|Warning]\n>\n> Do not confuse rounding with truncating: `ROUND` can increase the last kept digit (3.516 becomes 3.52), whereas truncation simply cuts (3.51)."
+    h: "7469abad79"
+    t: "## The principle
+
+
+      `ROUND` takes two arguments: the number to round and the **number of decimal places** to keep.
+
+
+      ```text
+
+      ROUND(nombre, nombre_de_decimales)
+
+      ```
+
+
+      The mechanism comes down to three steps:
+
+
+      1. SQL keeps the requested number of decimal places;
+
+      2. it looks at the **next digit**, the first one being dropped: this is the one that decides. If it is **5 or more**, the last kept digit goes up by 1 (rounding up); if it is **less than 5**, the last kept digit does not change;
+
+      3. all the digits after the kept part are set to zero.
+
+
+      ## The number 3.516 rounded three ways
+
+
+      | Call | Digits kept | Deciding digit | Decision | Displayed result |
+
+      | --- | --- | --- | --- | --- |
+
+      | `ROUND(3.516, 2)` | 3.51 | 6 (≥ 5) | the 1 becomes 2 | 3.520 |
+
+      | `ROUND(3.516, 1)` | 3.5 | 1 (&lt; 5) | nothing changes | 3.500 |
+
+      | `ROUND(3.516, 0)` | 3 | 5 (≥ 5) | the 3 becomes 4 | 4.000 |
+
+
+      The last case shows that 5 is enough to trigger rounding up: the threshold is \"5 or more\", not \"more than 5\". With 0 decimal places, you round to the integer.
+
+
+      ![Le chiffre en orange, juste après la dernière décimale conservée, décide de l'arrondi.](/bootcamp/figs/int-052.png)
+
+
+      *The orange digit, right after the last kept decimal place, decides the rounding.*
+
+
+      ## Demonstration
+
+
+      **Task.** Round 3.516 to two, one, then zero decimal places. You start by displaying the number alone to check the starting value, then add one column per rounding:
+
+
+      ```sql run
+
+      SELECT
+
+      \    3.516           AS original_number,
+
+      \    ROUND(3.516, 2) AS round_2,
+
+      \    ROUND(3.516, 1) AS round_1,
+
+      \    ROUND(3.516, 0) AS round_0
+
+      ```
+
+
+      | original_number | round_2 | round_1 | round_0 |
+
+      | --- | --- | --- | --- |
+
+      | 3.516 | 3.520 | 3.500 | 4.000 |
+
+
+      You find exactly the reasoning above. Notice that SQL Server keeps the same number of digits after the decimal point as the original value (three here): the dropped positions do not disappear from the display, they are filled with zeros.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > If you really want to remove these zeros, convert the result to a type with fewer decimal places, for example `CAST(ROUND(3.516, 2) AS DECIMAL(10,2))`, which displays `3.52`. Also, the number of decimal places can be negative to round to the nearest ten, hundred…: `ROUND(1234, -2)` gives `1200`.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Do not confuse rounding with truncating: `ROUND` can increase the last kept digit (3.516 becomes 3.52), whereas truncation simply cuts (3.51)."
   lessons/sb13-s01/title:
-    h: 6ddcef31c0
-    t: '13.1 ROUND: rounding a number'
+    h: "6ddcef31c0"
+    t: "13.1 ROUND: rounding a number"
   lessons/sb13-s02/body:
-    h: 77dacde5ac
-    t: "## The principle\n\n`ABS` (for *absolute*) returns the absolute value of a number, that is, its distance from zero, without a sign. In practice: a negative number becomes positive, and a number that is already positive (or zero) stays unchanged.\n\n![ABS rend tout nombre positif : -10 et 10 donnent tous deux 10.](/bootcamp/figs/int-053.png)\n\n*ABS makes any number positive: -10 and 10 both give 10.*\n\n## Demonstration\n\n```sql run\nSELECT\n    -10      AS original_number,\n    ABS(-10) AS absolute_value_negative,\n    ABS(10)  AS absolute_value_positive\n```\n\n| original_number | absolute_value_negative | absolute_value_positive |\n| --- | --- | --- |\n| -10 | 10 | 10 |\n\n## Use case: fixing data\n\nThis function is especially useful for cleaning. Imagine a sales column in which some amounts were recorded with a minus sign by mistake: a negative sale makes no business sense. Applying `ABS` to the column turns all amounts positive in one go, without touching the ones that were already correct:\n\n```sql run\nSELECT\n    OrderID,\n    Sales,\n    ABS(Sales) AS sales_corrigees\nFROM Sales.Orders\n```\n\nIn the `SalesDB` database provided with the course, all sales are already positive: the `sales_corrigees` column is therefore identical to `Sales`. The query shows the approach to apply to real data that was entered incorrectly.\n\n> [!WARNING|Warning]\n>\n> Only use `ABS` to \"fix\" values if you are sure the negative sign is an error. In some businesses, a negative amount is perfectly legitimate (a refund, a credit note, a product return): making it positive would distort the totals.\n\n> [!TIP|Tip]\n>\n> `ABS` is also useful to measure a gap regardless of direction: `ABS(valeur_prevue - valeur_reelle)` gives the size of the error, whether the forecast is too high or too low.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- `ROUND(nombre, n)` keeps n decimal places; the next digit decides: 5 or more, you round up; less than 5, you leave it.\n- With n = 0, you round to the integer: `ROUND(3.516, 0)` gives 4.\n- SQL Server displays the dropped positions as zeros (3.520, 3.500, 4.000).\n- `ABS` returns the absolute value: negatives become positive, positives do not change.\n- `ABS` is useful to fix wrong signs, provided the negative really is an error."
+    h: "77dacde5ac"
+    t: "## The principle
+
+
+      `ABS` (for *absolute*) returns the absolute value of a number, that is, its distance from zero, without a sign. In practice: a negative number becomes positive, and a number that is already positive (or zero) stays unchanged.
+
+
+      ![ABS rend tout nombre positif : -10 et 10 donnent tous deux 10.](/bootcamp/figs/int-053.png)
+
+
+      *ABS makes any number positive: -10 and 10 both give 10.*
+
+
+      ## Demonstration
+
+
+      ```sql run
+
+      SELECT
+
+      \    -10      AS original_number,
+
+      \    ABS(-10) AS absolute_value_negative,
+
+      \    ABS(10)  AS absolute_value_positive
+
+      ```
+
+
+      | original_number | absolute_value_negative | absolute_value_positive |
+
+      | --- | --- | --- |
+
+      | -10 | 10 | 10 |
+
+
+      ## Use case: fixing data
+
+
+      This function is especially useful for cleaning. Imagine a sales column in which some amounts were recorded with a minus sign by mistake: a negative sale makes no business sense. Applying `ABS` to the column turns all amounts positive in one go, without touching the ones that were already correct:
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    Sales,
+
+      \    ABS(Sales) AS sales_corrigees
+
+      FROM Sales.Orders
+
+      ```
+
+
+      In the `SalesDB` database provided with the course, all sales are already positive: the `sales_corrigees` column is therefore identical to `Sales`. The query shows the approach to apply to real data that was entered incorrectly.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Only use `ABS` to \"fix\" values if you are sure the negative sign is an error. In some businesses, a negative amount is perfectly legitimate (a refund, a credit note, a product return): making it positive would distort the totals.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `ABS` is also useful to measure a gap regardless of direction: `ABS(valeur_prevue - valeur_reelle)` gives the size of the error, whether the forecast is too high or too low.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - `ROUND(nombre, n)` keeps n decimal places; the next digit decides: 5 or more, you round up; less than 5, you leave it.
+
+      - With n = 0, you round to the integer: `ROUND(3.516, 0)` gives 4.
+
+      - SQL Server displays the dropped positions as zeros (3.520, 3.500, 4.000).
+
+      - `ABS` returns the absolute value: negatives become positive, positives do not change.
+
+      - `ABS` is useful to fix wrong signs, provided the negative really is an error."
   lessons/sb13-s02/title:
-    h: 2d80795e65
-    t: '13.2 ABS: the absolute value'
+    h: "2d80795e65"
+    t: "13.2 ABS: the absolute value"
   lessons/sb13-s03/body:
-    h: 7896cb8949
-    t: '1. **What does** `ROUND(3.516, 2)` **return, and why?** Answer: 3.520: you keep 3.51, the next digit (6) is greater than or equal to 5, so the 1 becomes 2.
+    h: "7896cb8949"
+    t: "1. **What does** `ROUND(3.516, 2)` **return, and why?** Answer: 3.520: you keep 3.51, the next digit (6) is greater than or equal to 5, so the 1 becomes 2.
 
       2. **Why does** `ROUND(3.516, 1)` **give 3.500 and not 3.600?** Answer: the deciding digit is the 1 (the second after the decimal point), which is less than 5: no rounding up.
 
@@ -44,16 +220,169 @@ units:
 
       6. **Write a query that displays the price of each product in** `Sales.Products` **divided by 3, rounded to two decimal places.** Answer: `SELECT Product, ROUND(Price / 3.0, 2) AS tiers_prix FROM Sales.Products;` (the `3.0` avoids an integer division, which would truncate the result even before rounding).
 
-      7. **When should you not apply** `ABS` **to a column of amounts?** Answer: when the negative values have a business meaning (refunds, credit notes, returns): they are not errors.'
+      7. **When should you not apply** `ABS` **to a column of amounts?** Answer: when the negative values have a business meaning (refunds, credit notes, returns): they are not errors."
   lessons/sb13-s03/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: 5db5faaf6f
-    t: SQL Bootcamp — 13. Numeric functions
+    h: "5db5faaf6f"
+    t: "SQL Bootcamp — 13. Numeric functions"
+  quiz/questions/sb13-q01/explanation:
+    h: "7c8dd8b978"
+    t: "You keep one decimal place (3.5) and only the next digit decides: it is the 1, less than 5, so nothing changes. The 6 further on has no influence; 3.6 is the trap for someone who looks at the last digit."
+  quiz/questions/sb13-q01/options/0:
+    h: "bac4b03419"
+    t: "3.6"
+  quiz/questions/sb13-q01/options/1:
+    h: "c3e66c1668"
+    t: "3.5"
+  quiz/questions/sb13-q01/options/2:
+    h: "607798dd88"
+    t: "3.52"
+  quiz/questions/sb13-q01/options/3:
+    h: "1b64538924"
+    t: "4"
+  quiz/questions/sb13-q01/prompt:
+    h: "fca07b90ae"
+    t: "What does `ROUND(3.516, 1)` return?"
+  quiz/questions/sb13-q02/explanation:
+    h: "f42e048133"
+    t: "3.51 followed by 6 gives 3.52; 3 followed by 5 gives 4 (5 is enough); 7.4 followed by 4 stays 7.4, because only the digit right after the kept decimal place counts (no cascade rounding to 7.5); with −2 decimal places, you round to the hundred: 1200."
+  quiz/questions/sb13-q02/extra/right/0:
+    h: "607798dd88"
+    t: "3.52"
+  quiz/questions/sb13-q02/extra/right/1:
+    h: "1b64538924"
+    t: "4"
+  quiz/questions/sb13-q02/extra/right/2:
+    h: "f401415843"
+    t: "7.4"
+  quiz/questions/sb13-q02/extra/right/3:
+    h: "73ee4958bd"
+    t: "1200"
+  quiz/questions/sb13-q02/extra/right/4:
+    h: "5d8b45c592"
+    t: "7.5"
+  quiz/questions/sb13-q02/options/0:
+    h: "928a4dd412"
+    t: "`ROUND(3.516, 2)`"
+  quiz/questions/sb13-q02/options/1:
+    h: "30e9d352ef"
+    t: "`ROUND(3.516, 0)`"
+  quiz/questions/sb13-q02/options/2:
+    h: "4bbb6bee7c"
+    t: "`ROUND(7.449, 1)`"
+  quiz/questions/sb13-q02/options/3:
+    h: "289ce3808b"
+    t: "`ROUND(1234, -2)`"
+  quiz/questions/sb13-q02/prompt:
+    h: "1a54f5a23e"
+    t: "Match each call with its result."
+  quiz/questions/sb13-q03/explanation:
+    h: "2ff1014d54"
+    t: "The second argument is the number of decimal places to keep: with 0 you keep none, so you round to the integer (`ROUND(3.516, 0)` gives 4)."
+  quiz/questions/sb13-q03/prompt:
+    h: "d734e514c6"
+    t: "To round a number to the nearest integer, you write `ROUND(number, \\_\\_\\_)`."
+  quiz/questions/sb13-q04/explanation:
+    h: "5af0b75a0b"
+    t: "SQL Server keeps the type of the original value (three decimal places): the rounding did happen (3.52), and the dropped position is displayed as a zero. To remove this zero, you convert, for example with `CAST(… AS DECIMAL(10,2))`."
+  quiz/questions/sb13-q04/options/0:
+    h: "981ab06c7d"
+    t: "Because `ROUND` always adds one safety decimal place."
+  quiz/questions/sb13-q04/options/1:
+    h: "5dc8089333"
+    t: "Because the result keeps the same number of decimal places as the original value, the dropped positions being filled with zeros."
+  quiz/questions/sb13-q04/options/2:
+    h: "a2b3246bd5"
+    t: "Because the 6 was replaced by 0 without rounding."
+  quiz/questions/sb13-q04/options/3:
+    h: "eed70e7bbd"
+    t: "Because the result is text."
+  quiz/questions/sb13-q04/prompt:
+    h: "32af814da2"
+    t: "In SQL Server, `SELECT ROUND(3.516, 2)` displays `3.520`. Why this trailing zero?"
+  quiz/questions/sb13-q05/explanation:
+    h: "d149d9e1f4"
+    t: "`ROUND` can increase the last kept digit (the following 6 turns 3.51 into 3.52), whereas truncation simply cuts after the second decimal place: 3.51."
+  quiz/questions/sb13-q05/options/0:
+    h: "f9d802da98"
+    t: "None: both give 3.51."
+  quiz/questions/sb13-q05/options/1:
+    h: "bdd4b25e0f"
+    t: "Rounding gives 3.52, truncating gives 3.51."
+  quiz/questions/sb13-q05/options/2:
+    h: "65b56301a3"
+    t: "Rounding gives 3.51, truncating gives 3.52."
+  quiz/questions/sb13-q05/options/3:
+    h: "bdb215cf4f"
+    t: "Rounding gives 4, truncating gives 3."
+  quiz/questions/sb13-q05/prompt:
+    h: "4367ff84f1"
+    t: "What is the difference between rounding and truncating 3.516 to two decimal places?"
+  quiz/questions/sb13-q06/explanation:
+    h: "b73ad3fe60"
+    t: "`ABS` returns the distance from zero: −25 and 25 give 25, and 10 − 35 = −25 also gives 25. `-ABS(25)` puts a minus sign back in front of the result (−25), and `ABS(0)` is 0."
+  quiz/questions/sb13-q06/options/0:
+    h: "7542ca5235"
+    t: "`ABS(-25)`"
+  quiz/questions/sb13-q06/options/1:
+    h: "06ad63e12b"
+    t: "`ABS(25)`"
+  quiz/questions/sb13-q06/options/2:
+    h: "f2e0fae2a7"
+    t: "`-ABS(25)`"
+  quiz/questions/sb13-q06/options/3:
+    h: "d20f3e4917"
+    t: "`ABS(10 - 35)`"
+  quiz/questions/sb13-q06/options/4:
+    h: "b034eb41f2"
+    t: "`ABS(0)`"
+  quiz/questions/sb13-q06/prompt:
+    h: "f9013d29a9"
+    t: "Which of these expressions are equal to 25?"
+  quiz/questions/sb13-q07/explanation:
+    h: "a90398c44d"
+    t: "`ABS` should only \"fix\" a sign if the negative is a data entry error. Here, the negative has a business meaning (refund): making it positive inflates the total instead of lowering it."
+  quiz/questions/sb13-q07/options/0:
+    h: "9ca11a7285"
+    t: "The total is corrected, because a negative sale never makes sense."
+  quiz/questions/sb13-q07/options/1:
+    h: "9eeb616d90"
+    t: "The total is distorted: refunds are counted as sales."
+  quiz/questions/sb13-q07/options/2:
+    h: "2073d691c0"
+    t: "The query fails, because `ABS` does not apply to a column."
+  quiz/questions/sb13-q07/options/3:
+    h: "ec05d5b1d8"
+    t: "The result is identical to `SUM(Sales)`."
+  quiz/questions/sb13-q07/prompt:
+    h: "9b461c17f6"
+    t: "A sales table contains negative amounts that are refunds. What happens if you compute `SUM(ABS(Sales))`?"
+  quiz/questions/sb13-q08/explanation:
+    h: "c8e689d131"
+    t: "You first compute the gap (−15), then `ABS` removes its sign: 15. `ABS(120) - ABS(135)` applies `ABS` too early, on numbers that are already positive, and still gives −15."
+  quiz/questions/sb13-q08/options/0:
+    h: "f02b0b5ac7"
+    t: "`ROUND(120 - 135, 0)`"
+  quiz/questions/sb13-q08/options/1:
+    h: "ff1dcb07e9"
+    t: "`ABS(120 - 135)`"
+  quiz/questions/sb13-q08/options/2:
+    h: "eb5fc5eda9"
+    t: "`ABS(120) - ABS(135)`"
+  quiz/questions/sb13-q08/options/3:
+    h: "b651fcac2b"
+    t: "`ROUND(ABS(120), 135)`"
+  quiz/questions/sb13-q08/prompt:
+    h: "5c3a3e2a2d"
+    t: "A forecast is 120 and the actual value is 135. Which expression measures the size of the error, whatever its direction?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 64fd122b94
-    t: 'The second subgroup of single-row functions: the ones that transform numbers.'
+    h: "64fd122b94"
+    t: "The second subgroup of single-row functions: the ones that transform numbers."
   title:
-    h: 546b0c4bf2
-    t: Numeric functions
+    h: "546b0c4bf2"
+    t: "Numeric functions"

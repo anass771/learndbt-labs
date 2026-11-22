@@ -1,41 +1,41 @@
 # Translation of sb23 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb23
-from: fr
-to: en
+doc: "sb23"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: d8db00d796
-    t: 23.1 What is a subquery?
+    h: "d8db00d796"
+    t: "23.1 What is a subquery?"
   intro/objectives/1:
-    h: 7120da7251
-    t: 23.2 Why use subqueries?
+    h: "7120da7251"
+    t: "23.2 Why use subqueries?"
   intro/objectives/2:
-    h: 99c5123a97
-    t: 23.3 The categories of subqueries
+    h: "99c5123a97"
+    t: "23.3 The categories of subqueries"
   intro/objectives/3:
-    h: 59a19e13ae
-    t: '23.4 Result types: scalar, row, table'
+    h: "59a19e13ae"
+    t: "23.4 Result types: scalar, row, table"
   intro/objectives/4:
-    h: c497d3b7c8
-    t: 23.5 Subquery in the FROM clause
+    h: "c497d3b7c8"
+    t: "23.5 Subquery in the FROM clause"
   intro/objectives/5:
-    h: 969b1aa8f9
-    t: '23.6 Behind the scenes: the subquery in the server architecture'
+    h: "969b1aa8f9"
+    t: "23.6 Behind the scenes: the subquery in the server architecture"
   intro/objectives/6:
-    h: 13e1c184d0
-    t: 23.7 Subquery in the SELECT clause
+    h: "13e1c184d0"
+    t: "23.7 Subquery in the SELECT clause"
   intro/objectives/7:
-    h: c73864c42a
-    t: 23.8 Subquery in a join
+    h: "c73864c42a"
+    t: "23.8 Subquery in a join"
   lessons/sb23-s00/body:
-    h: fa5fea66fe
-    t: 'The first of the five advanced techniques, the subquery is also the simplest to use: you write a query inside another one. This chapter explains how the engine processes it, why it helps you structure your reasoning in steps, then reviews its different forms: according to the result it returns, according to where you place it (`FROM`, `SELECT`, join, `WHERE`) and according to whether or not it depends on the main query (correlated subqueries and `EXISTS`).'
+    h: "fa5fea66fe"
+    t: "The first of the five advanced techniques, the subquery is also the simplest to use: you write a query inside another one. This chapter explains how the engine processes it, why it helps you structure your reasoning in steps, then reviews its different forms: according to the result it returns, according to where you place it (`FROM`, `SELECT`, join, `WHERE`) and according to whether or not it depends on the main query (correlated subqueries and `EXISTS`)."
   lessons/sb23-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb23-s01/body:
-    h: dd3d19c52c
-    t: 'Until now, our queries had a single shape: `SELECT … FROM … WHERE …`. SQL reads the database tables and sends us back a result. Nothing stops you, however, from slipping inside this query a second complete query with its own `SELECT`, its `FROM` and its `WHERE`. This nested query is called a **subquery**; the one that contains it is the **main query**.
+    h: "dd3d19c52c"
+    t: "Until now, our queries had a single shape: `SELECT … FROM … WHERE …`. SQL reads the database tables and sends us back a result. Nothing stops you, however, from slipping inside this query a second complete query with its own `SELECT`, its `FROM` and its `WHERE`. This nested query is called a **subquery**; the one that contains it is the **main query**.
 
 
       ## What happens at execution time
@@ -64,13 +64,13 @@ units:
 
       - **It is short-lived.** As soon as the query has finished running, the engine destroys it; you cannot find it anywhere afterwards.
 
-      - **It is local.** Only the main query that contains the subquery can use it. Another query, written next to it, has no way of accessing it: the result is not available globally.'
+      - **It is local.** Only the main query that contains the subquery can use it. Another query, written next to it, has no way of accessing it: the result is not available globally."
   lessons/sb23-s01/title:
-    h: d8db00d796
-    t: 23.1 What is a subquery?
+    h: "d8db00d796"
+    t: "23.1 What is a subquery?"
   lessons/sb23-s02/body:
-    h: f5483f443e
-    t: 'A somewhat serious analysis task often chains several operations. For example:
+    h: "f5483f443e"
+    t: "A somewhat serious analysis task often chains several operations. For example:
 
 
       1. join tables to bring the data together;
@@ -97,16 +97,16 @@ units:
       The benefit is threefold: you reduce complexity, the query becomes more readable and it follows a clear logical sequence.
 
 
-      ![Une chaîne de sous-requêtes : les résultats intermédiaires passent d''étape en étape jusqu''à la requête principale.](/bootcamp/figs/adv-005.png)
+      ![Une chaîne de sous-requêtes : les résultats intermédiaires passent d'étape en étape jusqu'à la requête principale.](/bootcamp/figs/adv-005.png)
 
 
-      *A chain of subqueries: intermediate results pass from step to step up to the main query.*'
+      *A chain of subqueries: intermediate results pass from step to step up to the main query.*"
   lessons/sb23-s02/title:
-    h: 7120da7251
-    t: 23.2 Why use subqueries?
+    h: "7120da7251"
+    t: "23.2 Why use subqueries?"
   lessons/sb23-s03/body:
-    h: d3ece3481f
-    t: 'Before going into detail, here is the big picture. Subqueries can be classified according to three independent criteria.
+    h: "d3ece3481f"
+    t: "Before going into detail, here is the big picture. Subqueries can be classified according to three independent criteria.
 
 
       | Criterion | Categories |
@@ -123,25 +123,371 @@ units:
       ![Les trois façons de classer une sous-requête.](/bootcamp/figs/adv-006.png)
 
 
-      *The three ways to classify a subquery.*'
+      *The three ways to classify a subquery.*"
   lessons/sb23-s03/title:
-    h: 99c5123a97
-    t: 23.3 The categories of subqueries
+    h: "99c5123a97"
+    t: "23.3 The categories of subqueries"
   lessons/sb23-s04/body:
-    h: e8ba884802
-    t: "The first classification is about the amount of data the subquery returns. This matters because, as you will see, some locations accept only one type. To practice recognizing them, you can run simple queries and look at the shape of their result.\n\n## Scalar query: a single value\n\nA `SELECT *` returns all rows and all columns. To get a single value (one row, one column), you usually go through an aggregation:\n\n```sql run\nSELECT\n    AVG(Sales)\nFROM Sales.Orders\n```\n\n| (No column name) |\n| --- |\n| 38 |\n\nThe ten orders total 380 in sales; the average is therefore 38 (since the `Sales` column is an integer, the average is an integer too).\n\n## \"Row\" query: one column, several rows\n\nYou keep only one column, without aggregation. The result is a list of values:\n\n```sql run\nSELECT\n    CustomerID\nFROM Sales.Orders\n```\n\n| CustomerID |\n| --- |\n| 2 |\n| 3 |\n| 1 |\n| 1 |\n| 2 |\n| 3 |\n| 1 |\n| 4 |\n| 2 |\n| 3 |\n\n> [!TIP|Tip]\n>\n> Despite its name, a \"row\" subquery returns **one column** over several rows: think \"list of values\".\n\n## Table query: several rows and several columns\n\nThis is the case of `SELECT *`, or of any selection of several columns:\n\n```sql run\nSELECT\n    OrderID,\n    OrderDate\nFROM Sales.Orders\n```\n\n| OrderID | OrderDate |\n| --- | --- |\n| 1 | 2025-01-01 |\n| 2 | 2025-01-05 |\n| 3 | 2025-01-10 |\n| … | … |\n| 10 | 2025-03-15 |\n\n(10 rows in total.)\n\n![Les trois types de résultat d'une sous-requête.](/bootcamp/figs/adv-007.png)\n\n*The three result types of a subquery.*"
+    h: "e8ba884802"
+    t: "The first classification is about the amount of data the subquery returns. This matters because, as you will see, some locations accept only one type. To practice recognizing them, you can run simple queries and look at the shape of their result.
+
+
+      ## Scalar query: a single value
+
+
+      A `SELECT *` returns all rows and all columns. To get a single value (one row, one column), you usually go through an aggregation:
+
+
+      ```sql run
+
+      SELECT
+
+      \    AVG(Sales)
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | (No column name) |
+
+      | --- |
+
+      | 38 |
+
+
+      The ten orders total 380 in sales; the average is therefore 38 (since the `Sales` column is an integer, the average is an integer too).
+
+
+      ## \"Row\" query: one column, several rows
+
+
+      You keep only one column, without aggregation. The result is a list of values:
+
+
+      ```sql run
+
+      SELECT
+
+      \    CustomerID
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | CustomerID |
+
+      | --- |
+
+      | 2 |
+
+      | 3 |
+
+      | 1 |
+
+      | 1 |
+
+      | 2 |
+
+      | 3 |
+
+      | 1 |
+
+      | 4 |
+
+      | 2 |
+
+      | 3 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Despite its name, a \"row\" subquery returns **one column** over several rows: think \"list of values\".
+
+
+      ## Table query: several rows and several columns
+
+
+      This is the case of `SELECT *`, or of any selection of several columns:
+
+
+      ```sql run
+
+      SELECT
+
+      \    OrderID,
+
+      \    OrderDate
+
+      FROM Sales.Orders
+
+      ```
+
+
+      | OrderID | OrderDate |
+
+      | --- | --- |
+
+      | 1 | 2025-01-01 |
+
+      | 2 | 2025-01-05 |
+
+      | 3 | 2025-01-10 |
+
+      | … | … |
+
+      | 10 | 2025-03-15 |
+
+
+      (10 rows in total.)
+
+
+      ![Les trois types de résultat d'une sous-requête.](/bootcamp/figs/adv-007.png)
+
+
+      *The three result types of a subquery.*"
   lessons/sb23-s04/title:
-    h: 59a19e13ae
-    t: '23.4 Result types: scalar, row, table'
+    h: "59a19e13ae"
+    t: "23.4 Result types: scalar, row, table"
   lessons/sb23-s05/body:
-    h: 0681b2bfab
-    t: "This is the most frequent location. You use it to build a **temporary result set** that acts as a table for the main query. It is useful whenever the database tables cannot be used directly and you first need to prepare them.\n\n## Syntax\n\n```sql\nSELECT colonne1, colonne2, ...\nFROM ( SELECT colonne FROM table1 WHERE condition ) AS alias\n```\n\nInstead of the table name that usually follows `FROM`, you write a complete query between **parentheses**: they are what tells SQL that this is a subquery. After the closing parenthesis, you give the result an **alias**.\n\n> [!WARNING|Warning]\n>\n> In many databases, the alias of a subquery placed in the `FROM` is optional. **In SQL Server, it is mandatory**: without it, the query fails.\n\n## Task 1: products more expensive than the average\n\n**Task:** find the products whose price is higher than the average price of all products.\n\nYou reason in two steps: first calculate the average price, then use it to filter the products.\n\n**Step 1: prepare the data.** To compare each price with the average, you need the detail (the product price) and an aggregate (the overall average) on the same row. This is exactly the role of a window function: `AVG(Price) OVER ()`, with an empty `OVER` since you don't partition.\n\n```sql run\nSELECT\n    ProductID,\n    Price,\n    AVG(Price) OVER () AS AvgPrice\nFROM Sales.Products\n```\n\n| ProductID | Price | AvgPrice |\n| --- | --- | --- |\n| 101 | 10 | 20 |\n| 102 | 15 | 20 |\n| 103 | 20 | 20 |\n| 104 | 25 | 20 |\n| 105 | 30 | 20 |\n\n**Step 2: wrap and filter.** This preparation query becomes the subquery. Surround it with parentheses, indent it by one tab to see clearly what is inside and what is outside, give it an alias (the instructor often uses a single letter, `t` for \"table\"), then write the main query around it:\n\n```sql run\n-- Requête principale\nSELECT\n*\nFROM (\n    -- Sous-requête\n    SELECT\n        ProductID,\n        Price,\n        AVG(Price) OVER () AS AvgPrice\n    FROM Sales.Products\n) AS t\nWHERE Price > AvgPrice\n```\n\nWithout the `WHERE`, the main query would just copy the result of the subquery: you would get exactly the same table. It is the filter, applied **in the main query**, that answers the question:\n\n| ProductID | Price | AvgPrice |\n| --- | --- | --- |\n| 104 | 25 | 20 |\n| 105 | 30 | 20 |\n\nWhy not do everything in a single `SELECT`? Because an alias or a window function defined in the `SELECT` is not yet available when the `WHERE` of the same level is evaluated. You first have to produce the `AvgPrice` column in one step, then filter it in the next step: this is precisely what the table subquery in the `FROM` allows.\n\n> [!TIP|Tip]\n>\n> To see the intermediate result of a subquery (while developing or when looking for an error), select only its text with the mouse, **without the parentheses**, and run it: SSMS only runs the highlighted part. If nothing is highlighted, the whole query is run.\n\n## Task 2: ranking customers by their sales\n\n**Task:** rank customers based on their total sales amount.\n\nTwo steps again: calculate the total per customer, then assign a rank.\n\n**Step 1: total sales per customer.** Start from `CustomerID` and `Sales` in `Sales.Orders`, then aggregate with `SUM` and `GROUP BY`:\n\n```sql run\nSELECT\n    CustomerID,\n    SUM(Sales) AS TotalSales\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | TotalSales |\n| --- | --- |\n| 1 | 110 |\n| 2 | 55 |\n| 3 | 125 |\n| 4 | 90 |\n\nFour customers placed orders (customer 5 has none). For example, customer 1 has orders 3, 4 and 7: 20 + 60 + 30 = 110.\n\n**Step 2: rank in the main query.** Put the previous query in the `FROM`, with its alias, and calculate the rank with the window function `RANK()`, which takes no argument but requires a sort in `OVER`:\n\n```sql run\n-- Requête principale\nSELECT\n    *,\n    RANK() OVER (ORDER BY TotalSales DESC) AS CustomerRank\nFROM (\n    -- Sous-requête\n    SELECT\n        CustomerID,\n        SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS t\n```\n\n| CustomerID | TotalSales | CustomerRank |\n| --- | --- | --- |\n| 3 | 125 | 1 |\n| 1 | 110 | 2 |\n| 4 | 90 | 3 |\n| 2 | 55 | 4 |\n\nThe `TotalSales` column used for the ranking does not exist in the `Orders` table: without the preparation step, the main query could not rank the customers.\n\n## How SQL executes this query\n\n1. SQL spots the subquery and runs it first: it reads `Orders` and aggregates sales per customer.\n2. The result (4 rows) becomes an **intermediate result**, kept temporarily in memory, invisible to the user.\n3. SQL then runs the main query **on this intermediate result**, without going back to the original table: it adds the rank column 1, 2, 3, 4.\n4. The result of the main query is the final result.\n\n![Exécution d'une sous-requête dans le FROM : la sous-requête d'abord, puis la requête principale sur son résultat.](/bootcamp/figs/adv-008.png)\n\n*Execution of a subquery in the FROM: the subquery first, then the main query on its result.*"
+    h: "0681b2bfab"
+    t: "This is the most frequent location. You use it to build a **temporary result set** that acts as a table for the main query. It is useful whenever the database tables cannot be used directly and you first need to prepare them.
+
+
+      ## Syntax
+
+
+      ```sql
+
+      SELECT colonne1, colonne2, ...
+
+      FROM ( SELECT colonne FROM table1 WHERE condition ) AS alias
+
+      ```
+
+
+      Instead of the table name that usually follows `FROM`, you write a complete query between **parentheses**: they are what tells SQL that this is a subquery. After the closing parenthesis, you give the result an **alias**.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > In many databases, the alias of a subquery placed in the `FROM` is optional. **In SQL Server, it is mandatory**: without it, the query fails.
+
+
+      ## Task 1: products more expensive than the average
+
+
+      **Task:** find the products whose price is higher than the average price of all products.
+
+
+      You reason in two steps: first calculate the average price, then use it to filter the products.
+
+
+      **Step 1: prepare the data.** To compare each price with the average, you need the detail (the product price) and an aggregate (the overall average) on the same row. This is exactly the role of a window function: `AVG(Price) OVER ()`, with an empty `OVER` since you don't partition.
+
+
+      ```sql run
+
+      SELECT
+
+      \    ProductID,
+
+      \    Price,
+
+      \    AVG(Price) OVER () AS AvgPrice
+
+      FROM Sales.Products
+
+      ```
+
+
+      | ProductID | Price | AvgPrice |
+
+      | --- | --- | --- |
+
+      | 101 | 10 | 20 |
+
+      | 102 | 15 | 20 |
+
+      | 103 | 20 | 20 |
+
+      | 104 | 25 | 20 |
+
+      | 105 | 30 | 20 |
+
+
+      **Step 2: wrap and filter.** This preparation query becomes the subquery. Surround it with parentheses, indent it by one tab to see clearly what is inside and what is outside, give it an alias (the instructor often uses a single letter, `t` for \"table\"), then write the main query around it:
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      *
+
+      FROM (
+
+      \    -- Sous-requête
+
+      \    SELECT
+
+      \        ProductID,
+
+      \        Price,
+
+      \        AVG(Price) OVER () AS AvgPrice
+
+      \    FROM Sales.Products
+
+      ) AS t
+
+      WHERE Price > AvgPrice
+
+      ```
+
+
+      Without the `WHERE`, the main query would just copy the result of the subquery: you would get exactly the same table. It is the filter, applied **in the main query**, that answers the question:
+
+
+      | ProductID | Price | AvgPrice |
+
+      | --- | --- | --- |
+
+      | 104 | 25 | 20 |
+
+      | 105 | 30 | 20 |
+
+
+      Why not do everything in a single `SELECT`? Because an alias or a window function defined in the `SELECT` is not yet available when the `WHERE` of the same level is evaluated. You first have to produce the `AvgPrice` column in one step, then filter it in the next step: this is precisely what the table subquery in the `FROM` allows.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To see the intermediate result of a subquery (while developing or when looking for an error), select only its text with the mouse, **without the parentheses**, and run it: SSMS only runs the highlighted part. If nothing is highlighted, the whole query is run.
+
+
+      ## Task 2: ranking customers by their sales
+
+
+      **Task:** rank customers based on their total sales amount.
+
+
+      Two steps again: calculate the total per customer, then assign a rank.
+
+
+      **Step 1: total sales per customer.** Start from `CustomerID` and `Sales` in `Sales.Orders`, then aggregate with `SUM` and `GROUP BY`:
+
+
+      ```sql run
+
+      SELECT
+
+      \    CustomerID,
+
+      \    SUM(Sales) AS TotalSales
+
+      FROM Sales.Orders
+
+      GROUP BY CustomerID
+
+      ```
+
+
+      | CustomerID | TotalSales |
+
+      | --- | --- |
+
+      | 1 | 110 |
+
+      | 2 | 55 |
+
+      | 3 | 125 |
+
+      | 4 | 90 |
+
+
+      Four customers placed orders (customer 5 has none). For example, customer 1 has orders 3, 4 and 7: 20 + 60 + 30 = 110.
+
+
+      **Step 2: rank in the main query.** Put the previous query in the `FROM`, with its alias, and calculate the rank with the window function `RANK()`, which takes no argument but requires a sort in `OVER`:
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    *,
+
+      \    RANK() OVER (ORDER BY TotalSales DESC) AS CustomerRank
+
+      FROM (
+
+      \    -- Sous-requête
+
+      \    SELECT
+
+      \        CustomerID,
+
+      \        SUM(Sales) AS TotalSales
+
+      \    FROM Sales.Orders
+
+      \    GROUP BY CustomerID
+
+      ) AS t
+
+      ```
+
+
+      | CustomerID | TotalSales | CustomerRank |
+
+      | --- | --- | --- |
+
+      | 3 | 125 | 1 |
+
+      | 1 | 110 | 2 |
+
+      | 4 | 90 | 3 |
+
+      | 2 | 55 | 4 |
+
+
+      The `TotalSales` column used for the ranking does not exist in the `Orders` table: without the preparation step, the main query could not rank the customers.
+
+
+      ## How SQL executes this query
+
+
+      1. SQL spots the subquery and runs it first: it reads `Orders` and aggregates sales per customer.
+
+      2. The result (4 rows) becomes an **intermediate result**, kept temporarily in memory, invisible to the user.
+
+      3. SQL then runs the main query **on this intermediate result**, without going back to the original table: it adds the rank column 1, 2, 3, 4.
+
+      4. The result of the main query is the final result.
+
+
+      ![Exécution d'une sous-requête dans le FROM : la sous-requête d'abord, puis la requête principale sur son résultat.](/bootcamp/figs/adv-008.png)
+
+
+      *Execution of a subquery in the FROM: the subquery first, then the main query on its result.*"
   lessons/sb23-s05/title:
-    h: c497d3b7c8
-    t: 23.5 Subquery in the FROM clause
+    h: "c497d3b7c8"
+    t: "23.5 Subquery in the FROM clause"
   lessons/sb23-s06/body:
-    h: 50ea56fbe6
-    t: 'Let''s go back to the client/server diagram from the previous chapter. A data analyst writes, on the client side, a query that contains a subquery reading the `Orders` table.
+    h: "50ea56fbe6"
+    t: "Let's go back to the client/server diagram from the previous chapter. A data analyst writes, on the client side, a query that contains a subquery reading the `Orders` table.
 
 
       1. The engine receives the query, identifies the subquery and runs it first.
@@ -160,61 +506,1130 @@ units:
       ![① la sous-requête lit Orders sur le disque ; ② son résultat est placé dans le cache ; ③ la requête principale lit le cache ; ④ le résultat final part vers le client, puis le cache est nettoyé.](/bootcamp/figs/adv-009.png)
 
 
-      *① the subquery reads Orders on the disk; ② its result is placed in the cache; ③ the main query reads the cache; ④ the final result goes to the client, then the cache is cleaned up.*'
+      *① the subquery reads Orders on the disk; ② its result is placed in the cache; ③ the main query reads the cache; ④ the final result goes to the client, then the cache is cleaned up.*"
   lessons/sb23-s06/title:
-    h: 969b1aa8f9
-    t: '23.6 Behind the scenes: the subquery in the server architecture'
+    h: "969b1aa8f9"
+    t: "23.6 Behind the scenes: the subquery in the server architecture"
   lessons/sb23-s07/body:
-    h: b80193601e
-    t: "Placed in the `SELECT`, a subquery is used to show an **aggregate next to the detail columns** of the main query.\n\n## Syntax and rule\n\n```sql\nSELECT\n    colonne1,\n    ( SELECT colonne FROM table1 WHERE condition ) AS alias\nFROM table1\n```\n\nThe subquery, between parentheses, behaves like an extra column: you can give it an alias (optional here). One rule applies, however:\n\n> [!WARNING|Warning]\n>\n> In the `SELECT`, **only scalar subqueries are allowed**. SQL expects a single value per row; if the subquery returns several, the query fails.\n\n## Task 3: products and total number of orders\n\n**Task:** show the ID, name and price of each product, along with the total number of orders.\n\nThe task has two parts that come from two different tables. First solve them separately, in two queries separated by a semicolon:\n\n```sql\nSELECT ProductID, Product, Price FROM Sales.Products;\nSELECT COUNT(*) AS TotalOrders FROM Sales.Orders;\n```\n\nYou get two separate results: the list of the five products, and the value 10 (there are ten orders). But the task asks for a single table. Since the second query returns a single value, it is a scalar query: you can insert it as a new column of the first one, between parentheses, with an alias.\n\n```sql run\n-- Requête principale\nSELECT\n    ProductID,\n    Product,\n    Price,\n    (SELECT COUNT(*) FROM Sales.Orders) AS TotalOrders -- Sous-requête\nFROM Sales.Products\n```\n\n| ProductID | Product | Price | TotalOrders |\n| --- | --- | --- | --- |\n| 101 | Bottle | 10 | 10 |\n| 102 | Tire | 15 | 10 |\n| 103 | Socks | 20 | 10 |\n| 104 | Caps | 25 | 10 |\n| 105 | Gloves | 30 | 10 |\n\nSince the value is always the same, it is repeated on every row.\n\n## What happens if the subquery returns several values\n\nLet's replace `COUNT(*)` with `OrderID` in the subquery:\n\n```sql\nSELECT\n    ProductID,\n    Product,\n    Price,\n    (SELECT OrderID FROM Sales.Orders) AS TotalOrders\nFROM Sales.Products;\n```\n\nSQL Server refuses with an error stating that the subquery returned more than one value, which is not permitted when it is used as an expression. It is the aggregation (here `COUNT`) that guarantees a single value; so you go back to `COUNT(*)` and everything works. As before, highlighting the subquery alone lets you see the intermediate value (10) that will be passed on.\n\n## Step-by-step execution\n\n1. SQL identifies the subquery and runs it: it counts the rows of `Orders` and gets 10.\n2. It **passes** this value to the main query, which in practice becomes `SELECT ProductID, Product, 10 AS Total FROM Sales.Products`.\n3. It runs the main query on `Products`, with no filter since there is no `WHERE`.\n4. The final result shows the five products with the value 10 on every row.\n\n![Sous-requête scalaire dans le SELECT : la valeur calculée est injectée dans la requête principale comme une constante.](/bootcamp/figs/adv-010.png)\n\n*Scalar subquery in the SELECT: the calculated value is injected into the main query like a constant.*"
+    h: "b80193601e"
+    t: "Placed in the `SELECT`, a subquery is used to show an **aggregate next to the detail columns** of the main query.
+
+
+      ## Syntax and rule
+
+
+      ```sql
+
+      SELECT
+
+      \    colonne1,
+
+      \    ( SELECT colonne FROM table1 WHERE condition ) AS alias
+
+      FROM table1
+
+      ```
+
+
+      The subquery, between parentheses, behaves like an extra column: you can give it an alias (optional here). One rule applies, however:
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > In the `SELECT`, **only scalar subqueries are allowed**. SQL expects a single value per row; if the subquery returns several, the query fails.
+
+
+      ## Task 3: products and total number of orders
+
+
+      **Task:** show the ID, name and price of each product, along with the total number of orders.
+
+
+      The task has two parts that come from two different tables. First solve them separately, in two queries separated by a semicolon:
+
+
+      ```sql
+
+      SELECT ProductID, Product, Price FROM Sales.Products;
+
+      SELECT COUNT(*) AS TotalOrders FROM Sales.Orders;
+
+      ```
+
+
+      You get two separate results: the list of the five products, and the value 10 (there are ten orders). But the task asks for a single table. Since the second query returns a single value, it is a scalar query: you can insert it as a new column of the first one, between parentheses, with an alias.
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    ProductID,
+
+      \    Product,
+
+      \    Price,
+
+      \    (SELECT COUNT(*) FROM Sales.Orders) AS TotalOrders -- Sous-requête
+
+      FROM Sales.Products
+
+      ```
+
+
+      | ProductID | Product | Price | TotalOrders |
+
+      | --- | --- | --- | --- |
+
+      | 101 | Bottle | 10 | 10 |
+
+      | 102 | Tire | 15 | 10 |
+
+      | 103 | Socks | 20 | 10 |
+
+      | 104 | Caps | 25 | 10 |
+
+      | 105 | Gloves | 30 | 10 |
+
+
+      Since the value is always the same, it is repeated on every row.
+
+
+      ## What happens if the subquery returns several values
+
+
+      Let's replace `COUNT(*)` with `OrderID` in the subquery:
+
+
+      ```sql
+
+      SELECT
+
+      \    ProductID,
+
+      \    Product,
+
+      \    Price,
+
+      \    (SELECT OrderID FROM Sales.Orders) AS TotalOrders
+
+      FROM Sales.Products;
+
+      ```
+
+
+      SQL Server refuses with an error stating that the subquery returned more than one value, which is not permitted when it is used as an expression. It is the aggregation (here `COUNT`) that guarantees a single value; so you go back to `COUNT(*)` and everything works. As before, highlighting the subquery alone lets you see the intermediate value (10) that will be passed on.
+
+
+      ## Step-by-step execution
+
+
+      1. SQL identifies the subquery and runs it: it counts the rows of `Orders` and gets 10.
+
+      2. It **passes** this value to the main query, which in practice becomes `SELECT ProductID, Product, 10 AS Total FROM Sales.Products`.
+
+      3. It runs the main query on `Products`, with no filter since there is no `WHERE`.
+
+      4. The final result shows the five products with the value 10 on every row.
+
+
+      ![Sous-requête scalaire dans le SELECT : la valeur calculée est injectée dans la requête principale comme une constante.](/bootcamp/figs/adv-010.png)
+
+
+      *Scalar subquery in the SELECT: the calculated value is injected into the main query like a constant.*"
   lessons/sb23-s07/title:
-    h: 13e1c184d0
-    t: 23.7 Subquery in the SELECT clause
+    h: "13e1c184d0"
+    t: "23.7 Subquery in the SELECT clause"
   lessons/sb23-s08/body:
-    h: 76515fc82e
-    t: "When you join tables, sometimes you cannot join directly: you first have to **prepare** one of the two, for example by aggregating it. The subquery lets you create on the fly a result set that will be joined to another table.\n\n## Task 4: customers and their number of orders\n\n**Task:** show all customer information along with the total number of orders of each one. (SQL offers several solutions; here we choose to go through a subquery.)\n\n**Part 1: customer details.** A simple `SELECT * FROM Sales.Customers;` that returns the five customers.\n\n**Part 2: the number of orders per customer.** Starting from `OrderID` and `CustomerID` in `Orders`, aggregate:\n\n```sql run\nSELECT\n    CustomerID,\n    COUNT(*) AS TotalOrders\nFROM Sales.Orders\nGROUP BY CustomerID\n```\n\n| CustomerID | TotalOrders |\n| --- | --- |\n| 1 | 3 |\n| 2 | 3 |\n| 3 | 3 |\n| 4 | 1 |\n\n**Combining the two.** You need to bring these two results together into one: that is the job of a join. Which side goes on the left? The first query contains all customers, the second only four. So put the customers on the left and choose a `LEFT JOIN`: with an `INNER JOIN`, customer 5, who has no orders, would disappear. The common key is `CustomerID`. The subquery goes after `LEFT JOIN`, between parentheses, with its alias:\n\n```sql run\n-- Requête principale\nSELECT\n    c.*,\n    o.TotalOrders\nFROM Sales.Customers AS c\nLEFT JOIN (\n    -- Sous-requête\n    SELECT\n        CustomerID,\n        COUNT(*) AS TotalOrders\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS o\n    ON c.CustomerID = o.CustomerID\n```\n\n| CustomerID | FirstName | LastName | Country | Score | TotalOrders |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | 350 | 3 |\n| 2 | Kevin | Brown | USA | 900 | 3 |\n| 3 | Mary | NULL | USA | 750 | 3 |\n| 4 | Mark | Schwarz | Germany | 500 | 1 |\n| 5 | Anna | Adams | USA | NULL | NULL |\n\nNo customer is missing, and you can see that Anna has placed no orders. At first, the instructor selects `*`: the `CustomerID` column then appears twice (once per source). By keeping only `c.*` and `o.TotalOrders`, the result becomes clean.\n\n> [!TIP|Tip]\n>\n> To show 0 instead of NULL for customers without orders, you can write `ISNULL(o.TotalOrders, 0)` (or `COALESCE`) in the main query.\n\n**Variant (course script).** The same pattern works for total sales: replace `COUNT(*)` with `SUM(Sales) AS TotalSales` in the subquery and select `t.TotalSales`. You get 110, 55, 125, 90 for customers 1 to 4, and NULL for Anna.\n\nAs you can see, a subquery can fit almost anywhere, including as a \"table\" on the right side of a join."
+    h: "76515fc82e"
+    t: "When you join tables, sometimes you cannot join directly: you first have to **prepare** one of the two, for example by aggregating it. The subquery lets you create on the fly a result set that will be joined to another table.
+
+
+      ## Task 4: customers and their number of orders
+
+
+      **Task:** show all customer information along with the total number of orders of each one. (SQL offers several solutions; here we choose to go through a subquery.)
+
+
+      **Part 1: customer details.** A simple `SELECT * FROM Sales.Customers;` that returns the five customers.
+
+
+      **Part 2: the number of orders per customer.** Starting from `OrderID` and `CustomerID` in `Orders`, aggregate:
+
+
+      ```sql run
+
+      SELECT
+
+      \    CustomerID,
+
+      \    COUNT(*) AS TotalOrders
+
+      FROM Sales.Orders
+
+      GROUP BY CustomerID
+
+      ```
+
+
+      | CustomerID | TotalOrders |
+
+      | --- | --- |
+
+      | 1 | 3 |
+
+      | 2 | 3 |
+
+      | 3 | 3 |
+
+      | 4 | 1 |
+
+
+      **Combining the two.** You need to bring these two results together into one: that is the job of a join. Which side goes on the left? The first query contains all customers, the second only four. So put the customers on the left and choose a `LEFT JOIN`: with an `INNER JOIN`, customer 5, who has no orders, would disappear. The common key is `CustomerID`. The subquery goes after `LEFT JOIN`, between parentheses, with its alias:
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    c.*,
+
+      \    o.TotalOrders
+
+      FROM Sales.Customers AS c
+
+      LEFT JOIN (
+
+      \    -- Sous-requête
+
+      \    SELECT
+
+      \        CustomerID,
+
+      \        COUNT(*) AS TotalOrders
+
+      \    FROM Sales.Orders
+
+      \    GROUP BY CustomerID
+
+      ) AS o
+
+      \    ON c.CustomerID = o.CustomerID
+
+      ```
+
+
+      | CustomerID | FirstName | LastName | Country | Score | TotalOrders |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 | 3 |
+
+      | 2 | Kevin | Brown | USA | 900 | 3 |
+
+      | 3 | Mary | NULL | USA | 750 | 3 |
+
+      | 4 | Mark | Schwarz | Germany | 500 | 1 |
+
+      | 5 | Anna | Adams | USA | NULL | NULL |
+
+
+      No customer is missing, and you can see that Anna has placed no orders. At first, the instructor selects `*`: the `CustomerID` column then appears twice (once per source). By keeping only `c.*` and `o.TotalOrders`, the result becomes clean.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To show 0 instead of NULL for customers without orders, you can write `ISNULL(o.TotalOrders, 0)` (or `COALESCE`) in the main query.
+
+
+      **Variant (course script).** The same pattern works for total sales: replace `COUNT(*)` with `SUM(Sales) AS TotalSales` in the subquery and select `t.TotalSales`. You get 110, 55, 125, 90 for customers 1 to 4, and NULL for Anna.
+
+
+      As you can see, a subquery can fit almost anywhere, including as a \"table\" on the right side of a join."
   lessons/sb23-s08/title:
-    h: c73864c42a
-    t: 23.8 Subquery in a join
+    h: "c73864c42a"
+    t: "23.8 Subquery in a join"
   lessons/sb23-s09/body:
-    h: e40fd1bd0e
-    t: "Until now, you filtered with fixed values (`WHERE Country = 'Germany'`). In real projects, the filter criterion often results from more complex logic, which you calculate with a subquery: this is called **dynamic filtering**. The operators you can use in the `WHERE` fall into two families: **comparison operators**, covered here, and **logical operators** (sometimes called subquery operators), covered next.\n\n## Comparison operators: a reminder\n\n| Operator | Meaning | Example with a subquery |\n| --- | --- | --- |\n| `=` | equal | `WHERE Sales = (SELECT AVG(Sales) FROM Sales.Orders)` |\n| `!=` or `<>` | not equal | `WHERE Sales != (SELECT AVG(Sales) FROM Sales.Orders)` |\n| `>` | strictly greater than | `WHERE Sales > (SELECT AVG(Sales) FROM Sales.Orders)` |\n| `<` | strictly less than | `WHERE Sales < (SELECT AVG(Sales) FROM Sales.Orders)` |\n| `>=` | greater than or equal to | `WHERE Sales >= (SELECT AVG(Sales) FROM Sales.Orders)` |\n| `<=` | less than or equal to | `WHERE Sales <= (SELECT AVG(Sales) FROM Sales.Orders)` |\n\nInstead of comparing two hard-coded values, you compare a column with the result of a subquery.\n\n## Syntax and rule\n\n```sql\nSELECT colonne1, colonne2, ...\nFROM table1\nWHERE colonne = ( SELECT colonne FROM table2 WHERE condition )\n```\n\n> [!WARNING|Warning]\n>\n> With a comparison operator, the subquery must be **scalar**: a column can only be compared with a single value.\n\n## Task 5: products more expensive than the average, WHERE version\n\nLet's take the task 1 statement again, solved earlier with a subquery in the `FROM`, but this time filtering directly in the `WHERE`.\n\n1. Start from `SELECT ProductID, Price FROM Sales.Products;`: the list of the five products. You need to filter it on `Price` with the `>` operator.\n2. The comparison value (the average price) does not exist as such in the table: you calculate it separately with `SELECT AVG(Price) FROM Sales.Products`. Run on its own, this query returns a single value, 20: it is scalar, so it can be used with a comparison operator.\n3. Insert it between parentheses after `>`. The first query becomes the main query, the second the subquery that helps it filter.\n\n```sql run\n-- Requête principale\nSELECT\n    ProductID,\n    Price,\n    (SELECT AVG(Price) FROM Sales.Products) AS AvgPrice -- Sous-requête (pour affichage)\nFROM Sales.Products\nWHERE Price > (SELECT AVG(Price) FROM Sales.Products) -- Sous-requête (filtre)\n```\n\n| ProductID | Price | AvgPrice |\n| --- | --- | --- |\n| 104 | 25 | 20 |\n| 105 | 30 | 20 |\n\nOnly the `WHERE` is needed to solve the task; the `AvgPrice` column is added afterwards, simply to visualize the average. This is possible precisely because the subquery is scalar, and therefore also accepted in the `SELECT`.\n\n## Step-by-step execution\n\n1. SQL identifies the subquery `SELECT AVG(Price) FROM Sales.Products`.\n2. It runs it: aggregation without `GROUP BY`, so a single value, 20, kept temporarily in memory.\n3. It passes 20 to the main query, whose filter becomes `WHERE Price > 20`.\n4. It runs the main query on `Products`: only products 104 (25) and 105 (30) pass the filter.\n\n![Filtrage dynamique : la moyenne calculée par la sous-requête remplace une valeur fixe dans le WHERE.](/bootcamp/figs/adv-011.png)\n\n*Dynamic filtering: the average calculated by the subquery replaces a fixed value in the WHERE.*"
+    h: "e40fd1bd0e"
+    t: "Until now, you filtered with fixed values (`WHERE Country = 'Germany'`). In real projects, the filter criterion often results from more complex logic, which you calculate with a subquery: this is called **dynamic filtering**. The operators you can use in the `WHERE` fall into two families: **comparison operators**, covered here, and **logical operators** (sometimes called subquery operators), covered next.
+
+
+      ## Comparison operators: a reminder
+
+
+      | Operator | Meaning | Example with a subquery |
+
+      | --- | --- | --- |
+
+      | `=` | equal | `WHERE Sales = (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+      | `!=` or `<>` | not equal | `WHERE Sales != (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+      | `>` | strictly greater than | `WHERE Sales > (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+      | `<` | strictly less than | `WHERE Sales < (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+      | `>=` | greater than or equal to | `WHERE Sales >= (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+      | `<=` | less than or equal to | `WHERE Sales <= (SELECT AVG(Sales) FROM Sales.Orders)` |
+
+
+      Instead of comparing two hard-coded values, you compare a column with the result of a subquery.
+
+
+      ## Syntax and rule
+
+
+      ```sql
+
+      SELECT colonne1, colonne2, ...
+
+      FROM table1
+
+      WHERE colonne = ( SELECT colonne FROM table2 WHERE condition )
+
+      ```
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > With a comparison operator, the subquery must be **scalar**: a column can only be compared with a single value.
+
+
+      ## Task 5: products more expensive than the average, WHERE version
+
+
+      Let's take the task 1 statement again, solved earlier with a subquery in the `FROM`, but this time filtering directly in the `WHERE`.
+
+
+      1. Start from `SELECT ProductID, Price FROM Sales.Products;`: the list of the five products. You need to filter it on `Price` with the `>` operator.
+
+      2. The comparison value (the average price) does not exist as such in the table: you calculate it separately with `SELECT AVG(Price) FROM Sales.Products`. Run on its own, this query returns a single value, 20: it is scalar, so it can be used with a comparison operator.
+
+      3. Insert it between parentheses after `>`. The first query becomes the main query, the second the subquery that helps it filter.
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    ProductID,
+
+      \    Price,
+
+      \    (SELECT AVG(Price) FROM Sales.Products) AS AvgPrice -- Sous-requête (pour affichage)
+
+      FROM Sales.Products
+
+      WHERE Price > (SELECT AVG(Price) FROM Sales.Products) -- Sous-requête (filtre)
+
+      ```
+
+
+      | ProductID | Price | AvgPrice |
+
+      | --- | --- | --- |
+
+      | 104 | 25 | 20 |
+
+      | 105 | 30 | 20 |
+
+
+      Only the `WHERE` is needed to solve the task; the `AvgPrice` column is added afterwards, simply to visualize the average. This is possible precisely because the subquery is scalar, and therefore also accepted in the `SELECT`.
+
+
+      ## Step-by-step execution
+
+
+      1. SQL identifies the subquery `SELECT AVG(Price) FROM Sales.Products`.
+
+      2. It runs it: aggregation without `GROUP BY`, so a single value, 20, kept temporarily in memory.
+
+      3. It passes 20 to the main query, whose filter becomes `WHERE Price > 20`.
+
+      4. It runs the main query on `Products`: only products 104 (25) and 105 (30) pass the filter.
+
+
+      ![Filtrage dynamique : la moyenne calculée par la sous-requête remplace une valeur fixe dans le WHERE.](/bootcamp/figs/adv-011.png)
+
+
+      *Dynamic filtering: the average calculated by the subquery replaces a fixed value in the WHERE.*"
   lessons/sb23-s09/title:
-    h: fc974aaf9f
-    t: 23.9 Subquery in the WHERE with a comparison operator
+    h: "fc974aaf9f"
+    t: "23.9 Subquery in the WHERE with a comparison operator"
   lessons/sb23-s10/body:
-    h: a15d895e93
-    t: "A comparison operator only compares with a single value. Yet you often need to filter on **several** possible values. The `IN` operator checks whether a value is part of a list: as soon as it matches one of the values in the list, the condition is true. The logical operators you can use with a subquery are summarized below; we study them one by one in what follows.\n\n| Operator | What it checks | Form |\n| --- | --- | --- |\n| `IN` | the value equals one of the values in the list | `WHERE Sales IN (SELECT …)` |\n| `NOT IN` | the value equals none of the values in the list | `WHERE Sales NOT IN (SELECT …)` |\n| `EXISTS` | the subquery returns at least one row | `WHERE EXISTS (SELECT …)` |\n| `NOT EXISTS` | the subquery returns no rows | `WHERE NOT EXISTS (SELECT …)` |\n| `ANY` | the comparison is true for at least one value in the list | `WHERE Sales < ANY (SELECT …)` |\n| `ALL` | the comparison is true for all values in the list | `WHERE Sales > ALL (SELECT …)` |\n\n## Syntax\n\n```sql\nSELECT colonne1, colonne2, ...\nFROM table1\nWHERE colonne IN ( SELECT colonne FROM table2 WHERE condition )\n```\n\nKey difference with comparison operators: here, the subquery **can return several rows** (a list of values, so a \"row\" subquery). A scalar result is no longer required.\n\n## Task 6: orders from German customers\n\n**Task:** show the details of orders placed by customers from Germany.\n\n**Step 1: where is the information?** The order details are in `Sales.Orders`, but this table contains no country information. The country is in `Sales.Customers`.\n\n**Step 2: list the German customers.**\n\n```sql run\nSELECT *\nFROM Sales.Customers\nWHERE Country = 'Germany'\n```\n\nYou get customers 1 (Jossef Goldberg) and 4 (Mark Schwarz).\n\n**Step 3: a first, static solution.** You can filter the orders on these two hard-coded IDs:\n\n```sql run\nSELECT *\nFROM Sales.Orders\nWHERE CustomerID IN (1, 4)\n```\n\nThe result is correct today, but it is a bad solution: with every new German customer, you would have to remember to update the list by hand. You want a **dynamic** list.\n\n**Step 4: the dynamic solution.** Reduce the query from step 2 to the only useful column, `CustomerID` (it then returns 1 and 4), and put it in place of the fixed list. No alias is needed for a subquery in the `WHERE`.\n\n```sql run\n-- Requête principale\nSELECT\n    *\nFROM Sales.Orders\nWHERE CustomerID IN (\n    -- Sous-requête\n    SELECT\n        CustomerID\n    FROM Sales.Customers\n    WHERE Country = 'Germany'\n)\n```\n\nResult (4 orders; only the main columns are reproduced here):\n\n| OrderID | ProductID | CustomerID | SalesPersonID | OrderDate | OrderStatus | Quantity | Sales |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 3 | 101 | 1 | 5 | 2025-01-10 | Delivered | 2 | 20 |\n| 4 | 105 | 1 | 3 | 2025-01-20 | Shipped | 2 | 60 |\n| 7 | 102 | 1 | 1 | 2025-02-15 | Delivered | 2 | 30 |\n| 8 | 101 | 4 | 3 | 2025-02-18 | Shipped | 3 | 90 |\n\nIf tomorrow a new German customer signs up, the subquery will include them automatically and their orders will appear without any change to the query.\n\n## Task 7: orders from non-German customers\n\n**Task:** the opposite, the orders of customers who are not from Germany. Two ways to do it:\n\n- reverse the condition in the subquery: `WHERE Country != 'Germany'`, keeping `IN`;\n- keep the subquery as it is and reverse the operator with `NOT IN`: the value must equal neither 1 nor 4.\n\n```sql run\n-- Requête principale\nSELECT\n    *\nFROM Sales.Orders\nWHERE CustomerID NOT IN (\n    -- Sous-requête\n    SELECT\n        CustomerID\n    FROM Sales.Customers\n    WHERE Country = 'Germany'\n)\n```\n\n| OrderID | CustomerID | OrderDate | Sales |\n| --- | --- | --- | --- |\n| 1 | 2 | 2025-01-01 | 10 |\n| 2 | 3 | 2025-01-05 | 15 |\n| 5 | 2 | 2025-02-01 | 25 |\n| 6 | 3 | 2025-02-05 | 50 |\n| 9 | 2 | 2025-03-10 | 20 |\n| 10 | 3 | 2025-03-15 | 60 |\n\n(6 orders, all columns shown in SSMS; only a few columns are reproduced.)\n\n> [!WARNING|Warning]\n>\n> If the list returned by a subquery used with `NOT IN` contains a NULL value, the condition can never be true and the query returns no rows. This is not the case here (customer IDs are never NULL), but it is a classic trap; `NOT EXISTS`, covered later, does not have this flaw.\n\n## Step-by-step execution\n\n1. SQL identifies the subquery and runs it on `Customers`: the filter on the country gives two rows, one column. It is a row subquery.\n2. This intermediate result is passed on: the main query in practice becomes `WHERE CustomerID IN (1, 4)`.\n3. SQL goes through `Orders` row by row and tests each `CustomerID` against the list: order 1 (customer 2) is excluded, order 2 (customer 3) too, order 3 (customer 1) matches, so it is kept, and so on.\n4. The final result contains only the orders of customers 1 and 4.\n\n![IN avec une sous-requête : la liste dynamique (1, 4) sert de filtre à chaque ligne de Orders.](/bootcamp/figs/adv-012.png)\n\n*IN with a subquery: the dynamic list (1, 4) is used as a filter for each row of Orders.*"
+    h: "a15d895e93"
+    t: "A comparison operator only compares with a single value. Yet you often need to filter on **several** possible values. The `IN` operator checks whether a value is part of a list: as soon as it matches one of the values in the list, the condition is true. The logical operators you can use with a subquery are summarized below; we study them one by one in what follows.
+
+
+      | Operator | What it checks | Form |
+
+      | --- | --- | --- |
+
+      | `IN` | the value equals one of the values in the list | `WHERE Sales IN (SELECT …)` |
+
+      | `NOT IN` | the value equals none of the values in the list | `WHERE Sales NOT IN (SELECT …)` |
+
+      | `EXISTS` | the subquery returns at least one row | `WHERE EXISTS (SELECT …)` |
+
+      | `NOT EXISTS` | the subquery returns no rows | `WHERE NOT EXISTS (SELECT …)` |
+
+      | `ANY` | the comparison is true for at least one value in the list | `WHERE Sales < ANY (SELECT …)` |
+
+      | `ALL` | the comparison is true for all values in the list | `WHERE Sales > ALL (SELECT …)` |
+
+
+      ## Syntax
+
+
+      ```sql
+
+      SELECT colonne1, colonne2, ...
+
+      FROM table1
+
+      WHERE colonne IN ( SELECT colonne FROM table2 WHERE condition )
+
+      ```
+
+
+      Key difference with comparison operators: here, the subquery **can return several rows** (a list of values, so a \"row\" subquery). A scalar result is no longer required.
+
+
+      ## Task 6: orders from German customers
+
+
+      **Task:** show the details of orders placed by customers from Germany.
+
+
+      **Step 1: where is the information?** The order details are in `Sales.Orders`, but this table contains no country information. The country is in `Sales.Customers`.
+
+
+      **Step 2: list the German customers.**
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM Sales.Customers
+
+      WHERE Country = 'Germany'
+
+      ```
+
+
+      You get customers 1 (Jossef Goldberg) and 4 (Mark Schwarz).
+
+
+      **Step 3: a first, static solution.** You can filter the orders on these two hard-coded IDs:
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID IN (1, 4)
+
+      ```
+
+
+      The result is correct today, but it is a bad solution: with every new German customer, you would have to remember to update the list by hand. You want a **dynamic** list.
+
+
+      **Step 4: the dynamic solution.** Reduce the query from step 2 to the only useful column, `CustomerID` (it then returns 1 and 4), and put it in place of the fixed list. No alias is needed for a subquery in the `WHERE`.
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID IN (
+
+      \    -- Sous-requête
+
+      \    SELECT
+
+      \        CustomerID
+
+      \    FROM Sales.Customers
+
+      \    WHERE Country = 'Germany'
+
+      )
+
+      ```
+
+
+      Result (4 orders; only the main columns are reproduced here):
+
+
+      | OrderID | ProductID | CustomerID | SalesPersonID | OrderDate | OrderStatus | Quantity | Sales |
+
+      | --- | --- | --- | --- | --- | --- | --- | --- |
+
+      | 3 | 101 | 1 | 5 | 2025-01-10 | Delivered | 2 | 20 |
+
+      | 4 | 105 | 1 | 3 | 2025-01-20 | Shipped | 2 | 60 |
+
+      | 7 | 102 | 1 | 1 | 2025-02-15 | Delivered | 2 | 30 |
+
+      | 8 | 101 | 4 | 3 | 2025-02-18 | Shipped | 3 | 90 |
+
+
+      If tomorrow a new German customer signs up, the subquery will include them automatically and their orders will appear without any change to the query.
+
+
+      ## Task 7: orders from non-German customers
+
+
+      **Task:** the opposite, the orders of customers who are not from Germany. Two ways to do it:
+
+
+      - reverse the condition in the subquery: `WHERE Country != 'Germany'`, keeping `IN`;
+
+      - keep the subquery as it is and reverse the operator with `NOT IN`: the value must equal neither 1 nor 4.
+
+
+      ```sql run
+
+      -- Requête principale
+
+      SELECT
+
+      \    *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID NOT IN (
+
+      \    -- Sous-requête
+
+      \    SELECT
+
+      \        CustomerID
+
+      \    FROM Sales.Customers
+
+      \    WHERE Country = 'Germany'
+
+      )
+
+      ```
+
+
+      | OrderID | CustomerID | OrderDate | Sales |
+
+      | --- | --- | --- | --- |
+
+      | 1 | 2 | 2025-01-01 | 10 |
+
+      | 2 | 3 | 2025-01-05 | 15 |
+
+      | 5 | 2 | 2025-02-01 | 25 |
+
+      | 6 | 3 | 2025-02-05 | 50 |
+
+      | 9 | 2 | 2025-03-10 | 20 |
+
+      | 10 | 3 | 2025-03-15 | 60 |
+
+
+      (6 orders, all columns shown in SSMS; only a few columns are reproduced.)
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > If the list returned by a subquery used with `NOT IN` contains a NULL value, the condition can never be true and the query returns no rows. This is not the case here (customer IDs are never NULL), but it is a classic trap; `NOT EXISTS`, covered later, does not have this flaw.
+
+
+      ## Step-by-step execution
+
+
+      1. SQL identifies the subquery and runs it on `Customers`: the filter on the country gives two rows, one column. It is a row subquery.
+
+      2. This intermediate result is passed on: the main query in practice becomes `WHERE CustomerID IN (1, 4)`.
+
+      3. SQL goes through `Orders` row by row and tests each `CustomerID` against the list: order 1 (customer 2) is excluded, order 2 (customer 3) too, order 3 (customer 1) matches, so it is kept, and so on.
+
+      4. The final result contains only the orders of customers 1 and 4.
+
+
+      ![IN avec une sous-requête : la liste dynamique (1, 4) sert de filtre à chaque ligne de Orders.](/bootcamp/figs/adv-012.png)
+
+
+      *IN with a subquery: the dynamic list (1, 4) is used as a filter for each row of Orders.*"
   lessons/sb23-s10/title:
-    h: 82474cc005
-    t: 23.10 Subquery in the WHERE with IN and NOT IN
+    h: "82474cc005"
+    t: "23.10 Subquery in the WHERE with IN and NOT IN"
   lessons/sb23-s11/body:
-    h: 9d64e4ab9d
-    t: "These two operators are combined with a comparison operator to compare a value with a **list** returned by a subquery:\n\n- `ANY`: the condition must be true for **at least one** value in the list;\n- `ALL`: the condition must be true for **all** values in the list.\n\n## Syntax\n\n```sql\nSELECT colonne1, colonne2, ...\nFROM table1\nWHERE colonne < ANY ( SELECT colonne FROM table1 WHERE condition )\nSELECT colonne1, colonne2, ...\nFROM table1\nWHERE colonne < ALL ( SELECT colonne FROM table1 WHERE condition )\n```\n\nJust write the keyword `ANY` or `ALL` right after the comparison operator.\n\n## Task 8: female employees paid more than at least one man\n\n**Task:** find the female employees whose salary is higher than that of at least one male employee.\n\n**Step 1: look at the data.** `SELECT EmployeeID, FirstName, Gender, Salary FROM Sales.Employees;` gives five employees: three men and two women.\n\n| EmployeeID | FirstName | Gender | Salary |\n| --- | --- | --- | --- |\n| 1 | Frank | M | 55000 |\n| 2 | Kevin | M | 65000 |\n| 3 | Mary | F | 75000 |\n| 4 | Michael | M | 90000 |\n| 5 | Carol | F | 55000 |\n\n**Step 2: two queries, one per gender.** One filters `Gender = 'F'`, the other `Gender = 'M'`. What you want to show are the women: the first becomes the main query. The men are only there to provide reference salaries: the second, reduced to the `Salary` column, becomes the subquery.\n\n**Step 3: a first attempt that fails.**\n\n```sql\nSELECT EmployeeID, FirstName, Salary\nFROM Sales.Employees\nWHERE Gender = 'F'\n  AND Salary > (SELECT Salary FROM Sales.Employees WHERE Gender = 'M');\n```\n\nSQL Server returns an error: the subquery returns three values whereas a comparison operator on its own expects a scalar value.\n\n**Step 4: add ANY.** It is enough for a woman to earn more than *at least one* man: that is exactly what `ANY` means.\n\n```sql run\nSELECT\n    EmployeeID,\n    FirstName,\n    Salary\nFROM Sales.Employees\nWHERE Gender = 'F'\n  AND Salary > ANY (\n      SELECT Salary\n      FROM Sales.Employees\n      WHERE Gender = 'M'\n  )\n```\n\n| EmployeeID | FirstName | Salary |\n| --- | --- | --- |\n| 3 | Mary | 75000 |\n\nLet's check by hand. The male salaries are 55000 (Frank), 65000 (Kevin) and 90000 (Michael). Mary (75000) earns less than Michael but more than Frank and Kevin: a single true comparison is enough, so she is kept. Carol (55000) is not strictly higher than any of these salaries (she is equal to Frank, and `>` is strict): she is excluded.\n\n## Task 9: paid more than all the men\n\nIf the statement becomes \"whose salary is higher than that of **all** male employees\", the condition is much more restrictive. Replace `ANY` with `ALL`:\n\n```sql run\nSELECT EmployeeID, FirstName, Salary\nFROM Sales.Employees\nWHERE Gender = 'F'\n  AND Salary > ALL (\n      SELECT Salary\n      FROM Sales.Employees\n      WHERE Gender = 'M'\n  )\n```\n\nThe result is **empty**: Mary would have to exceed 90000 (Michael), which is not the case, and no other female employee does better. With such a small dataset, no row meets the condition.\n\n![ANY exige une seule comparaison vraie, ALL les exige toutes.](/bootcamp/figs/adv-013.png)\n\n*ANY requires a single true comparison, ALL requires all of them.*\n\n> [!TIP|Tip]\n>\n> `= ANY (sous-requête)` is equivalent to `IN (sous-requête)`. And `> ALL` amounts to comparing with the maximum of the list, `> ANY` with the minimum: this is a good way to check a result mentally."
+    h: "9d64e4ab9d"
+    t: "These two operators are combined with a comparison operator to compare a value with a **list** returned by a subquery:
+
+
+      - `ANY`: the condition must be true for **at least one** value in the list;
+
+      - `ALL`: the condition must be true for **all** values in the list.
+
+
+      ## Syntax
+
+
+      ```sql
+
+      SELECT colonne1, colonne2, ...
+
+      FROM table1
+
+      WHERE colonne < ANY ( SELECT colonne FROM table1 WHERE condition )
+
+      SELECT colonne1, colonne2, ...
+
+      FROM table1
+
+      WHERE colonne < ALL ( SELECT colonne FROM table1 WHERE condition )
+
+      ```
+
+
+      Just write the keyword `ANY` or `ALL` right after the comparison operator.
+
+
+      ## Task 8: female employees paid more than at least one man
+
+
+      **Task:** find the female employees whose salary is higher than that of at least one male employee.
+
+
+      **Step 1: look at the data.** `SELECT EmployeeID, FirstName, Gender, Salary FROM Sales.Employees;` gives five employees: three men and two women.
+
+
+      | EmployeeID | FirstName | Gender | Salary |
+
+      | --- | --- | --- | --- |
+
+      | 1 | Frank | M | 55000 |
+
+      | 2 | Kevin | M | 65000 |
+
+      | 3 | Mary | F | 75000 |
+
+      | 4 | Michael | M | 90000 |
+
+      | 5 | Carol | F | 55000 |
+
+
+      **Step 2: two queries, one per gender.** One filters `Gender = 'F'`, the other `Gender = 'M'`. What you want to show are the women: the first becomes the main query. The men are only there to provide reference salaries: the second, reduced to the `Salary` column, becomes the subquery.
+
+
+      **Step 3: a first attempt that fails.**
+
+
+      ```sql
+
+      SELECT EmployeeID, FirstName, Salary
+
+      FROM Sales.Employees
+
+      WHERE Gender = 'F'
+
+      \  AND Salary > (SELECT Salary FROM Sales.Employees WHERE Gender = 'M');
+
+      ```
+
+
+      SQL Server returns an error: the subquery returns three values whereas a comparison operator on its own expects a scalar value.
+
+
+      **Step 4: add ANY.** It is enough for a woman to earn more than *at least one* man: that is exactly what `ANY` means.
+
+
+      ```sql run
+
+      SELECT
+
+      \    EmployeeID,
+
+      \    FirstName,
+
+      \    Salary
+
+      FROM Sales.Employees
+
+      WHERE Gender = 'F'
+
+      \  AND Salary > ANY (
+
+      \      SELECT Salary
+
+      \      FROM Sales.Employees
+
+      \      WHERE Gender = 'M'
+
+      \  )
+
+      ```
+
+
+      | EmployeeID | FirstName | Salary |
+
+      | --- | --- | --- |
+
+      | 3 | Mary | 75000 |
+
+
+      Let's check by hand. The male salaries are 55000 (Frank), 65000 (Kevin) and 90000 (Michael). Mary (75000) earns less than Michael but more than Frank and Kevin: a single true comparison is enough, so she is kept. Carol (55000) is not strictly higher than any of these salaries (she is equal to Frank, and `>` is strict): she is excluded.
+
+
+      ## Task 9: paid more than all the men
+
+
+      If the statement becomes \"whose salary is higher than that of **all** male employees\", the condition is much more restrictive. Replace `ANY` with `ALL`:
+
+
+      ```sql run
+
+      SELECT EmployeeID, FirstName, Salary
+
+      FROM Sales.Employees
+
+      WHERE Gender = 'F'
+
+      \  AND Salary > ALL (
+
+      \      SELECT Salary
+
+      \      FROM Sales.Employees
+
+      \      WHERE Gender = 'M'
+
+      \  )
+
+      ```
+
+
+      The result is **empty**: Mary would have to exceed 90000 (Michael), which is not the case, and no other female employee does better. With such a small dataset, no row meets the condition.
+
+
+      ![ANY exige une seule comparaison vraie, ALL les exige toutes.](/bootcamp/figs/adv-013.png)
+
+
+      *ANY requires a single true comparison, ALL requires all of them.*
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `= ANY (sous-requête)` is equivalent to `IN (sous-requête)`. And `> ALL` amounts to comparing with the maximum of the list, `> ANY` with the minimum: this is a good way to check a result mentally."
   lessons/sb23-s11/title:
-    h: 4e6f66dbe6
-    t: 23.11 The ANY and ALL operators
+    h: "4e6f66dbe6"
+    t: "23.11 The ANY and ALL operators"
   lessons/sb23-s12/body:
-    h: 02c164ab6d
-    t: "One operator remains, `EXISTS`, but it relies on a concept you need to understand first: the **dependency** between the subquery and the main query. This is the trickiest part of the chapter.\n\n## Two definitions\n\n- **Non-correlated subquery**: it can run **independently** of the main query. It is a standalone query. All the examples seen so far were of this type.\n- **Correlated subquery**: it **relies on values from the main query**, for each row the main query processes. It cannot live without it.\n\n## How a correlated subquery runs\n\nThe execution order is reversed compared with what you have seen:\n\n1. SQL starts with the **main query**, which reads the database and processes its rows **one by one**.\n2. For the first row, it **passes** the values of that row to the subquery.\n3. It runs the subquery with these values and looks at what it returns.\n4. Depending on this result, the row is kept or discarded (or, in a `SELECT`, the returned value is shown for that row).\n5. It starts the whole cycle again with the second row, then the third, etc.: the subquery is **re-run for each row**. With four rows in the main query, it runs four times.\n6. Once all rows have been processed, the final result is shown.\n\nBy contrast, the non-correlated subquery is very direct: it queries the database **only once**, produces an intermediate result, and the main query also runs only once on this result. No iteration.\n\n![À gauche, la sous-requête corrélée est relancée pour chaque ligne de la requête principale ; à droite, la non corrélée ne s'exécute qu'une fois.](/bootcamp/figs/adv-014.png)\n\n*Left, the correlated subquery is re-run for each row of the main query; right, the non-correlated one runs only once.*\n\n## Task 10: customers and number of orders, correlated version\n\n**Task:** the same as task 4 (customer details and total number of orders of each one), solved this time with a subquery in the `SELECT`, made correlated. Reminder: in SQL, there are almost always several solutions.\n\n**Step 1: customer details.** `SELECT * FROM Sales.Customers;`\n\n**Step 2: a scalar subquery.** `SELECT COUNT(*) FROM Sales.Orders` returns 10. Insert it in the `SELECT` of the main query, between parentheses, with an alias. The query works, but every customer shows 10: this is the total of the whole table, not that of the customer.\n\n**A dead end.** Adding `CustomerID` and a `GROUP BY CustomerID` in the subquery does not work: it would return several rows and several columns (a table subquery), which is forbidden in the `SELECT`, where only scalar subqueries are allowed. So remove these additions.\n\n**Step 3: correlate.** Link the subquery to the main query by giving aliases to the tables and adding a condition that compares the customer of the order with the customer of the current row:\n\n```sql run\nSELECT\n    *,\n    (SELECT COUNT(*)\n     FROM Sales.Orders o\n     WHERE o.CustomerID = c.CustomerID) AS TotalOrders\nFROM Sales.Customers AS c\n```\n\n| CustomerID | FirstName | LastName | Country | Score | TotalOrders |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | 350 | 3 |\n| 2 | Kevin | Brown | USA | 900 | 3 |\n| 3 | Mary | NULL | USA | 750 | 3 |\n| 4 | Mark | Schwarz | Germany | 500 | 1 |\n| 5 | Anna | Adams | USA | NULL | 0 |\n\n`c.CustomerID` comes from the main query; `o.CustomerID` comes from the subquery. For customer 1's row, SQL actually runs `SELECT COUNT(*) FROM Sales.Orders o WHERE o.CustomerID = 1`, which gives 3 (you can check this by temporarily replacing `c.CustomerID` with `1`). Then it starts again for customer 2, and so on.\n\n> [!TIP|Tip]\n>\n> Compare with the join version (task 4): there, Anna got NULL because no row matched her in the aggregated result. Here, she gets 0, because `COUNT(*)` on an empty set returns 0. (In the course script, the alias of this column is `TotalSales`, but it really is a number of orders.)\n\n## Comparing the two types\n\n| Criterion | Non-correlated | Correlated |\n| --- | --- | --- |\n| Definition | independent of the main query | dependent on the main query |\n| Execution | only once, its result is reused by the main query | once for each row processed by the main query |\n| Can it run on its own? | yes (you can highlight it and run it) | no, you have to run the whole query |\n| Readability | easier to write and read | harder, more complex |\n| Performance | better: run only once | worse: run many times |\n| Use | static comparisons, filter with a fixed value calculated once | row-by-row comparisons, dynamic filtering (the value changes with each row) |"
+    h: "02c164ab6d"
+    t: "One operator remains, `EXISTS`, but it relies on a concept you need to understand first: the **dependency** between the subquery and the main query. This is the trickiest part of the chapter.
+
+
+      ## Two definitions
+
+
+      - **Non-correlated subquery**: it can run **independently** of the main query. It is a standalone query. All the examples seen so far were of this type.
+
+      - **Correlated subquery**: it **relies on values from the main query**, for each row the main query processes. It cannot live without it.
+
+
+      ## How a correlated subquery runs
+
+
+      The execution order is reversed compared with what you have seen:
+
+
+      1. SQL starts with the **main query**, which reads the database and processes its rows **one by one**.
+
+      2. For the first row, it **passes** the values of that row to the subquery.
+
+      3. It runs the subquery with these values and looks at what it returns.
+
+      4. Depending on this result, the row is kept or discarded (or, in a `SELECT`, the returned value is shown for that row).
+
+      5. It starts the whole cycle again with the second row, then the third, etc.: the subquery is **re-run for each row**. With four rows in the main query, it runs four times.
+
+      6. Once all rows have been processed, the final result is shown.
+
+
+      By contrast, the non-correlated subquery is very direct: it queries the database **only once**, produces an intermediate result, and the main query also runs only once on this result. No iteration.
+
+
+      ![À gauche, la sous-requête corrélée est relancée pour chaque ligne de la requête principale ; à droite, la non corrélée ne s'exécute qu'une fois.](/bootcamp/figs/adv-014.png)
+
+
+      *Left, the correlated subquery is re-run for each row of the main query; right, the non-correlated one runs only once.*
+
+
+      ## Task 10: customers and number of orders, correlated version
+
+
+      **Task:** the same as task 4 (customer details and total number of orders of each one), solved this time with a subquery in the `SELECT`, made correlated. Reminder: in SQL, there are almost always several solutions.
+
+
+      **Step 1: customer details.** `SELECT * FROM Sales.Customers;`
+
+
+      **Step 2: a scalar subquery.** `SELECT COUNT(*) FROM Sales.Orders` returns 10. Insert it in the `SELECT` of the main query, between parentheses, with an alias. The query works, but every customer shows 10: this is the total of the whole table, not that of the customer.
+
+
+      **A dead end.** Adding `CustomerID` and a `GROUP BY CustomerID` in the subquery does not work: it would return several rows and several columns (a table subquery), which is forbidden in the `SELECT`, where only scalar subqueries are allowed. So remove these additions.
+
+
+      **Step 3: correlate.** Link the subquery to the main query by giving aliases to the tables and adding a condition that compares the customer of the order with the customer of the current row:
+
+
+      ```sql run
+
+      SELECT
+
+      \    *,
+
+      \    (SELECT COUNT(*)
+
+      \     FROM Sales.Orders o
+
+      \     WHERE o.CustomerID = c.CustomerID) AS TotalOrders
+
+      FROM Sales.Customers AS c
+
+      ```
+
+
+      | CustomerID | FirstName | LastName | Country | Score | TotalOrders |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 | 3 |
+
+      | 2 | Kevin | Brown | USA | 900 | 3 |
+
+      | 3 | Mary | NULL | USA | 750 | 3 |
+
+      | 4 | Mark | Schwarz | Germany | 500 | 1 |
+
+      | 5 | Anna | Adams | USA | NULL | 0 |
+
+
+      `c.CustomerID` comes from the main query; `o.CustomerID` comes from the subquery. For customer 1's row, SQL actually runs `SELECT COUNT(*) FROM Sales.Orders o WHERE o.CustomerID = 1`, which gives 3 (you can check this by temporarily replacing `c.CustomerID` with `1`). Then it starts again for customer 2, and so on.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Compare with the join version (task 4): there, Anna got NULL because no row matched her in the aggregated result. Here, she gets 0, because `COUNT(*)` on an empty set returns 0. (In the course script, the alias of this column is `TotalSales`, but it really is a number of orders.)
+
+
+      ## Comparing the two types
+
+
+      | Criterion | Non-correlated | Correlated |
+
+      | --- | --- | --- |
+
+      | Definition | independent of the main query | dependent on the main query |
+
+      | Execution | only once, its result is reused by the main query | once for each row processed by the main query |
+
+      | Can it run on its own? | yes (you can highlight it and run it) | no, you have to run the whole query |
+
+      | Readability | easier to write and read | harder, more complex |
+
+      | Performance | better: run only once | worse: run many times |
+
+      | Use | static comparisons, filter with a fixed value calculated once | row-by-row comparisons, dynamic filtering (the value changes with each row) |"
   lessons/sb23-s12/title:
-    h: bad3b7cdbc
-    t: 23.12 Non-correlated and correlated subqueries
+    h: "bad3b7cdbc"
+    t: "23.12 Non-correlated and correlated subqueries"
   lessons/sb23-s13/body:
-    h: 1d4cf353eb
-    t: "Sometimes, when querying a table, you want to know whether each of its rows has a **match in another table**: you are testing for existence. That is the role of `EXISTS`, always used with a correlated subquery. Its principle is very simple: it checks whether the subquery returns at least one row.\n\n## Syntax\n\n```sql\nSELECT colonne1, colonne2, ...\nFROM Table2\nWHERE EXISTS ( SELECT 1\n               FROM Table1\n               WHERE Table1.ID = Table2.ID )\n```\n\n- No column is written before `EXISTS`: you don't filter on a value, you filter on a logic (\"is there a result?\").\n- In the subquery, by convention you write `SELECT 1`. It is not mandatory: you don't care about what is returned, only about whether something is returned. You could put `*`, a column or any constant.\n- The `WHERE` of the subquery **links** it to the main query (`Table1.ID = Table2.ID`), like a join condition. It is this link that makes it correlated.\n\n## How EXISTS decides\n\n![Chaque ligne de la requête principale déclenche la sous-requête, qui sert de test d'inclusion.](/bootcamp/figs/adv-015.png)\n\n*Each row of the main query triggers the subquery, which acts as an inclusion test.*\n\n## Task 11: orders from German customers, EXISTS version\n\n**Task:** the same as task 6, solved this time with `EXISTS`.\n\n1. Main query: `SELECT * FROM Sales.Orders`, all orders.\n2. Supporting query: `SELECT * FROM Sales.Customers WHERE Country = 'Germany'`, the German customers. It will become the subquery.\n3. Add `WHERE EXISTS ( … )` to the main query and put the second query inside it, indented to the right.\n4. As it stands, the subquery is independent: it would always return rows, and all orders would pass the test. **Correlate** it by giving aliases (`o`, `c`) and adding `o.CustomerID = c.CustomerID`.\n5. Replace `*` with `1` in the subquery.\n\n```sql run\nSELECT\n    *\nFROM Sales.Orders AS o\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Customers AS c\n    WHERE Country = 'Germany'\n      AND o.CustomerID = c.CustomerID\n)\n```\n\nThe result is identical to that of task 6: orders 3, 4, 7 (customer 1) and 8 (customer 4). Replacing `1` with another value changes nothing in the result.\n\n> [!TIP|Tip]\n>\n> The instructor recommends the widespread habit of writing `SELECT 1` with `EXISTS`: selecting a real column would needlessly force SQL to fetch its content, whereas only the existence of a row matters.\n\n## Task 12: the negative version with NOT EXISTS\n\nFor the orders of customers who are not from Germany, reverse the logic by adding `NOT`: there must be **no** match in the subquery.\n\n```sql run\nSELECT\n    *\nFROM Sales.Orders AS o\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Sales.Customers AS c\n    WHERE Country = 'Germany'\n      AND o.CustomerID = c.CustomerID\n)\n```\n\nYou get the 6 orders of customers 2 and 3 (orders 1, 2, 5, 6, 9 and 10), as with `NOT IN`.\n\n## A practical difficulty: testing a correlated subquery\n\nWith the `IN` version (non-correlated), you could highlight the subquery and run it on its own to check the intermediate result. With `EXISTS`, this is impossible: the subquery refers to `o.CustomerID`, a column of the main query, which SQL does not know if you run only the highlighted part. You get an error.\n\nThe workaround: test the subquery for **a single row**, by replacing the outer reference with a value taken from the main query, for example customer 2:\n\n```sql run\nSELECT 1\nFROM Sales.Customers AS c\nWHERE Country = 'Germany'\n  AND 2 = c.CustomerID\n```\n\nNothing is returned: customer 2 is not German, so customer 2's orders will be excluded. This is why correlated subqueries are harder to understand and to debug.\n\n## Step-by-step execution: which customers have placed orders?\n\nTo illustrate the mechanism, the instructor walks through the execution on a symmetric case: the main query goes through `Customers`, and the subquery checks in `Orders` whether the customer has at least one order.\n\n```sql run\nSELECT *\nFROM Sales.Customers AS c\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Orders AS o\n    WHERE o.CustomerID = c.CustomerID\n)\n```\n\n1. This time, SQL does **not** start with the subquery: it starts with the main query and processes it row by row.\n2. First row: customer 1 is \"put to the test\". SQL passes the value 1 to the subquery, which becomes `… WHERE o.CustomerID = 1`.\n3. It runs it: `Orders` contains orders from customer 1, so the subquery returns something. The test passes, customer 1 is included.\n4. Same for customers 2, 3 and 4: each has at least one order, they all pass the test.\n5. Last row: Anna (customer 5). The subquery `… WHERE o.CustomerID = 5` returns nothing, because no order has this number. Anna fails the test and disappears from the result.\n\n| CustomerID | FirstName | LastName | Country | Score |\n| --- | --- | --- | --- | --- |\n| 1 | Jossef | Goldberg | Germany | 350 |\n| 2 | Kevin | Brown | USA | 900 |\n| 3 | Mary | NULL | USA | 750 |\n| 4 | Mark | Schwarz | Germany | 500 |\n\nThe final result has four customers: `EXISTS` was indeed used to test for the existence of matching rows in another table.\n\n![EXISTS exécuté ligne par ligne : la sous-requête est lancée cinq fois, une par client ; seule Anna échoue au test.](/bootcamp/figs/adv-016.png)\n\n*EXISTS run row by row: the subquery is run five times, once per customer; only Anna fails the test.*"
+    h: "1d4cf353eb"
+    t: "Sometimes, when querying a table, you want to know whether each of its rows has a **match in another table**: you are testing for existence. That is the role of `EXISTS`, always used with a correlated subquery. Its principle is very simple: it checks whether the subquery returns at least one row.
+
+
+      ## Syntax
+
+
+      ```sql
+
+      SELECT colonne1, colonne2, ...
+
+      FROM Table2
+
+      WHERE EXISTS ( SELECT 1
+
+      \               FROM Table1
+
+      \               WHERE Table1.ID = Table2.ID )
+
+      ```
+
+
+      - No column is written before `EXISTS`: you don't filter on a value, you filter on a logic (\"is there a result?\").
+
+      - In the subquery, by convention you write `SELECT 1`. It is not mandatory: you don't care about what is returned, only about whether something is returned. You could put `*`, a column or any constant.
+
+      - The `WHERE` of the subquery **links** it to the main query (`Table1.ID = Table2.ID`), like a join condition. It is this link that makes it correlated.
+
+
+      ## How EXISTS decides
+
+
+      ![Chaque ligne de la requête principale déclenche la sous-requête, qui sert de test d'inclusion.](/bootcamp/figs/adv-015.png)
+
+
+      *Each row of the main query triggers the subquery, which acts as an inclusion test.*
+
+
+      ## Task 11: orders from German customers, EXISTS version
+
+
+      **Task:** the same as task 6, solved this time with `EXISTS`.
+
+
+      1. Main query: `SELECT * FROM Sales.Orders`, all orders.
+
+      2. Supporting query: `SELECT * FROM Sales.Customers WHERE Country = 'Germany'`, the German customers. It will become the subquery.
+
+      3. Add `WHERE EXISTS ( … )` to the main query and put the second query inside it, indented to the right.
+
+      4. As it stands, the subquery is independent: it would always return rows, and all orders would pass the test. **Correlate** it by giving aliases (`o`, `c`) and adding `o.CustomerID = c.CustomerID`.
+
+      5. Replace `*` with `1` in the subquery.
+
+
+      ```sql run
+
+      SELECT
+
+      \    *
+
+      FROM Sales.Orders AS o
+
+      WHERE EXISTS (
+
+      \    SELECT 1
+
+      \    FROM Sales.Customers AS c
+
+      \    WHERE Country = 'Germany'
+
+      \      AND o.CustomerID = c.CustomerID
+
+      )
+
+      ```
+
+
+      The result is identical to that of task 6: orders 3, 4, 7 (customer 1) and 8 (customer 4). Replacing `1` with another value changes nothing in the result.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor recommends the widespread habit of writing `SELECT 1` with `EXISTS`: selecting a real column would needlessly force SQL to fetch its content, whereas only the existence of a row matters.
+
+
+      ## Task 12: the negative version with NOT EXISTS
+
+
+      For the orders of customers who are not from Germany, reverse the logic by adding `NOT`: there must be **no** match in the subquery.
+
+
+      ```sql run
+
+      SELECT
+
+      \    *
+
+      FROM Sales.Orders AS o
+
+      WHERE NOT EXISTS (
+
+      \    SELECT 1
+
+      \    FROM Sales.Customers AS c
+
+      \    WHERE Country = 'Germany'
+
+      \      AND o.CustomerID = c.CustomerID
+
+      )
+
+      ```
+
+
+      You get the 6 orders of customers 2 and 3 (orders 1, 2, 5, 6, 9 and 10), as with `NOT IN`.
+
+
+      ## A practical difficulty: testing a correlated subquery
+
+
+      With the `IN` version (non-correlated), you could highlight the subquery and run it on its own to check the intermediate result. With `EXISTS`, this is impossible: the subquery refers to `o.CustomerID`, a column of the main query, which SQL does not know if you run only the highlighted part. You get an error.
+
+
+      The workaround: test the subquery for **a single row**, by replacing the outer reference with a value taken from the main query, for example customer 2:
+
+
+      ```sql run
+
+      SELECT 1
+
+      FROM Sales.Customers AS c
+
+      WHERE Country = 'Germany'
+
+      \  AND 2 = c.CustomerID
+
+      ```
+
+
+      Nothing is returned: customer 2 is not German, so customer 2's orders will be excluded. This is why correlated subqueries are harder to understand and to debug.
+
+
+      ## Step-by-step execution: which customers have placed orders?
+
+
+      To illustrate the mechanism, the instructor walks through the execution on a symmetric case: the main query goes through `Customers`, and the subquery checks in `Orders` whether the customer has at least one order.
+
+
+      ```sql run
+
+      SELECT *
+
+      FROM Sales.Customers AS c
+
+      WHERE EXISTS (
+
+      \    SELECT 1
+
+      \    FROM Sales.Orders AS o
+
+      \    WHERE o.CustomerID = c.CustomerID
+
+      )
+
+      ```
+
+
+      1. This time, SQL does **not** start with the subquery: it starts with the main query and processes it row by row.
+
+      2. First row: customer 1 is \"put to the test\". SQL passes the value 1 to the subquery, which becomes `… WHERE o.CustomerID = 1`.
+
+      3. It runs it: `Orders` contains orders from customer 1, so the subquery returns something. The test passes, customer 1 is included.
+
+      4. Same for customers 2, 3 and 4: each has at least one order, they all pass the test.
+
+      5. Last row: Anna (customer 5). The subquery `… WHERE o.CustomerID = 5` returns nothing, because no order has this number. Anna fails the test and disappears from the result.
+
+
+      | CustomerID | FirstName | LastName | Country | Score |
+
+      | --- | --- | --- | --- | --- |
+
+      | 1 | Jossef | Goldberg | Germany | 350 |
+
+      | 2 | Kevin | Brown | USA | 900 |
+
+      | 3 | Mary | NULL | USA | 750 |
+
+      | 4 | Mark | Schwarz | Germany | 500 |
+
+
+      The final result has four customers: `EXISTS` was indeed used to test for the existence of matching rows in another table.
+
+
+      ![EXISTS exécuté ligne par ligne : la sous-requête est lancée cinq fois, une par client ; seule Anna échoue au test.](/bootcamp/figs/adv-016.png)
+
+
+      *EXISTS run row by row: the subquery is run five times, once per customer; only Anna fails the test.*"
   lessons/sb23-s13/title:
-    h: '3340660955'
-    t: 23.13 The EXISTS operator
+    h: "3340660955"
+    t: "23.13 The EXISTS operator"
   lessons/sb23-s14/body:
-    h: fd09a1c860
-    t: "Many filters written with a subquery can also be written with a join. The course slides compare the two approaches on the example of orders from American customers:\n\n```sql\n-- Avec une jointure\nSELECT o.*\nFROM Sales.Orders o\nJOIN Sales.Customers c\nON  c.CustomerID = o.CustomerID\nAND c.Country = 'USA';\n-- Avec une sous-requête\nSELECT *\nFROM Sales.Orders\nWHERE CustomerID IN\n      (SELECT CustomerID\n       FROM Sales.Customers\n       WHERE Country = 'USA');\n```\n\n| Criterion | Join | Subquery |\n| --- | --- | --- |\n| Readability | harder to read and maintain | easier to read and maintain |\n| Performance | usually the same speed | usually the same speed |\n| Duplicates | can create duplicates (if a row has several matches) | safer: no risk of duplicates with `IN` / `EXISTS` |\n| Best practice | suited to large tables | suited to small tables |\n\nBoth queries above return the 6 orders of customers 2 and 3, the only American customers who placed orders."
+    h: "fd09a1c860"
+    t: "Many filters written with a subquery can also be written with a join. The course slides compare the two approaches on the example of orders from American customers:
+
+
+      ```sql
+
+      -- Avec une jointure
+
+      SELECT o.*
+
+      FROM Sales.Orders o
+
+      JOIN Sales.Customers c
+
+      ON  c.CustomerID = o.CustomerID
+
+      AND c.Country = 'USA';
+
+      -- Avec une sous-requête
+
+      SELECT *
+
+      FROM Sales.Orders
+
+      WHERE CustomerID IN
+
+      \      (SELECT CustomerID
+
+      \       FROM Sales.Customers
+
+      \       WHERE Country = 'USA');
+
+      ```
+
+
+      | Criterion | Join | Subquery |
+
+      | --- | --- | --- |
+
+      | Readability | harder to read and maintain | easier to read and maintain |
+
+      | Performance | usually the same speed | usually the same speed |
+
+      | Duplicates | can create duplicates (if a row has several matches) | safer: no risk of duplicates with `IN` / `EXISTS` |
+
+      | Best practice | suited to large tables | suited to small tables |
+
+
+      Both queries above return the 6 orders of customers 2 and 3, the only American customers who placed orders."
   lessons/sb23-s14/title:
-    h: 93b9261f9f
-    t: 23.14 Subqueries or joins?
+    h: "93b9261f9f"
+    t: "23.14 Subqueries or joins?"
   lessons/sb23-s15/body:
-    h: dc429e0f74
-    t: 'A subquery is simply a query inside another one. It lets you split a complex query into smaller, simpler and more manageable pieces, which makes both writing and rereading easier. Its main use cases:
+    h: "dc429e0f74"
+    t: "A subquery is simply a query inside another one. It lets you split a complex query into smaller, simpler and more manageable pieces, which makes both writing and rereading easier. Its main use cases:
 
 
       - **creating a temporary result set** reused by the main query (subquery in the `FROM`);
@@ -265,13 +1680,13 @@ units:
 
       - A correlated subquery depends on the current row of the main query and runs once per row: more flexible, but slower and impossible to test on its own.
 
-      - `EXISTS` only tests whether the subquery returns rows; you write `SELECT 1` in it and a condition linking it to the main query.'
+      - `EXISTS` only tests whether the subquery returns rows; you write `SELECT 1` in it and a condition linking it to the main query."
   lessons/sb23-s15/title:
-    h: 3fdad7e8ba
-    t: 23.15 Recap
+    h: "3fdad7e8ba"
+    t: "23.15 Recap"
   lessons/sb23-s16/body:
-    h: 74513a9e74
-    t: '1. **What happens to the result of a subquery once the query has finished? Can another query use it?** Answer: it is destroyed (it only existed temporarily, in the cache); it is known only to the main query that contains it, no other query can access it.
+    h: "74513a9e74"
+    t: "1. **What happens to the result of a subquery once the query has finished? Can another query use it?** Answer: it is destroyed (it only existed temporarily, in the cache); it is known only to the main query that contains it, no other query can access it.
 
       2. **Why does the following query fail in SQL Server:** `SELECT * FROM (SELECT CustomerID FROM Sales.Orders);` **?** Answer: a subquery in the `FROM` must have an alias; you need to write `… ) AS t;`.
 
@@ -279,26 +1694,324 @@ units:
 
       4. **Write a query that shows each order with its amount and the average amount of all orders, keeping only the orders above the average.** Answer: `SELECT OrderID, Sales, (SELECT AVG(Sales) FROM Sales.Orders) AS AvgSales FROM Sales.Orders WHERE Sales > (SELECT AVG(Sales) FROM Sales.Orders);` The average is 38: you get orders 4 (60), 6 (50), 8 (90) and 10 (60).
 
-      5. **Why does** `WHERE Salary > (SELECT Salary FROM Sales.Employees WHERE Gender = ''M'')` **cause an error, and how do you fix it?** Answer: the subquery returns three values whereas a comparison operator expects a single value; add `ANY` or `ALL` after `>` depending on the intended meaning.
+      5. **Why does** `WHERE Salary > (SELECT Salary FROM Sales.Employees WHERE Gender = 'M')` **cause an error, and how do you fix it?** Answer: the subquery returns three values whereas a comparison operator expects a single value; add `ANY` or `ALL` after `>` depending on the intended meaning.
 
-      6. **With the data in** `Sales.Employees`**, which male employees earn more than all the women?** Answer: `… WHERE Gender = ''M'' AND Salary > ALL (SELECT Salary FROM Sales.Employees WHERE Gender = ''F'')` returns Michael only (90000 &gt; 75000 and 55000).
+      6. **With the data in** `Sales.Employees`**, which male employees earn more than all the women?** Answer: `… WHERE Gender = 'M' AND Salary > ALL (SELECT Salary FROM Sales.Employees WHERE Gender = 'F')` returns Michael only (90000 &gt; 75000 and 55000).
 
-      7. **What is the difference in result between the** `LEFT JOIN` **version and the correlated version for Anna''s number of orders?** Answer: NULL with the join (no matching row), 0 with the correlated subquery (`COUNT(*)` on an empty set).
+      7. **What is the difference in result between the** `LEFT JOIN` **version and the correlated version for Anna's number of orders?** Answer: NULL with the join (no matching row), 0 with the correlated subquery (`COUNT(*)` on an empty set).
 
-      8. **Why can''t you highlight and run a correlated subquery on its own?** Answer: it uses a column of the main query (e.g. `o.CustomerID`) that SQL does not know outside its context; you test it by replacing that reference with a value.
+      8. **Why can't you highlight and run a correlated subquery on its own?** Answer: it uses a column of the main query (e.g. `o.CustomerID`) that SQL does not know outside its context; you test it by replacing that reference with a value.
 
       9. **Write a query that lists the products that have never been ordered.** Answer: `SELECT * FROM Sales.Products AS p WHERE NOT EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.ProductID = p.ProductID);` It returns product 103 (Socks), the only one missing from `Orders`.
 
-      10. **Which of the two families, correlated or non-correlated, usually performs better, and why?** Answer: the non-correlated one, because it runs only once, whereas the correlated one is re-run for each row of the main query.'
+      10. **Which of the two families, correlated or non-correlated, usually performs better, and why?** Answer: the non-correlated one, because it runs only once, whereas the correlated one is re-run for each row of the main query."
   lessons/sb23-s16/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: 53b4982273
-    t: SQL Bootcamp — 23. Subqueries
+    h: "53b4982273"
+    t: "SQL Bootcamp — 23. Subqueries"
+  quiz/questions/sb23-q01/explanation:
+    h: "fcaef208e6"
+    t: "One column and several rows: it is a \"row\" subquery, that is, a list of values, despite its name. Scalar = a single value; table = several columns. \"Correlated\" is not a result type but a matter of dependency on the main query."
+  quiz/questions/sb23-q01/options/0:
+    h: "13426c7fb4"
+    t: "Scalar"
+  quiz/questions/sb23-q01/options/1:
+    h: "d5a4fab290"
+    t: "Row"
+  quiz/questions/sb23-q01/options/2:
+    h: "0424f6e702"
+    t: "Table"
+  quiz/questions/sb23-q01/options/3:
+    h: "ddd603166c"
+    t: "Correlated"
+  quiz/questions/sb23-q01/prompt:
+    h: "1eaeffb267"
+    t: "Used as a subquery, `SELECT CustomerID FROM Sales.Orders` returns ten values in a single column. What type of result is it?"
+  quiz/questions/sb23-q02/explanation:
+    h: "9428b9b664"
+    t: "The `SELECT` expects a single value per row; `IN` compares with a list; the `FROM` uses the result as a table; `EXISTS` does not look at the values, only at whether at least one row exists."
+  quiz/questions/sb23-q02/extra/right/0:
+    h: "8b44dceac9"
+    t: "scalar only"
+  quiz/questions/sb23-q02/extra/right/1:
+    h: "af179ecc81"
+    t: "one column, several rows"
+  quiz/questions/sb23-q02/extra/right/2:
+    h: "14a984427e"
+    t: "a table (any type)"
+  quiz/questions/sb23-q02/extra/right/3:
+    h: "a078cea5e5"
+    t: "it does not matter, it only tests whether there are rows"
+  quiz/questions/sb23-q02/options/0:
+    h: "09806ac945"
+    t: "In the `SELECT`"
+  quiz/questions/sb23-q02/options/1:
+    h: "f205c02afd"
+    t: "In the `WHERE` with `IN`"
+  quiz/questions/sb23-q02/options/2:
+    h: "6965f1d2e7"
+    t: "In the `FROM`"
+  quiz/questions/sb23-q02/options/3:
+    h: "86fd0b089c"
+    t: "In the `WHERE` with `EXISTS`"
+  quiz/questions/sb23-q02/prompt:
+    h: "1a9438e43b"
+    t: "Match each subquery location with the type of result it accepts."
+  quiz/questions/sb23-q03/explanation:
+    h: "16354ab2e9"
+    t: "The subquery only averages the clothing items: (20 + 25 + 30) / 3 = 25. The filter becomes `Price > 25`: only Gloves (30) passes, Caps (25) is excluded because `>` is strict. \"104 and 105\" would be the answer with the average of all products (20)."
+  quiz/questions/sb23-q03/options/0:
+    h: "f8b59829af"
+    t: "Products 104 and 105"
+  quiz/questions/sb23-q03/options/1:
+    h: "800ef9f334"
+    t: "Product 105 only"
+  quiz/questions/sb23-q03/options/2:
+    h: "2a9e12de73"
+    t: "Products 103, 104 and 105"
+  quiz/questions/sb23-q03/options/3:
+    h: "bc2bbdc3da"
+    t: "No row"
+  quiz/questions/sb23-q03/prompt:
+    h: "a39ccc1b07"
+    t: "Product prices are: Bottle 10, Tire 15 (Accessories), Socks 20, Caps 25, Gloves 30 (Clothing). What does this query return?
+
+
+      ```sql
+
+      SELECT ProductID, Price
+
+      FROM Sales.Products
+
+      WHERE Price > (SELECT AVG(Price) FROM Sales.Products WHERE Category = 'Clothing')
+
+      ```"
+  quiz/questions/sb23-q04/explanation:
+    h: "a5963c1e24"
+    t: "In the `SELECT`, SQL expects a single value per row; the subquery returns the ten amounts of `Orders`, hence the error. An aggregation (`SUM`, `COUNT`, `MAX`…) would make it scalar. The alias is optional here, and reading two tables is not forbidden at all."
+  quiz/questions/sb23-q04/options/0:
+    h: "a95d5f802e"
+    t: "Because the subquery has no table alias"
+  quiz/questions/sb23-q04/options/1:
+    h: "eb4ab613a2"
+    t: "Because a subquery in the `SELECT` must be scalar, and this one returns ten values"
+  quiz/questions/sb23-q04/options/2:
+    h: "ab9647a272"
+    t: "Because you cannot read two different tables in the same query"
+  quiz/questions/sb23-q04/options/3:
+    h: "7f51e79482"
+    t: "Because a `GROUP BY ProductID` is missing"
+  quiz/questions/sb23-q04/prompt:
+    h: "8c0c4b5513"
+    t: "Why does this query fail?
+
+
+      ```sql
+
+      SELECT ProductID,
+
+      \       (SELECT Sales FROM Sales.Orders) AS OrderSales
+
+      FROM Sales.Products
+
+      ```"
+  quiz/questions/sb23-q05/explanation:
+    h: "e617d5f3c7"
+    t: "`ANY` requires at least one comparison to be true: it is enough to exceed the smallest value, 55000. Exceeding all the values (so the maximum, 90000) is the meaning of `ALL`."
+  quiz/questions/sb23-q05/options/0:
+    h: "0607017aac"
+    t: "… 90000, the maximum of the list"
+  quiz/questions/sb23-q05/options/1:
+    h: "9ff743161a"
+    t: "… 55000, the minimum of the list"
+  quiz/questions/sb23-q05/options/2:
+    h: "bb9e361c82"
+    t: "… 70000, the average of the list"
+  quiz/questions/sb23-q05/options/3:
+    h: "877376d726"
+    t: "… each of the three values, which must all be exceeded"
+  quiz/questions/sb23-q05/prompt:
+    h: "56cc7d4d21"
+    t: "The men's salaries are 55000, 65000 and 90000. The condition `Salary > ANY (SELECT Salary FROM Sales.Employees WHERE Gender = 'M')` amounts to comparing the salary with…"
+  quiz/questions/sb23-q06/explanation:
+    h: "ec7906da01"
+    t: "With `ALL`, the salary must be strictly lower than all the values, so lower than 55000. Frank earns exactly 55000: `55000 < 55000` is false, he is excluded. Kevin (65000) exceeds Carol. No man meets the condition. \"Frank and Kevin\" would be the answer with `< ANY`."
+  quiz/questions/sb23-q06/options/0:
+    h: "0df02da854"
+    t: "Frank"
+  quiz/questions/sb23-q06/options/1:
+    h: "61571ea75e"
+    t: "Frank and Kevin"
+  quiz/questions/sb23-q06/options/2:
+    h: "bc2bbdc3da"
+    t: "No row"
+  quiz/questions/sb23-q06/options/3:
+    h: "f8c38b2167"
+    t: "Michael"
+  quiz/questions/sb23-q06/prompt:
+    h: "402d20c6bd"
+    t: "The women's salaries are 75000 (Mary) and 55000 (Carol); the men's 55000 (Frank), 65000 (Kevin) and 90000 (Michael). What does this query return?
+
+
+      ```sql
+
+      SELECT FirstName
+
+      FROM Sales.Employees
+
+      WHERE Gender = 'M'
+
+      \  AND Salary < ALL (SELECT Salary FROM Sales.Employees WHERE Gender = 'F')
+
+      ```"
+  quiz/questions/sb23-q07/explanation:
+    h: "e98563bd94"
+    t: "A correlated subquery depends on the current row (e.g. `o.CustomerID = c.CustomerID`) and runs once per row, which makes it slower than a non-correlated one, run only once. Run alone, it fails: the main query's column is unknown. `EXISTS` is always used with a correlated subquery."
+  quiz/questions/sb23-q07/options/0:
+    h: "e973b3edaf"
+    t: "They use values from the current row of the main query."
+  quiz/questions/sb23-q07/options/1:
+    h: "1b41d4099d"
+    t: "They are rerun for each row processed by the main query."
+  quiz/questions/sb23-q07/options/2:
+    h: "3d3ab5153c"
+    t: "You can highlight them and run them alone to see their intermediate result."
+  quiz/questions/sb23-q07/options/3:
+    h: "94848221a2"
+    t: "They generally perform better than non-correlated subqueries."
+  quiz/questions/sb23-q07/options/4:
+    h: "a4a634f5fe"
+    t: "`EXISTS` is used with a correlated subquery."
+  quiz/questions/sb23-q07/prompt:
+    h: "48850d10f1"
+    t: "Which statements about correlated subqueries are correct?"
+  quiz/questions/sb23-q08/explanation:
+    h: "b870675321"
+    t: "The list contains a `NULL`. For a value to be \"different from all the values\", it would also have to be different from `NULL`, which is never true: the `NOT IN` condition can never be met and the result is empty. This is the classic `NOT IN` trap; `NOT EXISTS` does not have this flaw. Without the `NULL`, you would have got Jossef and Mark."
+  quiz/questions/sb23-q08/options/0:
+    h: "7b759ee443"
+    t: "Jossef and Mark"
+  quiz/questions/sb23-q08/options/1:
+    h: "0dc3c11cd0"
+    t: "Anna"
+  quiz/questions/sb23-q08/options/2:
+    h: "bc2bbdc3da"
+    t: "No row"
+  quiz/questions/sb23-q08/options/3:
+    h: "56f5092c14"
+    t: "All the customers"
+  quiz/questions/sb23-q08/prompt:
+    h: "e9a5070571"
+    t: "The American customers have the scores 900, 750 and `NULL` (Anna). What does this query return?
+
+
+      ```sql
+
+      SELECT FirstName
+
+      FROM Sales.Customers
+
+      WHERE Score NOT IN (SELECT Score FROM Sales.Customers WHERE Country = 'USA')
+
+      ```"
+  quiz/questions/sb23-q09/explanation:
+    h: "7e751f1092"
+    t: "A non-correlated subquery runs first; its intermediate result is placed in the cache, the main query reads it, then the final result goes to the client and the cache is cleaned. The intermediate result is ephemeral and local."
+  quiz/questions/sb23-q09/options/0:
+    h: "782a691fbe"
+    t: "The main query runs on this intermediate result"
+  quiz/questions/sb23-q09/options/1:
+    h: "4bc79e09e2"
+    t: "SQL spots the subquery and runs it first"
+  quiz/questions/sb23-q09/options/2:
+    h: "c82556b399"
+    t: "The final result is returned and the intermediate result is destroyed"
+  quiz/questions/sb23-q09/options/3:
+    h: "c0daf3b108"
+    t: "The subquery's result is kept in memory, invisible to the user"
+  quiz/questions/sb23-q09/prompt:
+    h: "86af8918c8"
+    t: "Put in order the execution of a query with a (non-correlated) subquery in the `FROM`."
+  quiz/questions/sb23-q10/explanation:
+    h: "3dc465127d"
+    t: "`EXISTS` does not look at what the subquery returns, only at whether it returns at least one row. Choosing `1`, `*` or a column changes nothing; `SELECT 1` is just a convention that avoids fetching a real value. Nothing is added to the main query's `SELECT`, and `EXISTS` never duplicates rows."
+  quiz/questions/sb23-q10/options/0:
+    h: "1377b339e8"
+    t: "It is identical: customers 1 to 4"
+  quiz/questions/sb23-q10/options/1:
+    h: "9eedb290a8"
+    t: "A `Sales` column is added to the result"
+  quiz/questions/sb23-q10/options/2:
+    h: "c9d1ca71fa"
+    t: "An error, because the subquery returns several values"
+  quiz/questions/sb23-q10/options/3:
+    h: "833e324f68"
+    t: "Customers are repeated once per order"
+  quiz/questions/sb23-q10/prompt:
+    h: "3ee84bae74"
+    t: "In the following query, you replace `SELECT 1` with `SELECT o.Sales`. What happens to the result?
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.Customers AS c
+
+      WHERE EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.CustomerID = c.CustomerID)
+
+      ```"
+  quiz/questions/sb23-q11/explanation:
+    h: "5c5dfa9bc5"
+    t: "Without `o.CustomerID = c.CustomerID`, the subquery no longer depends on the current order: it always finds German customers, so the test is true for every row and all the orders pass. The correlation link is what makes `EXISTS` a \"row by row\" test."
+  quiz/questions/sb23-q11/options/0:
+    h: "ef3fb10a7c"
+    t: "The 4 orders of the German customers"
+  quiz/questions/sb23-q11/options/1:
+    h: "4b64c23a39"
+    t: "All 10 orders"
+  quiz/questions/sb23-q11/options/2:
+    h: "3dfe8fbd77"
+    t: "No order"
+  quiz/questions/sb23-q11/options/3:
+    h: "eca9e9dae6"
+    t: "A syntax error"
+  quiz/questions/sb23-q11/prompt:
+    h: "b8967f2d8f"
+    t: "You forget the correlation condition in the `EXISTS` version of the German customers' orders. What does the query return?
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.Orders AS o
+
+      WHERE EXISTS (
+
+      \    SELECT 1
+
+      \    FROM Sales.Customers AS c
+
+      \    WHERE Country = 'Germany'
+
+      )
+
+      ```"
+  quiz/questions/sb23-q12/explanation:
+    h: "f9c1d3c586"
+    t: "\"Equal to at least one value of the list\" is exactly the definition of `IN`. Likewise, `> ALL` amounts to comparing with the maximum and `> ANY` with the minimum."
+  quiz/questions/sb23-q12/prompt:
+    h: "32b91a25f5"
+    t: "The condition `CustomerID = ANY (SELECT CustomerID FROM …)` is equivalent to `CustomerID \\_\\_\\_ (SELECT CustomerID FROM …)`."
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: c5b86ecd64
-    t: 'The first of the five advanced techniques, the subquery is also the simplest to use: you write a query inside another one.'
+    h: "c5b86ecd64"
+    t: "The first of the five advanced techniques, the subquery is also the simplest to use: you write a query inside another one."
   title:
-    h: 64edf4cad4
-    t: Subqueries
+    h: "64edf4cad4"
+    t: "Subqueries"

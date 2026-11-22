@@ -550,5 +550,235 @@ lessons:
       7. **Pourquoi la moyenne des scores passe-t-elle de 625 à 500 quand on remplace NULL par 0 ?** Réponse : `AVG` ignore les NULL et divise 2500 par 4 ; avec un 0 à la place, le client compte et on divise 2500 par 5.
       8. **Écris une requête donnant, par client, le nombre de commandes livrées (**`OrderStatus = 'Delivered'`**) et le nombre total de commandes.** Réponse : `SELECT CustomerID, SUM(CASE WHEN OrderStatus = 'Delivered' THEN 1 ELSE 0 END) AS Delivered, COUNT(*) AS TotalOrders FROM Sales.Orders GROUP BY CustomerID;`
       9. **Dans la catégorisation High/Medium/Low, pourquoi faut-il une sous-requête pour regrouper par catégorie ?** Réponse : la catégorie est une colonne calculée dont l'alias n'est pas utilisable dans le `GROUP BY` de la même requête ; on la crée dans une sous-requête puis on agrège à l'extérieur (ou on répète le CASE dans le GROUP BY).
-quiz: null
+quiz:
+  id: "sb16-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb16-q01"
+      type: "single"
+      prompt: "Que renvoie cette expression pour une vente de 20 ?
+
+
+        ```sql
+
+        CASE
+
+        \    WHEN Sales > 50 THEN 'High'
+
+        \    WHEN Sales > 20 THEN 'Medium'
+
+        END
+
+        ```"
+      options:
+        - "`'Medium'`"
+        - "`'Low'`"
+        - "NULL"
+        - "Une erreur de syntaxe, car il manque le `ELSE`"
+      answer:
+        - 2
+      explanation: "20 n'est pas strictement supérieur à 50 ni à 20 : aucune condition n'est vraie. Sans `ELSE`, la branche finale ne produit rien, d'où NULL. Ce n'est pas `'Medium'` (20 > 20 est faux) et le `ELSE` est facultatif, il n'y a donc pas d'erreur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q02"
+      type: "single"
+      prompt: "Quelle catégorie reçoit un score de 900 ?
+
+
+        ```sql
+
+        CASE
+
+        \    WHEN Score >= 500 THEN 'B'
+
+        \    WHEN Score >= 800 THEN 'A'
+
+        \    ELSE 'C'
+
+        END
+
+        ```"
+      options:
+        - "`'A'`"
+        - "`'B'`"
+        - "`'C'`"
+        - "`'A'` et `'B'`, car les deux conditions sont vraies"
+      answer:
+        - 1
+      explanation: "SQL lit les conditions de haut en bas et s'arrête à la première vraie : 900 >= 500 est vrai, il renvoie `'B'` sans tester la suivante. `'A'` n'est jamais atteint pour un score élevé : il faudrait placer la condition la plus restrictive (`>= 800`) en premier. Un `CASE` renvoie toujours une seule valeur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q03"
+      type: "multiple"
+      prompt: "Quelles affirmations sur `CASE` sont vraies ?"
+      options:
+        - "Le `ELSE` est facultatif, mais le `END` est obligatoire."
+        - "Un `CASE` peut s'écrire dans le `WHERE`, le `GROUP BY` ou le `ORDER BY`, pas seulement dans le `SELECT`."
+        - "Toutes les valeurs après `THEN` et après `ELSE` doivent être de types compatibles."
+        - "La forme abrégée `CASE Sales WHEN > 50 THEN …` permet de tester une inégalité."
+        - "SQL évalue toutes les conditions et renvoie la valeur de la dernière condition vraie."
+      answer:
+        - 0
+        - 1
+        - 2
+      explanation: "`ELSE` peut être omis (on obtient alors NULL) mais pas `END` ; `CASE` s'utilise partout où une expression est attendue ; les résultats doivent avoir un même type. La forme abrégée n'accepte que l'égalité sur une seule colonne, et SQL s'arrête à la première condition vraie, pas à la dernière."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q04"
+      type: "single"
+      prompt: "Pourquoi cette expression provoque-t-elle une erreur dans SQL Server ?
+
+
+        ```sql
+
+        CASE
+
+        \    WHEN Sales > 50 THEN 'High'
+
+        \    ELSE 0
+
+        END
+
+        ```"
+      options:
+        - "Parce qu'un `CASE` doit contenir au moins deux `WHEN`"
+        - "Parce que les résultats mélangent une chaîne et un entier : SQL tente de convertir `'High'` en nombre"
+        - "Parce que le `ELSE` ne peut contenir qu'une colonne"
+        - "Parce que `Sales > 50` doit être écrit entre parenthèses"
+      answer:
+        - 1
+      explanation: "La seule règle de `CASE` porte sur les types : le `ELSE` fait partie des résultats possibles, et un entier au milieu de chaînes force une conversion impossible. Un seul `WHEN` suffit, et le `ELSE` peut contenir n'importe quelle valeur du bon type (par exemple `'Low'`)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q05"
+      type: "fill"
+      prompt: "Complète la forme abrégée équivalente à `CASE WHEN Gender = 'F' THEN 'Female' WHEN Gender = 'M' THEN 'Male' ELSE 'n/a' END` :
+
+
+        `CASE \\_\\_\\_ WHEN 'F' THEN 'Female' WHEN 'M' THEN 'Male' ELSE 'n/a' END`"
+      answer: []
+      extra:
+        blanks:
+          - - "Gender"
+            - "gender"
+            - "GENDER"
+      explanation: "Dans la forme abrégée, on écrit la colonne évaluée une seule fois, juste après `CASE` ; chaque `WHEN` ne contient plus que la valeur comparée (`WHEN 'F'` se lit « lorsque `Gender` vaut `'F'` »)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q06"
+      type: "single"
+      prompt: "Le client 1 a trois commandes de 20, 60 et 30. Que vaut `HighSales` pour lui ?
+
+
+        ```sql
+
+        SELECT
+
+        \    CustomerID,
+
+        \    SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END) AS HighSales
+
+        FROM Sales.Orders
+
+        GROUP BY CustomerID
+
+        ```"
+      options:
+        - "0"
+        - "1"
+        - "2"
+        - "3"
+      answer:
+        - 1
+      explanation: "Le `CASE` pose un drapeau 1 sur les commandes qui dépassent strictement 30 (seulement 60) et 0 sur les autres ; `SUM` additionne les drapeaux : 0 + 1 + 0 = 1. La commande de 30 n'est pas comptée (30 > 30 est faux) ; 3 serait le résultat d'un simple `COUNT(*)`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q07"
+      type: "single"
+      prompt: "Les scores de `Sales.Customers` sont 350, 900, 750, 500 et NULL. Que renvoie `AVG(CASE WHEN Score IS NULL THEN 0 ELSE Score END) OVER ()` ?"
+      options:
+        - "625 sur chaque ligne"
+        - "500 sur chaque ligne"
+        - "NULL sur la ligne d'Anna, 625 ailleurs"
+        - "2500 sur chaque ligne"
+      answer:
+        - 1
+      explanation: "Le `CASE` remplace le NULL par 0 avant la moyenne : 2500 / 5 = 500, recopié sur chaque ligne par `OVER ()`. 625 est la moyenne naïve `AVG(Score)`, qui ignore le NULL et divise par 4."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q08"
+      type: "matching"
+      prompt: "Associe chaque cas d'usage de `CASE` à l'exemple qui lui correspond."
+      options:
+        - "Catégoriser"
+        - "Mapper des valeurs"
+        - "Gérer les NULL"
+        - "Agrégation conditionnelle"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "`WHEN Sales > 50 THEN 'High' WHEN Sales > 20 THEN 'Medium' ELSE 'Low'`"
+          - "`WHEN Gender = 'F' THEN 'Female'`"
+          - "`WHEN Score IS NULL THEN 0 ELSE Score`"
+          - "`SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END)`"
+      explanation: "Catégoriser range les valeurs dans des groupes par seuils ; mapper traduit un code en libellé ; gérer les NULL remplace le NULL et garde les autres valeurs (`ELSE Score`) ; l'agrégation conditionnelle passe un `CASE` à une fonction d'agrégation."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q09"
+      type: "single"
+      prompt: "Que renvoie cette expression pour un client dont le score est NULL ?
+
+
+        ```sql
+
+        CASE
+
+        \    WHEN Score = NULL THEN 0
+
+        \    ELSE Score
+
+        END
+
+        ```"
+      options:
+        - "0"
+        - "NULL"
+        - "Une erreur"
+        - "La moyenne des scores"
+      answer:
+        - 1
+      explanation: "Une comparaison avec NULL (`= NULL`) n'est jamais vraie : SQL passe dans le `ELSE`, qui renvoie la colonne elle-même, donc NULL. Pour remplacer le NULL par 0, il faut tester `Score IS NULL`. La requête s'exécute sans erreur, c'est ce qui rend ce piège dangereux."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb16-q10"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les étapes du rapport « total des ventes par catégorie High / Medium / Low, de la plus forte à la plus faible »."
+      options:
+        - "Regrouper sur `Category` et additionner les ventes avec `SUM(Sales)`"
+        - "Écrire le `CASE` qui fabrique la colonne `Category` pour chaque commande"
+        - "Trier avec `ORDER BY TotalSales DESC`"
+        - "Placer cette requête dans une sous-requête (dans le `FROM`, avec un alias)"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "La catégorie n'existe pas dans la table : on la crée d'abord ligne par ligne, puis on enveloppe la requête dans une sous-requête (l'alias `Category` n'est pas utilisable dans le `GROUP BY` de la même requête en SQL Server), on agrège par catégorie, et on trie en dernier."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

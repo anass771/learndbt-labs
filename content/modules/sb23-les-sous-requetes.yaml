@@ -1029,5 +1029,266 @@ lessons:
       8. **Pourquoi ne peut-on pas surligner et exécuter seule une sous-requête corrélée ?** Réponse : elle utilise une colonne de la requête principale (par ex. `o.CustomerID`) que SQL ne connaît pas hors de son contexte ; on la teste en remplaçant cette référence par une valeur.
       9. **Écris une requête qui liste les produits qui n'ont jamais été commandés.** Réponse : `SELECT * FROM Sales.Products AS p WHERE NOT EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.ProductID = p.ProductID);` Elle renvoie le produit 103 (Socks), le seul absent de `Orders`.
       10. **Laquelle des deux familles, corrélée ou non corrélée, est en général la plus performante, et pourquoi ?** Réponse : la non corrélée, car elle n'est exécutée qu'une fois, alors que la corrélée est relancée pour chaque ligne de la requête principale.
-quiz: null
+quiz:
+  id: "sb23-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb23-q01"
+      type: "single"
+      prompt: "Utilisée comme sous-requête, `SELECT CustomerID FROM Sales.Orders` renvoie dix valeurs dans une seule colonne. De quel type de résultat s'agit-il ?"
+      options:
+        - "Scalaire"
+        - "Ligne (*row*)"
+        - "Table"
+        - "Corrélée"
+      answer:
+        - 1
+      explanation: "Une colonne et plusieurs lignes : c'est une sous-requête « ligne », c'est-à-dire une liste de valeurs, malgré son nom. Scalaire = une seule valeur ; table = plusieurs colonnes. « Corrélée » n'est pas un type de résultat mais une question de dépendance envers la requête principale."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q02"
+      type: "matching"
+      prompt: "Associe chaque emplacement de la sous-requête au type de résultat qu'il accepte."
+      options:
+        - "Dans le `SELECT`"
+        - "Dans le `WHERE` avec `IN`"
+        - "Dans le `FROM`"
+        - "Dans le `WHERE` avec `EXISTS`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "scalaire uniquement"
+          - "une colonne, plusieurs lignes"
+          - "une table (tous types)"
+          - "peu importe, on teste seulement s'il y a des lignes"
+      explanation: "Le `SELECT` attend une seule valeur par ligne ; `IN` compare à une liste ; le `FROM` utilise le résultat comme une table ; `EXISTS` ne regarde pas les valeurs, seulement l'existence d'au moins une ligne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q03"
+      type: "single"
+      prompt: "Les prix des produits sont : Bottle 10, Tire 15 (Accessories), Socks 20, Caps 25, Gloves 30 (Clothing). Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT ProductID, Price
+
+        FROM Sales.Products
+
+        WHERE Price > (SELECT AVG(Price) FROM Sales.Products WHERE Category = 'Clothing')
+
+        ```"
+      options:
+        - "Les produits 104 et 105"
+        - "Le produit 105 seulement"
+        - "Les produits 103, 104 et 105"
+        - "Aucune ligne"
+      answer:
+        - 1
+      explanation: "La sous-requête ne calcule la moyenne que des vêtements : (20 + 25 + 30) / 3 = 25. Le filtre devient `Price > 25` : seul Gloves (30) passe, Caps (25) est exclu car `>` est strict. « 104 et 105 » serait la réponse avec la moyenne de tous les produits (20)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q04"
+      type: "single"
+      prompt: "Pourquoi cette requête échoue-t-elle ?
+
+
+        ```sql
+
+        SELECT ProductID,
+
+        \       (SELECT Sales FROM Sales.Orders) AS OrderSales
+
+        FROM Sales.Products
+
+        ```"
+      options:
+        - "Parce que la sous-requête n'a pas d'alias de table"
+        - "Parce qu'une sous-requête dans le `SELECT` doit être scalaire, et celle-ci renvoie dix valeurs"
+        - "Parce qu'on ne peut pas lire deux tables différentes dans la même requête"
+        - "Parce qu'il manque un `GROUP BY ProductID`"
+      answer:
+        - 1
+      explanation: "Dans le `SELECT`, SQL attend une seule valeur par ligne ; la sous-requête renvoie les dix montants de `Orders`, d'où l'erreur. Une agrégation (`SUM`, `COUNT`, `MAX`…) la rendrait scalaire. L'alias est facultatif ici, et lire deux tables n'a rien d'interdit."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q05"
+      type: "single"
+      prompt: "Les salaires des hommes sont 55000, 65000 et 90000. La condition `Salary > ANY (SELECT Salary FROM Sales.Employees WHERE Gender = 'M')` revient à comparer le salaire à…"
+      options:
+        - "… 90000, le maximum de la liste"
+        - "… 55000, le minimum de la liste"
+        - "… 70000, la moyenne de la liste"
+        - "… chacune des trois valeurs, qui doivent toutes être dépassées"
+      answer:
+        - 1
+      explanation: "`ANY` exige qu'au moins une comparaison soit vraie : il suffit de dépasser la plus petite valeur, 55000. Dépasser toutes les valeurs (donc le maximum, 90000), c'est le sens de `ALL`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q06"
+      type: "single"
+      prompt: "Les salaires des femmes sont 75000 (Mary) et 55000 (Carol) ; ceux des hommes 55000 (Frank), 65000 (Kevin) et 90000 (Michael). Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT FirstName
+
+        FROM Sales.Employees
+
+        WHERE Gender = 'M'
+
+        \  AND Salary < ALL (SELECT Salary FROM Sales.Employees WHERE Gender = 'F')
+
+        ```"
+      options:
+        - "Frank"
+        - "Frank et Kevin"
+        - "Aucune ligne"
+        - "Michael"
+      answer:
+        - 2
+      explanation: "Avec `ALL`, le salaire doit être strictement inférieur à toutes les valeurs, donc à 55000. Frank gagne exactement 55000 : `55000 < 55000` est faux, il est exclu. Kevin (65000) dépasse Carol. Aucun homme ne remplit la condition. « Frank et Kevin » serait la réponse avec `< ANY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q07"
+      type: "multiple"
+      prompt: "Quelles affirmations sur les sous-requêtes corrélées sont exactes ?"
+      options:
+        - "Elles utilisent des valeurs de la ligne en cours de la requête principale."
+        - "Elles sont réexécutées pour chaque ligne traitée par la requête principale."
+        - "On peut les surligner et les exécuter seules pour voir leur résultat intermédiaire."
+        - "Elles sont en général plus performantes que les sous-requêtes non corrélées."
+        - "`EXISTS` s'utilise avec une sous-requête corrélée."
+      answer:
+        - 0
+        - 1
+        - 4
+      explanation: "Une sous-requête corrélée dépend de la ligne en cours (par ex. `o.CustomerID = c.CustomerID`) et tourne une fois par ligne, ce qui la rend moins performante que la non corrélée, exécutée une seule fois. Exécutée seule, elle échoue : la colonne de la requête principale est inconnue. `EXISTS` est toujours utilisé avec une sous-requête corrélée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q08"
+      type: "single"
+      prompt: "Les clients américains ont les scores 900, 750 et `NULL` (Anna). Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT FirstName
+
+        FROM Sales.Customers
+
+        WHERE Score NOT IN (SELECT Score FROM Sales.Customers WHERE Country = 'USA')
+
+        ```"
+      options:
+        - "Jossef et Mark"
+        - "Anna"
+        - "Aucune ligne"
+        - "Tous les clients"
+      answer:
+        - 2
+      explanation: "La liste contient un `NULL`. Pour qu'une valeur soit « différente de toutes les valeurs », il faudrait aussi qu'elle soit différente de `NULL`, ce qui n'est jamais vrai : la condition `NOT IN` ne peut pas être satisfaite et le résultat est vide. C'est le piège classique de `NOT IN` ; `NOT EXISTS` n'a pas ce défaut. Sans le `NULL`, on aurait obtenu Jossef et Mark."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q09"
+      type: "ordering"
+      prompt: "Remets dans l'ordre l'exécution d'une requête avec une sous-requête (non corrélée) dans le `FROM`."
+      options:
+        - "La requête principale s'exécute sur ce résultat intermédiaire"
+        - "SQL repère la sous-requête et l'exécute en premier"
+        - "Le résultat final est renvoyé et le résultat intermédiaire est détruit"
+        - "Le résultat de la sous-requête est gardé en mémoire, invisible pour l'utilisateur"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "Une sous-requête non corrélée s'exécute d'abord ; son résultat intermédiaire est placé dans le cache, la requête principale le lit, puis le résultat final part vers le client et le cache est nettoyé. Le résultat intermédiaire est éphémère et local."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q10"
+      type: "single"
+      prompt: "Dans la requête suivante, on remplace `SELECT 1` par `SELECT o.Sales`. Que devient le résultat ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM Sales.Customers AS c
+
+        WHERE EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.CustomerID = c.CustomerID)
+
+        ```"
+      options:
+        - "Il est identique : les clients 1 à 4"
+        - "Une colonne `Sales` s'ajoute au résultat"
+        - "Une erreur, car la sous-requête renvoie plusieurs valeurs"
+        - "Les clients sont répétés une fois par commande"
+      answer:
+        - 0
+      explanation: "`EXISTS` ne regarde pas ce que renvoie la sous-requête, seulement si elle renvoie au moins une ligne. Le choix de `1`, `*` ou d'une colonne ne change rien ; `SELECT 1` est simplement une convention qui évite d'aller chercher une vraie valeur. Rien n'est ajouté au `SELECT` de la requête principale, et `EXISTS` ne duplique jamais de lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q11"
+      type: "single"
+      prompt: "On oublie la condition de corrélation dans la version `EXISTS` des commandes des clients allemands. Que renvoie la requête ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM Sales.Orders AS o
+
+        WHERE EXISTS (
+
+        \    SELECT 1
+
+        \    FROM Sales.Customers AS c
+
+        \    WHERE Country = 'Germany'
+
+        )
+
+        ```"
+      options:
+        - "Les 4 commandes des clients allemands"
+        - "Les 10 commandes"
+        - "Aucune commande"
+        - "Une erreur de syntaxe"
+      answer:
+        - 1
+      explanation: "Sans `o.CustomerID = c.CustomerID`, la sous-requête ne dépend plus de la commande en cours : elle trouve toujours des clients allemands, donc le test est vrai pour chaque ligne et toutes les commandes passent. C'est le lien de corrélation qui fait de `EXISTS` un test « ligne par ligne »."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb23-q12"
+      type: "fill"
+      prompt: "La condition `CustomerID = ANY (SELECT CustomerID FROM …)` est équivalente à `CustomerID \\_\\_\\_ (SELECT CustomerID FROM …)`."
+      answer: []
+      extra:
+        blanks:
+          - - "IN"
+            - "in"
+      explanation: "« Égal à au moins une valeur de la liste », c'est exactement la définition de `IN`. De même, `> ALL` revient à comparer au maximum et `> ANY` au minimum."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

@@ -751,5 +751,202 @@ lessons:
       8. **Pourquoi tester avec** `IF EXISTS` **avant l'**`UPDATE` **au lieu de lancer l'**`UPDATE` **à chaque fois ?** Réponse : pour ne pas consommer de ressources inutilement sur une grande table ; on ne modifie que si c'est nécessaire.
       9. **Une erreur survient dans le bloc** `TRY` **à la troisième instruction. Les deux premières sont-elles annulées ? La quatrième est-elle exécutée ?** Réponse : les deux premières restent appliquées (sauf transaction annulée), la quatrième n'est pas exécutée : SQL Server saute directement au bloc `CATCH`.
       10. **Quelle fonction renvoie le nom de la procédure où l'erreur s'est produite, et pourquoi l'entourer d'**`ISNULL` **?** Réponse : `ERROR_PROCEDURE()` ; elle vaut `NULL` si l'erreur ne vient pas d'une procédure, et concaténer `NULL` rendrait tout le message `NULL`.
-quiz: null
+quiz:
+  id: "sb28-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb28-q01"
+      type: "single"
+      prompt: "Quel est le principal avantage d'une procédure stockée par rapport à un script `.sql` que l'on se transmet entre collègues ?"
+      options:
+        - "Elle s'exécute automatiquement dès qu'une table est modifiée."
+        - "Elle est enregistrée côté serveur, dans la base ; un simple `EXEC` lance toutes ses instructions dans l'ordre prévu."
+        - "Elle stocke le résultat de ses requêtes sur disque pour les lire plus vite."
+        - "Elle ne peut contenir qu'une seule requête, ce qui évite les erreurs."
+      answer:
+        - 1
+      explanation: "La procédure regroupe les instructions sous un nom, dans la base : plus de fichiers à recopier, et l'ordre des étapes est figé. Ce qui se déclenche tout seul sur un événement, c'est un trigger ; et une procédure peut enchaîner autant d'instructions qu'on veut."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q02"
+      type: "matching"
+      prompt: "Associe chaque argument à l'approche qu'il favorise."
+      options:
+        - "Pas de trajet réseau pour atteindre la base"
+        - "Code pré-compilé, déjà connu de la base"
+        - "Intégration naturelle à Git"
+        - "Logique métier complexe plus simple à écrire"
+      answer:
+        - 0
+        - 0
+        - 1
+        - 1
+      extra:
+        right:
+          - "Procédure stockée"
+          - "Code Python"
+      explanation: "La procédure vit sur le serveur (pas de connexion réseau) et est pré-compilée. Python offre la flexibilité, la gestion de versions et une écriture plus simple des règles complexes ; c'est pourquoi le formateur le préfère pour les grands projets."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q03"
+      type: "single"
+      prompt: "La procédure `GetCustomerSummary` existe déjà. Tu veux lui ajouter un paramètre. Quelle instruction utiliser ?"
+      options:
+        - "`CREATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+        - "`ALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+        - "`EXEC GetCustomerSummary @Country NVARCHAR(50);`"
+        - "`UPDATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+      answer:
+        - 1
+      explanation: "`ALTER PROCEDURE` remplace la définition existante. Un nouveau `CREATE` échouerait car l'objet existe déjà ; `EXEC` appelle la procédure sans la modifier ; `UPDATE PROCEDURE` n'existe pas."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q04"
+      type: "single"
+      prompt: "La procédure est définie avec `@Country NVARCHAR(50) = 'USA'` et ne contient que la requête « nombre de clients et score moyen ». Que renvoie `EXEC GetCustomerSummary @Country = 'Germany';` ?"
+      options:
+        - "3 | 825"
+        - "2 | 425"
+        - "Une erreur : le pays est fixé à 'USA'"
+        - "Deux grilles : une pour USA, une pour Germany"
+      answer:
+        - 1
+      explanation: "`= 'USA'` est une valeur par défaut, utilisée seulement si l'appelant ne fournit rien. La valeur fournie est prioritaire : clients 1 et 4, (350 + 500) / 2 = 425."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q05"
+      type: "single"
+      prompt: "La procédure contient deux `SELECT` qui renvoient des données (clients, puis commandes). Que voit-on dans SSMS après `EXEC GetCustomerSummary;` ?"
+      options:
+        - "Une seule grille, celle du dernier `SELECT`"
+        - "Deux grilles de résultats, dans l'ordre d'écriture des `SELECT`"
+        - "Une grille qui combine les deux résultats comme un `UNION`"
+        - "Aucune grille : une procédure ne renvoie que des messages"
+      answer:
+        - 1
+      explanation: "Les instructions s'exécutent de haut en bas et chaque `SELECT` qui renvoie des données produit sa propre grille. Les `PRINT`, eux, vont dans l'onglet Messages."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q06"
+      type: "matching"
+      prompt: "Paramètre ou variable ? Associe chaque affirmation."
+      options:
+        - "Sa valeur vient de l'appelant"
+        - "Se déclare avec `DECLARE`"
+        - "Se déclare dans l'en-tête, après le nom de la procédure"
+        - "Garde en mémoire une valeur calculée par la procédure"
+      answer:
+        - 0
+        - 1
+        - 0
+        - 1
+      extra:
+        right:
+          - "Paramètre"
+          - "Variable"
+      explanation: "Les deux commencent par `@`. Le paramètre est déclaré dans l'en-tête et rempli par l'appelant ; la variable est déclarée avec `DECLARE` dans le corps et remplie par le code lui-même, par exemple `SELECT @TotalCustomers = COUNT(*)`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q07"
+      type: "single"
+      prompt: "`@TotalCustomers` est un `INT`. Que se passe-t-il avec cette ligne ?
+
+
+        ```sql
+
+        PRINT('Total Customers from ' + @Country + ':' + @TotalCustomers);
+
+        ```"
+      options:
+        - "Elle affiche « Total Customers from USA:3 »."
+        - "Une erreur de conversion : il faut écrire `CAST(@TotalCustomers AS NVARCHAR)`."
+        - "Elle affiche une ligne vide."
+        - "Une erreur, car `@Country` doit aussi être converti avec `CAST`."
+      answer:
+        - 1
+      explanation: "Avec `+`, SQL Server essaie de convertir le texte en entier et échoue. On convertit donc explicitement les nombres avec `CAST(… AS NVARCHAR)`. `@Country` est déjà du texte : pas besoin de conversion."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q08"
+      type: "fill"
+      prompt: "Pour ne lancer l'`UPDATE` que s'il existe des scores manquants, on écrit : `IF \\_\\_\\_ (SELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = @Country)`."
+      answer: []
+      extra:
+        blanks:
+          - - "EXISTS"
+            - "exists"
+      explanation: "`EXISTS` vaut vrai dès que la sous-requête renvoie au moins une ligne, et s'arrête à la première trouvée : c'est une vérification bien plus économe qu'un `UPDATE` lancé à chaque fois."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q09"
+      type: "single"
+      prompt: "Après le premier appel `EXEC GetCustomerSummary;` (version IF/ELSE avec nettoyage des NULL), quel score moyen affiche le message pour les États-Unis ?"
+      options:
+        - "825"
+        - "550"
+        - "683,3"
+        - "NULL"
+      answer:
+        - 1
+      explanation: "Le score `NULL` d'Anna est d'abord remplacé par 0 ; la moyenne porte alors sur trois clients : (900 + 750 + 0) / 3 = 550. Avant le nettoyage, `AVG` ignorait le `NULL` et donnait 825."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q10"
+      type: "single"
+      prompt: "Dans un bloc `BEGIN TRY … END TRY`, la troisième instruction provoque une erreur. Que se passe-t-il ?"
+      options:
+        - "Les deux premières sont annulées, puis le bloc `CATCH` s'exécute."
+        - "Les deux premières restent appliquées, la quatrième n'est pas exécutée et SQL Server saute au bloc `CATCH`."
+        - "SQL Server ignore l'erreur et exécute la quatrième instruction."
+        - "Le bloc `CATCH` s'exécute, puis SQL Server reprend à la quatrième instruction."
+      answer:
+        - 1
+      explanation: "Le `CATCH` ne défait rien : ce qui a été exécuté reste appliqué (il faudrait une transaction et un `ROLLBACK` pour l'annuler). Le reste du bloc `TRY` est abandonné, et l'exécution ne revient pas dans le `TRY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q11"
+      type: "multiple"
+      prompt: "Dans le bloc `CATCH`, quelles fonctions doivent passer par `CAST(… AS NVARCHAR)` avant d'être concaténées dans un `PRINT` ?"
+      options:
+        - "`ERROR_MESSAGE()`"
+        - "`ERROR_NUMBER()`"
+        - "`ERROR_LINE()`"
+        - "`ERROR_SEVERITY()`"
+        - "`ERROR_PROCEDURE()`"
+      answer:
+        - 1
+        - 2
+        - 3
+      explanation: "Numéro, ligne et gravité sont des entiers : il faut les convertir. `ERROR_MESSAGE()` et `ERROR_PROCEDURE()` renvoient déjà du texte ; on entoure seulement la seconde d'`ISNULL(…, 'N/A')`, car elle vaut `NULL` hors procédure."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb28-q12"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les étapes de la démarche proposée pour construire une procédure."
+      options:
+        - "Appeler la procédure avec `EXEC`"
+        - "Écrire et tester la requête seule"
+        - "L'envelopper dans `CREATE PROCEDURE … AS BEGIN … END`"
+        - "La modifier avec `ALTER PROCEDURE` pour ajouter un paramètre"
+      answer:
+        - 1
+        - 2
+        - 0
+        - 3
+      explanation: "On teste d'abord la requête, on la transforme en procédure (ce qui l'enregistre sans rien renvoyer), on l'appelle avec `EXEC`, puis on la fait évoluer avec `ALTER` (paramètres, variables, IF/ELSE, TRY/CATCH)."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

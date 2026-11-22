@@ -459,5 +459,225 @@ lessons:
       8. **Tu veux toutes les commandes avec, si possible, les infos du client et du produit. Quelle jointure, et quelle table après FROM ?** `FROM Sales.Orders` (table principale), puis `LEFT JOIN` vers Customers et Products.
       9. **Dans SalesDB, sur quelle condition joint-on Orders et Employees, et comment le savoir ?** `o.SalesPersonID = e.EmployeeID` ; les noms diffèrent, c'est le diagramme ER (clé étrangère → clé primaire) qui l'indique.
       10. **Pourquoi la requête échoue-t-elle si l'on écrit** `FirstName` **sans préfixe dans l'exercice à quatre tables ?** La colonne existe dans Customers et dans Employees : le nom est ambigu. Il faut écrire `c.FirstName` ou `e.FirstName` (et idéalement renommer avec `AS`).
-quiz: null
+quiz:
+  id: "sb09-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb09-q01"
+      type: "single"
+      prompt: "Avec les tables du cours (5 clients ; commandes 1001 à 1004 des clients 1, 2, 3 et 6), que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT c.id, c.first_name
+
+        FROM customers AS c
+
+        LEFT JOIN orders AS o
+
+        ON c.id = o.customer_id
+
+        WHERE o.customer_id IS NULL
+
+        ```"
+      options:
+        - "Martin (4) et Peter (5)"
+        - "La commande 1004"
+        - "Maria, John et Georg"
+        - "Martin, Peter et la commande 1004"
+      answer:
+        - 0
+      explanation: "C'est une jointure anti gauche : la `LEFT JOIN` garde les 5 clients, et le `WHERE` ne laisse que ceux dont la clé de droite est vide, c'est-à-dire sans commande. La commande 1004 n'appartient pas à la table de gauche : il faudrait une jointure anti complète pour la voir aussi."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q02"
+      type: "single"
+      prompt: "Dans une jointure anti gauche, pourquoi filtrer sur `o.customer_id IS NULL` plutôt que sur `o.sales IS NULL` ?"
+      options:
+        - "`sales` peut être `NULL` par nature même quand la correspondance existe, ce qui donnerait de faux orphelins"
+        - "`IS NULL` ne fonctionne que sur les colonnes clés"
+        - "`o.sales` n'est pas accessible dans le `WHERE`"
+        - "Les deux filtres sont toujours strictement équivalents"
+      answer:
+        - 0
+      explanation: "La colonne de jointure de droite n'est `NULL` que lorsque la ligne n'a pas trouvé de partenaire. Une autre colonne peut être vide dans une vraie commande : elle mélangerait les vrais orphelins et les commandes incomplètes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q03"
+      type: "single"
+      prompt: "Que renvoie cette requête sur les tables du cours ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers AS c
+
+        FULL JOIN orders AS o
+
+        ON c.id = o.customer_id
+
+        WHERE o.customer_id IS NULL AND c.id IS NULL
+
+        ```"
+      options:
+        - "Aucune ligne"
+        - "Martin, Peter et la commande 1004"
+        - "Les 6 lignes de la `FULL JOIN`"
+        - "Seulement la commande 1004"
+      answer:
+        - 0
+      explanation: "Une ligne issue d'une jointure a toujours au moins un côté renseigné : elle ne peut pas avoir les deux clés à `NULL`. Avec `OR`, on obtiendrait la jointure anti complète : Martin, Peter et la commande 1004."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q04"
+      type: "multiple"
+      prompt: "Quelles requêtes renvoient la commande 1004, et elle seule (la commande sans client) ?"
+      options:
+        - "`FROM customers AS c RIGHT JOIN orders AS o ON c.id = o.customer_id WHERE c.id IS NULL`"
+        - "`FROM orders AS o LEFT JOIN customers AS c ON c.id = o.customer_id WHERE c.id IS NULL`"
+        - "`FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id WHERE c.id IS NULL`"
+        - "`FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id WHERE o.customer_id IS NULL`"
+      answer:
+        - 0
+        - 1
+      explanation: "La jointure anti droite (1re) et sa version avec les tables inversées et `LEFT JOIN` (2e) gardent les commandes dont la clé client est vide. La 3e est vide : en partant des clients, `c.id` n'est jamais `NULL`. La 4e renvoie les clients sans commande, Martin et Peter."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q05"
+      type: "fill"
+      prompt: "Complète pour obtenir le résultat d'un `INNER JOIN` sans l'écrire :
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers AS c
+
+        LEFT JOIN orders AS o
+
+        ON c.id = o.customer_id
+
+        WHERE o.customer_id IS \\_\\_\\_ NULL
+
+        ```"
+      answer: []
+      extra:
+        blanks:
+          - - "NOT"
+            - "not"
+      explanation: "`IS NOT NULL` garde les lignes où la clé de droite est renseignée, c'est-à-dire celles qui ont trouvé une commande : Maria, John et Georg, comme l'`INNER JOIN`. `IS NULL` donnerait au contraire les orphelins."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q06"
+      type: "single"
+      prompt: "Combien de lignes renvoie `SELECT * FROM customers CROSS JOIN orders` (5 clients, 4 commandes) ?"
+      options:
+        - "20"
+        - "9"
+        - "6"
+        - "3"
+      answer:
+        - 0
+      explanation: "La `CROSS JOIN` associe chaque client à chaque commande, sans clause `ON` : c'est le produit cartésien, 5 × 4 = 20 lignes. 6 est le résultat du `FULL JOIN`, 3 celui de l'`INNER JOIN`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q07"
+      type: "matching"
+      prompt: "Associe chaque besoin à la jointure qui y répond."
+      options:
+        - "seulement les lignes qui se correspondent"
+        - "tout voir, à partir d'une table principale"
+        - "tout voir, les tables comptent autant"
+        - "seulement les orphelins d'une table principale"
+        - "seulement les orphelins, des deux côtés"
+        - "toutes les combinaisons possibles"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+      extra:
+        right:
+          - "`INNER JOIN`"
+          - "`LEFT JOIN`"
+          - "`FULL JOIN`"
+          - "`LEFT JOIN` + `WHERE … IS NULL`"
+          - "`FULL JOIN` + `WHERE … IS NULL OR … IS NULL`"
+          - "`CROSS JOIN`"
+      explanation: "C'est l'arbre de décision du formateur : quelles lignes veux-tu voir, puis une table est-elle plus importante que l'autre ? La `RIGHT JOIN` n'y figure pas : elle se remplace par une `LEFT JOIN` avec les tables inversées."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q08"
+      type: "single"
+      prompt: "Dans `SalesDB`, sur quelle condition joint-on `Sales.Orders` (alias `o`) et `Sales.Employees` (alias `e`) pour obtenir le vendeur de chaque commande ?"
+      options:
+        - "`ON o.SalesPersonID = e.EmployeeID`"
+        - "`ON o.OrderID = e.EmployeeID`"
+        - "`ON o.CustomerID = e.EmployeeID`"
+        - "Aucune : les deux tables n'ont pas de colonne de même nom"
+      answer:
+        - 0
+      explanation: "Les noms diffèrent, mais le diagramme ER montre que la clé étrangère `SalesPersonID` pointe vers la clé primaire `EmployeeID`. Les deux autres conditions s'exécuteraient sans erreur (deux entiers) mais donneraient un résultat sans aucun sens."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q09"
+      type: "single"
+      prompt: "Une requête part de `Sales.Orders` (10 commandes) et rattache trois tables par `LEFT JOIN`. Un collègue remplace l'une d'elles par un `INNER JOIN`. Que risque-t-il ?"
+      options:
+        - "Perdre les commandes qui n'ont pas de partenaire dans cette table"
+        - "Rien : dans une chaîne, seule la première jointure compte"
+        - "Obtenir des doublons pour chaque commande"
+        - "Une erreur de syntaxe, car on ne mélange pas les types de jointure"
+      answer:
+        - 0
+      explanation: "On peut mélanger les types de jointure, mais un seul `INNER JOIN` (ou un filtre `WHERE` sur une table secondaire) suffit à faire disparaître des lignes de la table principale. Il faut choisir chaque type en connaissance de cause."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q10"
+      type: "single"
+      prompt: "Dans la jointure des quatre tables de `SalesDB`, pourquoi `SELECT FirstName` sans préfixe fait-il échouer la requête ?"
+      options:
+        - "`FirstName` existe dans `Sales.Customers` et dans `Sales.Employees` : le nom est ambigu"
+        - "`FirstName` n'existe dans aucune des tables"
+        - "Les colonnes de texte doivent toujours être renommées avec `AS`"
+        - "On ne peut sélectionner que des colonnes de la table principale"
+      answer:
+        - 0
+      explanation: "SQL ne sait pas s'il s'agit du prénom du client ou du vendeur. On écrit `c.FirstName` ou `e.FirstName`, et on renomme avec `AS` (`CustomerFirstName`…) pour que le résultat reste lisible. Le renommage aide la lecture, mais c'est le préfixe qui évite l'erreur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb09-q11"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les étapes pour construire une jointure anti gauche."
+      options:
+        - "Ajouter `WHERE` clé_de_droite `IS NULL`"
+        - "Afficher la table principale avec `SELECT * FROM`"
+        - "Exécuter et repérer les lignes dont les colonnes de droite sont à `NULL`"
+        - "Rattacher la seconde table par `LEFT JOIN … ON`"
+      answer:
+        - 1
+        - 3
+        - 2
+        - 0
+      explanation: "On avance par petites étapes : la table principale, puis la jointure gauche, puis on observe les `NULL` qui signalent les orphelins, et enfin on filtre sur la clé de droite."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

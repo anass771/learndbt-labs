@@ -1,29 +1,29 @@
 # Translation of sb17 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb17
-from: fr
-to: en
+doc: "sb17"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: 3febd1a207
-    t: '17.1 The principle: many rows in, one value out'
+    h: "3febd1a207"
+    t: "17.1 The principle: many rows in, one value out"
   intro/objectives/1:
-    h: d0e903560f
-    t: '17.2 Demos: the big numbers of the business'
+    h: "d0e903560f"
+    t: "17.2 Demos: the big numbers of the business"
   intro/objectives/2:
-    h: a8522d1a68
-    t: 17.3 Combining aggregates with GROUP BY
+    h: "a8522d1a68"
+    t: "17.3 Combining aggregates with GROUP BY"
   intro/objectives/3:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   lessons/sb17-s00/body:
-    h: a7a6fa0d61
-    t: 'This is where you enter the heart of **data analysis** in SQL. Aggregate functions are the basic tool of data analysts and data scientists for making data speak: how many orders, what revenue, what average sale, what extremes. This short chapter lays the foundations; the window functions that come next build entirely on them.'
+    h: "a7a6fa0d61"
+    t: "This is where you enter the heart of **data analysis** in SQL. Aggregate functions are the basic tool of data analysts and data scientists for making data speak: how many orders, what revenue, what average sale, what extremes. This short chapter lays the foundations; the window functions that come next build entirely on them."
   lessons/sb17-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb17-s01/body:
-    h: 68b8fa3f3e
-    t: 'The functions you have seen so far (text, numbers, dates, `CASE`…) work **row by row**: one value goes in, one value comes out. An aggregate function works the other way around: it receives **a set of rows** and summarizes them into **a single value**.
+    h: "68b8fa3f3e"
+    t: "The functions you have seen so far (text, numbers, dates, `CASE`…) work **row by row**: one value goes in, one value comes out. An aggregate function works the other way around: it receives **a set of rows** and summarizes them into **a single value**.
 
 
       SQL offers five basic ones:
@@ -64,7 +64,7 @@ units:
       - **What is the lowest sale?** `MIN(sales)` searches the same way for the lowest: **10**.
 
 
-      ![Les cinq fonctions d''agrégation de base appliquées aux mêmes quatre ventes : chacune résume les quatre lignes en une seule valeur.](/bootcamp/figs/int-084.png)
+      ![Les cinq fonctions d'agrégation de base appliquées aux mêmes quatre ventes : chacune résume les quatre lignes en une seule valeur.](/bootcamp/figs/int-084.png)
 
 
       *The five basic aggregate functions applied to the same four sales: each one summarizes the four rows into a single value.*
@@ -74,25 +74,297 @@ units:
 
       >
 
-      > `COUNT(*)` counts all the rows, whereas `COUNT(colonne)`, `SUM`, `AVG`, `MAX` and `MIN` **ignore the NULLs** of the column. This is exactly what skewed the average score in the previous chapter (625 instead of 500).'
+      > `COUNT(*)` counts all the rows, whereas `COUNT(colonne)`, `SUM`, `AVG`, `MAX` and `MIN` **ignore the NULLs** of the column. This is exactly what skewed the average score in the previous chapter (625 instead of 500)."
   lessons/sb17-s01/title:
-    h: 3febd1a207
-    t: '17.1 The principle: many rows in, one value out'
+    h: "3febd1a207"
+    t: "17.1 The principle: many rows in, one value out"
   lessons/sb17-s02/body:
-    h: b6ec0b0de4
-    t: "Let's get practical with the `MyDatabase` database. The `orders` table contains four orders:\n\n| order_id | customer_id | order_date | sales |\n| --- | --- | --- | --- |\n| 1001 | 1 | 2021-01-11 | 35 |\n| 1002 | 2 | 2021-04-05 | 15 |\n| 1003 | 3 | 2021-06-18 | 20 |\n| 1004 | 6 | 2021-08-31 | 10 |\n\nEach query below turns these four rows into one single row, a single value: you get the \"big numbers\" of the business.\n\n## Task 1: the total number of orders\n\n```sql run\nSELECT COUNT(*) AS total_orders\nFROM orders\n```\n\n| total_orders |\n| --- |\n| 4 |\n\n## Task 2: total sales\n\n```sql run\nSELECT SUM(sales) AS total_sales\nFROM orders\n```\n\n| total_sales |\n| --- |\n| 80 |\n\nAll the values of `sales` are merged into one grand total.\n\n## Task 3: the average sale\n\n```sql run\nSELECT AVG(sales) AS avg_sales\nFROM orders\n```\n\n| avg_sales |\n| --- |\n| 20 |\n\nSQL adds up the sales (80), then divides by the number of orders (4).\n\n> [!TIP|Tip]\n>\n> In SQL Server, the average of an integer column is itself an integer: the decimals are truncated. Here 80 / 4 divides evenly, but for a precise average on integers, convert the column first, for example `AVG(CAST(sales AS FLOAT))`.\n\n## Task 4: the highest sale\n\n```sql run\nSELECT MAX(sales) AS highest_sales\nFROM orders\n```\n\n| highest_sales |\n| --- |\n| 35 |\n\n## Task 5: the lowest sale\n\n```sql run\nSELECT MIN(sales) AS lowest_sales\nFROM orders\n```\n\n| lowest_sales |\n| --- |\n| 10 |\n\nYou can of course combine the five calculations in a single query, each function producing its own column:\n\n```sql run\nSELECT\n    COUNT(*)   AS total_orders,\n    SUM(sales) AS total_sales,\n    AVG(sales) AS avg_sales,\n    MAX(sales) AS highest_sales,\n    MIN(sales) AS lowest_sales\nFROM orders\n```\n\n| total_orders | total_sales | avg_sales | highest_sales | lowest_sales |\n| --- | --- | --- | --- | --- |\n| 4 | 80 | 20 | 35 | 10 |\n\nThe course script also applies `MAX` and `MIN` to the `customers` table: `SELECT MAX(score) AS max_score FROM customers;` returns 900 and `SELECT MIN(score) AS min_score FROM customers;` returns 0."
+    h: "b6ec0b0de4"
+    t: "Let's get practical with the `MyDatabase` database. The `orders` table contains four orders:
+
+
+      | order_id | customer_id | order_date | sales |
+
+      | --- | --- | --- | --- |
+
+      | 1001 | 1 | 2021-01-11 | 35 |
+
+      | 1002 | 2 | 2021-04-05 | 15 |
+
+      | 1003 | 3 | 2021-06-18 | 20 |
+
+      | 1004 | 6 | 2021-08-31 | 10 |
+
+
+      Each query below turns these four rows into one single row, a single value: you get the \"big numbers\" of the business.
+
+
+      ## Task 1: the total number of orders
+
+
+      ```sql run
+
+      SELECT COUNT(*) AS total_orders
+
+      FROM orders
+
+      ```
+
+
+      | total_orders |
+
+      | --- |
+
+      | 4 |
+
+
+      ## Task 2: total sales
+
+
+      ```sql run
+
+      SELECT SUM(sales) AS total_sales
+
+      FROM orders
+
+      ```
+
+
+      | total_sales |
+
+      | --- |
+
+      | 80 |
+
+
+      All the values of `sales` are merged into one grand total.
+
+
+      ## Task 3: the average sale
+
+
+      ```sql run
+
+      SELECT AVG(sales) AS avg_sales
+
+      FROM orders
+
+      ```
+
+
+      | avg_sales |
+
+      | --- |
+
+      | 20 |
+
+
+      SQL adds up the sales (80), then divides by the number of orders (4).
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > In SQL Server, the average of an integer column is itself an integer: the decimals are truncated. Here 80 / 4 divides evenly, but for a precise average on integers, convert the column first, for example `AVG(CAST(sales AS FLOAT))`.
+
+
+      ## Task 4: the highest sale
+
+
+      ```sql run
+
+      SELECT MAX(sales) AS highest_sales
+
+      FROM orders
+
+      ```
+
+
+      | highest_sales |
+
+      | --- |
+
+      | 35 |
+
+
+      ## Task 5: the lowest sale
+
+
+      ```sql run
+
+      SELECT MIN(sales) AS lowest_sales
+
+      FROM orders
+
+      ```
+
+
+      | lowest_sales |
+
+      | --- |
+
+      | 10 |
+
+
+      You can of course combine the five calculations in a single query, each function producing its own column:
+
+
+      ```sql run
+
+      SELECT
+
+      \    COUNT(*)   AS total_orders,
+
+      \    SUM(sales) AS total_sales,
+
+      \    AVG(sales) AS avg_sales,
+
+      \    MAX(sales) AS highest_sales,
+
+      \    MIN(sales) AS lowest_sales
+
+      FROM orders
+
+      ```
+
+
+      | total_orders | total_sales | avg_sales | highest_sales | lowest_sales |
+
+      | --- | --- | --- | --- | --- |
+
+      | 4 | 80 | 20 | 35 | 10 |
+
+
+      The course script also applies `MAX` and `MIN` to the `customers` table: `SELECT MAX(score) AS max_score FROM customers;` returns 900 and `SELECT MIN(score) AS min_score FROM customers;` returns 0."
   lessons/sb17-s02/title:
-    h: d0e903560f
-    t: '17.2 Demos: the big numbers of the business'
+    h: "d0e903560f"
+    t: "17.2 Demos: the big numbers of the business"
   lessons/sb17-s03/body:
-    h: 5a4e3dd65f
-    t: "Used on their own, aggregate functions give overall figures for the whole table. Combined with `GROUP BY`, they **break these big numbers down** into finer values: one result per customer, per date, per country… depending on the column chosen for grouping. You thus move from an overview to a detailed view (you \"drill down\" into the data).\n\n## Demo: metrics per customer\n\n**Task.** For each customer, find the number of orders, the total, the average, the highest and the lowest sale.\n\nTake the overall query, add `customer_id` at the start of the `SELECT` and group on that column:\n\n```sql run\nSELECT\n    customer_id,\n    COUNT(*)   AS total_orders,\n    SUM(sales) AS total_sales,\n    AVG(sales) AS avg_sales,\n    MAX(sales) AS highest_sales,\n    MIN(sales) AS lowest_sales\nFROM orders\nGROUP BY customer_id\n```\n\n| customer_id | total_orders | total_sales | avg_sales | highest_sales | lowest_sales |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 1 | 35 | 35 | 35 | 35 |\n| 2 | 1 | 15 | 15 | 15 | 15 |\n| 3 | 1 | 20 | 20 | 20 | 20 |\n| 6 | 1 | 10 | 10 | 10 | 10 |\n\nThe figures are no longer overall: you get one row of results per customer. Since each customer has only one order here, the values are the same; on a larger table, these per-customer metrics become truly revealing.\n\n![Sans GROUP BY, l'agrégat résume toute la table ; avec GROUP BY, il produit un résultat par groupe.](/bootcamp/figs/int-085.png)\n\n*Without GROUP BY, the aggregate summarizes the whole table; with GROUP BY, it produces one result per group.*\n\n## Suggested exercise: customer scores by country\n\nThe instructor invites you to pause the video and practice on the `customers` table: compute the average, maximum and minimum scores, then group by country. One possible solution:\n\n```sql run\nSELECT\n    country,\n    COUNT(*)   AS total_customers,\n    AVG(score) AS avg_score,\n    MAX(score) AS highest_score,\n    MIN(score) AS lowest_score\nFROM customers\nGROUP BY country\n```\n\n| country | total_customers | avg_score | highest_score | lowest_score |\n| --- | --- | --- | --- | --- |\n| Germany | 2 | 425 | 500 | 350 |\n| UK | 1 | 750 | 750 | 750 |\n| USA | 2 | 450 | 900 | 0 |\n\nCalculations: Germany (350 + 500) / 2 = 425; USA (900 + 0) / 2 = 450; UK, a single customer at 750. The order of the rows is not guaranteed without `ORDER BY`.\n\nThese functions summarize the data, but they make the row details disappear. The next chapter introduces **window functions** (analytic functions), a more advanced way of aggregating that lets you keep every row while displaying the aggregate next to it.\n\n> [!IDEA|Key takeaway]\n>\n>\n\n- An aggregate function takes several rows as input and returns a single value.\n- `COUNT` counts rows, `SUM` adds up, `AVG` averages, `MAX`/`MIN` look for the highest or lowest value.\n- `SUM` and `AVG` only accept numbers; `COUNT`, `MAX` and `MIN` accept all types.\n- On their own, they give the big numbers for the whole table; with `GROUP BY`, one result per group (customer, country, date…).\n- NULLs are ignored by all these functions except `COUNT(*)`: remember to handle them if the business gives them a value."
+    h: "5a4e3dd65f"
+    t: "Used on their own, aggregate functions give overall figures for the whole table. Combined with `GROUP BY`, they **break these big numbers down** into finer values: one result per customer, per date, per country… depending on the column chosen for grouping. You thus move from an overview to a detailed view (you \"drill down\" into the data).
+
+
+      ## Demo: metrics per customer
+
+
+      **Task.** For each customer, find the number of orders, the total, the average, the highest and the lowest sale.
+
+
+      Take the overall query, add `customer_id` at the start of the `SELECT` and group on that column:
+
+
+      ```sql run
+
+      SELECT
+
+      \    customer_id,
+
+      \    COUNT(*)   AS total_orders,
+
+      \    SUM(sales) AS total_sales,
+
+      \    AVG(sales) AS avg_sales,
+
+      \    MAX(sales) AS highest_sales,
+
+      \    MIN(sales) AS lowest_sales
+
+      FROM orders
+
+      GROUP BY customer_id
+
+      ```
+
+
+      | customer_id | total_orders | total_sales | avg_sales | highest_sales | lowest_sales |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 1 | 1 | 35 | 35 | 35 | 35 |
+
+      | 2 | 1 | 15 | 15 | 15 | 15 |
+
+      | 3 | 1 | 20 | 20 | 20 | 20 |
+
+      | 6 | 1 | 10 | 10 | 10 | 10 |
+
+
+      The figures are no longer overall: you get one row of results per customer. Since each customer has only one order here, the values are the same; on a larger table, these per-customer metrics become truly revealing.
+
+
+      ![Sans GROUP BY, l'agrégat résume toute la table ; avec GROUP BY, il produit un résultat par groupe.](/bootcamp/figs/int-085.png)
+
+
+      *Without GROUP BY, the aggregate summarizes the whole table; with GROUP BY, it produces one result per group.*
+
+
+      ## Suggested exercise: customer scores by country
+
+
+      The instructor invites you to pause the video and practice on the `customers` table: compute the average, maximum and minimum scores, then group by country. One possible solution:
+
+
+      ```sql run
+
+      SELECT
+
+      \    country,
+
+      \    COUNT(*)   AS total_customers,
+
+      \    AVG(score) AS avg_score,
+
+      \    MAX(score) AS highest_score,
+
+      \    MIN(score) AS lowest_score
+
+      FROM customers
+
+      GROUP BY country
+
+      ```
+
+
+      | country | total_customers | avg_score | highest_score | lowest_score |
+
+      | --- | --- | --- | --- | --- |
+
+      | Germany | 2 | 425 | 500 | 350 |
+
+      | UK | 1 | 750 | 750 | 750 |
+
+      | USA | 2 | 450 | 900 | 0 |
+
+
+      Calculations: Germany (350 + 500) / 2 = 425; USA (900 + 0) / 2 = 450; UK, a single customer at 750. The order of the rows is not guaranteed without `ORDER BY`.
+
+
+      These functions summarize the data, but they make the row details disappear. The next chapter introduces **window functions** (analytic functions), a more advanced way of aggregating that lets you keep every row while displaying the aggregate next to it.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      >
+
+
+      - An aggregate function takes several rows as input and returns a single value.
+
+      - `COUNT` counts rows, `SUM` adds up, `AVG` averages, `MAX`/`MIN` look for the highest or lowest value.
+
+      - `SUM` and `AVG` only accept numbers; `COUNT`, `MAX` and `MIN` accept all types.
+
+      - On their own, they give the big numbers for the whole table; with `GROUP BY`, one result per group (customer, country, date…).
+
+      - NULLs are ignored by all these functions except `COUNT(*)`: remember to handle them if the business gives them a value."
   lessons/sb17-s03/title:
-    h: a8522d1a68
-    t: 17.3 Combining aggregates with GROUP BY
+    h: "a8522d1a68"
+    t: "17.3 Combining aggregates with GROUP BY"
   lessons/sb17-s04/body:
-    h: 2612a06a51
-    t: '1. **What is the fundamental difference between a function like** `UPPER` **and a function like** `SUM` **?** Answer: `UPPER` transforms one value per row (row-level function); `SUM` summarizes several rows into a single value (aggregate function).
+    h: "2612a06a51"
+    t: "1. **What is the fundamental difference between a function like** `UPPER` **and a function like** `SUM` **?** Answer: `UPPER` transforms one value per row (row-level function); `SUM` summarizes several rows into a single value (aggregate function).
 
       2. **What does** `COUNT(*)` **return on the** `orders` **table of** `MyDatabase`**, and does it look at the content of the columns?** Answer: 4; no, it only counts the rows, whatever their content.
 
@@ -100,22 +372,192 @@ units:
 
       4. **Write the query that gives the date of the most recent order.** Answer: `SELECT MAX(order_date) AS last_order FROM orders;` (result: 2021-08-31).
 
-      5. **Why do we say that** `MAX` **and** `MIN` **"search" rather than "calculate"?** Answer: they do not produce a new value; they return one of the values already present, the highest or the lowest.
+      5. **Why do we say that** `MAX` **and** `MIN` **\"search\" rather than \"calculate\"?** Answer: they do not produce a new value; they return one of the values already present, the highest or the lowest.
 
-      6. **What does adding** `GROUP BY customer_id` **to an aggregate query change?** Answer: instead of a single row of totals for the whole table, you get one row per customer, with the aggregates computed on that customer''s orders only.
+      6. **What does adding** `GROUP BY customer_id` **to an aggregate query change?** Answer: instead of a single row of totals for the whole table, you get one row per customer, with the aggregates computed on that customer's orders only.
 
       7. **A table contains the scores 350, 900, 750, 500 and NULL. What are the values of** `COUNT(*)`**,** `COUNT(score)` **and** `AVG(score)` **?** Answer: 5, 4 and 625 (2500 / 4), because the NULL is ignored by `COUNT(score)` and `AVG`.
 
-      8. **Write the query that gives, per country, the highest customer score.** Answer: `SELECT country, MAX(score) AS highest_score FROM customers GROUP BY country;` (Germany 500, UK 750, USA 900).'
+      8. **Write the query that gives, per country, the highest customer score.** Answer: `SELECT country, MAX(score) AS highest_score FROM customers GROUP BY country;` (Germany 500, UK 750, USA 900)."
   lessons/sb17-s04/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: 81ad1e9a51
-    t: SQL Bootcamp — 17. Aggregate Functions
+    h: "81ad1e9a51"
+    t: "SQL Bootcamp — 17. Aggregate Functions"
+  quiz/questions/sb17-q01/explanation:
+    h: "28aa00ddfd"
+    t: "An aggregate function summarizes several rows into a single value: `COUNT(*)` returns one row, 4. It looks neither at the sales (`SUM` would give 80) nor at distinct values."
+  quiz/questions/sb17-q01/options/0:
+    h: "802e10aef6"
+    t: "4, because `COUNT(*)` counts rows without looking at their content"
+  quiz/questions/sb17-q01/options/1:
+    h: "daaaf6b916"
+    t: "80, the sum of the sales"
+  quiz/questions/sb17-q01/options/2:
+    h: "17861f4274"
+    t: "4 rows each holding 1"
+  quiz/questions/sb17-q01/options/3:
+    h: "9d6c0b44a5"
+    t: "The number of distinct values of `order_id`"
+  quiz/questions/sb17-q01/prompt:
+    h: "3cc67a1ec1"
+    t: "The `orders` table holds 4 orders. What does `SELECT COUNT(*) FROM orders` return?"
+  quiz/questions/sb17-q02/explanation:
+    h: "1083c935aa"
+    t: "You can count anything, and `MAX`/`MIN` look for the last or first value in sort order (alphabetical for text). Adding up or averaging first names makes no sense: `SUM` and `AVG` are for numbers only."
+  quiz/questions/sb17-q02/options/0:
+    h: "5ddbede908"
+    t: "`COUNT`"
+  quiz/questions/sb17-q02/options/1:
+    h: "49bfa39b46"
+    t: "`SUM`"
+  quiz/questions/sb17-q02/options/2:
+    h: "52425b87cf"
+    t: "`AVG`"
+  quiz/questions/sb17-q02/options/3:
+    h: "f01a3fe1a6"
+    t: "`MAX`"
+  quiz/questions/sb17-q02/options/4:
+    h: "35dc600dd8"
+    t: "`MIN`"
+  quiz/questions/sb17-q02/prompt:
+    h: "eccc99685b"
+    t: "Which aggregate functions accept a text column, such as `first_name`?"
+  quiz/questions/sb17-q03/explanation:
+    h: "90f2e4145e"
+    t: "`COUNT(*)` counts every row, including the one whose score is NULL: 5. `COUNT(score)` counts the non-null values of the column: 4."
+  quiz/questions/sb17-q03/options/0:
+    h: "977445925f"
+    t: "5 and 5"
+  quiz/questions/sb17-q03/options/1:
+    h: "dc31edfe9d"
+    t: "5 and 4"
+  quiz/questions/sb17-q03/options/2:
+    h: "7a7f381218"
+    t: "4 and 4"
+  quiz/questions/sb17-q03/options/3:
+    h: "98c65026d3"
+    t: "4 and 5"
+  quiz/questions/sb17-q03/prompt:
+    h: "5449798809"
+    t: "A `score` column holds 350, 900, 750, 500 and NULL. What are `COUNT(*)` and `COUNT(score)`?"
+  quiz/questions/sb17-q04/explanation:
+    h: "c7793f955d"
+    t: "`AVG` ignores the NULL in both numerator and denominator: 2500 / 4 = 625. You would only get 500 by first replacing the NULL with 0; 2500 is the sum."
+  quiz/questions/sb17-q04/options/0:
+    h: "f83a383c0f"
+    t: "500"
+  quiz/questions/sb17-q04/options/1:
+    h: "44b2920d7e"
+    t: "625"
+  quiz/questions/sb17-q04/options/2:
+    h: "eef19c5430"
+    t: "NULL"
+  quiz/questions/sb17-q04/options/3:
+    h: "a6a0845258"
+    t: "2500"
+  quiz/questions/sb17-q04/prompt:
+    h: "2dbf3226bc"
+    t: "On the same scores (350, 900, 750, 500, NULL), what does `AVG(score)` return?"
+  quiz/questions/sb17-q05/explanation:
+    h: "e47f0b827e"
+    t: "`COUNT` counts, `SUM` adds up, `AVG` averages, `MAX` and `MIN` look for the largest and smallest value, dates included (the most recent date is the largest)."
+  quiz/questions/sb17-q05/extra/right/0:
+    h: "ca91ab11e7"
+    t: "`COUNT(*)`"
+  quiz/questions/sb17-q05/extra/right/1:
+    h: "9b6fc8efd6"
+    t: "`SUM(sales)`"
+  quiz/questions/sb17-q05/extra/right/2:
+    h: "916ddafca2"
+    t: "`AVG(sales)`"
+  quiz/questions/sb17-q05/extra/right/3:
+    h: "ac6a7534dc"
+    t: "`MAX(order_date)`"
+  quiz/questions/sb17-q05/extra/right/4:
+    h: "7f01af4c95"
+    t: "`MIN(sales)`"
+  quiz/questions/sb17-q05/options/0:
+    h: "9764dba2c6"
+    t: "How many orders do we have?"
+  quiz/questions/sb17-q05/options/1:
+    h: "7cf32680d7"
+    t: "What is the total revenue?"
+  quiz/questions/sb17-q05/options/2:
+    h: "ac3bfea2ef"
+    t: "What is the average sale?"
+  quiz/questions/sb17-q05/options/3:
+    h: "6bc9c168ce"
+    t: "Which is the most recent order date?"
+  quiz/questions/sb17-q05/options/4:
+    h: "ab8a531b91"
+    t: "What is the lowest sale?"
+  quiz/questions/sb17-q05/prompt:
+    h: "b5473a5601"
+    t: "Match each business question with the function that answers it."
+  quiz/questions/sb17-q06/explanation:
+    h: "9b84471387"
+    t: "With `GROUP BY country`, the aggregate is computed once per group: one row per country, so 3. Without `GROUP BY`, you would get a single row for the whole table; 5 is the number of customers."
+  quiz/questions/sb17-q06/options/0:
+    h: "356a192b79"
+    t: "1"
+  quiz/questions/sb17-q06/options/1:
+    h: "77de68daec"
+    t: "3"
+  quiz/questions/sb17-q06/options/2:
+    h: "ac3478d69a"
+    t: "5"
+  quiz/questions/sb17-q06/options/3:
+    h: "f1abd67035"
+    t: "15"
+  quiz/questions/sb17-q06/prompt:
+    h: "1d83857edf"
+    t: "The `customers` table holds 5 customers from 3 countries (Germany, USA, UK). How many rows does this query return?
+
+
+      ```sql
+
+      SELECT country, AVG(score) AS avg_score
+
+      FROM customers
+
+      GROUP BY country
+
+      ```"
+  quiz/questions/sb17-q07/explanation:
+    h: "a757e72f29"
+    t: "`MAX` looks for the largest existing value in each group: Germany 500, UK 750, USA 900."
+  quiz/questions/sb17-q07/prompt:
+    h: "e27c00d1c1"
+    t: "Complete the query that gives the highest score per country:
+
+
+      `SELECT country, \\_\\_\\_(score) AS highest_score FROM customers GROUP BY country`"
+  quiz/questions/sb17-q08/explanation:
+    h: "eabd07a95b"
+    t: "On text, `MAX` returns the last value in alphabetical order: Peter. `Georg` would be the `MIN`. Length does not matter, and `MAX` accepts every type."
+  quiz/questions/sb17-q08/options/0:
+    h: "dc009ad5eb"
+    t: "`Peter`"
+  quiz/questions/sb17-q08/options/1:
+    h: "0c40f46b27"
+    t: "`Georg`"
+  quiz/questions/sb17-q08/options/2:
+    h: "2dfe85066f"
+    t: "`Martin`, the longest first name"
+  quiz/questions/sb17-q08/options/3:
+    h: "29f9578e4d"
+    t: "An error, because `MAX` only accepts numbers"
+  quiz/questions/sb17-q08/prompt:
+    h: "ae55eb6629"
+    t: "The first names in `customers` are Maria, John, Georg, Martin and Peter. What does `SELECT MAX(first_name) FROM customers` return?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 4c94307dd5
-    t: This is where you enter the heart of data analysis in SQL.
+    h: "4c94307dd5"
+    t: "This is where you enter the heart of data analysis in SQL."
   title:
-    h: 20b3743686
-    t: Aggregate Functions
+    h: "20b3743686"
+    t: "Aggregate Functions"

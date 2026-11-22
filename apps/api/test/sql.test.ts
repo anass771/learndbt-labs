@@ -13,7 +13,8 @@ describe('SQL practice', () => {
     const { exercises, groups } = sqlPractice();
     assert.ok(groups.every((g) => exercises.some((e) => e.group === g.id)), 'every lab of the chapter has exercises');
     for (const ex of exercises) {
-      const res = runCheck(conn, ex.solution, ex.check);
+      // An exercise that changes the database (check query) runs on a fresh one, as in the browser.
+      const res = runCheck(ex.check ? await practiceDb() : conn, ex.solution, ex.check);
       const r = compareResult(ex, ex.solution, res);
       assert.ok(r.ok, `${ex.id}: ${r.message}`);
       if (res.rows.length > 1) assert.equal(compareResult(ex, ex.solution, { ...res, rows: res.rows.slice(0, -1) }).ok, false, `${ex.id}: a missing row is refused`);

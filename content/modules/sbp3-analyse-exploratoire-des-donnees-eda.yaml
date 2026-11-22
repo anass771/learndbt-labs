@@ -1000,5 +1000,168 @@ lessons:
       - Une capture du rapport de KPI (résultat de `SELECT * FROM gold.report_kpi`).
       - Un court paragraphe « ce que j'ai appris sur les données » : période couverte, pays présents, catégorie dominante, part des clients qui n'ont jamais commandé (avec tes propres chiffres).
       - Un tableau qui associe chaque étape de l'EDA à la technique SQL employée (DISTINCT, MIN/MAX, UNION ALL, GROUP BY, RANK…), pour montrer ta maîtrise des outils.
-quiz: null
+quiz:
+  id: "sbp3-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sbp3-q01"
+      type: "matching"
+      prompt: "Classe chaque colonne de la couche Gold en dimension ou en mesure."
+      options:
+        - "`sales_amount`"
+        - "`customer_key`"
+        - "`country`"
+        - "`quantity`"
+        - "`birthdate`"
+        - "`order_number`"
+      answer:
+        - 1
+        - 0
+        - 0
+        - 1
+        - 0
+        - 0
+      extra:
+        right:
+          - "dimension"
+          - "mesure"
+      explanation: "Le test : la colonne est-elle numérique **et** a-t-il un sens de l'additionner ou d'en faire la moyenne ? Oui pour `sales_amount` et `quantity`. `customer_key` est un nombre, mais additionner des identifiants n'a aucun sens. Une date de naissance n'est pas une mesure (l'âge calculé peut le devenir), et `order_number` devient une mesure seulement à travers un `COUNT`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q02"
+      type: "single"
+      prompt: "Pour compter les commandes dans `gold.fact_sales`, pourquoi écrire `COUNT(DISTINCT order_number)` plutôt que `COUNT(order_number)` ?"
+      options:
+        - "Parce que `COUNT` ne fonctionne pas sur une colonne texte"
+        - "Parce qu'une commande peut contenir plusieurs lignes (plusieurs produits) : sans `DISTINCT`, on compte des lignes de vente"
+        - "Parce que `COUNT` sans `DISTINCT` ignore les `NULL`"
+        - "Pour que la requête soit plus rapide"
+      answer:
+        - 1
+      explanation: "La table de faits a une ligne par produit vendu, pas par commande. `COUNT(order_number)` compte donc des lignes ; `COUNT(DISTINCT order_number)` compte des commandes. `COUNT` accepte tout type de colonne, et les deux formes ignorent les `NULL`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q03"
+      type: "single"
+      prompt: "Quelle vue de métadonnées donne une ligne par colonne, avec sa position, son type et sa nullabilité ?"
+      options:
+        - "`INFORMATION_SCHEMA.TABLES`"
+        - "`INFORMATION_SCHEMA.COLUMNS`"
+        - "`INFORMATION_SCHEMA.SCHEMATA`"
+        - "`sys.extended_properties`"
+      answer:
+        - 1
+      explanation: "`INFORMATION_SCHEMA.COLUMNS` décrit chaque colonne (`ORDINAL_POSITION`, `DATA_TYPE`, `IS_NULLABLE`…). `INFORMATION_SCHEMA.TABLES` ne donne qu'une ligne par table ou vue, avec son schéma et son type. `sys.extended_properties` contient les descriptions ajoutées à la main."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q04"
+      type: "single"
+      prompt: "Tu cherches les colonnes Gold dont le nom se termine par `_key`. Pourquoi `WHERE COLUMN_NAME LIKE '%_key'` peut-il renvoyer trop de colonnes ?"
+      options:
+        - "Parce que `%` ne correspond qu'à un seul caractère"
+        - "Parce que dans `LIKE`, `_` signifie « n'importe quel caractère » : une colonne nommée `monkey` passerait aussi"
+        - "Parce que `LIKE` est sensible à la casse"
+        - "Il ne renvoie jamais trop de colonnes"
+      answer:
+        - 1
+      explanation: "`_` est un joker d'un caractère : `'%_key'` accepte tout nom qui se termine par « un caractère + key ». Pour un vrai tiret bas, on l'échappe : `LIKE '%\\_key' ESCAPE '\\'` (ou `'%[_]key'` en SQL Server). C'est `%` qui correspond à une suite quelconque de caractères."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q05"
+      type: "ordering"
+      prompt: "Range les niveaux de la dimension produit du plus général au plus détaillé."
+      options:
+        - "`product_name`"
+        - "`category`"
+        - "`subcategory`"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "Les produits sont organisés en trois niveaux : la catégorie, puis la sous-catégorie, puis le produit. Chaque niveau détaille le précédent : c'est la granularité qu'on fait apparaître en combinant ces dimensions dans un `SELECT DISTINCT … ORDER BY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q06"
+      type: "fill"
+      prompt: "Pour trouver les bornes de la période des ventes, on écrit `SELECT \\_\\_\\_(order_date) AS first_order, \\_\\_\\_(order_date) AS last_order FROM gold.fact_sales;`."
+      answer: []
+      extra:
+        blanks:
+          - - "MIN"
+            - "min"
+          - - "MAX"
+            - "max"
+      explanation: "Explorer une date, c'est trouver ses deux bornes avec `MIN` et `MAX`, puis mesurer l'écart avec `DATEDIFF(unité, MIN(…), MAX(…))`. Cela révèle par exemple une année incomplète avant de comparer deux années."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q07"
+      type: "multiple"
+      prompt: "Le rapport de KPI empile plusieurs requêtes d'une ligne avec `UNION ALL`. Quelles affirmations sont vraies ?"
+      options:
+        - "Chaque requête doit avoir le même nombre de colonnes, ici deux : le nom de l'indicateur et sa valeur"
+        - "Les noms de colonnes du résultat viennent de la première requête"
+        - "`UNION ALL` supprime les lignes en double entre les indicateurs"
+        - "Chaque requête doit avoir un `GROUP BY`"
+      answer:
+        - 0
+        - 1
+      explanation: "Les requêtes empilées doivent avoir le même nombre de colonnes, de types compatibles, et le résultat prend les noms de la première. `UNION ALL` garde tout (c'est `UNION` qui dédoublonne). Un KPI global s'agrège **sans** `GROUP BY` : c'est le chiffre le plus global possible."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q08"
+      type: "single"
+      prompt: "Dans SQL Server, `total_sales` et `total_orders` sont deux entiers (par exemple 380 et 7). Que renvoie `SELECT total_sales / total_orders` pour le panier moyen ?"
+      options:
+        - "`54.29`"
+        - "`54`, car la division de deux entiers est tronquée"
+        - "`55`, car le résultat est arrondi"
+        - "Une erreur de type"
+      answer:
+        - 1
+      explanation: "Entre deux entiers, SQL Server fait une division entière : 380 / 7 donne 54, la partie décimale est perdue (pas arrondie). Pour garder les décimales, multiplie par `1.0` ou convertis avec `CAST(… AS DECIMAL(10,2))`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q09"
+      type: "matching"
+      prompt: "Sur les scores 90, 80, 80, 70 triés par ordre décroissant, quelle fonction donne quels rangs ?"
+      options:
+        - "`ROW_NUMBER()`"
+        - "`RANK()`"
+        - "`DENSE_RANK()`"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "1, 2, 3, 4"
+          - "1, 2, 2, 4"
+          - "1, 2, 2, 3"
+      explanation: "`ROW_NUMBER` donne des rangs tous différents, attribués arbitrairement entre ex æquo. `RANK` donne le même rang aux ex æquo puis laisse un « trou ». `DENSE_RANK` donne le même rang sans trou : c'est pourquoi « les 3 derniers » avec `DENSE_RANK` peuvent contenir beaucoup plus de 3 lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp3-q10"
+      type: "single"
+      prompt: "Tu veux le produit le plus vendu **de chaque catégorie**. Quelle technique convient ?"
+      options:
+        - "`SELECT TOP 1 … ORDER BY total_sales DESC`"
+        - "`ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_sales DESC)` puis garder le rang 1"
+        - "`RANK() OVER (ORDER BY total_sales DESC)` puis garder le rang 1"
+        - "`GROUP BY category` avec `MAX(product_name)`"
+      answer:
+        - 1
+      explanation: "C'est un classement « par groupe » : `PARTITION BY category` fait repartir le rang de 1 dans chaque catégorie. `TOP 1` et un `RANK` sans partition ne donnent qu'un classement global (un seul produit au total). `MAX(product_name)` renvoie le dernier nom par ordre alphabétique, pas le plus vendu."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

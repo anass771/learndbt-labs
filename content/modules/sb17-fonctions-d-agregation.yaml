@@ -243,5 +243,149 @@ lessons:
       6. **Que change l'ajout de** `GROUP BY customer_id` **à une requête d'agrégats ?** Réponse : au lieu d'une seule ligne de totaux pour toute la table, on obtient une ligne par client, avec les agrégats calculés sur ses seules commandes.
       7. **Une table contient les scores 350, 900, 750, 500 et NULL. Que valent** `COUNT(*)`**,** `COUNT(score)` **et** `AVG(score)` **?** Réponse : 5, 4 et 625 (2500 / 4), car le NULL est ignoré par `COUNT(score)` et `AVG`.
       8. **Écris la requête qui donne, par pays, le score le plus élevé des clients.** Réponse : `SELECT country, MAX(score) AS highest_score FROM customers GROUP BY country;` (Germany 500, UK 750, USA 900).
-quiz: null
+quiz:
+  id: "sb17-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb17-q01"
+      type: "single"
+      prompt: "La table `orders` contient 4 commandes. Que renvoie `SELECT COUNT(*) FROM orders` ?"
+      options:
+        - "4, car `COUNT(*)` compte les lignes sans regarder leur contenu"
+        - "80, la somme des ventes"
+        - "4 lignes contenant chacune 1"
+        - "Le nombre de valeurs distinctes de `order_id`"
+      answer:
+        - 0
+      explanation: "Une fonction d'agrégation résume plusieurs lignes en une seule valeur : `COUNT(*)` renvoie une seule ligne, 4. Il ne regarde ni les ventes (c'est `SUM` qui donnerait 80) ni les valeurs distinctes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q02"
+      type: "multiple"
+      prompt: "Quelles fonctions d'agrégation acceptent une colonne de texte, comme `first_name` ?"
+      options:
+        - "`COUNT`"
+        - "`SUM`"
+        - "`AVG`"
+        - "`MAX`"
+        - "`MIN`"
+      answer:
+        - 0
+        - 3
+        - 4
+      explanation: "On peut compter n'importe quoi, et `MAX`/`MIN` cherchent la dernière ou la première valeur dans l'ordre de tri (alphabétique pour du texte). Additionner ou faire la moyenne de prénoms n'a pas de sens : `SUM` et `AVG` sont réservés aux nombres."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q03"
+      type: "single"
+      prompt: "Une colonne `score` contient 350, 900, 750, 500 et NULL. Que valent `COUNT(*)` et `COUNT(score)` ?"
+      options:
+        - "5 et 5"
+        - "5 et 4"
+        - "4 et 4"
+        - "4 et 5"
+      answer:
+        - 1
+      explanation: "`COUNT(*)` compte toutes les lignes, y compris celle dont le score est NULL : 5. `COUNT(score)` compte les valeurs non nulles de la colonne : 4."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q04"
+      type: "single"
+      prompt: "Sur ces mêmes scores (350, 900, 750, 500, NULL), que renvoie `AVG(score)` ?"
+      options:
+        - "500"
+        - "625"
+        - "NULL"
+        - "2500"
+      answer:
+        - 1
+      explanation: "`AVG` ignore le NULL au numérateur comme au dénominateur : 2500 / 4 = 625. On obtiendrait 500 seulement en remplaçant d'abord le NULL par 0 ; 2500 est la somme."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q05"
+      type: "matching"
+      prompt: "Associe chaque question sur l'activité à la fonction qui y répond."
+      options:
+        - "Combien de commandes avons-nous ?"
+        - "Quel est le chiffre d'affaires total ?"
+        - "Quelle est la vente moyenne ?"
+        - "Quelle est la commande la plus récente ?"
+        - "Quelle est la plus faible vente ?"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+      extra:
+        right:
+          - "`COUNT(*)`"
+          - "`SUM(sales)`"
+          - "`AVG(sales)`"
+          - "`MAX(order_date)`"
+          - "`MIN(sales)`"
+      explanation: "`COUNT` compte, `SUM` additionne, `AVG` fait la moyenne, `MAX` et `MIN` cherchent la plus grande et la plus petite valeur, y compris sur des dates (la plus récente est la plus grande)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q06"
+      type: "single"
+      prompt: "La table `customers` contient 5 clients de 3 pays (Germany, USA, UK). Combien de lignes renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT country, AVG(score) AS avg_score
+
+        FROM customers
+
+        GROUP BY country
+
+        ```"
+      options:
+        - "1"
+        - "3"
+        - "5"
+        - "15"
+      answer:
+        - 1
+      explanation: "Avec `GROUP BY country`, l'agrégat est calculé une fois par groupe : une ligne par pays, donc 3. Sans `GROUP BY`, on aurait une seule ligne pour toute la table ; 5 serait le nombre de clients."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q07"
+      type: "fill"
+      prompt: "Complète la requête qui donne, par pays, le score le plus élevé :
+
+
+        `SELECT country, \\_\\_\\_(score) AS highest_score FROM customers GROUP BY country`"
+      answer: []
+      extra:
+        blanks:
+          - - "MAX"
+            - "max"
+            - "Max"
+      explanation: "`MAX` cherche la plus grande valeur parmi celles qui existent dans chaque groupe : Germany 500, UK 750, USA 900."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb17-q08"
+      type: "single"
+      prompt: "Les prénoms de `customers` sont Maria, John, Georg, Martin et Peter. Que renvoie `SELECT MAX(first_name) FROM customers` ?"
+      options:
+        - "`Peter`"
+        - "`Georg`"
+        - "`Martin`, le prénom le plus long"
+        - "Une erreur, car `MAX` n'accepte que des nombres"
+      answer:
+        - 0
+      explanation: "Sur du texte, `MAX` renvoie la dernière valeur dans l'ordre alphabétique : Peter. `Georg` serait le `MIN`. La longueur ne compte pas, et `MAX` accepte tous les types."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

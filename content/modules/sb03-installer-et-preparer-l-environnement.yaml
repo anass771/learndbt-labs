@@ -445,5 +445,175 @@ lessons:
       8. **Combien de tables contient** `SalesDB`**, et dans quel schéma sont-elles ?** Réponse : cinq (`Customers`, `Employees`, `Products`, `Orders`, `OrdersArchive`), dans le schéma `Sales`.
       9. **Décris les étapes pour restaurer un fichier** `.bak`**.** Réponse : copier le fichier dans le dossier `Backup` de SQL Server ; clic droit sur **Databases** &gt; **Restore Database** ; choisir **Device** ; bouton **…** ; **Add** ; sélectionner le fichier ; valider par **OK** trois fois ; actualiser.
       10. **Que se passe-t-il si tu relances le script** `init-sqlserver-mydatabase.sql` **après avoir modifié des données ?** Réponse : le script supprime la base puis la recrée ; tes modifications sont perdues et les données d'origine sont rétablies.
-quiz: null
+quiz:
+  id: "sb03-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb03-q01"
+      type: "matching"
+      prompt: "L'environnement du cours tient en trois éléments. Associe chacun à ce qu'on installe."
+      options:
+        - "Le serveur (stocke les bases, exécute les requêtes)"
+        - "Le client (on y écrit les requêtes, on y lit les résultats)"
+        - "Les données (les bases d'exercice)"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "SQL Server Express"
+          - "SQL Server Management Studio (SSMS)"
+          - "`MyDatabase` et `SalesDB`"
+      explanation: "SQL Server Express est le SGBD qui tourne en arrière-plan ; SSMS n'est qu'une interface qui lui envoie tes requêtes ; les deux bases sont créées ensuite à partir des scripts. Sans serveur, SSMS n'a rien à quoi se connecter."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q02"
+      type: "matching"
+      prompt: "Associe chaque dossier des supports du cours à son contenu."
+      options:
+        - "`00_setup`"
+        - "`01_datasets`"
+        - "`02_docs`"
+        - "`03_scripts`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "Le guide d'installation en PDF (et le démarrage Docker pour Mac)"
+          - "Les données : scripts et sauvegardes des bases d'exercice"
+          - "Les diapositives et schémas du cours, en PDF"
+          - "Tout le code SQL écrit pendant le cours, un fichier par chapitre"
+      explanation: "`00_setup` aide à installer, `01_datasets` sert à créer les bases, `02_docs` contient les notes visuelles, `03_scripts` permet de rejouer les requêtes sans les retaper."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q03"
+      type: "multiple"
+      prompt: "Quels réglages de la fenêtre de connexion de SSMS sont ceux du cours ? (plusieurs réponses)"
+      options:
+        - "Server type : **Database Engine**"
+        - "Server name : `NOM-DU-PC\\SQLEXPRESS`"
+        - "Authentication : **Windows Authentication**"
+        - "Case **Trust server certificate** cochée"
+        - "Server type : **Reporting Services**"
+        - "Server name : `MyDatabase`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      explanation: "On se connecte au moteur de base de données (*Database Engine*), sur le serveur `NOM-DU-PC\\SQLEXPRESS`, avec sa session Windows, et en cochant *Trust server certificate* pour éviter l'erreur de certificat. `MyDatabase` est une base, pas un serveur : on la choisit après la connexion."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q04"
+      type: "single"
+      prompt: "Tu as exécuté `init-sqlserver-mydatabase.sql` sans erreur, mais `MyDatabase` n'apparaît pas dans l'Explorateur d'objets. Que fais-tu ?"
+      options:
+        - "Clic droit sur **Databases**, puis **Refresh**"
+        - "Relancer le script jusqu'à ce que la base apparaisse"
+        - "Réinstaller SQL Server Express"
+        - "Restaurer `MyDatabase.bak`, car le script a forcément échoué"
+      answer:
+        - 0
+      explanation: "L'Explorateur d'objets ne s'actualise pas tout seul : la base existe déjà, il faut seulement rafraîchir l'affichage. Relancer le script ne sert à rien (et effacerait d'éventuelles modifications)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q05"
+      type: "ordering"
+      prompt: "Remets dans l'ordre ce que fait le script `init-sqlserver-mydatabase.sql`."
+      options:
+        - "Créer les tables `customers` et `orders` (`CREATE TABLE`)"
+        - "Supprimer `MyDatabase` si elle existe déjà"
+        - "Insérer les lignes (`INSERT`)"
+        - "Créer la base (`CREATE DATABASE`) et s'y placer (`USE`)"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "Le script repart d'un état propre (suppression), crée la base et s'y place, crée les tables (DDL) puis les remplit (DML). On ne peut pas insérer des lignes dans une table qui n'existe pas encore."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q06"
+      type: "single"
+      prompt: "Tu as modifié des données dans `MyDatabase`, puis tu relances `init-sqlserver-mydatabase.sql`. Que se passe-t-il ?"
+      options:
+        - "La base est supprimée puis recréée : tes modifications sont perdues et les données d'origine reviennent"
+        - "Le script échoue, car la base existe déjà"
+        - "Le script ajoute une seconde copie des lignes à côté de tes modifications"
+        - "Rien ne change, car le script ne touche pas à une base existante"
+      answer:
+        - 0
+      explanation: "La première étape du script supprime `MyDatabase` si elle existe : il n'échoue donc pas, il repart de zéro. C'est pratique après une erreur, mais à ne pas faire par mégarde."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q07"
+      type: "single"
+      prompt: "**Select Top 1000 Rows** a écrit pour toi `SELECT TOP (1000) id, first_name, country, score FROM MyDatabase.dbo.customers`. Que désigne `dbo` ?"
+      options:
+        - "Le schéma par défaut de SQL Server"
+        - "Le nom du serveur"
+        - "Une colonne cachée de la table"
+        - "Le nom de ton utilisateur Windows"
+      answer:
+        - 0
+      explanation: "On retrouve la hiérarchie du chapitre 2 : base `MyDatabase`, schéma `dbo`, table `customers`. `dbo` est le schéma utilisé quand on n'en crée pas d'autre ; les tables de SalesDB, elles, sont dans le schéma `Sales`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q08"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les étapes pour restaurer un fichier `.bak`."
+      options:
+        - "Cocher **Device** dans la partie Source"
+        - "Copier le fichier dans le dossier `Backup` de SQL Server"
+        - "Cliquer sur **…** puis **Add** et sélectionner le fichier"
+        - "Clic droit sur **Databases** > **Restore Database**"
+        - "Valider par **OK** et actualiser"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+        - 4
+      explanation: "Le fichier doit d'abord être dans le dossier `Backup`, sinon SQL Server ne peut pas le lire. Ensuite : Restore Database, source *Device* (on importe depuis un fichier), bouton **…** et **Add**, puis validation."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q09"
+      type: "single"
+      prompt: "Dans la fenêtre de restauration, ton fichier `SalesDB.bak` est invisible, ou tu obtiens « Access is denied ». Quelle est la cause la plus probable ?"
+      options:
+        - "Le fichier est resté dans le dossier Téléchargements, que SQL Server n'a pas le droit de lire"
+        - "Le service SQL Server n'est pas démarré"
+        - "Tu as lancé un script MySQL dans SSMS"
+        - "La case *Trust server certificate* n'est pas cochée"
+      answer:
+        - 0
+      explanation: "Il faut copier le `.bak` dans le dossier `Backup` du serveur. Un service arrêté donnerait l'erreur 26 dès la connexion, et un certificat non approuvé empêcherait aussi de se connecter : tu n'arriverais même pas à la fenêtre de restauration."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb03-q10"
+      type: "fill"
+      prompt: "Pour connaître le nom de ton PC et de ton utilisateur Windows, ouvre l'invite de commandes (`cmd`) et tape \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "whoami"
+            - "WHOAMI"
+      explanation: "`whoami` répond sous la forme `nom-du-pc\\utilisateur` : c'est exactement ce que SSMS affiche dans le champ *User name*, et la partie `nom-du-pc` sert à écrire le nom du serveur `NOM-DU-PC\\SQLEXPRESS`."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

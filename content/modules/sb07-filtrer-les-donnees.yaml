@@ -603,5 +603,234 @@ lessons:
       8. **Quels clients renvoie** `WHERE country NOT IN ('USA')` **?** Réponse : Maria, Georg et Martin.
       9. **Écris le motif qui trouve les prénoms contenant la lettre « a », puis celui qui trouve les prénoms dont la deuxième lettre est « e ».** Réponse : `LIKE '%a%'` renvoie Maria et Martin ; `LIKE '_e%'` renvoie Georg et Peter.
       10. **Pourquoi** `WHERE first_name LIKE 'Mar'` **ne renvoie-t-il aucune ligne alors que Maria et Martin existent ?** Réponse : sans joker, le motif doit correspondre au texte entier, comme une égalité. Il faut écrire `'Mar%'` pour dire « commence par Mar ».
-quiz: null
+quiz:
+  id: "sb07-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb07-q01"
+      type: "single"
+      prompt: "Sur la table `customers` (Maria 350, John 900, Georg 750, Martin 500, Peter 0), quels clients renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers
+
+        WHERE score >= 750
+
+        ```"
+      options:
+        - "John et Georg"
+        - "John seulement"
+        - "John, Georg et Martin"
+        - "Maria, Martin et Peter"
+      answer:
+        - 0
+      explanation: "`>=` inclut la borne : Georg, avec exactement 750, est gardé, comme John (900). « John seulement » serait le résultat de `score > 750`, qui exclut l'égalité."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q02"
+      type: "single"
+      prompt: "Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers
+
+        WHERE country = 'USA' AND score > 500
+
+        ```"
+      options:
+        - "John seulement"
+        - "John et Peter"
+        - "John, Georg et Peter"
+        - "Aucune ligne"
+      answer:
+        - 0
+      explanation: "Avec `AND`, les deux conditions doivent être vraies. Peter est américain mais a 0 point, Georg a 750 points mais est britannique : seul John remplit les deux. « John, Georg et Peter » est le résultat de la même requête avec `OR`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q03"
+      type: "single"
+      prompt: "Quels clients renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers
+
+        WHERE country = 'Germany' OR country = 'USA' AND score > 500
+
+        ```"
+      options:
+        - "Maria, John et Martin"
+        - "John seulement"
+        - "Maria, John, Martin et Peter"
+        - "Aucun client"
+      answer:
+        - 0
+      explanation: "SQL évalue `AND` avant `OR` : la condition se lit `country = 'Germany' OR (country = 'USA' AND score > 500)`. On garde donc tous les Allemands (Maria, Martin) et les Américains au-dessus de 500 (John). Pour obtenir « John seulement », il faudrait des parenthèses : `(country = 'Germany' OR country = 'USA') AND score > 500`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q04"
+      type: "multiple"
+      prompt: "Quelles conditions renvoient exactement les mêmes lignes que `score BETWEEN 100 AND 500` ?"
+      options:
+        - "`score >= 100 AND score <= 500`"
+        - "`score > 100 AND score < 500`"
+        - "`NOT (score < 100 OR score > 500)`"
+        - "`score BETWEEN 500 AND 100`"
+      answer:
+        - 0
+        - 2
+      explanation: "`BETWEEN` inclut ses deux bornes : il équivaut à `>= 100 AND <= 500`. La 3e condition dit « ni sous 100, ni au-dessus de 500 », ce qui revient au même. Avec `>` et `<`, Martin (500) serait perdu ; et des bornes inversées donnent un résultat vide."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q05"
+      type: "matching"
+      prompt: "Associe chaque motif `LIKE` à sa signification."
+      options:
+        - "`'M%'`"
+        - "`'%n'`"
+        - "`'%r%'`"
+        - "`'__r%'`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "commence par M"
+          - "se termine par n"
+          - "contient un r, à n'importe quelle position"
+          - "a un r en troisième position"
+      explanation: "Tout dépend de la position des jokers : `%` remplace n'importe quelle suite (même vide), `_` exactement un caractère. Deux `_` puis un r imposent le r en 3e position."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q06"
+      type: "fill"
+      prompt: "Complète pour remplacer `country = 'Germany' OR country = 'USA'` par une écriture plus courte :
+
+
+        ```sql
+
+        WHERE country \\_\\_\\_ ('Germany', 'USA')
+
+        ```"
+      answer: []
+      extra:
+        blanks:
+          - - "IN"
+            - "in"
+      explanation: "Plusieurs égalités sur la même colonne reliées par `OR` se remplacent par `IN` suivi de la liste des valeurs. La liste s'allonge simplement d'une valeur quand il faut en ajouter une."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q07"
+      type: "single"
+      prompt: "Pourquoi cette requête ne renvoie-t-elle aucune ligne, alors que Maria et Martin existent ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers
+
+        WHERE first_name LIKE 'Mar'
+
+        ```"
+      options:
+        - "Sans joker, le motif doit correspondre au texte entier ; il faut écrire `'Mar%'`"
+        - "`LIKE` ne fonctionne qu'avec des nombres"
+        - "Il faut des guillemets doubles autour du motif"
+        - "`LIKE` exige toujours un `_` dans le motif"
+      answer:
+        - 0
+      explanation: "Un motif sans `%` ni `_` se comporte comme une égalité : seul le texte exact « Mar » conviendrait. Avec `'Mar%'`, on dit « commence par Mar, puis n'importe quoi »."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q08"
+      type: "single"
+      prompt: "Que se passe-t-il avec `WHERE score BETWEEN 500 AND 100` ?"
+      options:
+        - "La requête s'exécute et renvoie un résultat vide"
+        - "SQL inverse les bornes et renvoie Maria et Martin"
+        - "La requête provoque une erreur de syntaxe"
+        - "La requête renvoie tous les clients"
+      answer:
+        - 0
+      explanation: "Aucun message d'erreur : SQL cherche des valeurs à la fois `>= 500` et `<= 100`, ce qui est impossible. La petite borne doit toujours venir en premier. SQL ne corrige pas l'ordre à ta place."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q09"
+      type: "single"
+      prompt: "Que renvoie `WHERE country NOT IN ('Germany', 'USA')` sur la table `customers` ?"
+      options:
+        - "Georg seulement"
+        - "Maria, John, Martin et Peter"
+        - "Aucune ligne"
+        - "Une erreur : `NOT` ne se combine pas avec `IN`"
+      answer:
+        - 0
+      explanation: "`NOT IN` garde les lignes dont la valeur est absente de la liste : seul Georg (UK) est dans ce cas. Les quatre autres clients sont le résultat de `IN`, sans `NOT`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q10"
+      type: "matching"
+      prompt: "Associe chaque opérateur à sa famille."
+      options:
+        - "`>=`"
+        - "`OR`"
+        - "`BETWEEN`"
+        - "`IN`"
+        - "`LIKE`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+      extra:
+        right:
+          - "comparaison"
+          - "logique"
+          - "intervalle"
+          - "appartenance"
+          - "recherche"
+      explanation: "Comparaison : confronter deux valeurs. Logique : assembler ou inverser des conditions. Intervalle : une valeur entre deux bornes. Appartenance : une valeur dans une liste. Recherche : un motif dans un texte."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb07-q11"
+      type: "single"
+      prompt: "Une cliente Anna a un score `NULL`. Est-elle renvoyée par `WHERE score <> 0` ?"
+      options:
+        - "Non : comparer `NULL` ne donne ni vrai ni faux, et le `WHERE` ne garde que le vrai"
+        - "Oui, puisque `NULL` est différent de 0"
+        - "Oui, car `NULL` vaut 0"
+        - "La requête provoque une erreur"
+      answer:
+        - 0
+      explanation: "Une valeur inconnue n'est retenue par aucun des six opérateurs de comparaison. Pour trouver les valeurs manquantes, on utilise `IS NULL`."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

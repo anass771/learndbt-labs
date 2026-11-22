@@ -185,5 +185,140 @@ lessons:
       5. **Écris une requête qui liste toutes les colonnes de la table** `Orders` **avec leur type.** Réponse : `SELECT COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Orders';`
       6. **Où trouve-t-on les tables temporaires dans SSMS ?** Réponse : dans System Databases → tempdb → Temporary Tables, et non dans la base utilisateur.
       7. **Que fait le moteur en premier quand il reçoit un** `SELECT` **?** Réponse : il vérifie si les données sont dans le cache ; à défaut, il les lit sur le disque.
-quiz: null
+quiz:
+  id: "sb22-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb22-q01"
+      type: "multiple"
+      prompt: "Dans un vrai projet, de nombreux profils écrivent chacun leurs propres requêtes sur la même base. Quels défis le cours cite-t-il ?"
+      options:
+        - "La redondance : la même logique réécrite encore et encore, parfois de façon fausse"
+        - "La sécurité : tout le monde accède directement aux tables physiques"
+        - "Le manque de données : la base ne contient pas assez de lignes"
+        - "Le stress de la base : de grosses requêtes en continu peuvent la faire tomber"
+        - "L'impossibilité d'écrire des jointures"
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "Le cours liste six défis : redondance, performance, complexité, maintenance difficile, stress de la base et sécurité. Le volume de données n'est pas le problème (au contraire), et les jointures sont possibles : elles sont simplement réécrites par tout le monde."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q02"
+      type: "single"
+      prompt: "Laquelle de ces techniques ne fait PAS partie des cinq techniques avancées présentées par le cours ?"
+      options:
+        - "Les CTE"
+        - "Les vues"
+        - "Les index"
+        - "Les CTAS"
+      answer:
+        - 2
+      explanation: "Les cinq techniques sont : sous-requêtes, CTE, vues, tables temporaires et CTAS (Create Table As Select). Les index servent aux performances, mais ils ne font pas partie de cette liste."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q03"
+      type: "matching"
+      prompt: "Associe chaque zone du disque à ce qu'elle contient."
+      options:
+        - "Données utilisateur"
+        - "Catalogue système"
+        - "Données temporaires"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "les lignes de `Sales.Orders`, `Sales.Customers`…"
+          - "les métadonnées : noms des tables, colonnes, types…"
+          - "un espace de travail de courte durée (`tempdb`)"
+      explanation: "Les données utilisateur sont le contenu métier des tables ; le catalogue système décrit la base elle-même (des données sur les données) ; les données temporaires servent aux tâches courtes (tri, tables temporaires dans `tempdb`) et sont nettoyées ensuite."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q04"
+      type: "single"
+      prompt: "Quelle affirmation sur le cache et le disque est exacte ?"
+      options:
+        - "Le cache est rapide mais temporaire et limité ; le disque est lent mais permanent et de grande capacité"
+        - "Le disque est rapide et temporaire ; le cache est lent et permanent"
+        - "Le cache et le disque sont aussi rapides l'un que l'autre, seule leur taille change"
+        - "Le cache garde les données même après l'arrêt du serveur"
+      answer:
+        - 0
+      explanation: "Le cache joue le rôle de la RAM (mémoire à court terme, très rapide, limitée aux données les plus utilisées) ; le disque celui du disque dur (mémoire à long terme, lente, grande, qui survit à l'arrêt). C'est un compromis entre vitesse, volume et durée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q05"
+      type: "single"
+      prompt: "Sur une base `SalesDB` fraîchement créée, que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT DISTINCT TABLE_NAME
+
+        FROM INFORMATION_SCHEMA.COLUMNS
+
+        ```"
+      options:
+        - "Une ligne par colonne de chaque table"
+        - "Une ligne par table : `Customers`, `Employees`, `Orders`, `OrdersArchive`, `Products`"
+        - "Le contenu de toutes les tables"
+        - "Une erreur, car `INFORMATION_SCHEMA` n'est pas visible dans l'explorateur d'objets"
+      answer:
+        - 1
+      explanation: "`INFORMATION_SCHEMA.COLUMNS` contient une ligne par colonne ; le `DISTINCT` sur le nom de table ne garde qu'une ligne par table, ce qui donne l'inventaire des cinq tables. Ce schéma système est caché dans l'explorateur, mais il s'interroge normalement. Il ne contient que des métadonnées, jamais les données des tables."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q06"
+      type: "ordering"
+      prompt: "Remets dans l'ordre ce qui se passe quand on exécute `SELECT * FROM Sales.Orders` et que les données ne sont pas en cache."
+      options:
+        - "Le moteur cherche les données sur le disque, dans la zone des données utilisateur"
+        - "Le client envoie la requête au serveur, où le moteur la prend en charge"
+        - "Le résultat est renvoyé au client, qui l'affiche"
+        - "Le moteur regarde d'abord si les données sont dans le cache"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "La requête part du client vers le moteur ; celui-ci tente d'abord le cache (rapide). Comme les données n'y sont pas, il les lit sur le disque (zone des données utilisateur), exécute la requête et renvoie le résultat au client."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q07"
+      type: "fill"
+      prompt: "Les métadonnées du catalogue système se consultent avec des requêtes sur le schéma système caché \\_\\_\\_ (par exemple sa vue `COLUMNS`)."
+      answer: []
+      extra:
+        blanks:
+          - - "INFORMATION_SCHEMA"
+            - "information_schema"
+      explanation: "`INFORMATION_SCHEMA` expose des vues prêtes à l'emploi (`TABLES`, `COLUMNS`, `VIEWS`…) qui décrivent la structure de la base."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb22-q08"
+      type: "single"
+      prompt: "Lequel de ces éléments est une métadonnée ?"
+      options:
+        - "Le score 350 du client Jossef"
+        - "Le fait que la colonne `Score` de `Customers` accepte `NULL`"
+        - "La date de la commande 1, le 2025-01-01"
+        - "Le total des ventes de la table `Orders`"
+      answer:
+        - 1
+      explanation: "Une métadonnée est une donnée sur les données : elle décrit la structure (nom, type, longueur, caractère obligatoire d'une colonne). Le score de Jossef, la date d'une commande ou un total calculé sont des données utilisateur."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

@@ -1,35 +1,35 @@
 # Translation of sb10 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb10
-from: fr
-to: en
+doc: "sb10"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: 1cd85b6d47
-    t: 10.1 Combining rows rather than columns
+    h: "1cd85b6d47"
+    t: "10.1 Combining rows rather than columns"
   intro/objectives/1:
-    h: bd3eb9b804
-    t: 10.2 The rules of set operators
+    h: "bd3eb9b804"
+    t: "10.2 The rules of set operators"
   intro/objectives/2:
-    h: 8fe71f6259
-    t: '10.3 UNION: combine everything, without duplicates'
+    h: "8fe71f6259"
+    t: "10.3 UNION: combine everything, without duplicates"
   intro/objectives/3:
-    h: 58413a8a66
-    t: '10.4 UNION ALL: combine everything, duplicates included'
+    h: "58413a8a66"
+    t: "10.4 UNION ALL: combine everything, duplicates included"
   intro/objectives/4:
-    h: 9d5ddba254
-    t: '10.5 EXCEPT: what is in the first query and not in the second'
+    h: "9d5ddba254"
+    t: "10.5 EXCEPT: what is in the first query and not in the second"
   intro/objectives/5:
-    h: 7c02f5b281
-    t: '10.6 INTERSECT: the common rows'
+    h: "7c02f5b281"
+    t: "10.6 INTERSECT: the common rows"
   intro/objectives/6:
-    h: f3b50bc813
-    t: 10.7 Use cases in projects
+    h: "f3b50bc813"
+    t: "10.7 Use cases in projects"
   intro/objectives/7:
-    h: 253f982c7c
-    t: 10.8 Summary
+    h: "253f982c7c"
+    t: "10.8 Summary"
   lessons/sb10-s01/body:
-    h: 323f8c0671
-    t: 'When you want to bring together the data of two tables, there are two main families of tools. **Joins** (previous chapter) put the tables *side by side*: the result gets wider, because you add columns, and you need a key column to know which row of A goes with which row of B. **Set operators** do the opposite: they stack the results *on top of each other*. The result gets longer (you add rows), no key is needed, but both queries must produce columns of the same shape.
+    h: "323f8c0671"
+    t: "When you want to bring together the data of two tables, there are two main families of tools. **Joins** (previous chapter) put the tables *side by side*: the result gets wider, because you add columns, and you need a key column to know which row of A goes with which row of B. **Set operators** do the opposite: they stack the results *on top of each other*. The result gets longer (you add rows), no key is needed, but both queries must produce columns of the same shape.
 
 
       SQL offers four operators of this kind: `UNION`, `UNION ALL`, `EXCEPT` (called `MINUS` in Oracle) and `INTERSECT`.
@@ -64,28 +64,215 @@ units:
       ```
 
 
-      ![Anatomie d''une requête ensembliste.](/bootcamp/figs/int-028.png)
+      ![Anatomie d'une requête ensembliste.](/bootcamp/figs/int-028.png)
 
 
-      *Anatomy of a set query.*'
+      *Anatomy of a set query.*"
   lessons/sb10-s01/title:
-    h: 1cd85b6d47
-    t: 10.1 Combining rows rather than columns
+    h: "1cd85b6d47"
+    t: "10.1 Combining rows rather than columns"
   lessons/sb10-s02/body:
-    h: c4a57b76c7
-    t: "Whichever operator you choose, the same rules apply. The demonstrations use `SalesDB`, and in particular two small tables of five rows each:\n\n| Sales.Customers (excerpt) |   | Sales.Employees (excerpt) |   |   |   |   |\n| --- | --- | --- | --- | --- | --- | --- |\n| CustomerID | FirstName | LastName |   | EmployeeID | FirstName | LastName |\n| 1 | Jossef | Goldberg | 1 | Frank | Lee |   |\n| 2 | Kevin | Brown | 2 | Kevin | Brown |   |\n| 3 | Mary | NULL | 3 | Mary | NULL |   |\n| 4 | Mark | Schwarz | 4 | Michael | Ray |   |\n| 5 | Anna | Adams | 5 | Carol | Baker |   |\n\nThe identifiers are `INT`; first and last names are `VARCHAR(50)` in both tables. You can already see that two people, Kevin Brown and Mary (with no last name), appear in both tables: they will be useful for understanding duplicates.\n\n## Rule 1: allowed clauses and ORDER BY\n\nEach query taking part in the operation is a full query in its own right: it can contain `WHERE`, `JOIN`s, a `GROUP BY`, a `HAVING`… as complex as you like. Set operators can also be used anywhere a query is expected (in a subquery, a CTE, a view…). The only exception is `ORDER BY`: you can write it **only once, at the very end**, and it then sorts the combined result. Putting an `ORDER BY` in the first query causes a syntax error.\n\n## Rule 2: same number of columns\n\n**Task.** Combine the first and last names of customers and employees.\n\n```sql run\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT FirstName, LastName FROM Sales.Employees\n```\n\nTwo columns on each side: the query works. Now let's add a third column on one side only:\n\n```sql\nSELECT FirstName, LastName, Country\nFROM Sales.Customers\nUNION\nSELECT FirstName, LastName\nFROM Sales.Employees;\n```\n\nSQL Server refuses to run it: all queries combined with `UNION`, `INTERSECT` or `EXCEPT` must have the same number of expressions in their select list. To fix it, you remove the extra column (or add an equivalent one to the other query).\n\n## Rule 3: compatible data types\n\nHaving the same number of columns is not enough: column 1 of the first query must have a type compatible with column 1 of the second, and so on. With first name/last name, everything is `VARCHAR` on both sides, so all is well. Let's replace the customer's first name with their identifier:\n\n```sql run\nSELECT CustomerID, LastName FROM Sales.Customers   -- INT, VARCHAR\nUNION\nSELECT FirstName, LastName  FROM Sales.Employees  -- VARCHAR, VARCHAR\n```\n\nError: SQL Server says it cannot convert the value `'Frank'` to `int`. It is indeed trying to bring the first column of the second query to the `INT` type, which is impossible for text. The second column causes no problem. Two possible fixes: go back to `FirstName` in the first query, or select `EmployeeID` (an `INT`) in the second.\n\n## Rule 4: same column order\n\nSQL does not match columns by name or by meaning, but **only by position**: 1st with 1st, 2nd with 2nd. Let's start from a query that works (`CustomerID, LastName` UNION `EmployeeID, LastName`) and swap only the first one:\n\n```sql run\nSELECT LastName, CustomerID FROM Sales.Customers\nUNION\nSELECT EmployeeID, LastName FROM Sales.Employees\n```\n\nBoth queries do contain \"an identifier and a name\". But SQL matches `LastName` (text) with `EmployeeID` (integer) and `CustomerID` (integer) with `LastName` (text): it attempts a text → integer conversion and fails on a last name (for example `'Goldberg'`). So you must write the columns in the same order on both sides.\n\n## Rule 5: the first query provides the names (aliases)\n\nIn the query `CustomerID, LastName` UNION `EmployeeID, LastName`, the result column is called `CustomerID`, even though it also contains employee identifiers. It is the **first query that names the columns** of the result; the names in the following queries are ignored. To rename, you therefore put the aliases in the first query only:\n\n```sql run\nSELECT CustomerID AS ID,\n       LastName   AS Last_Name\nFROM Sales.Customers\nUNION\nSELECT EmployeeID,\n       LastName\nFROM Sales.Employees\n```\n\nThe result shows the columns `ID` and `Last_Name`. Conversely, an alias written only in the second query (for example `LastName AS Last_Name`) would have no effect: the column would still be called `LastName`. Remember that the first query controls both the **names** and, in practice, the **types** of the result.\n\n## Rule 6: match the right information\n\nA query that follows all the previous rules runs without error… but that does not guarantee it is correct. SQL checks numbers and types, never the *meaning* of the data. Example: you swap first and last name in the second query.\n\n```sql run\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT LastName, FirstName FROM Sales.Employees\n```\n\nEverything is `VARCHAR`, so the query runs and returns 10 rows. But the `FirstName` column now contains last names:\n\n| FirstName | LastName | comment |\n| --- | --- | --- |\n| Jossef | Goldberg | correct (customer) |\n| Kevin | Brown | correct (customer) |\n| Lee | Frank | swapped (employee) |\n| Brown | Kevin | swapped (employee) |\n| Baker | Carol | swapped (employee) |\n| NULL | Mary | swapped (employee) |\n| … 10 rows in total (display order not guaranteed) |   |   |\n\nKevin Brown even appears twice, once in each direction, because the two rows are no longer identical. The data quality is poor and SQL cannot notice it: it is up to you to check that each position contains the same information on both sides.\n\n![Ce que SQL contrôle, et ce qu'il ne contrôle pas, lors d'une opération ensembliste.](/bootcamp/figs/int-029.png)\n\n*What SQL checks, and what it does not check, during a set operation.*\n\n> [!IDEA|Key takeaway (rules)]\n>\n> A single `ORDER BY` clause, at the end; same number of columns; compatible types; same order; the names come from the 1st query; and the accuracy of the \"mapping\" is your responsibility."
+    h: "c4a57b76c7"
+    t: "Whichever operator you choose, the same rules apply. The demonstrations use `SalesDB`, and in particular two small tables of five rows each:
+
+
+      | Sales.Customers (excerpt) |   | Sales.Employees (excerpt) |   |   |   |   |
+
+      | --- | --- | --- | --- | --- | --- | --- |
+
+      | CustomerID | FirstName | LastName |   | EmployeeID | FirstName | LastName |
+
+      | 1 | Jossef | Goldberg | 1 | Frank | Lee |   |
+
+      | 2 | Kevin | Brown | 2 | Kevin | Brown |   |
+
+      | 3 | Mary | NULL | 3 | Mary | NULL |   |
+
+      | 4 | Mark | Schwarz | 4 | Michael | Ray |   |
+
+      | 5 | Anna | Adams | 5 | Carol | Baker |   |
+
+
+      The identifiers are `INT`; first and last names are `VARCHAR(50)` in both tables. You can already see that two people, Kevin Brown and Mary (with no last name), appear in both tables: they will be useful for understanding duplicates.
+
+
+      ## Rule 1: allowed clauses and ORDER BY
+
+
+      Each query taking part in the operation is a full query in its own right: it can contain `WHERE`, `JOIN`s, a `GROUP BY`, a `HAVING`… as complex as you like. Set operators can also be used anywhere a query is expected (in a subquery, a CTE, a view…). The only exception is `ORDER BY`: you can write it **only once, at the very end**, and it then sorts the combined result. Putting an `ORDER BY` in the first query causes a syntax error.
+
+
+      ## Rule 2: same number of columns
+
+
+      **Task.** Combine the first and last names of customers and employees.
+
+
+      ```sql run
+
+      SELECT FirstName, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT FirstName, LastName FROM Sales.Employees
+
+      ```
+
+
+      Two columns on each side: the query works. Now let's add a third column on one side only:
+
+
+      ```sql
+
+      SELECT FirstName, LastName, Country
+
+      FROM Sales.Customers
+
+      UNION
+
+      SELECT FirstName, LastName
+
+      FROM Sales.Employees;
+
+      ```
+
+
+      SQL Server refuses to run it: all queries combined with `UNION`, `INTERSECT` or `EXCEPT` must have the same number of expressions in their select list. To fix it, you remove the extra column (or add an equivalent one to the other query).
+
+
+      ## Rule 3: compatible data types
+
+
+      Having the same number of columns is not enough: column 1 of the first query must have a type compatible with column 1 of the second, and so on. With first name/last name, everything is `VARCHAR` on both sides, so all is well. Let's replace the customer's first name with their identifier:
+
+
+      ```sql run
+
+      SELECT CustomerID, LastName FROM Sales.Customers   -- INT, VARCHAR
+
+      UNION
+
+      SELECT FirstName, LastName  FROM Sales.Employees  -- VARCHAR, VARCHAR
+
+      ```
+
+
+      Error: SQL Server says it cannot convert the value `'Frank'` to `int`. It is indeed trying to bring the first column of the second query to the `INT` type, which is impossible for text. The second column causes no problem. Two possible fixes: go back to `FirstName` in the first query, or select `EmployeeID` (an `INT`) in the second.
+
+
+      ## Rule 4: same column order
+
+
+      SQL does not match columns by name or by meaning, but **only by position**: 1st with 1st, 2nd with 2nd. Let's start from a query that works (`CustomerID, LastName` UNION `EmployeeID, LastName`) and swap only the first one:
+
+
+      ```sql run
+
+      SELECT LastName, CustomerID FROM Sales.Customers
+
+      UNION
+
+      SELECT EmployeeID, LastName FROM Sales.Employees
+
+      ```
+
+
+      Both queries do contain \"an identifier and a name\". But SQL matches `LastName` (text) with `EmployeeID` (integer) and `CustomerID` (integer) with `LastName` (text): it attempts a text → integer conversion and fails on a last name (for example `'Goldberg'`). So you must write the columns in the same order on both sides.
+
+
+      ## Rule 5: the first query provides the names (aliases)
+
+
+      In the query `CustomerID, LastName` UNION `EmployeeID, LastName`, the result column is called `CustomerID`, even though it also contains employee identifiers. It is the **first query that names the columns** of the result; the names in the following queries are ignored. To rename, you therefore put the aliases in the first query only:
+
+
+      ```sql run
+
+      SELECT CustomerID AS ID,
+
+      \       LastName   AS Last_Name
+
+      FROM Sales.Customers
+
+      UNION
+
+      SELECT EmployeeID,
+
+      \       LastName
+
+      FROM Sales.Employees
+
+      ```
+
+
+      The result shows the columns `ID` and `Last_Name`. Conversely, an alias written only in the second query (for example `LastName AS Last_Name`) would have no effect: the column would still be called `LastName`. Remember that the first query controls both the **names** and, in practice, the **types** of the result.
+
+
+      ## Rule 6: match the right information
+
+
+      A query that follows all the previous rules runs without error… but that does not guarantee it is correct. SQL checks numbers and types, never the *meaning* of the data. Example: you swap first and last name in the second query.
+
+
+      ```sql run
+
+      SELECT FirstName, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT LastName, FirstName FROM Sales.Employees
+
+      ```
+
+
+      Everything is `VARCHAR`, so the query runs and returns 10 rows. But the `FirstName` column now contains last names:
+
+
+      | FirstName | LastName | comment |
+
+      | --- | --- | --- |
+
+      | Jossef | Goldberg | correct (customer) |
+
+      | Kevin | Brown | correct (customer) |
+
+      | Lee | Frank | swapped (employee) |
+
+      | Brown | Kevin | swapped (employee) |
+
+      | Baker | Carol | swapped (employee) |
+
+      | NULL | Mary | swapped (employee) |
+
+      | … 10 rows in total (display order not guaranteed) |   |   |
+
+
+      Kevin Brown even appears twice, once in each direction, because the two rows are no longer identical. The data quality is poor and SQL cannot notice it: it is up to you to check that each position contains the same information on both sides.
+
+
+      ![Ce que SQL contrôle, et ce qu'il ne contrôle pas, lors d'une opération ensembliste.](/bootcamp/figs/int-029.png)
+
+
+      *What SQL checks, and what it does not check, during a set operation.*
+
+
+      > [!IDEA|Key takeaway (rules)]
+
+      >
+
+      > A single `ORDER BY` clause, at the end; same number of columns; compatible types; same order; the names come from the 1st query; and the accuracy of the \"mapping\" is your responsibility."
   lessons/sb10-s02/title:
-    h: bd3eb9b804
-    t: 10.2 The rules of set operators
+    h: "bd3eb9b804"
+    t: "10.2 The rules of set operators"
   lessons/sb10-s03/body:
-    h: 9bad0563b8
-    t: '`UNION` returns all the distinct rows coming from both queries. So it gathers everything, then removes duplicates: each row appears **only once** in the result, even if it exists in both queries (or several times in a single one).
+    h: "9bad0563b8"
+    t: "`UNION` returns all the distinct rows coming from both queries. So it gathers everything, then removes duplicates: each row appears **only once** in the result, even if it exists in both queries (or several times in a single one).
 
 
       With first names: the customers are Jossef, Kevin, Mary, Mark, Anna; the employees are Frank, Kevin, Mary, Michael, Carol. `UNION` returns everyone, but Kevin and Mary, present on both sides, appear only once.
 
 
-      ![UNION : l''ensemble des deux cercles, chaque personne comptée une fois.](/bootcamp/figs/int-030.png)
+      ![UNION : l'ensemble des deux cercles, chaque personne comptée une fois.](/bootcamp/figs/int-030.png)
 
 
       *UNION: both circles together, each person counted once.*
@@ -200,13 +387,13 @@ units:
       | Anna Adams | no | added |
 
 
-      You get 5 + 3 = 8 people. Note: to compare rows, set operators treat two `NULL`s as identical; that is why "Mary NULL" is indeed recognized as a duplicate (whereas in a `WHERE` or a join, `NULL = NULL` is never true).'
+      You get 5 + 3 = 8 people. Note: to compare rows, set operators treat two `NULL`s as identical; that is why \"Mary NULL\" is indeed recognized as a duplicate (whereas in a `WHERE` or a join, `NULL = NULL` is never true)."
   lessons/sb10-s03/title:
-    h: 8fe71f6259
-    t: '10.3 UNION: combine everything, without duplicates'
+    h: "8fe71f6259"
+    t: "10.3 UNION: combine everything, without duplicates"
   lessons/sb10-s04/body:
-    h: 017f001e3b
-    t: '`UNION ALL` returns **all the rows** of both queries, as they are. It is the only set operator that **does not remove duplicates**: a row present 10 times in the queries will be present 10 times in the result. Here, Kevin and Mary will therefore appear twice.
+    h: "017f001e3b"
+    t: "`UNION ALL` returns **all the rows** of both queries, as they are. It is the only set operator that **does not remove duplicates**: a row present 10 times in the queries will be present 10 times in the result. Here, Kevin and Mary will therefore appear twice.
 
 
       ![UNION ALL : aucune vérification, les deux résultats sont simplement mis bout à bout.](/bootcamp/figs/int-031.png)
@@ -274,7 +461,7 @@ units:
       | Carol | Baker | Employees |
 
 
-      (The "source" column is not produced by the query; it is added here for the explanation. Section 10.7 shows how to actually get it.)
+      (The \"source\" column is not produced by the query; it is added here for the explanation. Section 10.7 shows how to actually get it.)
 
 
       ## How SQL runs UNION ALL
@@ -287,16 +474,16 @@ units:
       3. It appends all the rows of the second query, again without any check.
 
 
-      No comparison, no search for duplicates: that is why `UNION ALL` is the fastest set operator.'
+      No comparison, no search for duplicates: that is why `UNION ALL` is the fastest set operator."
   lessons/sb10-s04/title:
-    h: 58413a8a66
-    t: '10.4 UNION ALL: combine everything, duplicates included'
+    h: "58413a8a66"
+    t: "10.4 UNION ALL: combine everything, duplicates included"
   lessons/sb10-s05/body:
-    h: c1c437872f
-    t: '`EXCEPT` (called `MINUS` in other databases such as Oracle; in SQL Server it is `EXCEPT`) returns the **distinct** rows of the first query that **do not exist** in the second. Like `UNION`, it removes duplicates from the result.
+    h: "c1c437872f"
+    t: "`EXCEPT` (called `MINUS` in other databases such as Oracle; in SQL Server it is `EXCEPT`) returns the **distinct** rows of the first query that **do not exist** in the second. Like `UNION`, it removes duplicates from the result.
 
 
-      The definition talks about a "first" and a "second" query: this is the key point. `EXCEPT` is **the only set operator where the order of the queries changes the result**.
+      The definition talks about a \"first\" and a \"second\" query: this is the key point. `EXCEPT` is **the only set operator where the order of the queries changes the result**.
 
 
       ![EXCEPT : seule la partie propre au premier ensemble est conservée.](/bootcamp/figs/int-032.png)
@@ -343,7 +530,7 @@ units:
       Of the five employees, Kevin Brown and Mary are missing from the result because they are also customers.
 
 
-      **If you swap the queries** (customers first), the question becomes "which customers are not employees?", and the result changes completely:
+      **If you swap the queries** (customers first), the question becomes \"which customers are not employees?\", and the result changes completely:
 
 
       ```sql run
@@ -372,7 +559,7 @@ units:
       | Mark | Schwarz |
 
 
-      It is a correct answer… to a different question. For the task as stated, it would be wrong: always check that the table "the question is about" is placed first.
+      It is a correct answer… to a different question. For the task as stated, it would be wrong: always check that the table \"the question is about\" is placed first.
 
 
       ## How SQL runs EXCEPT
@@ -402,16 +589,16 @@ units:
       ![EXCEPT : chaque ligne de la 1re requête est cherchée dans la 2e ; seules les lignes introuvables passent.](/bootcamp/figs/int-033.png)
 
 
-      *EXCEPT: each row of the 1st query is looked up in the 2nd; only the rows that cannot be found get through.*'
+      *EXCEPT: each row of the 1st query is looked up in the 2nd; only the rows that cannot be found get through.*"
   lessons/sb10-s05/title:
-    h: 9d5ddba254
-    t: '10.5 EXCEPT: what is in the first query and not in the second'
+    h: "9d5ddba254"
+    t: "10.5 EXCEPT: what is in the first query and not in the second"
   lessons/sb10-s06/body:
-    h: bc31a2687e
-    t: '`INTERSECT` returns only the rows **present in both queries**. The idea is similar to an inner join (`INNER JOIN`), but applied to entire rows and without a key column. Here too, duplicates are removed.
+    h: "bc31a2687e"
+    t: "`INTERSECT` returns only the rows **present in both queries**. The idea is similar to an inner join (`INNER JOIN`), but applied to entire rows and without a key column. Here too, duplicates are removed.
 
 
-      ![INTERSECT : l''intersection des deux ensembles.](/bootcamp/figs/int-034.png)
+      ![INTERSECT : l'intersection des deux ensembles.](/bootcamp/figs/int-034.png)
 
 
       *INTERSECT: the intersection of the two sets.*
@@ -447,7 +634,7 @@ units:
       | Mary | NULL |
 
 
-      Kevin Brown and Mary are both employees and customers. Here, the order of the queries does not matter: "customers who are also employees" gives exactly the same result. Only the column names depend on the first query. Here again, Mary''s two `NULL`s are treated as equal; otherwise Mary would not be recognized as a common row.
+      Kevin Brown and Mary are both employees and customers. Here, the order of the queries does not matter: \"customers who are also employees\" gives exactly the same result. Only the column names depend on the first query. Here again, Mary's two `NULL`s are treated as equal; otherwise Mary would not be recognized as a common row.
 
 
       ## How SQL runs INTERSECT
@@ -463,19 +650,209 @@ units:
       ![Dans tous les cas, les noms de colonnes du résultat viennent de la première requête.](/bootcamp/figs/int-035.png)
 
 
-      *In every case, the column names of the result come from the first query.*'
+      *In every case, the column names of the result come from the first query.*"
   lessons/sb10-s06/title:
-    h: 7c02f5b281
-    t: '10.6 INTERSECT: the common rows'
+    h: "7c02f5b281"
+    t: "10.6 INTERSECT: the common rows"
   lessons/sb10-s07/body:
-    h: 5bcc8d94db
-    t: "Beyond the exercises on customers and employees, set operators are extremely useful in data analysis as well as in data engineering. Three uses come up often.\n\n## Case 1: combining similar tables before analysis (UNION / UNION ALL)\n\n**The problem.** Imagine four tables that all describe people: `Employees`, `Customers`, `Suppliers` and `Students`. For a report on \"all the people in the organization\", the temptation is to write one analysis query per table, then put the four results together. You end up with four almost identical queries. The day you change the logic (a filter, a calculation) in two of them and forget the other two, the report becomes inconsistent.\n\n**The solution.** First stack the four tables into a single \"Persons\" set with `UNION` (or `UNION ALL`), then write **a single** analysis query on that set. Any change to the logic then automatically applies to all the data. This is exactly what we did above with employees and customers.\n\nSame situation when developers have split a big table into several small ones for performance reasons, for example one orders table per year (`Orders2022`, `Orders2023`, `Orders2024`, `Orders2025`). To analyze orders over time, you first recombine them into an `Orders` set, then write the reporting query on top of it.\n\n![Consolider d'abord, analyser ensuite : une seule logique à maintenir.](/bootcamp/figs/int-036.png)\n\n*Consolidate first, analyze afterwards: a single piece of logic to maintain.*\n\n## Demonstration: bringing Orders and OrdersArchive together\n\n**Task.** Orders are stored in two tables, `Sales.Orders` and `Sales.OrdersArchive`. Combine all orders into a single report, **without duplicates**. The words \"without duplicates\" call for `UNION`.\n\n**Step 1: explore.** Two separate queries show two grids:\n\n```sql\nSELECT * FROM Sales.Orders;\nSELECT * FROM Sales.OrdersArchive;\n```\n\nThe two tables are almost identical: the same 12 columns, in the same order (you can check this in the Object Explorer, in the *Columns* folder of each table): `OrderID`, `ProductID`, `CustomerID`, `SalesPersonID`, `OrderDate`, `ShipDate`, `OrderStatus`, `ShipAddress`, `BillAddress`, `Quantity`, `Sales`, `CreationTime`. All the columns can therefore be matched one to one.\n\n**Step 2: a first \"quick\" version.** You remove the semicolons and insert `UNION`:\n\n```sql run\nSELECT * FROM Sales.Orders\nUNION\nSELECT * FROM Sales.OrdersArchive\n```\n\nIt works: a single grid containing all the orders. But it is a \"quick and dirty\" solution that does not follow best practices.\n\n## Best practice 1: list the columns instead of `*`\n\nToday the two tables are 100% identical. But a project evolves: columns may be renamed, added or reordered in `Orders` without touching the archive. With `*`, the matching is then done blindly. If, for example, `ProductID` moves before `OrderID` in one of the tables, the query keeps running (two `INT`s), but the `OrderID` column of the result starts containing product identifiers for some of the rows: the analysis becomes wrong without any error message. By listing the columns explicitly, the mismatch is obvious in the script.\n\n> [!TIP|Tip]\n>\n> To quickly get the full list of columns: in the Object Explorer, right-click the table → *Select Top 1000 Rows*. SSMS generates a `SELECT` with all the columns named; just copy that list in place of the asterisk, in each of the two queries.\n\n## Best practice 2: add a \"source\" column\n\nIn the result, you see two orders with number 1. They are not duplicates: they are two different orders, one in the current table, the other in the archive. So that users know where each row comes from, you add to each query a **constant column** containing the name of the source table. The alias is only required in the first query.\n\n```sql run\nSELECT\n    'Orders' AS SourceTable,\n    OrderID, ProductID, CustomerID, SalesPersonID,\n    OrderDate, ShipDate, OrderStatus,\n    ShipAddress, BillAddress,\n    Quantity, Sales, CreationTime\nFROM Sales.Orders\nUNION\nSELECT\n    'OrdersArchive' AS SourceTable,\n    OrderID, ProductID, CustomerID, SalesPersonID,\n    OrderDate, ShipDate, OrderStatus,\n    ShipAddress, BillAddress,\n    Quantity, Sales, CreationTime\nFROM Sales.OrdersArchive\nORDER BY OrderID\n```\n\nThe `ORDER BY OrderID` sort is placed only once, at the end. Each table contains 10 rows and no row is strictly identical to another (the source column alone is enough to tell the two tables apart): the result has **20 rows**. Start of the result (main columns only):\n\n| SourceTable | OrderID | ProductID | OrderDate | OrderStatus | Sales |\n| --- | --- | --- | --- | --- | --- |\n| Orders | 1 | 101 | 2025-01-01 | Delivered | 10 |\n| OrdersArchive | 1 | 101 | 2024-04-01 | Shipped | 10 |\n| Orders | 2 | 102 | 2025-01-05 | Shipped | 15 |\n| OrdersArchive | 2 | 102 | 2024-04-05 | Shipped | 15 |\n| Orders | 3 | 101 | 2025-01-10 | Delivered | 20 |\n| OrdersArchive | 3 | 101 | 2024-04-10 | Shipped | 20 |\n| … 20 rows in total (for the same number, the order between the two sources is not guaranteed) |   |   |   |   |   |\n\nNote: the archive contains several versions of some orders (three rows for order 6, two for order 4), which differ by status, product, billing address or creation time; `UNION` keeps them all, since they are not identical across all columns.\n\n## Case 2: detecting the delta between two loads (EXCEPT)\n\nThis case mainly concerns data engineers. A pipeline loads data every day from a source system into a data warehouse or a data lake. It must identify what is **new** so it inserts only that. One method is to compare today's batch with the previous batch using `EXCEPT`.\n\n| Day 1 (source) |   | Day 2 (source) |   |   |   |   |\n| --- | --- | --- | --- | --- | --- | --- |\n| customer_id | name | order_date |   | customer_id | name | order_date |\n| 1 | John Doe | 2024-09-17 | 1 | John Doe | 2024-09-17 |   |\n| 2 | Jan Doe | 2024-09-18 | 3 | Alice | 2024-09-19 |   |\n\nOn day 1, you simply load customers 1 and 2 into the warehouse. On day 2, customer 1 is already loaded; only customer 3 is new. Computing *day 2* `EXCEPT` *day 1* returns exactly the row for customer 3, which you then insert into the warehouse (which then contains 1, 2 and 3).\n\n```sql\n-- schéma de principe (tables fictives, absentes de SalesDB)\nSELECT customer_id, name, order_date FROM Load_Day2\nEXCEPT\nSELECT customer_id, name, order_date FROM Load_Day1;\n```\n\n## Case 3: checking the completeness of a migration (EXCEPT in both directions)\n\nWhen you migrate a table from database A to database B, you need to make sure no row was lost or added along the way. There are several testing methods; `EXCEPT` provides a very simple one:\n\n1. `A EXCEPT B`: the rows of A that did not arrive in B. Expected result: **empty**.\n2. `B EXCEPT A`: the rows of B that do not exist in A. Expected result: **empty** as well.\n\nIf both comparisons return an empty result, the two tables are identical: the migration is complete. You must check **both** directions, since `EXCEPT` depends on the order of the queries.\n\n![Test de complétude d'une migration : EXCEPT dans les deux sens.](/bootcamp/figs/int-037.png)\n\n*Migration completeness test: EXCEPT in both directions.*"
+    h: "5bcc8d94db"
+    t: "Beyond the exercises on customers and employees, set operators are extremely useful in data analysis as well as in data engineering. Three uses come up often.
+
+
+      ## Case 1: combining similar tables before analysis (UNION / UNION ALL)
+
+
+      **The problem.** Imagine four tables that all describe people: `Employees`, `Customers`, `Suppliers` and `Students`. For a report on \"all the people in the organization\", the temptation is to write one analysis query per table, then put the four results together. You end up with four almost identical queries. The day you change the logic (a filter, a calculation) in two of them and forget the other two, the report becomes inconsistent.
+
+
+      **The solution.** First stack the four tables into a single \"Persons\" set with `UNION` (or `UNION ALL`), then write **a single** analysis query on that set. Any change to the logic then automatically applies to all the data. This is exactly what we did above with employees and customers.
+
+
+      Same situation when developers have split a big table into several small ones for performance reasons, for example one orders table per year (`Orders2022`, `Orders2023`, `Orders2024`, `Orders2025`). To analyze orders over time, you first recombine them into an `Orders` set, then write the reporting query on top of it.
+
+
+      ![Consolider d'abord, analyser ensuite : une seule logique à maintenir.](/bootcamp/figs/int-036.png)
+
+
+      *Consolidate first, analyze afterwards: a single piece of logic to maintain.*
+
+
+      ## Demonstration: bringing Orders and OrdersArchive together
+
+
+      **Task.** Orders are stored in two tables, `Sales.Orders` and `Sales.OrdersArchive`. Combine all orders into a single report, **without duplicates**. The words \"without duplicates\" call for `UNION`.
+
+
+      **Step 1: explore.** Two separate queries show two grids:
+
+
+      ```sql
+
+      SELECT * FROM Sales.Orders;
+
+      SELECT * FROM Sales.OrdersArchive;
+
+      ```
+
+
+      The two tables are almost identical: the same 12 columns, in the same order (you can check this in the Object Explorer, in the *Columns* folder of each table): `OrderID`, `ProductID`, `CustomerID`, `SalesPersonID`, `OrderDate`, `ShipDate`, `OrderStatus`, `ShipAddress`, `BillAddress`, `Quantity`, `Sales`, `CreationTime`. All the columns can therefore be matched one to one.
+
+
+      **Step 2: a first \"quick\" version.** You remove the semicolons and insert `UNION`:
+
+
+      ```sql run
+
+      SELECT * FROM Sales.Orders
+
+      UNION
+
+      SELECT * FROM Sales.OrdersArchive
+
+      ```
+
+
+      It works: a single grid containing all the orders. But it is a \"quick and dirty\" solution that does not follow best practices.
+
+
+      ## Best practice 1: list the columns instead of `*`
+
+
+      Today the two tables are 100% identical. But a project evolves: columns may be renamed, added or reordered in `Orders` without touching the archive. With `*`, the matching is then done blindly. If, for example, `ProductID` moves before `OrderID` in one of the tables, the query keeps running (two `INT`s), but the `OrderID` column of the result starts containing product identifiers for some of the rows: the analysis becomes wrong without any error message. By listing the columns explicitly, the mismatch is obvious in the script.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To quickly get the full list of columns: in the Object Explorer, right-click the table → *Select Top 1000 Rows*. SSMS generates a `SELECT` with all the columns named; just copy that list in place of the asterisk, in each of the two queries.
+
+
+      ## Best practice 2: add a \"source\" column
+
+
+      In the result, you see two orders with number 1. They are not duplicates: they are two different orders, one in the current table, the other in the archive. So that users know where each row comes from, you add to each query a **constant column** containing the name of the source table. The alias is only required in the first query.
+
+
+      ```sql run
+
+      SELECT
+
+      \    'Orders' AS SourceTable,
+
+      \    OrderID, ProductID, CustomerID, SalesPersonID,
+
+      \    OrderDate, ShipDate, OrderStatus,
+
+      \    ShipAddress, BillAddress,
+
+      \    Quantity, Sales, CreationTime
+
+      FROM Sales.Orders
+
+      UNION
+
+      SELECT
+
+      \    'OrdersArchive' AS SourceTable,
+
+      \    OrderID, ProductID, CustomerID, SalesPersonID,
+
+      \    OrderDate, ShipDate, OrderStatus,
+
+      \    ShipAddress, BillAddress,
+
+      \    Quantity, Sales, CreationTime
+
+      FROM Sales.OrdersArchive
+
+      ORDER BY OrderID
+
+      ```
+
+
+      The `ORDER BY OrderID` sort is placed only once, at the end. Each table contains 10 rows and no row is strictly identical to another (the source column alone is enough to tell the two tables apart): the result has **20 rows**. Start of the result (main columns only):
+
+
+      | SourceTable | OrderID | ProductID | OrderDate | OrderStatus | Sales |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | Orders | 1 | 101 | 2025-01-01 | Delivered | 10 |
+
+      | OrdersArchive | 1 | 101 | 2024-04-01 | Shipped | 10 |
+
+      | Orders | 2 | 102 | 2025-01-05 | Shipped | 15 |
+
+      | OrdersArchive | 2 | 102 | 2024-04-05 | Shipped | 15 |
+
+      | Orders | 3 | 101 | 2025-01-10 | Delivered | 20 |
+
+      | OrdersArchive | 3 | 101 | 2024-04-10 | Shipped | 20 |
+
+      | … 20 rows in total (for the same number, the order between the two sources is not guaranteed) |   |   |   |   |   |
+
+
+      Note: the archive contains several versions of some orders (three rows for order 6, two for order 4), which differ by status, product, billing address or creation time; `UNION` keeps them all, since they are not identical across all columns.
+
+
+      ## Case 2: detecting the delta between two loads (EXCEPT)
+
+
+      This case mainly concerns data engineers. A pipeline loads data every day from a source system into a data warehouse or a data lake. It must identify what is **new** so it inserts only that. One method is to compare today's batch with the previous batch using `EXCEPT`.
+
+
+      | Day 1 (source) |   | Day 2 (source) |   |   |   |   |
+
+      | --- | --- | --- | --- | --- | --- | --- |
+
+      | customer_id | name | order_date |   | customer_id | name | order_date |
+
+      | 1 | John Doe | 2024-09-17 | 1 | John Doe | 2024-09-17 |   |
+
+      | 2 | Jan Doe | 2024-09-18 | 3 | Alice | 2024-09-19 |   |
+
+
+      On day 1, you simply load customers 1 and 2 into the warehouse. On day 2, customer 1 is already loaded; only customer 3 is new. Computing *day 2* `EXCEPT` *day 1* returns exactly the row for customer 3, which you then insert into the warehouse (which then contains 1, 2 and 3).
+
+
+      ```sql
+
+      -- schéma de principe (tables fictives, absentes de SalesDB)
+
+      SELECT customer_id, name, order_date FROM Load_Day2
+
+      EXCEPT
+
+      SELECT customer_id, name, order_date FROM Load_Day1;
+
+      ```
+
+
+      ## Case 3: checking the completeness of a migration (EXCEPT in both directions)
+
+
+      When you migrate a table from database A to database B, you need to make sure no row was lost or added along the way. There are several testing methods; `EXCEPT` provides a very simple one:
+
+
+      1. `A EXCEPT B`: the rows of A that did not arrive in B. Expected result: **empty**.
+
+      2. `B EXCEPT A`: the rows of B that do not exist in A. Expected result: **empty** as well.
+
+
+      If both comparisons return an empty result, the two tables are identical: the migration is complete. You must check **both** directions, since `EXCEPT` depends on the order of the queries.
+
+
+      ![Test de complétude d'une migration : EXCEPT dans les deux sens.](/bootcamp/figs/int-037.png)
+
+
+      *Migration completeness test: EXCEPT in both directions.*"
   lessons/sb10-s07/title:
-    h: f3b50bc813
-    t: 10.7 Use cases in projects
+    h: "f3b50bc813"
+    t: "10.7 Use cases in projects"
   lessons/sb10-s08/body:
-    h: 2ba8e58078
-    t: 'Set operators combine the **rows** of several queries into a single result. The following table sums up the four operators, applied to the customers and employees of `SalesDB`.
+    h: "2ba8e58078"
+    t: "Set operators combine the **rows** of several queries into a single result. The following table sums up the four operators, applied to the customers and employees of `SalesDB`.
 
 
       | Operator | Returns | Duplicates | Order of queries | Example (Customers ⟷ Employees) |
@@ -522,17 +899,17 @@ units:
 
       - The 1st query names the result columns; a single `ORDER BY`, at the end.
 
-      - Best practices: list the columns rather than `*`, add a constant column indicating the source table.'
+      - Best practices: list the columns rather than `*`, add a constant column indicating the source table."
   lessons/sb10-s08/title:
-    h: 253f982c7c
-    t: 10.8 Summary
+    h: "253f982c7c"
+    t: "10.8 Summary"
   lessons/sb10-s09/body:
-    h: d3c38fefc9
-    t: '1. **What is the fundamental difference between a join and a set operator?** Answer: a join combines columns (the result gets wider) based on a key column; a set operator stacks rows (the result gets longer), without a key, but with columns of the same structure.
+    h: "d3c38fefc9"
+    t: "1. **What is the fundamental difference between a join and a set operator?** Answer: a join combines columns (the result gets wider) based on a key column; a set operator stacks rows (the result gets longer), without a key, but with columns of the same structure.
 
       2. **Is this query valid?** `SELECT FirstName FROM Sales.Customers ORDER BY FirstName UNION SELECT FirstName FROM Sales.Employees;` Answer: no. `ORDER BY` is allowed only once, at the end of the whole set: you move it after the second query.
 
-      3. **Why does** `SELECT CustomerID, LastName FROM Sales.Customers UNION SELECT FirstName, LastName FROM Sales.Employees` **fail?** Answer: the 1st column is an `INT` on one side and text on the other; SQL tries to convert `''Frank''` to an integer and fails.
+      3. **Why does** `SELECT CustomerID, LastName FROM Sales.Customers UNION SELECT FirstName, LastName FROM Sales.Employees` **fail?** Answer: the 1st column is an `INT` on one side and text on the other; SQL tries to convert `'Frank'` to an integer and fails.
 
       4. **In** `SELECT CustomerID AS ID, LastName FROM Sales.Customers UNION SELECT EmployeeID AS Code, LastName FROM Sales.Employees`**, what is the 1st column of the result called?** Answer: `ID`, because the names come from the first query; the alias `Code` is ignored.
 
@@ -544,18 +921,269 @@ units:
 
       8. **You know two tables have no rows in common. UNION or UNION ALL?** Answer: `UNION ALL`: same result, but faster, because there is no duplicate removal step.
 
-      9. **In a UNION of** `Orders` **and** `OrdersArchive`**, how do you tell where two orders with the same OrderID come from?** Answer: add a constant column to each query, for example `''Orders'' AS SourceTable` in the first and `''OrdersArchive''` in the second.
+      9. **In a UNION of** `Orders` **and** `OrdersArchive`**, how do you tell where two orders with the same OrderID come from?** Answer: add a constant column to each query, for example `'Orders' AS SourceTable` in the first and `'OrdersArchive'` in the second.
 
-      10. **How do you check that a table migrated from database A to database B is complete?** Answer: run `A EXCEPT B` then `B EXCEPT A`; if both results are empty, the two tables are identical.'
+      10. **How do you check that a table migrated from database A to database B is complete?** Answer: run `A EXCEPT B` then `B EXCEPT A`; if both results are empty, the two tables are identical."
   lessons/sb10-s09/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: ae90d3b16b
-    t: SQL Bootcamp — 10. Set operators (SET)
+    h: "ae90d3b16b"
+    t: "SQL Bootcamp — 10. Set operators (SET)"
+  quiz/questions/sb10-q01/explanation:
+    h: "0a03985a74"
+    t: "`UNION` removes duplicates: Kevin Brown and Mary, present on both sides, count only once, hence 10 − 2 = 8. Mary is indeed recognised as a duplicate, because set operators treat two `NULL` values as equal. 10 is the result of `UNION ALL`."
+  quiz/questions/sb10-q01/options/0:
+    h: "fe5dbbcea5"
+    t: "8"
+  quiz/questions/sb10-q01/options/1:
+    h: "b1d5781111"
+    t: "10"
+  quiz/questions/sb10-q01/options/2:
+    h: "0ade7c2cf9"
+    t: "9"
+  quiz/questions/sb10-q01/options/3:
+    h: "da4b9237ba"
+    t: "2"
+  quiz/questions/sb10-q01/prompt:
+    h: "5c7f4e6460"
+    t: "The customers in `Sales.Customers` are Jossef Goldberg, Kevin Brown, Mary (no last name), Mark Schwarz, Anna Adams; the employees are Frank Lee, Kevin Brown, Mary (no last name), Michael Ray, Carol Baker. How many rows does this query return?
+
+
+      ```sql
+
+      SELECT FirstName, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT FirstName, LastName FROM Sales.Employees
+
+      ```"
+  quiz/questions/sb10-q02/explanation:
+    h: "490a27cf19"
+    t: "`EXCEPT` keeps the rows of the **first** query that are missing from the second: the employees who are not customers. Jossef, Mark and Anna would be the result with the queries swapped; Kevin and Mary that of `INTERSECT`."
+  quiz/questions/sb10-q02/options/0:
+    h: "1444c33b1b"
+    t: "Frank Lee, Michael Ray and Carol Baker"
+  quiz/questions/sb10-q02/options/1:
+    h: "e3a4e29fed"
+    t: "Jossef Goldberg, Mark Schwarz and Anna Adams"
+  quiz/questions/sb10-q02/options/2:
+    h: "3838faedce"
+    t: "Kevin Brown and Mary"
+  quiz/questions/sb10-q02/options/3:
+    h: "f6e44fec1e"
+    t: "The 8 distinct people"
+  quiz/questions/sb10-q02/prompt:
+    h: "c9534d669b"
+    t: "What does this query return?
+
+
+      ```sql
+
+      SELECT FirstName, LastName FROM Sales.Employees
+
+      EXCEPT
+
+      SELECT FirstName, LastName FROM Sales.Customers
+
+      ```"
+  quiz/questions/sb10-q03/explanation:
+    h: "5d1eb4bfcc"
+    t: "Each query can have `WHERE`, `JOIN`, `GROUP BY`… but `ORDER BY` is the exception: you put it after the last query, and it applies to the whole set. One column on each side is perfectly valid."
+  quiz/questions/sb10-q03/options/0:
+    h: "6a3a51c90f"
+    t: "`ORDER BY` is written only once, at the very end, and sorts the combined result"
+  quiz/questions/sb10-q03/options/1:
+    h: "9854d8c56e"
+    t: "`UNION` accepts only one column per query"
+  quiz/questions/sb10-q03/options/2:
+    h: "f6dfbdf5fa"
+    t: "Each of the two queries needs its own `ORDER BY`"
+  quiz/questions/sb10-q03/options/3:
+    h: "b708294e12"
+    t: "Both queries must be on the same table"
+  quiz/questions/sb10-q03/prompt:
+    h: "be1ceef06f"
+    t: "Why is this query rejected?
+
+
+      ```sql
+
+      SELECT FirstName FROM Sales.Customers
+
+      ORDER BY FirstName
+
+      UNION
+
+      SELECT FirstName FROM Sales.Employees
+
+      ```"
+  quiz/questions/sb10-q04/explanation:
+    h: "34a79f8723"
+    t: "The first query names the columns of the result; the names and aliases of the following queries are ignored. The alias `Code` therefore has no effect."
+  quiz/questions/sb10-q04/options/0:
+    h: "d5b9ec09bd"
+    t: "`ID`"
+  quiz/questions/sb10-q04/options/1:
+    h: "e58029a6e6"
+    t: "`Code`"
+  quiz/questions/sb10-q04/options/2:
+    h: "b313f5eb73"
+    t: "`CustomerID`"
+  quiz/questions/sb10-q04/options/3:
+    h: "c85cb994f0"
+    t: "`EmployeeID`"
+  quiz/questions/sb10-q04/prompt:
+    h: "50b53b51e8"
+    t: "What is the name of the first column of the result?
+
+
+      ```sql
+
+      SELECT CustomerID AS ID, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT EmployeeID AS Code, LastName FROM Sales.Employees
+
+      ```"
+  quiz/questions/sb10-q05/explanation:
+    h: "b97731ddb7"
+    t: "`EXCEPT` is the only operator sensitive to the order: it keeps only rows of the first query, the second serving as a check list. For the other three, swapping the queries changes only the column names (and the display order)."
+  quiz/questions/sb10-q05/options/0:
+    h: "9125cf7603"
+    t: "`UNION`"
+  quiz/questions/sb10-q05/options/1:
+    h: "40f1fd0f6c"
+    t: "`UNION ALL`"
+  quiz/questions/sb10-q05/options/2:
+    h: "f0e7773c1b"
+    t: "`EXCEPT`"
+  quiz/questions/sb10-q05/options/3:
+    h: "e2b12b8a31"
+    t: "`INTERSECT`"
+  quiz/questions/sb10-q05/prompt:
+    h: "490d4f7308"
+    t: "For which operators does the order of the two queries not change the rows returned?"
+  quiz/questions/sb10-q06/explanation:
+    h: "3c0652207b"
+    t: "There are indeed two columns on each side, and names do not matter at all. But SQL pairs columns by position: `CustomerID` (`INT`) against `FirstName` (text), the types are not compatible."
+  quiz/questions/sb10-q06/options/0:
+    h: "025b98c055"
+    t: "The 1st column is an integer on one side and text on the other: SQL cannot convert `'Frank'` to an integer"
+  quiz/questions/sb10-q06/options/1:
+    h: "7bc634d3cf"
+    t: "The two queries do not have the same number of columns"
+  quiz/questions/sb10-q06/options/2:
+    h: "f82e11f287"
+    t: "The columns do not have the same names on both sides"
+  quiz/questions/sb10-q06/options/3:
+    h: "54834ef850"
+    t: "`UNION` forbids id columns"
+  quiz/questions/sb10-q06/prompt:
+    h: "c9e4e734aa"
+    t: "Why does this query fail?
+
+
+      ```sql
+
+      SELECT CustomerID, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT FirstName, LastName FROM Sales.Employees
+
+      ```"
+  quiz/questions/sb10-q07/explanation:
+    h: "2f14c64f53"
+    t: "SQL checks the number, order and types, never the meaning. First and last names are mixed up, and Kevin Brown even appears twice (once in each direction): 10 rows instead of 8. It is up to you to check that each position holds the same information."
+  quiz/questions/sb10-q07/options/0:
+    h: "9e88a46850"
+    t: "It is wrong: the `FirstName` column contains last names for the employees, and SQL cannot notice it"
+  quiz/questions/sb10-q07/options/1:
+    h: "40dac5efe1"
+    t: "It is correct: SQL puts the columns back in order using their names"
+  quiz/questions/sb10-q07/options/2:
+    h: "0e627fda7c"
+    t: "It is correct, because all the columns are text"
+  quiz/questions/sb10-q07/options/3:
+    h: "a1d058a2fc"
+    t: "It returns 8 rows, like the correct version"
+  quiz/questions/sb10-q07/prompt:
+    h: "d173c8947e"
+    t: "This query runs without error. What do you think of it?
+
+
+      ```sql
+
+      SELECT FirstName, LastName FROM Sales.Customers
+
+      UNION
+
+      SELECT LastName, FirstName FROM Sales.Employees
+
+      ```"
+  quiz/questions/sb10-q08/explanation:
+    h: "591db701b9"
+    t: "`UNION ALL` has no duplicate detection step (which forces the engine to sort or hash the rows). With no possible duplicate, it gives the same result as `UNION`, faster."
+  quiz/questions/sb10-q08/prompt:
+    h: "a35570928d"
+    t: "You know that two tables have no row in common. To stack them as fast as possible, you write UNION \\_\\_\\_."
+  quiz/questions/sb10-q09/explanation:
+    h: "bd5fdeeec2"
+    t: "You consolidate first so that there is only one analysis logic to maintain. `EXCEPT` depends on the order: for the delta, the new load comes first; for the migration, both directions must be tested. `INTERSECT` keeps the common rows."
+  quiz/questions/sb10-q09/extra/right/0:
+    h: "aa753d8c29"
+    t: "`UNION` / `UNION ALL`"
+  quiz/questions/sb10-q09/extra/right/1:
+    h: "66655243ac"
+    t: "`day2 EXCEPT day1`"
+  quiz/questions/sb10-q09/extra/right/2:
+    h: "46969b5a5a"
+    t: "`A EXCEPT B` then `B EXCEPT A`, both empty"
+  quiz/questions/sb10-q09/extra/right/3:
+    h: "e2b12b8a31"
+    t: "`INTERSECT`"
+  quiz/questions/sb10-q09/options/0:
+    h: "bec3c3d46c"
+    t: "combine similar tables before a single analysis"
+  quiz/questions/sb10-q09/options/1:
+    h: "7ed29e380d"
+    t: "find what is new in today's load compared with yesterday's"
+  quiz/questions/sb10-q09/options/2:
+    h: "2e6ae83904"
+    t: "check that a migration from A to B is complete"
+  quiz/questions/sb10-q09/options/3:
+    h: "010c8be8a1"
+    t: "find the people who are both customers and employees"
+  quiz/questions/sb10-q09/prompt:
+    h: "f6e4cbe16b"
+    t: "Match each project need with the right operator."
+  quiz/questions/sb10-q10/explanation:
+    h: "86b09845e2"
+    t: "A fixed value repeated on every row shows the origin; the alias is only needed in the first query. Sorting puts the two orders no. 1 together but does not say which one is the archive, and a join would place columns side by side instead of stacking rows."
+  quiz/questions/sb10-q10/options/0:
+    h: "5989d1b699"
+    t: "Add a constant column, `'Orders' AS SourceTable` in the 1st query and `'OrdersArchive'` in the 2nd"
+  quiz/questions/sb10-q10/options/1:
+    h: "232b5a24c6"
+    t: "Replace `UNION` with an `INNER JOIN` on `OrderID`"
+  quiz/questions/sb10-q10/options/2:
+    h: "dcb2385c7f"
+    t: "Add `ORDER BY OrderID` at the end"
+  quiz/questions/sb10-q10/options/3:
+    h: "61b651b28c"
+    t: "Prefix the columns with their table name"
+  quiz/questions/sb10-q10/prompt:
+    h: "69cc055394"
+    t: "In a `UNION` of `Sales.Orders` and `Sales.OrdersArchive`, two rows have `OrderID = 1`. How do you show which table each one comes from?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 182bb7bdc7
-    t: When you want to bring together the data of two tables, there are two main families of tools.
+    h: "182bb7bdc7"
+    t: "When you want to bring together the data of two tables, there are two main families of tools."
   title:
-    h: 499c2282ca
-    t: Set operators (SET)
+    h: "499c2282ca"
+    t: "Set operators (SET)"

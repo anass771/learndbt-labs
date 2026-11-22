@@ -172,5 +172,181 @@ lessons:
       5. **Écris une expression qui met** `'sql'` **en majuscules puis en calcule la longueur.** Réponse : `LEN(UPPER('sql'))`, qui vaut 3.
       6. **Cite les quatre sous-groupes de fonctions mono-ligne.** Réponse : chaînes, numériques, dates et heures, gestion des NULL.
       7. **Quels sont les deux sous-groupes des fonctions multi-lignes ?** Réponse : les fonctions d'agrégation simples et les fonctions de fenêtre (analytiques).
-quiz: null
+quiz:
+  id: "sb11-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb11-q01"
+      type: "single"
+      prompt: "La table `customers` contient 5 lignes. Combien de lignes renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT LOWER(first_name) AS low_name
+
+        FROM customers
+
+        ```"
+      options:
+        - "1"
+        - "5"
+        - "0"
+        - "Cela dépend de la longueur des prénoms"
+      answer:
+        - 1
+      explanation: "`LOWER` est une fonction mono-ligne : elle est exécutée séparément pour chaque ligne et rend une valeur par ligne. Le nombre de lignes ne change pas : 5 lignes entrent, 5 lignes sortent. Une seule ligne, ce serait le comportement d'une fonction multi-lignes comme `SUM`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q02"
+      type: "single"
+      prompt: "Combien de lignes renvoie cette requête sur la même table de 5 clients ?
+
+
+        ```sql
+
+        SELECT SUM(score) AS total_score
+
+        FROM customers
+
+        ```"
+      options:
+        - "5"
+        - "1"
+        - "2500"
+        - "0, car il manque un GROUP BY"
+      answer:
+        - 1
+      explanation: "`SUM` est une fonction multi-lignes : elle résume un ensemble de lignes en une seule valeur. Sans `GROUP BY`, toute la table forme un seul ensemble, donc une seule ligne sort (avec la valeur 2500). Attention à ne pas confondre le nombre de lignes (1) et la valeur calculée (2500)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q03"
+      type: "matching"
+      prompt: "Associe chaque fonction à sa famille."
+      options:
+        - "`LOWER`"
+        - "`SUM`"
+        - "`ROUND`"
+        - "`COUNT`"
+        - "`LEFT`"
+        - "`AVG`"
+      answer:
+        - 0
+        - 1
+        - 0
+        - 1
+        - 0
+        - 1
+      extra:
+        right:
+          - "mono-ligne"
+          - "multi-lignes"
+      explanation: "`LOWER` et `LEFT` (chaînes) et `ROUND` (nombres) traitent une valeur à la fois : ce sont des fonctions mono-ligne. `SUM`, `COUNT` et `AVG` résument plusieurs lignes en une valeur : ce sont des fonctions d'agrégation, donc multi-lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q04"
+      type: "single"
+      prompt: "Que renvoie cette expression ?
+
+
+        ```sql
+
+        SELECT LOWER(LEFT('Maria', 2))
+
+        ```"
+      options:
+        - "`'Ma'`"
+        - "`'ma'`"
+        - "`'maria'`"
+        - "`'ia'`"
+      answer:
+        - 1
+      explanation: "La fonction la plus intérieure s'exécute en premier : `LEFT('Maria', 2)` donne `'Ma'`, puis `LOWER` passe ce résultat en minuscules : `'ma'`. `'Ma'` est seulement la valeur intermédiaire, et `'ia'` serait le résultat de `RIGHT`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q05"
+      type: "ordering"
+      prompt: "Dans l'expression `LENGTH(UPPER(LEFT('Maria', 3)))`, remets les fonctions dans l'ordre où SQL les exécute."
+      options:
+        - "`LENGTH`"
+        - "`LEFT`"
+        - "`UPPER`"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "On lit une expression imbriquée du centre vers les bords : `LEFT` d'abord (`'Mar'`), puis `UPPER` (`'MAR'`), et enfin `LENGTH`, la plus extérieure, qui renvoie 3. L'ordre d'exécution est l'inverse de l'ordre d'écriture."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q06"
+      type: "multiple"
+      prompt: "Lesquelles de ces affirmations sur les fonctions sont vraies ?"
+      options:
+        - "Une fonction reçoit une ou plusieurs valeurs d'entrée et renvoie une valeur de sortie."
+        - "Une fonction mono-ligne réduit le nombre de lignes du résultat."
+        - "La sortie d'une fonction peut servir d'entrée à une autre fonction."
+        - "Il faut connaître le code interne d'une fonction pour l'utiliser."
+        - "`SUM` appliquée à 30, 10, 20 et 40 renvoie une seule valeur, 100."
+      answer:
+        - 0
+        - 2
+        - 4
+      explanation: "Une fonction est un bloc de code intégré : on connaît son nom, ce qu'elle attend et ce qu'elle rend, sans savoir comment elle est programmée. Imbriquer, c'est justement utiliser la sortie de l'une comme entrée de l'autre. `SUM` résume quatre lignes en une valeur (100). En revanche, une fonction mono-ligne ne change pas le nombre de lignes : c'est le propre des fonctions multi-lignes de le réduire."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q07"
+      type: "fill"
+      prompt: "L'expression `LENGTH(UPPER('sql'))` renvoie \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "3"
+      explanation: "`UPPER('sql')` donne `'SQL'`, puis `LENGTH` compte ses caractères : 3. Changer la casse ne change pas le nombre de caractères."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q08"
+      type: "single"
+      prompt: "Pourquoi cette requête échoue-t-elle ?
+
+
+        ```sql
+
+        SELECT LENGTH(LOWER(LEFT(first_name, 2))
+
+        FROM customers
+
+        ```"
+      options:
+        - "On ne peut pas imbriquer plus de deux fonctions."
+        - "Il manque une parenthèse fermante."
+        - "`LEFT` doit être écrite à l'extérieur de `LOWER`."
+        - "`LENGTH` ne peut pas recevoir le résultat d'une autre fonction."
+      answer:
+        - 1
+      explanation: "On compte trois parenthèses ouvrantes et seulement deux fermantes : il en manque une à la fin (`…, 2)))`). On peut imbriquer autant de fonctions qu'on veut, dans l'ordre qu'on veut, tant que les parenthèses sont équilibrées."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb11-q09"
+      type: "single"
+      prompt: "Une équipe veut d'abord nettoyer les prénoms (espaces, casse), puis calculer le score moyen par pays. Quelles familles de fonctions utilise-t-elle, et dans quel ordre ?"
+      options:
+        - "Multi-lignes pour nettoyer, puis mono-ligne pour analyser"
+        - "Mono-ligne pour préparer, puis multi-lignes pour agréger"
+        - "Uniquement des fonctions multi-lignes"
+        - "Uniquement des fonctions de fenêtre"
+      answer:
+        - 1
+      explanation: "Les fonctions mono-ligne (chaînes, nombres, dates, NULL) préparent les données : `TRIM`, `LOWER`… Les fonctions multi-lignes analysent ensuite les données préparées : `AVG` par pays. Le premier groupe alimente le second, pas l'inverse."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

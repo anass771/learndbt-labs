@@ -302,5 +302,182 @@ lessons:
       9. **Tu as perdu ton script de création. Comment le retrouver dans SSMS ?** Réponse : clic droit sur la table → **Script Table as** → **CREATE To** → **New Query Editor Window**.
 
       10. **Quelle différence entre** `ALTER TABLE persons DROP COLUMN phone` **et** `DROP TABLE persons` **?** Réponse : la première retire une seule colonne (et ses valeurs) mais la table continue d'exister ; la seconde supprime la table entière, structure et données.
-quiz: null
+quiz:
+  id: "sb05-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb05-q01"
+      type: "matching"
+      prompt: "Associe chaque commande à sa famille."
+      options:
+        - "`ALTER`"
+        - "`UPDATE`"
+        - "`SELECT`"
+        - "`DROP`"
+        - "`INSERT`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 0
+        - 1
+      extra:
+        right:
+          - "DDL (définir la structure)"
+          - "DML (modifier le contenu)"
+          - "DQL (interroger)"
+      explanation: "Le DDL compte `CREATE`, `ALTER` et `DROP` ; le DML `INSERT`, `UPDATE` et `DELETE` ; le DQL une seule commande, `SELECT`. Piège classique : `ALTER` (structure) et `UPDATE` (valeurs) « modifient » tous les deux, mais pas la même chose."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q02"
+      type: "single"
+      prompt: "Tu exécutes un `CREATE TABLE persons (…)` sans erreur. Qu'affiche SQL ?"
+      options:
+        - "Un simple message de réussite, sans aucune donnée"
+        - "Les en-têtes des colonnes et une ligne vide par colonne"
+        - "Le contenu de la nouvelle table, déjà remplie de données d'exemple"
+        - "Le nombre de lignes insérées dans la table"
+      answer:
+        - 0
+      explanation: "Une commande DDL ne renvoie jamais de données : elle change la structure de la base et répond par un message du type « Commands completed successfully ». Pour voir les colonnes (et constater que la table est vide), il faut lancer ensuite `SELECT * FROM persons`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q03"
+      type: "single"
+      prompt: "Dans cette table, quelle colonne accepte les valeurs `NULL` ?
+
+
+        ```sql
+
+        CREATE TABLE persons (
+
+        \    id INT NOT NULL,
+
+        \    person_name VARCHAR(50) NOT NULL,
+
+        \    birth_date DATE,
+
+        \    phone VARCHAR(15) NOT NULL,
+
+        \    CONSTRAINT pk_persons PRIMARY KEY (id)
+
+        )
+
+        ```"
+      options:
+        - "`birth_date`"
+        - "`phone`"
+        - "`id`"
+        - "Aucune : toutes les colonnes sont obligatoires"
+      answer:
+        - 0
+      explanation: "Quand on n'écrit rien après le type, la colonne accepte les `NULL` : c'est le cas de `birth_date`, laissée facultative. `phone` porte `NOT NULL`, et `id` est à la fois `NOT NULL` et clé primaire."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q04"
+      type: "single"
+      prompt: "Quelle commande ajoute une colonne `email` obligatoire à la table `persons` ?"
+      options:
+        - "`ALTER TABLE persons ADD email VARCHAR(50) NOT NULL`"
+        - "`UPDATE persons ADD email VARCHAR(50) NOT NULL`"
+        - "`ALTER TABLE persons ADD email`"
+        - "`CREATE TABLE persons ADD email VARCHAR(50) NOT NULL`"
+      answer:
+        - 0
+      explanation: "On retouche la définition d'une table existante avec `ALTER TABLE … ADD`, et la nouvelle colonne se décrit entièrement : nom, type, contrainte. Sans type (`ADD email`), SQL ne sait pas quoi créer ; `UPDATE` modifie des valeurs, pas la structure ; `CREATE TABLE` fabrique une nouvelle table."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q05"
+      type: "single"
+      prompt: "La table `persons` a les colonnes `id`, `person_name`, `birth_date`, `phone`. Après `ALTER TABLE persons ADD email VARCHAR(50)`, où se trouve `email` ?"
+      options:
+        - "À la fin, après `phone`"
+        - "Au début, avant `id`"
+        - "Après `person_name`, car c'est aussi du texte"
+        - "À une place choisie au hasard par la base"
+      answer:
+        - 0
+      explanation: "Une colonne ajoutée avec `ALTER TABLE … ADD` se place toujours à la fin de la table. Pour la mettre ailleurs, il faudrait supprimer la table et la recréer avec les colonnes dans l'ordre voulu."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q06"
+      type: "multiple"
+      prompt: "Que se passe-t-il quand on exécute `DROP TABLE persons` ? (plusieurs réponses)"
+      options:
+        - "La structure de la table disparaît"
+        - "Toutes les lignes de la table disparaissent"
+        - "SQL demande une confirmation avant de supprimer"
+        - "Seules les lignes sont supprimées, la table vide reste"
+        - "Après un Refresh, `persons` ne figure plus dans le dossier Tables"
+      answer:
+        - 0
+        - 1
+        - 4
+      explanation: "`DROP TABLE` retire complètement la table : structure et données. SQL ne demande aucune confirmation, d'où l'importance de vérifier le nom et la base avant d'exécuter. Supprimer seulement les lignes en gardant la table, c'est le rôle de `DELETE` (DML)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q07"
+      type: "fill"
+      prompt: "Pour faire de `id` la clé primaire de `persons`, on ajoute après la dernière colonne : `CONSTRAINT pk_persons \\_\\_\\_ \\_\\_\\_ (id)`."
+      answer: []
+      extra:
+        blanks:
+          - - "PRIMARY"
+            - "primary"
+          - - "KEY"
+            - "key"
+      explanation: "`CONSTRAINT` annonce une règle, `pk_persons` est son nom, et `PRIMARY KEY (id)` indique le type de règle et la colonne concernée. La clé primaire garantit qu'aucun `id` n'est vide ni répété."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q08"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les trois éléments d'une définition de colonne dans un `CREATE TABLE`."
+      options:
+        - "`NOT NULL` (la contrainte)"
+        - "`phone` (le nom)"
+        - "`VARCHAR(15)` (le type)"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "Chaque colonne se décrit toujours dans le même ordre : nom, type, puis contrainte éventuelle : `phone VARCHAR(15) NOT NULL`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q09"
+      type: "single"
+      prompt: "Pourquoi le cours stocke-t-il le téléphone en `VARCHAR(15)` plutôt qu'en `INT` ?"
+      options:
+        - "Un numéro peut contenir autre chose que des chiffres : `+`, espaces, tirets"
+        - "`INT` ne peut pas être `NOT NULL`"
+        - "`VARCHAR` prend toujours moins de place qu'`INT`"
+        - "Une clé primaire ne peut pas être de type `INT`"
+      answer:
+        - 0
+      explanation: "Le type dit quelles valeurs la colonne a le droit de contenir. Un numéro comme `+49 151-234` contient des signes qu'un `INT` refuserait : on le range donc comme du texte. `INT` accepte parfaitement `NOT NULL` (c'est le cas de `id`, qui est d'ailleurs la clé primaire)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb05-q10"
+      type: "single"
+      prompt: "Quelle est la différence entre `ALTER TABLE persons DROP COLUMN phone` et `DROP TABLE persons` ?"
+      options:
+        - "La première retire une seule colonne (et ses valeurs), la table continue d'exister ; la seconde supprime toute la table"
+        - "La première vide la colonne `phone` mais la garde ; la seconde vide la table mais la garde"
+        - "Aucune : les deux suppriment la table `persons`"
+        - "La première demande le type de la colonne, sinon elle échoue"
+      answer:
+        - 0
+      explanation: "`DROP COLUMN` supprime la colonne entière, valeurs comprises, mais les autres colonnes et la table restent. `DROP TABLE` fait disparaître la table, structure et données. Pour supprimer une colonne, son nom suffit : le type et la contrainte ne servent qu'à la création."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

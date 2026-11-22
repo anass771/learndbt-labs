@@ -1,47 +1,47 @@
 # Translation of sb26 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb26
-from: fr
-to: en
+doc: "sb26"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: f2f7379076
-    t: '26.1 Reminder: the table in the database architecture'
+    h: "f2f7379076"
+    t: "26.1 Reminder: the table in the database architecture"
   intro/objectives/1:
-    h: a980eab140
-    t: 26.2 The types of tables and the two ways to create them
+    h: "a980eab140"
+    t: "26.2 The types of tables and the two ways to create them"
   intro/objectives/2:
-    h: 7052431bde
-    t: '26.3 CTAS or view: what is the difference?'
+    h: "7052431bde"
+    t: "26.3 CTAS or view: what is the difference?"
   intro/objectives/3:
-    h: bc9d008303
-    t: '26.4 The syntax: CREATE/INSERT and CTAS'
+    h: "bc9d008303"
+    t: "26.4 The syntax: CREATE/INSERT and CTAS"
   intro/objectives/4:
-    h: 3ccebd82e2
-    t: '26.5 Use case no. 1: optimizing performance'
+    h: "3ccebd82e2"
+    t: "26.5 Use case no. 1: optimizing performance"
   intro/objectives/5:
-    h: 1ca3a953f6
-    t: '26.6 Demonstration: creating, dropping and refreshing a CTAS table'
+    h: "1ca3a953f6"
+    t: "26.6 Demonstration: creating, dropping and refreshing a CTAS table"
   intro/objectives/6:
-    h: 003d412d58
-    t: '26.7 Use case no. 2: freezing a snapshot of the data'
+    h: "003d412d58"
+    t: "26.7 Use case no. 2: freezing a snapshot of the data"
   intro/objectives/7:
-    h: 8de9cd263b
-    t: '26.8 Use case no. 3: physical data marts'
+    h: "8de9cd263b"
+    t: "26.8 Use case no. 3: physical data marts"
   lessons/sb26-s00/body:
-    h: afe311edb6
-    t: 'The previous chapters presented several ways to organize complex SQL logic: subqueries, CTEs and views. This chapter adds the last two tools of the toolkit, which have one thing in common: **they actually store the result of a query in a table**. The first, **CTAS** (*Create Table As Select*), produces a permanent table; the second, the **temporary table**, produces a table that disappears automatically at the end of the session. Before studying them, we take a quick look back at what a table is and at the two ways to create one.'
+    h: "afe311edb6"
+    t: "The previous chapters presented several ways to organize complex SQL logic: subqueries, CTEs and views. This chapter adds the last two tools of the toolkit, which have one thing in common: **they actually store the result of a query in a table**. The first, **CTAS** (*Create Table As Select*), produces a permanent table; the second, the **temporary table**, produces a table that disappears automatically at the end of the session. Before studying them, we take a quick look back at what a table is and at the two ways to create one."
   lessons/sb26-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb26-s01/body:
-    h: f910130412
-    t: '## Where are the tables?
+    h: "f910130412"
+    t: "## Where are the tables?
 
 
       A SQL Server server hosts several **databases**; each database contains **schemas** (for example `Sales` in `SalesDB`); and each schema groups **objects**: tables, views, procedures, indexes… All these objects are defined with the **DDL** language (*Data Definition Language*): `CREATE` to create them, `ALTER` to change their structure, `DROP` to delete them.
 
 
-      We also saw that the database is organized into three levels of abstraction. Tables belong to the middle level, the **logical** (or conceptual) **level**: this is the territory of the application developer and the data engineer, who define the tables and the relationships between them. This level is more demanding than the "views" level, intended for analysts and business users, but much simpler than the physical level (data files, partitions, logs, blocks, caches), which is the domain of the administrator (DBA).
+      We also saw that the database is organized into three levels of abstraction. Tables belong to the middle level, the **logical** (or conceptual) **level**: this is the territory of the application developer and the data engineer, who define the tables and the relationships between them. This level is more demanding than the \"views\" level, intended for analysts and business users, but much simpler than the physical level (data files, partitions, logs, blocks, caches), which is the domain of the administrator (DBA).
 
 
       ![Les tables se situent au niveau logique : plus techniques que les vues, mais bien plus simples que les fichiers physiques.](/bootcamp/figs/adv-039.png)
@@ -63,19 +63,19 @@ units:
       - the intersection of a row and a column is a **cell**, which contains a single value.
 
 
-      This grid, however, is only a **representation**. Physically, the data is stored in files specific to the database engine, placed on the server''s disk, which neither developers nor users access directly. Every time you query a table, the engine reads these files and presents the result to you as rows and columns.
+      This grid, however, is only a **representation**. Physically, the data is stored in files specific to the database engine, placed on the server's disk, which neither developers nor users access directly. Every time you query a table, the engine reads these files and presents the result to you as rows and columns.
 
 
-      ![Une table : une grille de colonnes et de lignes, qui n''est qu''une vue « lisible » de fichiers stockés sur le disque.](/bootcamp/figs/adv-040.png)
+      ![Une table : une grille de colonnes et de lignes, qui n'est qu'une vue « lisible » de fichiers stockés sur le disque.](/bootcamp/figs/adv-040.png)
 
 
-      *A table: a grid of columns and rows, which is only a "readable" view of files stored on disk.*'
+      *A table: a grid of columns and rows, which is only a \"readable\" view of files stored on disk.*"
   lessons/sb26-s01/title:
-    h: f2f7379076
-    t: '26.1 Reminder: the table in the database architecture'
+    h: "f2f7379076"
+    t: "26.1 Reminder: the table in the database architecture"
   lessons/sb26-s02/body:
-    h: e0234afd6d
-    t: 'There are two main families of tables, depending on their **lifetime**:
+    h: "e0234afd6d"
+    t: "There are two main families of tables, depending on their **lifetime**:
 
 
       - **permanent tables**: they stay in the database until you delete them with `DROP`, even after a server restart;
@@ -86,10 +86,10 @@ units:
       For permanent tables, there are two creation methods:
 
 
-      ![Deux familles de tables ; les tables permanentes se créent soit « à la main » (CREATE puis INSERT), soit à partir d''une requête (CTAS).](/bootcamp/figs/adv-041.png)
+      ![Deux familles de tables ; les tables permanentes se créent soit « à la main » (CREATE puis INSERT), soit à partir d'une requête (CTAS).](/bootcamp/figs/adv-041.png)
 
 
-      *Two families of tables; permanent tables are created either "by hand" (CREATE then INSERT) or from a query (CTAS).*
+      *Two families of tables; permanent tables are created either \"by hand\" (CREATE then INSERT) or from a query (CTAS).*
 
 
       ## Method 1: CREATE then INSERT (the classic method)
@@ -112,22 +112,22 @@ units:
       Here, **a single step**: you write a query, the engine runs it (reading one or more existing tables), then it creates a new table whose **structure and content are exactly those of the result**. You do not declare any column and you do not insert anything yourself: the query result does everything. The trade-off is that CTAS always needs at least one existing table to query.
 
 
-      ![CREATE/INSERT : on définit d''abord la structure puis on remplit. CTAS : la requête et son résultat définissent tout en une seule étape.](/bootcamp/figs/adv-042.png)
+      ![CREATE/INSERT : on définit d'abord la structure puis on remplit. CTAS : la requête et son résultat définissent tout en une seule étape.](/bootcamp/figs/adv-042.png)
 
 
-      *CREATE/INSERT: you first define the structure, then fill it. CTAS: the query and its result define everything in a single step.*'
+      *CREATE/INSERT: you first define the structure, then fill it. CTAS: the query and its result define everything in a single step.*"
   lessons/sb26-s02/title:
-    h: a980eab140
-    t: 26.2 The types of tables and the two ways to create them
+    h: "a980eab140"
+    t: "26.2 The types of tables and the two ways to create them"
   lessons/sb26-s03/body:
-    h: 61f3e24610
-    t: 'At first glance, a CTAS looks a lot like a view: in both cases, you associate a query with a database object. The difference lies in **when the query is executed**, and it has three consequences.
+    h: "61f3e24610"
+    t: "At first glance, a CTAS looks a lot like a view: in both cases, you associate a query with a database object. The difference lies in **when the query is executed**, and it has three consequences.
 
 
       ## 1. At creation time
 
 
-      - **View**: the engine simply saves the text of the query. Nothing is executed, no data is stored; the view is "empty".
+      - **View**: the engine simply saves the text of the query. Nothing is executed, no data is stored; the view is \"empty\".
 
       - **CTAS**: the engine runs the query right away, because it needs it to know the structure and content of the table. The result is written into the new table: everything is already ready.
 
@@ -151,7 +151,7 @@ units:
       - the **CTAS table** still contains the snapshot from the day before: the changes do not appear in it. The data is **stale** until you rerun the CTAS, which is an extra maintenance step.
 
 
-      ![Après une mise à jour de la table d''origine, la vue montre les nouvelles valeurs ; la table CTAS reste figée jusqu''à sa recréation.](/bootcamp/figs/adv-043.png)
+      ![Après une mise à jour de la table d'origine, la vue montre les nouvelles valeurs ; la table CTAS reste figée jusqu'à sa recréation.](/bootcamp/figs/adv-043.png)
 
 
       *After an update of the original table, the view shows the new values; the CTAS table stays frozen until it is recreated.*
@@ -176,19 +176,95 @@ units:
 
       | Freshness | always up to date | frozen until the next recreation |
 
-      | Maintenance | none | you must rerun the CTAS to refresh |'
+      | Maintenance | none | you must rerun the CTAS to refresh |"
   lessons/sb26-s03/title:
-    h: 7052431bde
-    t: '26.3 CTAS or view: what is the difference?'
+    h: "7052431bde"
+    t: "26.3 CTAS or view: what is the difference?"
   lessons/sb26-s04/body:
-    h: 3e45e06194
-    t: "## CREATE/INSERT\n\nThe simplest form: `CREATE TABLE`, the name of the table, then in parentheses the list of columns with their type (and possibly their length). Many options exist (constraints, keys…), but here we stick to the minimum. You then fill it with `INSERT INTO … VALUES`.\n\n```sql\n-- Étape 1 : instruction DDL, la table est créée vide\nCREATE TABLE Persons (\n    ID   INT,\n    Name VARCHAR(50)\n);\n-- Étape 2 : insertion des données\nINSERT INTO Persons\nVALUES (1, 'Frank');\n```\n\n## CTAS in MySQL, PostgreSQL and Oracle\n\nYou start from an ordinary query and wrap it in a DDL statement, exactly as for a view, replacing `VIEW` with `TABLE`. This is the form that gave the technique its name: *CREATE TABLE … AS SELECT*.\n\n```sql\nCREATE TABLE NomTable AS\n(\n    SELECT ...\n    FROM ...\n    WHERE ...\n);\n```\n\n## CTAS in SQL Server: SELECT … INTO\n\nSQL Server does not accept this form. Instead, you insert the `INTO` clause followed by the name of the new table **between the** `SELECT` **list and the** `FROM`; the rest of the query (`FROM`, `WHERE`, `GROUP BY`…) follows as usual.\n\n```sql\nSELECT ...\nINTO NouvelleTable\nFROM ...\nWHERE ...;\n```\n\nThe DDL part therefore ends up **inside** the query, whereas in other DBMSs it is clearly separated from it.\n\n> [!TIP|Tip]\n>\n> The instructor prefers the `CREATE TABLE … AS` form: in a long query, the `INTO` clause slipped in after an endless list of columns easily goes unnoticed and hurts readability. With SQL Server you have no choice, so you can at least put it on its own line, clearly visible."
+    h: "3e45e06194"
+    t: "## CREATE/INSERT
+
+
+      The simplest form: `CREATE TABLE`, the name of the table, then in parentheses the list of columns with their type (and possibly their length). Many options exist (constraints, keys…), but here we stick to the minimum. You then fill it with `INSERT INTO … VALUES`.
+
+
+      ```sql
+
+      -- Étape 1 : instruction DDL, la table est créée vide
+
+      CREATE TABLE Persons (
+
+      \    ID   INT,
+
+      \    Name VARCHAR(50)
+
+      );
+
+      -- Étape 2 : insertion des données
+
+      INSERT INTO Persons
+
+      VALUES (1, 'Frank');
+
+      ```
+
+
+      ## CTAS in MySQL, PostgreSQL and Oracle
+
+
+      You start from an ordinary query and wrap it in a DDL statement, exactly as for a view, replacing `VIEW` with `TABLE`. This is the form that gave the technique its name: *CREATE TABLE … AS SELECT*.
+
+
+      ```sql
+
+      CREATE TABLE NomTable AS
+
+      (
+
+      \    SELECT ...
+
+      \    FROM ...
+
+      \    WHERE ...
+
+      );
+
+      ```
+
+
+      ## CTAS in SQL Server: SELECT … INTO
+
+
+      SQL Server does not accept this form. Instead, you insert the `INTO` clause followed by the name of the new table **between the** `SELECT` **list and the** `FROM`; the rest of the query (`FROM`, `WHERE`, `GROUP BY`…) follows as usual.
+
+
+      ```sql
+
+      SELECT ...
+
+      INTO NouvelleTable
+
+      FROM ...
+
+      WHERE ...;
+
+      ```
+
+
+      The DDL part therefore ends up **inside** the query, whereas in other DBMSs it is clearly separated from it.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > The instructor prefers the `CREATE TABLE … AS` form: in a long query, the `INTO` clause slipped in after an endless list of columns easily goes unnoticed and hurts readability. With SQL Server you have no choice, so you can at least put it on its own line, clearly visible."
   lessons/sb26-s04/title:
-    h: bc9d008303
-    t: '26.4 The syntax: CREATE/INSERT and CTAS'
+    h: "bc9d008303"
+    t: "26.4 The syntax: CREATE/INSERT and CTAS"
   lessons/sb26-s05/body:
-    h: 4d5d711380
-    t: 'We saw in the chapter on views that it is useful to store complex logic in the database so that users do not have to rewrite it. But what happens if the view''s query is very heavy, for example joins and aggregations that take **30 minutes**? Every user who queries the view triggers those 30 minutes of computation, and nobody is happy.
+    h: "4d5d711380"
+    t: "We saw in the chapter on views that it is useful to store complex logic in the database so that users do not have to rewrite it. But what happens if the view's query is very heavy, for example joins and aggregations that take **30 minutes**? Every user who queries the view triggers those 30 minutes of computation, and nobody is happy.
 
 
       The recommended approach is as follows:
@@ -205,19 +281,192 @@ units:
       ![La logique lourde est exécutée une seule fois par le CTAS ; tous les analystes interrogent ensuite la table préparée.](/bootcamp/figs/adv-044.png)
 
 
-      *The heavy logic is run only once by the CTAS; all the analysts then query the prepared table.*'
+      *The heavy logic is run only once by the CTAS; all the analysts then query the prepared table.*"
   lessons/sb26-s05/title:
-    h: 3ccebd82e2
-    t: '26.5 Use case no. 1: optimizing performance'
+    h: "3ccebd82e2"
+    t: "26.5 Use case no. 1: optimizing performance"
   lessons/sb26-s06/body:
-    h: 25c7aca04a
-    t: "## Task\n\nIn `SalesDB`, create a table that gives the **total number of orders for each month**.\n\n## Step 1: writing and testing the query\n\nYou always start with the query on its own, without creating anything. `DATENAME(month, …)` returns the month name of the order date, and `COUNT(OrderID)` counts the orders in each group.\n\n```sql run\nSELECT\n    MONTHNAME(OrderDate) AS OrderMonth,\n    COUNT(OrderID)             AS TotalOrders\nFROM Sales.Orders\nGROUP BY MONTHNAME(OrderDate)\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     DATENAME(month, OrderDate) AS OrderMonth,\n>     COUNT(OrderID)             AS TotalOrders\n> FROM Sales.Orders\n> GROUP BY DATENAME(month, OrderDate);\n> ```\n\nThe 10 orders in `Sales.Orders` are dated from January to March 2025 (orders 1 to 4 in January, 5 to 8 in February, 9 and 10 in March). The result therefore has two columns and three rows:\n\n| OrderMonth | TotalOrders |\n| --- | --- |\n| January | 4 |\n| February | 4 |\n| March | 2 |\n\n(Without `ORDER BY`, the display order of the rows is not guaranteed.)\n\n## Step 2: turning the query into a CTAS\n\nJust before the `FROM`, you add `INTO` followed by the schema and the name of the new table:\n\n```sql\nSELECT\n    DATENAME(month, OrderDate) AS OrderMonth,\n    COUNT(OrderID)             AS TotalOrders\nINTO Sales.MonthlyOrders\nFROM Sales.Orders\nGROUP BY DATENAME(month, OrderDate);\n```\n\nThis time, no result grid is displayed: SSMS only shows **3 rows affected**. The statement is no longer a simple read query: the engine has created a table and written 3 rows into it.\n\n## Step 3: checking\n\n1. In the Object Explorer, the table does not appear right away: right-click the **Tables** folder of `SalesDB` &gt; **Refresh**. `Sales.MonthlyOrders` is now visible.\n2. You query the table itself, without rewriting the logic: `SELECT * FROM Sales.MonthlyOrders;` You get the three rows above again, but they now come from the table, not from a calculation.\n3. By expanding the table's **Columns** folder, you see `OrderMonth` with a text type (the month names) and `TotalOrders` with an integer type (`int`): SQL Server **inferred the structure from the result** of the query.\n\nThis table will keep this content as long as you do not delete it: you could reopen it a year later and see the same figures. On the other hand, if the `Orders` table changes, `MonthlyOrders` will **not** be updated automatically, unlike a view.\n\n## Step 4: dropping the table\n\n```sql\nDROP TABLE Sales.MonthlyOrders;\n```\n\nAfter refreshing the Object Explorer, the table is gone. You can rerun the CTAS to recreate it.\n\n## Step 5: refreshing the table regularly\n\nSuppose you want to recompute the table every day to have up-to-date figures. If you rerun the CTAS while the table already exists, you get an **error**: SQL Server reports that an object named `MonthlyOrders` already exists in the database. A `SELECT … INTO` can only **create** a table, never replace one. To refresh, you must therefore first drop the table, then recreate it.\n\nTo do everything in a single run, you use a little **T-SQL** (Transact-SQL, the SQL Server extension that lets you write programming logic): an `IF` test on the existence of the object.\n\n```sql\nIF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL\n    DROP TABLE Sales.MonthlyOrders;\nGO\nSELECT\n    DATENAME(month, OrderDate) AS OrderMonth,\n    COUNT(OrderID)             AS TotalOrders\nINTO Sales.MonthlyOrders\nFROM Sales.Orders\nGROUP BY DATENAME(month, OrderDate);\n```\n\nWhat this script does, step by step:\n\n1. `OBJECT_ID('Sales.MonthlyOrders', 'U')` looks for the object with this name (schema included); the type `'U'` means *user table*, a table created by the user. The function returns an identifier if the object exists, `NULL` otherwise;\n2. if the result is not `NULL`, the table exists: you drop it; otherwise you do nothing;\n3. `GO` marks the end of this T-SQL batch;\n4. the usual CTAS recreates the table with recomputed data.\n\nYou can run this script as many times as you want: each time, the content of the table is simply refreshed. This is the kind of script you would schedule, for example, every night.\n\n> [!TIP|Tip]\n>\n> Since SQL Server 2016, you can write it more briefly: `DROP TABLE IF EXISTS Sales.MonthlyOrders;`. The result is the same as the test with `OBJECT_ID`.\n\n> [!WARNING|Warning]\n>\n> `SELECT … INTO` fails if the target table already exists. A CTAS table is never refreshed automatically: it is up to you to drop and recreate it (or to schedule this process)."
+    h: "25c7aca04a"
+    t: "## Task
+
+
+      In `SalesDB`, create a table that gives the **total number of orders for each month**.
+
+
+      ## Step 1: writing and testing the query
+
+
+      You always start with the query on its own, without creating anything. `DATENAME(month, …)` returns the month name of the order date, and `COUNT(OrderID)` counts the orders in each group.
+
+
+      ```sql run
+
+      SELECT
+
+      \    MONTHNAME(OrderDate) AS OrderMonth,
+
+      \    COUNT(OrderID)             AS TotalOrders
+
+      FROM Sales.Orders
+
+      GROUP BY MONTHNAME(OrderDate)
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     DATENAME(month, OrderDate) AS OrderMonth,
+
+      >     COUNT(OrderID)             AS TotalOrders
+
+      > FROM Sales.Orders
+
+      > GROUP BY DATENAME(month, OrderDate);
+
+      > ```
+
+
+      The 10 orders in `Sales.Orders` are dated from January to March 2025 (orders 1 to 4 in January, 5 to 8 in February, 9 and 10 in March). The result therefore has two columns and three rows:
+
+
+      | OrderMonth | TotalOrders |
+
+      | --- | --- |
+
+      | January | 4 |
+
+      | February | 4 |
+
+      | March | 2 |
+
+
+      (Without `ORDER BY`, the display order of the rows is not guaranteed.)
+
+
+      ## Step 2: turning the query into a CTAS
+
+
+      Just before the `FROM`, you add `INTO` followed by the schema and the name of the new table:
+
+
+      ```sql
+
+      SELECT
+
+      \    DATENAME(month, OrderDate) AS OrderMonth,
+
+      \    COUNT(OrderID)             AS TotalOrders
+
+      INTO Sales.MonthlyOrders
+
+      FROM Sales.Orders
+
+      GROUP BY DATENAME(month, OrderDate);
+
+      ```
+
+
+      This time, no result grid is displayed: SSMS only shows **3 rows affected**. The statement is no longer a simple read query: the engine has created a table and written 3 rows into it.
+
+
+      ## Step 3: checking
+
+
+      1. In the Object Explorer, the table does not appear right away: right-click the **Tables** folder of `SalesDB` &gt; **Refresh**. `Sales.MonthlyOrders` is now visible.
+
+      2. You query the table itself, without rewriting the logic: `SELECT * FROM Sales.MonthlyOrders;` You get the three rows above again, but they now come from the table, not from a calculation.
+
+      3. By expanding the table's **Columns** folder, you see `OrderMonth` with a text type (the month names) and `TotalOrders` with an integer type (`int`): SQL Server **inferred the structure from the result** of the query.
+
+
+      This table will keep this content as long as you do not delete it: you could reopen it a year later and see the same figures. On the other hand, if the `Orders` table changes, `MonthlyOrders` will **not** be updated automatically, unlike a view.
+
+
+      ## Step 4: dropping the table
+
+
+      ```sql
+
+      DROP TABLE Sales.MonthlyOrders;
+
+      ```
+
+
+      After refreshing the Object Explorer, the table is gone. You can rerun the CTAS to recreate it.
+
+
+      ## Step 5: refreshing the table regularly
+
+
+      Suppose you want to recompute the table every day to have up-to-date figures. If you rerun the CTAS while the table already exists, you get an **error**: SQL Server reports that an object named `MonthlyOrders` already exists in the database. A `SELECT … INTO` can only **create** a table, never replace one. To refresh, you must therefore first drop the table, then recreate it.
+
+
+      To do everything in a single run, you use a little **T-SQL** (Transact-SQL, the SQL Server extension that lets you write programming logic): an `IF` test on the existence of the object.
+
+
+      ```sql
+
+      IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL
+
+      \    DROP TABLE Sales.MonthlyOrders;
+
+      GO
+
+      SELECT
+
+      \    DATENAME(month, OrderDate) AS OrderMonth,
+
+      \    COUNT(OrderID)             AS TotalOrders
+
+      INTO Sales.MonthlyOrders
+
+      FROM Sales.Orders
+
+      GROUP BY DATENAME(month, OrderDate);
+
+      ```
+
+
+      What this script does, step by step:
+
+
+      1. `OBJECT_ID('Sales.MonthlyOrders', 'U')` looks for the object with this name (schema included); the type `'U'` means *user table*, a table created by the user. The function returns an identifier if the object exists, `NULL` otherwise;
+
+      2. if the result is not `NULL`, the table exists: you drop it; otherwise you do nothing;
+
+      3. `GO` marks the end of this T-SQL batch;
+
+      4. the usual CTAS recreates the table with recomputed data.
+
+
+      You can run this script as many times as you want: each time, the content of the table is simply refreshed. This is the kind of script you would schedule, for example, every night.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Since SQL Server 2016, you can write it more briefly: `DROP TABLE IF EXISTS Sales.MonthlyOrders;`. The result is the same as the test with `OBJECT_ID`.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `SELECT … INTO` fails if the target table already exists. A CTAS table is never refreshed automatically: it is up to you to drop and recreate it (or to schedule this process)."
   lessons/sb26-s06/title:
-    h: 1ca3a953f6
-    t: '26.6 Demonstration: creating, dropping and refreshing a CTAS table'
+    h: "1ca3a953f6"
+    t: "26.6 Demonstration: creating, dropping and refreshing a CTAS table"
   lessons/sb26-s07/body:
-    h: 95fe5f81a4
-    t: 'The second common use in the instructor''s projects: **analyzing a data quality problem**. Suppose a bug produced inconsistent values in the `Orders` table. While you investigate, the table keeps living: rows are changed, others arrive. The situation that caused the problem gets blurred, and finding the root cause becomes almost impossible.
+    h: "95fe5f81a4"
+    t: "The second common use in the instructor's projects: **analyzing a data quality problem**. Suppose a bug produced inconsistent values in the `Orders` table. While you investigate, the table keeps living: rows are changed, others arrive. The situation that caused the problem gets blurred, and finding the root cause becomes almost impossible.
 
 
       The solution is to create, with a CTAS, a **frozen copy** of the table at the moment the problem is noticed. You then carry out the whole analysis on this *snapshot*, with the guarantee that nothing in it will change, and then use it as the basis for finding the fix.
@@ -234,16 +483,16 @@ units:
       ```
 
 
-      ![Le snapshot préserve l''état des données au moment du problème, pendant que la table d''origine continue d''évoluer.](/bootcamp/figs/adv-045.png)
+      ![Le snapshot préserve l'état des données au moment du problème, pendant que la table d'origine continue d'évoluer.](/bootcamp/figs/adv-045.png)
 
 
-      *The snapshot preserves the state of the data at the time of the problem, while the original table keeps changing.*'
+      *The snapshot preserves the state of the data at the time of the problem, while the original table keeps changing.*"
   lessons/sb26-s07/title:
-    h: 003d412d58
-    t: '26.7 Use case no. 2: freezing a snapshot of the data'
+    h: "003d412d58"
+    t: "26.7 Use case no. 2: freezing a snapshot of the data"
   lessons/sb26-s08/body:
-    h: e7176becd6
-    t: 'A reminder of the architecture of a data warehouse: the source systems (ERP, CRM, logs…) feed the **data warehouse** layer, stored in tables; above it, the **data marts** layer (a Sales mart, a Finance mart…) prepares the data for reports. In the chapter on views, we built this layer with views: it is a **virtual** layer, flexible and always up to date.
+    h: "e7176becd6"
+    t: "A reminder of the architecture of a data warehouse: the source systems (ERP, CRM, logs…) feed the **data warehouse** layer, stored in tables; above it, the **data marts** layer (a Sales mart, a Finance mart…) prepares the data for reports. In the chapter on views, we built this layer with views: it is a **virtual** layer, flexible and always up to date.
 
 
       The problem appears when the models become complex: every click in a Power BI report sends a query to the data mart, which in turn has to query the warehouse. Dashboards can then take minutes, or even hours, to respond.
@@ -262,13 +511,13 @@ units:
 
       >
 
-      > The instructor''s recommendation is still to **start with views**: a virtual layer is quick to build, stays flexible and always provides fresh data. Only if some marts or models become too slow do you convert them, case by case, into CTAS tables.'
+      > The instructor's recommendation is still to **start with views**: a virtual layer is quick to build, stays flexible and always provides fresh data. Only if some marts or models become too slow do you convert them, case by case, into CTAS tables."
   lessons/sb26-s08/title:
-    h: 8de9cd263b
-    t: '26.8 Use case no. 3: physical data marts'
+    h: "8de9cd263b"
+    t: "26.8 Use case no. 3: physical data marts"
   lessons/sb26-s09/body:
-    h: 48054a90d6
-    t: 'A **temporary table** (often shortened to *temp table*) stores an intermediate result in a temporary storage area of the database, **for the duration of a session**; the database deletes it automatically when the session ends.
+    h: "48054a90d6"
+    t: "A **temporary table** (often shortened to *temp table*) stores an intermediate result in a temporary storage area of the database, **for the duration of a session**; the database deletes it automatically when the session ends.
 
 
       In principle, it is created like a CTAS: a query reads a table, and the engine creates a new table with the structure and data of the result. The only difference is the **lifetime**:
@@ -282,28 +531,206 @@ units:
       What is a **session**? It is the period between the moment you connect to the server with a client (SSMS, for example) and the moment you disconnect from it. Throughout this period, you use the temporary table like any other table; as soon as you close the client (or turn off your PC), the engine erases all the temporary tables created during that session.
 
 
-      ![CTAS et table temporaire partent tous deux d''une requête ; seule la durée de vie de la table produite diffère.](/bootcamp/figs/adv-047.png)
+      ![CTAS et table temporaire partent tous deux d'une requête ; seule la durée de vie de la table produite diffère.](/bootcamp/figs/adv-047.png)
 
 
-      *CTAS and temporary tables both start from a query; only the lifetime of the resulting table differs.*'
+      *CTAS and temporary tables both start from a query; only the lifetime of the resulting table differs.*"
   lessons/sb26-s09/title:
-    h: 767cb30e14
-    t: '26.9 Temporary tables: definition'
+    h: "767cb30e14"
+    t: "26.9 Temporary tables: definition"
   lessons/sb26-s10/body:
-    h: 38fc9dda4d
-    t: "In SQL Server, this is probably the simplest syntax of the course: you take a CTAS (`SELECT … INTO`) and simply add a **hash sign** `#` in front of the table name. The engine then understands that it is a temporary table and places it in temporary storage.\n\n```sql\nSELECT ...\nINTO #NouvelleTable\nFROM ...\nWHERE ...;\n```\n\nIn other DBMSs, you start from the `CREATE TABLE … AS` form and add the `TEMPORARY` keyword:\n\n```sql\n-- MySQL, PostgreSQL\nCREATE TEMPORARY TABLE NomTable AS\n(\n    SELECT ...\n    FROM ...\n    WHERE ...\n);\n-- Oracle\nCREATE GLOBAL TEMPORARY TABLE NomTable AS ...\n```\n\n| Goal | SQL Server | MySQL / PostgreSQL / Oracle |\n| --- | --- | --- |\n| Empty table | `CREATE TABLE Nom (ID INT, Name VARCHAR(50))` |   |\n| View | `CREATE VIEW Nom AS (SELECT … FROM … WHERE …)` |   |\n| Permanent table from a query (CTAS) | `SELECT … INTO Nom FROM …` | `CREATE TABLE Nom AS (SELECT …)` |\n| Temporary table from a query | `SELECT … INTO #Nom FROM …` | `CREATE TEMPORARY TABLE Nom AS (SELECT …)` (Oracle: `GLOBAL TEMPORARY`) |"
+    h: "38fc9dda4d"
+    t: "In SQL Server, this is probably the simplest syntax of the course: you take a CTAS (`SELECT … INTO`) and simply add a **hash sign** `#` in front of the table name. The engine then understands that it is a temporary table and places it in temporary storage.
+
+
+      ```sql
+
+      SELECT ...
+
+      INTO #NouvelleTable
+
+      FROM ...
+
+      WHERE ...;
+
+      ```
+
+
+      In other DBMSs, you start from the `CREATE TABLE … AS` form and add the `TEMPORARY` keyword:
+
+
+      ```sql
+
+      -- MySQL, PostgreSQL
+
+      CREATE TEMPORARY TABLE NomTable AS
+
+      (
+
+      \    SELECT ...
+
+      \    FROM ...
+
+      \    WHERE ...
+
+      );
+
+      -- Oracle
+
+      CREATE GLOBAL TEMPORARY TABLE NomTable AS ...
+
+      ```
+
+
+      | Goal | SQL Server | MySQL / PostgreSQL / Oracle |
+
+      | --- | --- | --- |
+
+      | Empty table | `CREATE TABLE Nom (ID INT, Name VARCHAR(50))` |   |
+
+      | View | `CREATE VIEW Nom AS (SELECT … FROM … WHERE …)` |   |
+
+      | Permanent table from a query (CTAS) | `SELECT … INTO Nom FROM …` | `CREATE TABLE Nom AS (SELECT …)` |
+
+      | Temporary table from a query | `SELECT … INTO #Nom FROM …` | `CREATE TEMPORARY TABLE Nom AS (SELECT …)` (Oracle: `GLOBAL TEMPORARY`) |"
   lessons/sb26-s10/title:
-    h: 301405d12d
-    t: 26.10 The syntax of temporary tables
+    h: "301405d12d"
+    t: "26.10 The syntax of temporary tables"
   lessons/sb26-s11/body:
-    h: 9bbc805a82
-    t: "## Where do temporary tables live?\n\nThe tables of `SalesDB` (`Customers`, `Employees`, `Orders`…) are always there, from one day to the next. Temporary tables, on the other hand, are stored elsewhere: in the Object Explorer, expand **Databases** &gt; **System Databases** &gt; **tempdb** &gt; **Temporary Tables**. `tempdb` is a SQL Server system database, normally reserved for the administrator. Before the demonstration, this folder is empty.\n\n## Task\n\nYou want to make changes to the orders without touching the real `Sales.Orders` table. So you take a copy of it in a temporary table, transform it, then save the final result in a new permanent table. This is exactly the content of the `21_Temporary_Tables.sql` script.\n\n## Step 1: creating the temporary table\n\n```sql\nUSE SalesDB;\nSELECT\n    *\nINTO #Orders\nFROM Sales.Orders;\n```\n\nSSMS shows **10 rows affected**, with no error. After refreshing, the table appears in `tempdb` &gt; **Temporary Tables**, in the `dbo` schema since no schema was specified (it is the default schema).\n\n> [!TIP|Tip]\n>\n> In practice, SSMS displays an extended name in `tempdb` (the chosen name followed by a long series of underscores and a suffix): this is how SQL Server tells apart the `#Orders` tables of different sessions. In your queries, you always simply write `#Orders`.\n\n## Step 2: querying the copy\n\n```sql\nSELECT * FROM #Orders;\n```\n\nYou get the 10 orders, but they now come from the temporary table, not from `Sales.Orders`. Be careful not to forget the `#`: without it, you would be querying another table.\n\n## Step 3: changing the copy safely\n\nThis copy does not matter and will disappear anyway: you can use it as a sandbox. Let's delete all the delivered orders:\n\n```sql\nDELETE FROM #Orders\nWHERE OrderStatus = 'Delivered';\n```\n\nResult: **5 rows affected** (orders 1, 3, 5, 6 and 7). If you rerun `SELECT * FROM #Orders;`, only the orders with the `Shipped` status remain (selected columns):\n\n| OrderID | ProductID | CustomerID | OrderDate | OrderStatus | Sales |\n| --- | --- | --- | --- | --- | --- |\n| 2 | 102 | 3 | 2025-01-05 | Shipped | 15 |\n| 4 | 105 | 1 | 2025-01-20 | Shipped | 60 |\n| 8 | 101 | 4 | 2025-02-18 | Shipped | 90 |\n| 9 | 101 | 2 | 2025-03-10 | Shipped | 20 |\n| 10 | 102 | 3 | 2025-03-15 | Shipped | 60 |\n\nThe `Sales.Orders` table, for its part, still contains its 10 orders. On this copy, you can analyze, modify, insert new rows… without any risk to the real data.\n\n## Step 4: saving the result in a permanent table\n\nYou like the result and want to keep it beyond the session (to continue tomorrow, for example). You go the other way: a CTAS that reads the temporary table and writes into `SalesDB`, making sure to specify the `Sales` schema.\n\n```sql\nSELECT\n    *\nINTO Sales.OrdersTest\nFROM #Orders;\n```\n\nSSMS shows **5 rows affected**. After right-clicking `SalesDB` &gt; **Refresh**, the new `Sales.OrdersTest` table appears in the **Tables** folder.\n\n## Step 5: closing the session and seeing the cleanup\n\n1. Close SSMS (without saving the scripts): the session is over.\n2. Restart SSMS and reconnect to the server: this is a **new** session.\n3. Go back to `tempdb` &gt; **Temporary Tables**: the folder is empty again, `#Orders` was deleted automatically.\n4. In `SalesDB` &gt; **Tables**, `Sales.OrdersTest` is still there, with its 5 orders: it is a permanent table.\n\n![Le scénario de la démonstration : copie temporaire, nettoyage dans le bac à sable, puis sauvegarde du résultat dans une table permanente.](/bootcamp/figs/adv-048.png)\n\n*The demonstration scenario: temporary copy, cleanup in the sandbox, then saving the result in a permanent table.*"
+    h: "9bbc805a82"
+    t: "## Where do temporary tables live?
+
+
+      The tables of `SalesDB` (`Customers`, `Employees`, `Orders`…) are always there, from one day to the next. Temporary tables, on the other hand, are stored elsewhere: in the Object Explorer, expand **Databases** &gt; **System Databases** &gt; **tempdb** &gt; **Temporary Tables**. `tempdb` is a SQL Server system database, normally reserved for the administrator. Before the demonstration, this folder is empty.
+
+
+      ## Task
+
+
+      You want to make changes to the orders without touching the real `Sales.Orders` table. So you take a copy of it in a temporary table, transform it, then save the final result in a new permanent table. This is exactly the content of the `21_Temporary_Tables.sql` script.
+
+
+      ## Step 1: creating the temporary table
+
+
+      ```sql
+
+      USE SalesDB;
+
+      SELECT
+
+      \    *
+
+      INTO #Orders
+
+      FROM Sales.Orders;
+
+      ```
+
+
+      SSMS shows **10 rows affected**, with no error. After refreshing, the table appears in `tempdb` &gt; **Temporary Tables**, in the `dbo` schema since no schema was specified (it is the default schema).
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > In practice, SSMS displays an extended name in `tempdb` (the chosen name followed by a long series of underscores and a suffix): this is how SQL Server tells apart the `#Orders` tables of different sessions. In your queries, you always simply write `#Orders`.
+
+
+      ## Step 2: querying the copy
+
+
+      ```sql
+
+      SELECT * FROM #Orders;
+
+      ```
+
+
+      You get the 10 orders, but they now come from the temporary table, not from `Sales.Orders`. Be careful not to forget the `#`: without it, you would be querying another table.
+
+
+      ## Step 3: changing the copy safely
+
+
+      This copy does not matter and will disappear anyway: you can use it as a sandbox. Let's delete all the delivered orders:
+
+
+      ```sql
+
+      DELETE FROM #Orders
+
+      WHERE OrderStatus = 'Delivered';
+
+      ```
+
+
+      Result: **5 rows affected** (orders 1, 3, 5, 6 and 7). If you rerun `SELECT * FROM #Orders;`, only the orders with the `Shipped` status remain (selected columns):
+
+
+      | OrderID | ProductID | CustomerID | OrderDate | OrderStatus | Sales |
+
+      | --- | --- | --- | --- | --- | --- |
+
+      | 2 | 102 | 3 | 2025-01-05 | Shipped | 15 |
+
+      | 4 | 105 | 1 | 2025-01-20 | Shipped | 60 |
+
+      | 8 | 101 | 4 | 2025-02-18 | Shipped | 90 |
+
+      | 9 | 101 | 2 | 2025-03-10 | Shipped | 20 |
+
+      | 10 | 102 | 3 | 2025-03-15 | Shipped | 60 |
+
+
+      The `Sales.Orders` table, for its part, still contains its 10 orders. On this copy, you can analyze, modify, insert new rows… without any risk to the real data.
+
+
+      ## Step 4: saving the result in a permanent table
+
+
+      You like the result and want to keep it beyond the session (to continue tomorrow, for example). You go the other way: a CTAS that reads the temporary table and writes into `SalesDB`, making sure to specify the `Sales` schema.
+
+
+      ```sql
+
+      SELECT
+
+      \    *
+
+      INTO Sales.OrdersTest
+
+      FROM #Orders;
+
+      ```
+
+
+      SSMS shows **5 rows affected**. After right-clicking `SalesDB` &gt; **Refresh**, the new `Sales.OrdersTest` table appears in the **Tables** folder.
+
+
+      ## Step 5: closing the session and seeing the cleanup
+
+
+      1. Close SSMS (without saving the scripts): the session is over.
+
+      2. Restart SSMS and reconnect to the server: this is a **new** session.
+
+      3. Go back to `tempdb` &gt; **Temporary Tables**: the folder is empty again, `#Orders` was deleted automatically.
+
+      4. In `SalesDB` &gt; **Tables**, `Sales.OrdersTest` is still there, with its 5 orders: it is a permanent table.
+
+
+      ![Le scénario de la démonstration : copie temporaire, nettoyage dans le bac à sable, puis sauvegarde du résultat dans une table permanente.](/bootcamp/figs/adv-048.png)
+
+
+      *The demonstration scenario: temporary copy, cleanup in the sandbox, then saving the result in a permanent table.*"
   lessons/sb26-s11/title:
-    h: 0260c033a0
-    t: '26.11 Demonstration: working on a temporary copy'
+    h: "0260c033a0"
+    t: "26.11 Demonstration: working on a temporary copy"
   lessons/sb26-s12/body:
-    h: c41e5b6edc
-    t: 'Let''s see what happens behind the scenes when an analyst runs a `SELECT … INTO #Table`:
+    h: "c41e5b6edc"
+    t: "Let's see what happens behind the scenes when an analyst runs a `SELECT … INTO #Table`:
 
 
       1. the engine recognizes the query and first **runs** it, reading the necessary data (here the `Orders` table);
@@ -315,16 +742,16 @@ units:
       4. when the client is closed, the session ends: the engine notices that this user is no longer connected and **cleans up** the temporary storage by deleting all the tables created by that session, thus freeing up space for other sessions.
 
 
-      ![Cycle de vie d''une table temporaire : exécution, enregistrement dans le catalogue et dans tempdb, lectures, puis nettoyage automatique.](/bootcamp/figs/adv-049.png)
+      ![Cycle de vie d'une table temporaire : exécution, enregistrement dans le catalogue et dans tempdb, lectures, puis nettoyage automatique.](/bootcamp/figs/adv-049.png)
 
 
-      *Life cycle of a temporary table: execution, recording in the catalog and in tempdb, reads, then automatic cleanup.*'
+      *Life cycle of a temporary table: execution, recording in the catalog and in tempdb, reads, then automatic cleanup.*"
   lessons/sb26-s12/title:
-    h: cf3f6c753a
-    t: 26.12 How the engine handles a temporary table
+    h: "cf3f6c753a"
+    t: "26.12 How the engine handles a temporary table"
   lessons/sb26-s13/body:
-    h: 3ba8cb5ae1
-    t: '## An ETL scenario
+    h: "3ba8cb5ae1"
+    t: "## An ETL scenario
 
 
       You want to load the `Orders` table from a source database into a data warehouse. Before loading, several transformations are needed: remove duplicates, handle `NULL` values, filter and clean, then aggregate. These queries change the content of the table; yet touching the source database directly is out of the question. So you must work on **your own copy** of the data.
@@ -349,7 +776,7 @@ units:
       *ETL with a temporary table: only the source and the target are permanent; the intermediate copy cleans itself up.*
 
 
-      ## The instructor''s opinion
+      ## The instructor's opinion
 
 
       The instructor admits that he **almost never uses** temporary tables:
@@ -362,13 +789,13 @@ units:
       - if this intermediate result is important, he stores it in a **view** or in a **CTAS** table.
 
 
-      The technique is still worth knowing: it can be useful in some projects.'
+      The technique is still worth knowing: it can be useful in some projects."
   lessons/sb26-s13/title:
-    h: 2c6206a629
-    t: 26.13 What are temporary tables used for?
+    h: "2c6206a629"
+    t: "26.13 What are temporary tables used for?"
   lessons/sb26-s14/body:
-    h: 2985f78d77
-    t: '| Concept | What you need to know |
+    h: "2985f78d77"
+    t: "| Concept | What you need to know |
 
       | --- | --- |
 
@@ -398,7 +825,7 @@ units:
 
       - A CTAS table is a **permanent** table built from the result of a query; in SQL Server you write it `SELECT … INTO NouvelleTable FROM …`.
 
-      - Unlike a view, a CTAS runs its query **only once**: fast reads, but the data stays frozen until you drop and recreate the table (`IF OBJECT_ID(…, ''U'') IS NOT NULL DROP TABLE …`).
+      - Unlike a view, a CTAS runs its query **only once**: fast reads, but the data stays frozen until you drop and recreate the table (`IF OBJECT_ID(…, 'U') IS NOT NULL DROP TABLE …`).
 
       - `SELECT … INTO` fails if the table already exists; SQL Server infers the column types from the result.
 
@@ -406,22 +833,315 @@ units:
 
       - A temporary table is written `SELECT … INTO #Nom`, is stored in `tempdb` and disappears automatically at the end of the session.
 
-      - To keep the result of a temporary table, you copy it into a permanent table with a new `SELECT … INTO Schema.Table FROM #Nom`.'
+      - To keep the result of a temporary table, you copy it into a permanent table with a new `SELECT … INTO Schema.Table FROM #Nom`."
   lessons/sb26-s14/title:
-    h: c1e1729aae
-    t: 26.14 Chapter recap
+    h: "c1e1729aae"
+    t: "26.14 Chapter recap"
   lessons/sb26-s15/body:
-    h: ffc8bb19b4
-    t: "1. **What is the difference between the CREATE/INSERT method and CTAS?** Answer: CREATE/INSERT is done in two steps (define the structure, then insert the data) and starts from scratch; CTAS creates the table in one step from the result of a query, which requires an existing table to query.\n\n2. **Write the SQL Server query that creates the** `Sales.MonthlyOrders` **table containing the number of orders per month.** Answer:\n\n   ```sql\n   SELECT DATENAME(month, OrderDate) AS OrderMonth,\n          COUNT(OrderID) AS TotalOrders\n   INTO Sales.MonthlyOrders\n   FROM Sales.Orders\n   GROUP BY DATENAME(month, OrderDate);\n   ```\n\n3. **What happens if you run this CTAS a second time? How do you fix it?** Answer: an error, because the table already exists. You drop it first: `IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE Sales.MonthlyOrders;` then `GO`, then the CTAS (or `DROP TABLE IF EXISTS` since SQL Server 2016).\n\n4. **The next day, three orders are added to** `Sales.Orders`**. Do a view and a CTAS table with the same logic show these orders?** Answer: the view does, because its query is rerun on every read; the CTAS table does not, until it is recreated.\n\n5. **In the pizza analogy, which object corresponds to the frozen pizza, and why?** Answer: the CTAS table; it is prepared in advance and served quickly, but it is not as fresh as a pizza (view) made to order.\n\n6. **Name the three use cases of CTAS presented in the chapter.** Answer: replacing a view that is too slow to improve performance; freezing a snapshot of the data to analyze a quality problem; building physical data marts instead of virtual data marts.\n\n7. **How does SQL Server recognize that a table is temporary, and where does it store it?** Answer: thanks to the `#` in front of its name; it is stored in the `tempdb` system database (\"Temporary Tables\" folder), in the `dbo` schema by default.\n\n8. **You run** `SELECT * INTO #Orders FROM Sales.Orders;` **then** `DELETE FROM #Orders WHERE OrderStatus = 'Delivered';`**. How many rows remain in** `#Orders` **and in** `Sales.Orders` **?** Answer: 5 in `#Orders` (orders 2, 4, 8, 9 and 10, all with the Shipped status); still 10 in `Sales.Orders`, which was not touched.\n\n9. **After closing and reopening SSMS, what is left of** `#Orders` **and of** `Sales.OrdersTest` **?** Answer: `#Orders` was deleted automatically at the end of the session; `Sales.OrdersTest`, a permanent table, is still there with its 5 rows.\n\n10. **What is the main advantage of a temporary table in an ETL process, and why does the instructor often prefer a normal table?** Answer: automatic cleanup at the end of the session, without having to manage the deletion. But if a problem occurs in the warehouse, you want to be able to look at the transformed copy in order to debug, which a temporary table that has disappeared does not allow."
+    h: "ffc8bb19b4"
+    t: "1. **What is the difference between the CREATE/INSERT method and CTAS?** Answer: CREATE/INSERT is done in two steps (define the structure, then insert the data) and starts from scratch; CTAS creates the table in one step from the result of a query, which requires an existing table to query.
+
+
+      2. **Write the SQL Server query that creates the** `Sales.MonthlyOrders` **table containing the number of orders per month.** Answer:
+
+
+      \   ```sql
+
+      \   SELECT DATENAME(month, OrderDate) AS OrderMonth,
+
+      \          COUNT(OrderID) AS TotalOrders
+
+      \   INTO Sales.MonthlyOrders
+
+      \   FROM Sales.Orders
+
+      \   GROUP BY DATENAME(month, OrderDate);
+
+      \   ```
+
+
+      3. **What happens if you run this CTAS a second time? How do you fix it?** Answer: an error, because the table already exists. You drop it first: `IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE Sales.MonthlyOrders;` then `GO`, then the CTAS (or `DROP TABLE IF EXISTS` since SQL Server 2016).
+
+
+      4. **The next day, three orders are added to** `Sales.Orders`**. Do a view and a CTAS table with the same logic show these orders?** Answer: the view does, because its query is rerun on every read; the CTAS table does not, until it is recreated.
+
+
+      5. **In the pizza analogy, which object corresponds to the frozen pizza, and why?** Answer: the CTAS table; it is prepared in advance and served quickly, but it is not as fresh as a pizza (view) made to order.
+
+
+      6. **Name the three use cases of CTAS presented in the chapter.** Answer: replacing a view that is too slow to improve performance; freezing a snapshot of the data to analyze a quality problem; building physical data marts instead of virtual data marts.
+
+
+      7. **How does SQL Server recognize that a table is temporary, and where does it store it?** Answer: thanks to the `#` in front of its name; it is stored in the `tempdb` system database (\"Temporary Tables\" folder), in the `dbo` schema by default.
+
+
+      8. **You run** `SELECT * INTO #Orders FROM Sales.Orders;` **then** `DELETE FROM #Orders WHERE OrderStatus = 'Delivered';`**. How many rows remain in** `#Orders` **and in** `Sales.Orders` **?** Answer: 5 in `#Orders` (orders 2, 4, 8, 9 and 10, all with the Shipped status); still 10 in `Sales.Orders`, which was not touched.
+
+
+      9. **After closing and reopening SSMS, what is left of** `#Orders` **and of** `Sales.OrdersTest` **?** Answer: `#Orders` was deleted automatically at the end of the session; `Sales.OrdersTest`, a permanent table, is still there with its 5 rows.
+
+
+      10. **What is the main advantage of a temporary table in an ETL process, and why does the instructor often prefer a normal table?** Answer: automatic cleanup at the end of the session, without having to manage the deletion. But if a problem occurs in the warehouse, you want to be able to look at the transformed copy in order to debug, which a temporary table that has disappeared does not allow."
   lessons/sb26-s15/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: a30632d532
-    t: SQL Bootcamp — 26. CTAS and temporary tables
+    h: "a30632d532"
+    t: "SQL Bootcamp — 26. CTAS and temporary tables"
+  quiz/questions/sb26-q01/explanation:
+    h: "0ae19a23b7"
+    t: "CREATE/INSERT first defines the structure (an empty table) and then fills it; CTAS runs a query and the table takes the structure and content of its result, which requires an existing table to query. Both produce permanent tables, and it is CTAS (not CREATE/INSERT) that infers the types from the result."
+  quiz/questions/sb26-q01/options/0:
+    h: "fac043429c"
+    t: "CREATE/INSERT works in two steps, from nothing; CTAS creates the table in one step from the result of a query on an existing table."
+  quiz/questions/sb26-q01/options/1:
+    h: "b0646ec12a"
+    t: "CREATE/INSERT creates a temporary table; CTAS creates a permanent table."
+  quiz/questions/sb26-q01/options/2:
+    h: "e0089ee7d9"
+    t: "CTAS stores no data, it only saves the query."
+  quiz/questions/sb26-q01/options/3:
+    h: "419e6915d6"
+    t: "CREATE/INSERT infers the column types from the result; CTAS forces you to declare them."
+  quiz/questions/sb26-q01/prompt:
+    h: "cd8f091215"
+    t: "What is the key difference between the CREATE/INSERT method and CTAS?"
+  quiz/questions/sb26-q02/explanation:
+    h: "e3d1f8dbc9"
+    t: "SQL Server does not accept `CREATE TABLE … AS`: you slip `INTO NewTable` right after the column list, before the `FROM`. The `CREATE TABLE … AS (SELECT …)` form is the one of MySQL, PostgreSQL and Oracle."
+  quiz/questions/sb26-q02/options/0:
+    h: "62ad9e542a"
+    t: "Before the `SELECT`: `INTO NewTable SELECT … FROM …`"
+  quiz/questions/sb26-q02/options/1:
+    h: "a552469780"
+    t: "Between the `SELECT` list and the `FROM`: `SELECT … INTO NewTable FROM …`"
+  quiz/questions/sb26-q02/options/2:
+    h: "0dae0119be"
+    t: "After the `WHERE`: `SELECT … FROM … WHERE … INTO NewTable`"
+  quiz/questions/sb26-q02/options/3:
+    h: "938d6b2c3a"
+    t: "You write `CREATE TABLE NewTable AS (SELECT …)`, SQL Server has no `INTO`."
+  quiz/questions/sb26-q02/prompt:
+    h: "d6899b7f93"
+    t: "In SQL Server, where do you put the `INTO` clause to write a CTAS?"
+  quiz/questions/sb26-q03/explanation:
+    h: "c8f7d7cec8"
+    t: "The view only saves the text of the query: it reruns it at every read, stores nothing and stays always fresh. The CTAS table runs the query once, stores the result on disk (fast reads) but stays frozen until you drop and recreate it."
+  quiz/questions/sb26-q03/extra/right/0:
+    h: "09237dbacb"
+    t: "View"
+  quiz/questions/sb26-q03/extra/right/1:
+    h: "69a7daa9af"
+    t: "CTAS table"
+  quiz/questions/sb26-q03/options/0:
+    h: "8572018c04"
+    t: "The query runs every time it is queried"
+  quiz/questions/sb26-q03/options/1:
+    h: "6e871442a1"
+    t: "The query runs only once, at creation"
+  quiz/questions/sb26-q03/options/2:
+    h: "d947a15d18"
+    t: "The data is always up to date"
+  quiz/questions/sb26-q03/options/3:
+    h: "13cbf9bd0d"
+    t: "You must rerun the creation to refresh the data"
+  quiz/questions/sb26-q03/options/4:
+    h: "546c22c25a"
+    t: "No data stored on disk"
+  quiz/questions/sb26-q03/prompt:
+    h: "9ae2c9c44f"
+    t: "Match each characteristic with the object it describes."
+  quiz/questions/sb26-q04/explanation:
+    h: "1f1cff088c"
+    t: "The view reruns its query at every read and therefore sees the 13 orders. The CTAS table holds the \"photo\" taken at its creation (10): it will only be up to date after being dropped and recreated."
+  quiz/questions/sb26-q04/options/0:
+    h: "53843e2cb3"
+    t: "V: 13, T: 13"
+  quiz/questions/sb26-q04/options/1:
+    h: "c5ecdebc59"
+    t: "V: 13, T: 10"
+  quiz/questions/sb26-q04/options/2:
+    h: "e4af115911"
+    t: "V: 10, T: 13"
+  quiz/questions/sb26-q04/options/3:
+    h: "f8791c4360"
+    t: "V: 10, T: 10"
+  quiz/questions/sb26-q04/prompt:
+    h: "ebfbc7d640"
+    t: "A view `V` and a CTAS table `T` hold the same logic: `SELECT COUNT(*) AS Nb FROM Sales.Orders`. Both were created yesterday, when the table had 10 orders. This morning, 3 orders were added. What do `SELECT Nb FROM V` and `SELECT Nb FROM T` return?"
+  quiz/questions/sb26-q05/explanation:
+    h: "50b402bad0"
+    t: "`SELECT … INTO` can only create a table, never replace or extend it. To refresh, you must first drop it (`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE …` or `DROP TABLE IF EXISTS`), then rerun the CTAS."
+  quiz/questions/sb26-q05/options/0:
+    h: "5b21ad23b4"
+    t: "The table is replaced with a recalculated version."
+  quiz/questions/sb26-q05/options/1:
+    h: "546251d070"
+    t: "The 3 rows are appended: the table now holds 6."
+  quiz/questions/sb26-q05/options/2:
+    h: "bfb599c7c4"
+    t: "An error: an object named `MonthlyOrders` already exists."
+  quiz/questions/sb26-q05/options/3:
+    h: "95d63e95a3"
+    t: "Nothing: SQL Server sees that the data has not changed."
+  quiz/questions/sb26-q05/prompt:
+    h: "c2226145f6"
+    t: "You run this script twice in a row in SQL Server. What happens the second time?
+
+
+      ```sql
+
+      SELECT DATENAME(month, OrderDate) AS OrderMonth,
+
+      \       COUNT(OrderID) AS TotalOrders
+
+      INTO Sales.MonthlyOrders
+
+      FROM Sales.Orders
+
+      GROUP BY DATENAME(month, OrderDate);
+
+      ```"
+  quiz/questions/sb26-q06/explanation:
+    h: "a82e94542e"
+    t: "You test whether the table exists, drop it if it does, close the block with `GO`, then the usual CTAS recreates it with recalculated data. The script can then be rerun as many times as you like."
+  quiz/questions/sb26-q06/options/0:
+    h: "20c7e4d21a"
+    t: "`GO` ends the T-SQL block"
+  quiz/questions/sb26-q06/options/1:
+    h: "4db44126d1"
+    t: "`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL` tests whether the table exists"
+  quiz/questions/sb26-q06/options/2:
+    h: "9b9d5c3265"
+    t: "`SELECT … INTO Sales.MonthlyOrders FROM …` recreates the table"
+  quiz/questions/sb26-q06/options/3:
+    h: "4cea553fc1"
+    t: "`DROP TABLE Sales.MonthlyOrders` drops the old version"
+  quiz/questions/sb26-q06/prompt:
+    h: "2813717ae1"
+    t: "Put the steps of the refresh script of a CTAS table in SQL Server in order."
+  quiz/questions/sb26-q07/explanation:
+    h: "900c0e1221"
+    t: "Performance (heavy logic computed only once, at night), snapshot (a copy that no longer moves during the investigation) and physical data marts. Freshness is on the contrary the weak point of CTAS (it is the strength of the view), and the cleanup at the end of the session is the advantage of the temporary table."
+  quiz/questions/sb26-q07/options/0:
+    h: "99b1f22139"
+    t: "Replacing a view that is too slow to improve performance"
+  quiz/questions/sb26-q07/options/1:
+    h: "ff96f7d89b"
+    t: "Freezing a snapshot of the data to analyze a data quality problem"
+  quiz/questions/sb26-q07/options/2:
+    h: "c97f751265"
+    t: "Guaranteeing that users always see the freshest data"
+  quiz/questions/sb26-q07/options/3:
+    h: "25b2646984"
+    t: "Building physical data marts instead of virtual data marts"
+  quiz/questions/sb26-q07/options/4:
+    h: "17c86888aa"
+    t: "Automatically dropping an intermediate result at the end of the session"
+  quiz/questions/sb26-q07/prompt:
+    h: "592797fb49"
+    t: "Which are the three CTAS use cases presented in the chapter?"
+  quiz/questions/sb26-q08/explanation:
+    h: "cff56c8108"
+    t: "You pay the 30 minutes only once (at night) and the analysts read a ready-made table. But you always start with views and only convert to CTAS, case by case, what is too slow. A temporary table would make each session pay the 30 minutes."
+  quiz/questions/sb26-q08/options/0:
+    h: "606277a75f"
+    t: "Immediately replace every view of the project with CTAS tables."
+  quiz/questions/sb26-q08/options/1:
+    h: "44261338a5"
+    t: "First try to optimize the query; if that is not possible, replace it with a CTAS table recalculated, for example, at night."
+  quiz/questions/sb26-q08/options/2:
+    h: "5771a1da32"
+    t: "Replace the view with a temporary table that each analyst creates on arrival."
+  quiz/questions/sb26-q08/options/3:
+    h: "b3702cee60"
+    t: "Keep the view: it is the only way to have up-to-date data."
+  quiz/questions/sb26-q08/prompt:
+    h: "3901554db2"
+    t: "A data mart view takes 30 minutes to run and every analyst queries it each morning. What does the instructor recommend?"
+  quiz/questions/sb26-q09/explanation:
+    h: "eb99a1757e"
+    t: "The hash sign `#` tells the engine it is a temporary table: it is stored in the system database `tempdb` and dropped at the end of the session. In MySQL or PostgreSQL, you write `CREATE TEMPORARY TABLE … AS`."
+  quiz/questions/sb26-q09/prompt:
+    h: "e98e21a16f"
+    t: "In SQL Server, to create a temporary table, you add a \\_\\_\\_ in front of the table name: `SELECT * INTO \\_\\_\\_Orders FROM Sales.Orders;`"
+  quiz/questions/sb26-q10/explanation:
+    h: "774499a430"
+    t: "`#Orders` is dropped automatically at the end of the session. `Sales.OrdersTest` is a permanent table: it received a copy of the 5 Shipped orders and stays there. The `DELETE` only touched the copy: `Sales.Orders` was not modified."
+  quiz/questions/sb26-q10/options/0:
+    h: "1168f70c03"
+    t: "`#Orders` (5 rows) and `Sales.OrdersTest` (5 rows)"
+  quiz/questions/sb26-q10/options/1:
+    h: "fa012c578d"
+    t: "Only `Sales.OrdersTest`, with 5 rows; `Sales.Orders` still has 10 rows"
+  quiz/questions/sb26-q10/options/2:
+    h: "dbe155b614"
+    t: "Only `Sales.OrdersTest`, empty, because `#Orders` is gone"
+  quiz/questions/sb26-q10/options/3:
+    h: "cba0cf40e1"
+    t: "Nothing: `Sales.Orders` only has 5 rows left and both new tables are gone"
+  quiz/questions/sb26-q10/prompt:
+    h: "e76eb30b3d"
+    t: "You run:
+
+
+      ```sql
+
+      SELECT * INTO #Orders FROM Sales.Orders;
+
+      DELETE FROM #Orders WHERE OrderStatus = 'Delivered';
+
+      SELECT * INTO Sales.OrdersTest FROM #Orders;
+
+      ```
+
+
+      You close SSMS and reconnect. What is left?"
+  quiz/questions/sb26-q11/explanation:
+    h: "deac661d35"
+    t: "The only decisive advantage is the automatic cleanup. That is precisely why the instructor often prefers a normal table: once the session is over, the transformed copy is gone and can no longer be used for debugging."
+  quiz/questions/sb26-q11/options/0:
+    h: "4faba509f3"
+    t: "It is faster to read than a permanent table."
+  quiz/questions/sb26-q11/options/1:
+    h: "15c2f8fc1d"
+    t: "It stays available for debugging after the load."
+  quiz/questions/sb26-q11/options/2:
+    h: "baf592ce7b"
+    t: "It is cleaned up automatically at the end of the session, without planning a drop."
+  quiz/questions/sb26-q11/options/3:
+    h: "134fc5ea8b"
+    t: "It updates automatically when the source changes."
+  quiz/questions/sb26-q11/prompt:
+    h: "6965a78903"
+    t: "In an ETL process, what is the decisive advantage of a temporary table for the intermediate result?"
+  quiz/questions/sb26-q12/explanation:
+    h: "c0e8f84e25"
+    t: "Execution, registration in the catalog, creation in `tempdb`; the analyst can then query it as often as needed during the session. It is only dropped at the end of the session (it is the CTE that disappears at the end of the query), and it does not live in `SalesDB`."
+  quiz/questions/sb26-q12/options/0:
+    h: "1f1fc370ce"
+    t: "The engine first runs the query."
+  quiz/questions/sb26-q12/options/1:
+    h: "9807ca032e"
+    t: "The metadata of the new table is saved in the system catalog."
+  quiz/questions/sb26-q12/options/2:
+    h: "b867847b54"
+    t: "The table is created in `tempdb`, the temporary storage."
+  quiz/questions/sb26-q12/options/3:
+    h: "7300c582dd"
+    t: "The table is created in the `Sales` schema of `SalesDB`."
+  quiz/questions/sb26-q12/options/4:
+    h: "000b250601"
+    t: "The table is dropped as soon as the query has finished running."
+  quiz/questions/sb26-q12/prompt:
+    h: "faab7be6ef"
+    t: "What happens when an analyst runs `SELECT … INTO #Table`?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: b1c3d26e0f
-    t: 'The previous chapters presented several ways to organize complex SQL logic: subqueries, CTEs and views.'
+    h: "b1c3d26e0f"
+    t: "The previous chapters presented several ways to organize complex SQL logic: subqueries, CTEs and views."
   title:
-    h: 9f1bdcc6e5
-    t: CTAS and temporary tables
+    h: "9f1bdcc6e5"
+    t: "CTAS and temporary tables"

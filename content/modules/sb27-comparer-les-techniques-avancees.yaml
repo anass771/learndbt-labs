@@ -155,5 +155,137 @@ lessons:
       6. **Quelle est la seule technique à la fois permanente et sans stockage de données ?** Réponse : la vue.
       7. **Quelle règle le formateur donne-t-il pour les CTE ?** Réponse : ne pas dépasser environ cinq CTE dans une même requête, sinon elle devient difficile à lire.
       8. **Dans l'histoire du projet réel, qui crée et remplit la table de départ, et avec quelles instructions ?** Réponse : l'administrateur de base de données (ou le data engineer), avec `CREATE TABLE` puis `INSERT`.
-quiz: null
+quiz:
+  id: "sb27-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb27-q01"
+      type: "matching"
+      prompt: "Associe chaque technique à l'endroit où elle stocke son résultat."
+      options:
+        - "Sous-requête"
+        - "CTE"
+        - "Table temporaire"
+        - "CTAS"
+        - "Vue"
+      answer:
+        - 0
+        - 0
+        - 1
+        - 1
+        - 2
+      extra:
+        right:
+          - "En mémoire (cache)"
+          - "Sur disque"
+          - "Aucun stockage de données"
+      explanation: "Sous-requête et CTE placent leur résultat intermédiaire en mémoire pour la requête principale ; table temporaire et CTAS écrivent une vraie table sur disque ; la vue n'enregistre que la requête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q02"
+      type: "single"
+      prompt: "Quand une table temporaire est-elle supprimée ?"
+      options:
+        - "Dès la fin de l'exécution de la requête qui l'a créée"
+        - "À la fin de la session"
+        - "Seulement quand on lance un `DROP`"
+        - "Jamais : elle est rafraîchie automatiquement"
+      answer:
+        - 1
+      explanation: "La table temporaire vit jusqu'à la fin de la session. C'est la sous-requête et la CTE qui disparaissent dès la fin de la requête, et la vue et le CTAS qui ne partent qu'avec un `DROP`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q03"
+      type: "multiple"
+      prompt: "Quelles techniques garantissent des données toujours à jour ?"
+      options:
+        - "Sous-requête"
+        - "CTE"
+        - "Table temporaire"
+        - "CTAS"
+        - "Vue"
+      answer:
+        - 0
+        - 1
+        - 4
+      explanation: "Sous-requête, CTE et vue exécutent leur logique à chaque utilisation. Table temporaire et CTAS ont exécuté leur requête une seule fois : les modifications ultérieures des tables d'origine n'y apparaissent pas."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q04"
+      type: "single"
+      prompt: "Pourquoi la CTE est-elle jugée plus réutilisable que la sous-requête, alors que les deux sont limitées à une seule requête ?"
+      options:
+        - "Parce que la CTE est stockée sur disque."
+        - "Parce que la CTE peut être référencée à plusieurs endroits de la même requête sans répéter sa logique."
+        - "Parce que la CTE reste disponible jusqu'à la fin de la session."
+        - "Parce que d'autres utilisateurs peuvent l'appeler."
+      answer:
+        - 1
+      explanation: "La sous-requête ne sert qu'à un seul endroit : si on en a besoin ailleurs, il faut la réécrire. La CTE est en mémoire et disparaît à la fin de la requête, comme la sous-requête, mais on peut l'appeler plusieurs fois dans cette requête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q05"
+      type: "single"
+      prompt: "Quelle est la seule technique à la fois permanente et sans stockage de données ?"
+      options:
+        - "La CTE"
+        - "La table temporaire"
+        - "La table CTAS"
+        - "La vue"
+      answer:
+        - 3
+      explanation: "La vue reste dans la base jusqu'à un `DROP` mais n'enregistre que sa requête : elle est donc à la fois réutilisable et toujours à jour. La table CTAS est permanente aussi, mais stocke ses données sur disque."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q06"
+      type: "single"
+      prompt: "Une logique est utilisée par toute l'équipe et s'exécute en 2 secondes. Quelle technique choisir ?"
+      options:
+        - "Une sous-requête recopiée par chacun"
+        - "Une vue"
+        - "Une table CTAS rafraîchie chaque nuit"
+        - "Une table temporaire"
+      answer:
+        - 1
+      explanation: "La vue est réutilisable par tous et toujours à jour ; à 2 secondes, la performance n'est pas un problème. Le CTAS ne se justifie que si la logique est trop lente (par exemple 30 minutes), après avoir tenté d'optimiser la requête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q07"
+      type: "ordering"
+      prompt: "Remets dans l'ordre de préférence du formateur (de la technique favorite à la moins utilisée)."
+      options:
+        - "Sous-requêtes"
+        - "Tables temporaires"
+        - "Vues"
+        - "CTAS"
+        - "CTE"
+      answer:
+        - 2
+        - 4
+        - 0
+        - 3
+        - 1
+      explanation: "Vues (réutilisables et toujours à jour), CTE (cinq au plus par requête), sous-requêtes, CTAS (seulement si une vue est trop lente), puis tables temporaires, qu'il utilise rarement."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb27-q08"
+      type: "fill"
+      prompt: "Une table CTAS et une vue ne sont jamais supprimées automatiquement : il faut la commande DDL \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "DROP"
+            - "drop"
+      explanation: "`DROP` supprime les objets permanents (`DROP TABLE`, `DROP VIEW`). Les sous-requêtes et CTE disparaissent à la fin de la requête, la table temporaire à la fin de la session."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

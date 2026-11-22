@@ -1,35 +1,35 @@
 # Translation of sb12 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb12
-from: fr
-to: en
+doc: "sb12"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: 76da1f7c4d
-    t: '12.1 Overview: three families of string functions'
+    h: "76da1f7c4d"
+    t: "12.1 Overview: three families of string functions"
   intro/objectives/1:
-    h: f90948f96a
-    t: '12.2 CONCAT: combining several values'
+    h: "f90948f96a"
+    t: "12.2 CONCAT: combining several values"
   intro/objectives/2:
-    h: ba8123409e
-    t: '12.3 UPPER and LOWER: changing the case'
+    h: "ba8123409e"
+    t: "12.3 UPPER and LOWER: changing the case"
   intro/objectives/3:
-    h: e71e4b6edb
-    t: '12.4 TRIM: removing extra spaces'
+    h: "e71e4b6edb"
+    t: "12.4 TRIM: removing extra spaces"
   intro/objectives/4:
-    h: 373361ca50
-    t: '12.5 REPLACE: replacing or removing characters'
+    h: "373361ca50"
+    t: "12.5 REPLACE: replacing or removing characters"
   intro/objectives/5:
-    h: 225aa4d8ae
-    t: '12.6 LEN: counting characters'
+    h: "225aa4d8ae"
+    t: "12.6 LEN: counting characters"
   intro/objectives/6:
-    h: f85ae581d5
-    t: '12.7 LEFT and RIGHT: extracting the start or the end'
+    h: "f85ae581d5"
+    t: "12.7 LEFT and RIGHT: extracting the start or the end"
   intro/objectives/7:
-    h: c6eebe93a2
-    t: '12.8 SUBSTRING: extracting a portion from the middle'
+    h: "c6eebe93a2"
+    t: "12.8 SUBSTRING: extracting a portion from the middle"
   lessons/sb12-s00/body:
-    h: 0edace7e4f
-    t: 'The first subgroup of single-row functions: the functions that work on text. They are essential for cleaning badly entered names, standardizing case, and combining or splitting values. The demonstrations in this chapter use the `MyDatabase` database and its `customers` table:
+    h: "0edace7e4f"
+    t: "The first subgroup of single-row functions: the functions that work on text. They are essential for cleaning badly entered names, standardizing case, and combining or splitting values. The demonstrations in this chapter use the `MyDatabase` database and its `customers` table:
 
 
       | id | first_name | country | score |
@@ -47,20 +47,20 @@ units:
       | 5 | Peter | USA | 0 |
 
 
-      The ␣ symbol marks a detail that is invisible on screen but very real: John''s first name is stored with a **leading space** (`'' John''`). This deliberate trap will come up several times in the chapter.
+      The ␣ symbol marks a detail that is invisible on screen but very real: John's first name is stored with a **leading space** (`' John'`). This deliberate trap will come up several times in the chapter.
 
 
       ```sql
 
       USE MyDatabase;
 
-      ```'
+      ```"
   lessons/sb12-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb12-s01/body:
-    h: 7577cd76b8
-    t: 'Rather than listing the string functions in no particular order, you group them by purpose. Three different questions, three groups:
+    h: "7577cd76b8"
+    t: "Rather than listing the string functions in no particular order, you group them by purpose. Three different questions, three groups:
 
 
       - **Manipulate** the value (modify it, clean it, combine it): `CONCAT`, `UPPER`, `LOWER`, `TRIM`, `REPLACE`.
@@ -96,58 +96,953 @@ units:
 
       | `RIGHT` | extracts n characters from the end | `RIGHT(valeur, n)` |
 
-      | `SUBSTRING` | extracts a portion starting at a given position | `SUBSTRING(valeur, début, longueur)` |'
+      | `SUBSTRING` | extracts a portion starting at a given position | `SUBSTRING(valeur, début, longueur)` |"
   lessons/sb12-s01/title:
-    h: 76da1f7c4d
-    t: '12.1 Overview: three families of string functions'
+    h: "76da1f7c4d"
+    t: "12.1 Overview: three families of string functions"
   lessons/sb12-s02/body:
-    h: 36e628fae7
-    t: "## The principle\n\n`CONCAT` (for *concatenation*) joins several values end to end to form a single one. The textbook case: a table that stores the first name (`Michael`) and the last name (`Scott`) in two separate columns. For a display or a report, it is much more readable to show a single \"full name\" column containing `Michael Scott`.\n\n![CONCAT réunit deux colonnes (et un séparateur) en une seule valeur.](/bootcamp/figs/int-045.png)\n\n*CONCAT brings two columns (and a separator) together into a single value.*\n\n## Demonstration: first name and country in a single column\n\n**Task.** Display the list of customers with their first name and country combined in the same column.\n\nYou start by displaying the two columns as they are, to see the starting point:\n\n```sql run\nSELECT\n    first_name,\n    country\nFROM customers\n```\n\nBoth pieces of information are there, but in two separate columns. So you pass them to `CONCAT`, in the order you want them to appear, and name the new column with an alias:\n\n```sql run\nSELECT\n    first_name,\n    country,\n    CONCAT(first_name, country) AS name_country\nFROM customers\n```\n\nThe result does contain both pieces of information in one column, but stuck together without any separation (`MariaGermany`, `␣JohnUSA`…), which is hard to read. The solution: add a third argument, a literal string that acts as a separator, between the two columns.\n\n```sql run\nSELECT\n    first_name,\n    country,\n    CONCAT(first_name, ' ', country) AS name_country\nFROM customers\n```\n\n| first_name | country | name_country |\n| --- | --- | --- |\n| Maria | Germany | Maria Germany |\n| ␣John | USA | ␣John USA |\n| Georg | UK | Georg UK |\n| Martin | Germany | Martin Germany |\n| Peter | USA | Peter USA |\n\nFor each row, SQL takes the value of `first_name`, adds the separator to it, then the value of `country`. The separator can be any string: a hyphen, an underscore, a comma… The course script, for example, uses a hyphen:\n\n> [!NOTE]\n>\n> `SELECT CONCAT(first_name, '-', country) AS full_info FROM customers; -- Maria-Germany,` ␣`John-USA, Georg-UK, Martin-Germany, Peter-USA`\n\n> [!TIP|Tip]\n>\n> `CONCAT` accepts as many arguments as you want and automatically converts numbers to text: `CONCAT(first_name, ' (', score, ')')` gives `Maria (350)`. Another advantage: a NULL value is treated as an empty string, whereas with SQL Server's `+` operator, a single NULL value makes the whole result NULL."
+    h: "36e628fae7"
+    t: "## The principle
+
+
+      `CONCAT` (for *concatenation*) joins several values end to end to form a single one. The textbook case: a table that stores the first name (`Michael`) and the last name (`Scott`) in two separate columns. For a display or a report, it is much more readable to show a single \"full name\" column containing `Michael Scott`.
+
+
+      ![CONCAT réunit deux colonnes (et un séparateur) en une seule valeur.](/bootcamp/figs/int-045.png)
+
+
+      *CONCAT brings two columns (and a separator) together into a single value.*
+
+
+      ## Demonstration: first name and country in a single column
+
+
+      **Task.** Display the list of customers with their first name and country combined in the same column.
+
+
+      You start by displaying the two columns as they are, to see the starting point:
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    country
+
+      FROM customers
+
+      ```
+
+
+      Both pieces of information are there, but in two separate columns. So you pass them to `CONCAT`, in the order you want them to appear, and name the new column with an alias:
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    country,
+
+      \    CONCAT(first_name, country) AS name_country
+
+      FROM customers
+
+      ```
+
+
+      The result does contain both pieces of information in one column, but stuck together without any separation (`MariaGermany`, `␣JohnUSA`…), which is hard to read. The solution: add a third argument, a literal string that acts as a separator, between the two columns.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    country,
+
+      \    CONCAT(first_name, ' ', country) AS name_country
+
+      FROM customers
+
+      ```
+
+
+      | first_name | country | name_country |
+
+      | --- | --- | --- |
+
+      | Maria | Germany | Maria Germany |
+
+      | ␣John | USA | ␣John USA |
+
+      | Georg | UK | Georg UK |
+
+      | Martin | Germany | Martin Germany |
+
+      | Peter | USA | Peter USA |
+
+
+      For each row, SQL takes the value of `first_name`, adds the separator to it, then the value of `country`. The separator can be any string: a hyphen, an underscore, a comma… The course script, for example, uses a hyphen:
+
+
+      > [!NOTE]
+
+      >
+
+      > `SELECT CONCAT(first_name, '-', country) AS full_info FROM customers; -- Maria-Germany,` ␣`John-USA, Georg-UK, Martin-Germany, Peter-USA`
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `CONCAT` accepts as many arguments as you want and automatically converts numbers to text: `CONCAT(first_name, ' (', score, ')')` gives `Maria (350)`. Another advantage: a NULL value is treated as an empty string, whereas with SQL Server's `+` operator, a single NULL value makes the whole result NULL."
   lessons/sb12-s02/title:
-    h: f90948f96a
-    t: '12.2 CONCAT: combining several values'
+    h: "f90948f96a"
+    t: "12.2 CONCAT: combining several values"
   lessons/sb12-s03/body:
-    h: 2e0469c88a
-    t: "## The principle\n\n`UPPER` converts **all** the characters of a string to uppercase; `LOWER` does the opposite and converts them all to lowercase. Take three spellings of the same first name to see the effect clearly:\n\n| Original value | `UPPER(valeur)` | `LOWER(valeur)` |\n| --- | --- | --- |\n| Maria | MARIA (all letters change, not just the first) | maria (only the M changes) |\n| maria | MARIA (all letters change) | maria (nothing changes) |\n| MARIA | MARIA (nothing changes) | maria (all letters change) |\n\nWhatever the starting spelling, the result is always the same: this is precisely what makes these functions useful to **standardize** data entered in different ways.\n\n![Trois écritures différentes, un seul résultat après LOWER ou UPPER.](/bootcamp/figs/int-046.png)\n\n*Three different spellings, a single result after LOWER or UPPER.*\n\n## Demonstration 1: first names in lowercase\n\n**Task.** Convert the customers' first names to lowercase.\n\n```sql run\nSELECT\n    first_name,\n    LOWER(first_name) AS low_name\nFROM customers\n```\n\n| first_name | low_name |\n| --- | --- |\n| Maria | maria |\n| ␣John | ␣john |\n| Georg | georg |\n| Martin | martin |\n| Peter | peter |\n\nComparing the two columns, you can see that only the initial capital letter has changed, since the rest was already in lowercase.\n\n## Demonstration 2: first names in uppercase\n\n**Task.** Convert the customers' first names to uppercase.\n\n```sql run\nSELECT\n    first_name,\n    UPPER(first_name) AS up_name\nFROM customers\n```\n\n| first_name | up_name |\n| --- | --- |\n| Maria | MARIA |\n| ␣John | ␣JOHN |\n| Georg | GEORG |\n| Martin | MARTIN |\n| Peter | PETER |\n\n> [!IDEA|Key takeaway]\n>\n> Neither `UPPER` nor `LOWER` touches spaces: John's stray space is still there. Changing the case and cleaning up spaces are two separate operations."
+    h: "2e0469c88a"
+    t: "## The principle
+
+
+      `UPPER` converts **all** the characters of a string to uppercase; `LOWER` does the opposite and converts them all to lowercase. Take three spellings of the same first name to see the effect clearly:
+
+
+      | Original value | `UPPER(valeur)` | `LOWER(valeur)` |
+
+      | --- | --- | --- |
+
+      | Maria | MARIA (all letters change, not just the first) | maria (only the M changes) |
+
+      | maria | MARIA (all letters change) | maria (nothing changes) |
+
+      | MARIA | MARIA (nothing changes) | maria (all letters change) |
+
+
+      Whatever the starting spelling, the result is always the same: this is precisely what makes these functions useful to **standardize** data entered in different ways.
+
+
+      ![Trois écritures différentes, un seul résultat après LOWER ou UPPER.](/bootcamp/figs/int-046.png)
+
+
+      *Three different spellings, a single result after LOWER or UPPER.*
+
+
+      ## Demonstration 1: first names in lowercase
+
+
+      **Task.** Convert the customers' first names to lowercase.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LOWER(first_name) AS low_name
+
+      FROM customers
+
+      ```
+
+
+      | first_name | low_name |
+
+      | --- | --- |
+
+      | Maria | maria |
+
+      | ␣John | ␣john |
+
+      | Georg | georg |
+
+      | Martin | martin |
+
+      | Peter | peter |
+
+
+      Comparing the two columns, you can see that only the initial capital letter has changed, since the rest was already in lowercase.
+
+
+      ## Demonstration 2: first names in uppercase
+
+
+      **Task.** Convert the customers' first names to uppercase.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    UPPER(first_name) AS up_name
+
+      FROM customers
+
+      ```
+
+
+      | first_name | up_name |
+
+      | --- | --- |
+
+      | Maria | MARIA |
+
+      | ␣John | ␣JOHN |
+
+      | Georg | GEORG |
+
+      | Martin | MARTIN |
+
+      | Peter | PETER |
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > Neither `UPPER` nor `LOWER` touches spaces: John's stray space is still there. Changing the case and cleaning up spaces are two separate operations."
   lessons/sb12-s03/title:
-    h: ba8123409e
-    t: '12.3 UPPER and LOWER: changing the case'
+    h: "ba8123409e"
+    t: "12.3 UPPER and LOWER: changing the case"
   lessons/sb12-s04/body:
-    h: 17587468f3
-    t: "## The principle\n\n`TRIM` removes the **leading spaces** and the **trailing spaces** of a string. They are also called *white spaces*. Spaces in the middle of the string (between two words) are not touched.\n\nFour situations can occur:\n\n| Case | Stored value | After `TRIM` |\n| --- | --- | --- |\n| Clean value | `'John'` | `'John'` (nothing to do) |\n| Leading space | `'␣John'` | `'John'` |\n| Trailing space | `'John␣'` | `'John'` |\n| Both | `'␣John␣'` | `'John'` |\n| Several spaces | `'␣␣␣John␣␣'` | `'John'` |\n\nThe number of spaces does not matter: whether there is one or ten (depending on how long the user held the space bar while typing), `TRIM` removes them all. These spaces have no business meaning and cause real problems (comparisons that fail, groupings that separate \"John\" and \"␣John\"): removing them is a classic **data cleaning** operation.\n\n![TRIM retire les espaces aux deux extrémités, quel que soit leur nombre.](/bootcamp/figs/int-047.png)\n\n*TRIM removes the spaces at both ends, however many there are.*\n\n## Demonstration: detecting first names that contain spaces\n\n**Task.** Find the customers whose first name has spaces at the start or the end.\n\nThe difficulty: to the naked eye, in the results grid, a space is almost invisible, especially at the end of a value. So the query has to do the detection for you.\n\n**Method 1: compare the value with its cleaned version**\n\nThe idea is simple: if a value contains no stray space, passing it through `TRIM` changes nothing, and the cleaned value is identical to the original. Conversely, if the cleaned value is **different** from the original, `TRIM` has removed something. You put this condition in the `WHERE`:\n\n```sql run\nSELECT\n    first_name\nFROM customers\nWHERE first_name != TRIM(first_name)\n```\n\nFor each row, SQL computes `TRIM(first_name)` and compares. For `Maria`, `'Maria' = 'Maria'`: the row is discarded. For John, `'␣John'` differs from `'John'`: the row is kept.\n\n| first_name |\n| --- |\n| ␣John |\n\n**Method 2: compare the lengths**\n\nTo \"see\" the problem better, you can rely on `LEN` (covered in 12.6), which counts characters: a space counts as one character. You build the check step by step.\n\n**Step 1**: display the length of each first name.\n\n```sql run\nSELECT\n    first_name,\n    LENGTH(first_name) AS len_name\nFROM customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     first_name,\n>     LEN(first_name) AS len_name\n> FROM customers;\n> ```\n\nMaria has 5 letters and a length of 5: consistent. John has only 4 letters, but a length of 5: there is one character too many, the space.\n\n**Step 2**: add the length after cleaning, by nesting `TRIM` inside `LEN`.\n\n**Step 3**: compute the difference between the two lengths. This column acts as an indicator (*flag*): 0 means \"clean\", a value greater than 0 gives the number of spaces removed.\n\n```sql run\nSELECT\n    first_name,\n    LENGTH(first_name)                         AS len_name,\n    LENGTH(TRIM(first_name))                   AS len_trim_name,\n    LENGTH(first_name) - LENGTH(TRIM(first_name)) AS flag\nFROM customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     first_name,\n>     LEN(first_name)                         AS len_name,\n>     LEN(TRIM(first_name))                   AS len_trim_name,\n>     LEN(first_name) - LEN(TRIM(first_name)) AS flag\n> FROM customers;\n> ```\n\n| first_name | len_name | len_trim_name | flag |\n| --- | --- | --- | --- |\n| Maria | 5 | 5 | 0 |\n| ␣John | 5 | 4 | 1 |\n| Georg | 5 | 5 | 0 |\n| Martin | 6 | 6 | 0 |\n| Peter | 5 | 5 | 0 |\n\n**Step 4**: turn this observation into a filter.\n\n```sql run\nSELECT\n    first_name,\n    LENGTH(first_name)                         AS len_name,\n    LENGTH(TRIM(first_name))                   AS len_trim_name,\n    LENGTH(first_name) - LENGTH(TRIM(first_name)) AS flag\nFROM customers\nWHERE LENGTH(first_name) != LENGTH(TRIM(first_name))\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     first_name,\n>     LEN(first_name)                         AS len_name,\n>     LEN(TRIM(first_name))                   AS len_trim_name,\n>     LEN(first_name) - LEN(TRIM(first_name)) AS flag\n> FROM customers\n> WHERE LEN(first_name) != LEN(TRIM(first_name));\n> ```\n\nYou get exactly the same row, John's (5, 4, 1). Both methods give the same result; the first is shorter since it uses only one function, and it is the one the instructor prefers. The second is useful to understand and quantify the problem.\n\n> [!WARNING|Warning]\n>\n> A SQL Server quirk: `LEN` **ignores trailing spaces**, and the `=` / `!=` comparison between strings ignores them too (`'John ' = 'John'` is true). The two methods above therefore do detect leading spaces (John's case), but not a value like `'John␣'`. To catch trailing spaces as well, compare the number of bytes with `DATALENGTH`: `WHERE DATALENGTH(first_name) != DATALENGTH(TRIM(first_name))`.\n\n> [!TIP|Tip]\n>\n> SQL Server also offers `LTRIM` (left spaces only) and `RTRIM` (right spaces only). `TRIM`, which does both, has existed since SQL Server 2017."
+    h: "17587468f3"
+    t: "## The principle
+
+
+      `TRIM` removes the **leading spaces** and the **trailing spaces** of a string. They are also called *white spaces*. Spaces in the middle of the string (between two words) are not touched.
+
+
+      Four situations can occur:
+
+
+      | Case | Stored value | After `TRIM` |
+
+      | --- | --- | --- |
+
+      | Clean value | `'John'` | `'John'` (nothing to do) |
+
+      | Leading space | `'␣John'` | `'John'` |
+
+      | Trailing space | `'John␣'` | `'John'` |
+
+      | Both | `'␣John␣'` | `'John'` |
+
+      | Several spaces | `'␣␣␣John␣␣'` | `'John'` |
+
+
+      The number of spaces does not matter: whether there is one or ten (depending on how long the user held the space bar while typing), `TRIM` removes them all. These spaces have no business meaning and cause real problems (comparisons that fail, groupings that separate \"John\" and \"␣John\"): removing them is a classic **data cleaning** operation.
+
+
+      ![TRIM retire les espaces aux deux extrémités, quel que soit leur nombre.](/bootcamp/figs/int-047.png)
+
+
+      *TRIM removes the spaces at both ends, however many there are.*
+
+
+      ## Demonstration: detecting first names that contain spaces
+
+
+      **Task.** Find the customers whose first name has spaces at the start or the end.
+
+
+      The difficulty: to the naked eye, in the results grid, a space is almost invisible, especially at the end of a value. So the query has to do the detection for you.
+
+
+      **Method 1: compare the value with its cleaned version**
+
+
+      The idea is simple: if a value contains no stray space, passing it through `TRIM` changes nothing, and the cleaned value is identical to the original. Conversely, if the cleaned value is **different** from the original, `TRIM` has removed something. You put this condition in the `WHERE`:
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name
+
+      FROM customers
+
+      WHERE first_name != TRIM(first_name)
+
+      ```
+
+
+      For each row, SQL computes `TRIM(first_name)` and compares. For `Maria`, `'Maria' = 'Maria'`: the row is discarded. For John, `'␣John'` differs from `'John'`: the row is kept.
+
+
+      | first_name |
+
+      | --- |
+
+      | ␣John |
+
+
+      **Method 2: compare the lengths**
+
+
+      To \"see\" the problem better, you can rely on `LEN` (covered in 12.6), which counts characters: a space counts as one character. You build the check step by step.
+
+
+      **Step 1**: display the length of each first name.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LENGTH(first_name) AS len_name
+
+      FROM customers
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     first_name,
+
+      >     LEN(first_name) AS len_name
+
+      > FROM customers;
+
+      > ```
+
+
+      Maria has 5 letters and a length of 5: consistent. John has only 4 letters, but a length of 5: there is one character too many, the space.
+
+
+      **Step 2**: add the length after cleaning, by nesting `TRIM` inside `LEN`.
+
+
+      **Step 3**: compute the difference between the two lengths. This column acts as an indicator (*flag*): 0 means \"clean\", a value greater than 0 gives the number of spaces removed.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LENGTH(first_name)                         AS len_name,
+
+      \    LENGTH(TRIM(first_name))                   AS len_trim_name,
+
+      \    LENGTH(first_name) - LENGTH(TRIM(first_name)) AS flag
+
+      FROM customers
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     first_name,
+
+      >     LEN(first_name)                         AS len_name,
+
+      >     LEN(TRIM(first_name))                   AS len_trim_name,
+
+      >     LEN(first_name) - LEN(TRIM(first_name)) AS flag
+
+      > FROM customers;
+
+      > ```
+
+
+      | first_name | len_name | len_trim_name | flag |
+
+      | --- | --- | --- | --- |
+
+      | Maria | 5 | 5 | 0 |
+
+      | ␣John | 5 | 4 | 1 |
+
+      | Georg | 5 | 5 | 0 |
+
+      | Martin | 6 | 6 | 0 |
+
+      | Peter | 5 | 5 | 0 |
+
+
+      **Step 4**: turn this observation into a filter.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LENGTH(first_name)                         AS len_name,
+
+      \    LENGTH(TRIM(first_name))                   AS len_trim_name,
+
+      \    LENGTH(first_name) - LENGTH(TRIM(first_name)) AS flag
+
+      FROM customers
+
+      WHERE LENGTH(first_name) != LENGTH(TRIM(first_name))
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     first_name,
+
+      >     LEN(first_name)                         AS len_name,
+
+      >     LEN(TRIM(first_name))                   AS len_trim_name,
+
+      >     LEN(first_name) - LEN(TRIM(first_name)) AS flag
+
+      > FROM customers
+
+      > WHERE LEN(first_name) != LEN(TRIM(first_name));
+
+      > ```
+
+
+      You get exactly the same row, John's (5, 4, 1). Both methods give the same result; the first is shorter since it uses only one function, and it is the one the instructor prefers. The second is useful to understand and quantify the problem.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > A SQL Server quirk: `LEN` **ignores trailing spaces**, and the `=` / `!=` comparison between strings ignores them too (`'John ' = 'John'` is true). The two methods above therefore do detect leading spaces (John's case), but not a value like `'John␣'`. To catch trailing spaces as well, compare the number of bytes with `DATALENGTH`: `WHERE DATALENGTH(first_name) != DATALENGTH(TRIM(first_name))`.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > SQL Server also offers `LTRIM` (left spaces only) and `RTRIM` (right spaces only). `TRIM`, which does both, has existed since SQL Server 2017."
   lessons/sb12-s04/title:
-    h: e71e4b6edb
-    t: '12.4 TRIM: removing extra spaces'
+    h: "e71e4b6edb"
+    t: "12.4 TRIM: removing extra spaces"
   lessons/sb12-s05/body:
-    h: 8866bcd814
-    t: "## The principle\n\n`REPLACE` searches a value for all occurrences of a sequence of characters (the **old value**) and replaces them with another one (the **new value**). It takes three arguments:\n\n```text\nREPLACE(valeur, ancienne_valeur, nouvelle_valeur)\n```\n\nExample: a phone number `123-456-7890` whose blocks are separated by hyphens. If you prefer slashes, you give SQL the old character (`'-'`) and the new one (`'/'`): all the hyphens are replaced, and you get `123/456/7890`.\n\nThe same function is also used to **remove** a character: just give an empty string as the new value, two single quotes side by side `''` with nothing between them (not even a space). Each hyphen is then \"replaced with nothing\", and only the digits remain: `1234567890`.\n\n![REPLACE remplace un caractère par un autre, ou le supprime si la nouvelle valeur est vide.](/bootcamp/figs/int-048.png)\n\n*REPLACE replaces one character with another, or removes it if the new value is empty.*\n\n## Demonstration 1: cleaning a phone number\n\nHere, no table is needed: you work on a literal value directly in the `SELECT`.\n\n```sql run\nSELECT\n    '123-456-7890'                   AS phone,\n    REPLACE('123-456-7890', '-', '') AS clean_phone\n```\n\n| phone | clean_phone |\n| --- | --- |\n| 123-456-7890 | 1234567890 |\n\nThe first argument is the value to process, the second is what you are looking for (the hyphen), the third is what you put in its place (nothing). By replacing the empty string with `'/'`, you get the variant from the course script:\n\n```sql run\nSELECT\n    '123-456-7890'                    AS phone,\n    REPLACE('123-456-7890', '-', '/') AS clean_phone\n-- clean_phone = 123/456/7890\n```\n\n## Demonstration 2: changing the extension of a file name\n\nAnother frequent use in projects: file names stored in the database whose extension you want to change, for example from `.txt` to `.csv`. The \"old value\" is no longer a single character but a sequence of characters.\n\n```sql run\nSELECT\n    'report.txt'                          AS old_filename,\n    REPLACE('report.txt', '.txt', '.csv') AS new_filename\n```\n\n| old_filename | new_filename |\n| --- | --- |\n| report.txt | report.csv |\n\n> [!WARNING|Warning]\n>\n> `REPLACE` replaces **all** the occurrences it finds, wherever they are in the string. A file named `a.txt.backup.txt` would have both of its `.txt` replaced. Including the dot in the searched value (`'.txt'` rather than `'txt'`) already limits accidental replacements."
+    h: "8866bcd814"
+    t: "## The principle
+
+
+      `REPLACE` searches a value for all occurrences of a sequence of characters (the **old value**) and replaces them with another one (the **new value**). It takes three arguments:
+
+
+      ```text
+
+      REPLACE(valeur, ancienne_valeur, nouvelle_valeur)
+
+      ```
+
+
+      Example: a phone number `123-456-7890` whose blocks are separated by hyphens. If you prefer slashes, you give SQL the old character (`'-'`) and the new one (`'/'`): all the hyphens are replaced, and you get `123/456/7890`.
+
+
+      The same function is also used to **remove** a character: just give an empty string as the new value, two single quotes side by side `''` with nothing between them (not even a space). Each hyphen is then \"replaced with nothing\", and only the digits remain: `1234567890`.
+
+
+      ![REPLACE remplace un caractère par un autre, ou le supprime si la nouvelle valeur est vide.](/bootcamp/figs/int-048.png)
+
+
+      *REPLACE replaces one character with another, or removes it if the new value is empty.*
+
+
+      ## Demonstration 1: cleaning a phone number
+
+
+      Here, no table is needed: you work on a literal value directly in the `SELECT`.
+
+
+      ```sql run
+
+      SELECT
+
+      \    '123-456-7890'                   AS phone,
+
+      \    REPLACE('123-456-7890', '-', '') AS clean_phone
+
+      ```
+
+
+      | phone | clean_phone |
+
+      | --- | --- |
+
+      | 123-456-7890 | 1234567890 |
+
+
+      The first argument is the value to process, the second is what you are looking for (the hyphen), the third is what you put in its place (nothing). By replacing the empty string with `'/'`, you get the variant from the course script:
+
+
+      ```sql run
+
+      SELECT
+
+      \    '123-456-7890'                    AS phone,
+
+      \    REPLACE('123-456-7890', '-', '/') AS clean_phone
+
+      -- clean_phone = 123/456/7890
+
+      ```
+
+
+      ## Demonstration 2: changing the extension of a file name
+
+
+      Another frequent use in projects: file names stored in the database whose extension you want to change, for example from `.txt` to `.csv`. The \"old value\" is no longer a single character but a sequence of characters.
+
+
+      ```sql run
+
+      SELECT
+
+      \    'report.txt'                          AS old_filename,
+
+      \    REPLACE('report.txt', '.txt', '.csv') AS new_filename
+
+      ```
+
+
+      | old_filename | new_filename |
+
+      | --- | --- |
+
+      | report.txt | report.csv |
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > `REPLACE` replaces **all** the occurrences it finds, wherever they are in the string. A file named `a.txt.backup.txt` would have both of its `.txt` replaced. Including the dot in the searched value (`'.txt'` rather than `'txt'`) already limits accidental replacements."
   lessons/sb12-s05/title:
-    h: 373361ca50
-    t: '12.5 REPLACE: replacing or removing characters'
+    h: "373361ca50"
+    t: "12.5 REPLACE: replacing or removing characters"
   lessons/sb12-s06/body:
-    h: 446c2d2e98
-    t: "## The principle\n\n`LEN` is the only function in the \"calculation\" group. It counts how many characters a value contains and always returns an **integer**. It accepts values of any type, treating them as text:\n\n| Value | Count | `LEN` |\n| --- | --- | --- |\n| `'Maria'` | M-a-r-i-a | 5 |\n| `350` (number) | 3-5-0: each digit counts | 3 |\n| `'2026-01-23'` (date) | 8 digits + 2 hyphens: separators count too | 10 |\n\n![LEN compte un à un tous les caractères, chiffres et séparateurs compris.](/bootcamp/figs/int-049.png)\n\n*LEN counts every character one by one, digits and separators included.*\n\n## Demonstration: length of the first names\n\n**Task.** Compute the length of each customer's first name.\n\n```sql run\nSELECT\n    first_name,\n    LENGTH(first_name) AS name_length\nFROM customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     first_name,\n>     LEN(first_name) AS name_length\n> FROM customers;\n> ```\n\n| first_name | name_length |\n| --- | --- |\n| Maria | 5 |\n| ␣John | 5 |\n| Georg | 5 |\n| Martin | 6 |\n| Peter | 5 |\n\nYou find the clue already used in 12.4: John has 5 characters for 4 letters, because of the leading space.\n\n> [!TIP|Tip]\n>\n> `LEN` is very useful for checking data quality: checking that a postal code has exactly 5 characters, that a phone number has the right length, or spotting abnormally short or long values."
+    h: "446c2d2e98"
+    t: "## The principle
+
+
+      `LEN` is the only function in the \"calculation\" group. It counts how many characters a value contains and always returns an **integer**. It accepts values of any type, treating them as text:
+
+
+      | Value | Count | `LEN` |
+
+      | --- | --- | --- |
+
+      | `'Maria'` | M-a-r-i-a | 5 |
+
+      | `350` (number) | 3-5-0: each digit counts | 3 |
+
+      | `'2026-01-23'` (date) | 8 digits + 2 hyphens: separators count too | 10 |
+
+
+      ![LEN compte un à un tous les caractères, chiffres et séparateurs compris.](/bootcamp/figs/int-049.png)
+
+
+      *LEN counts every character one by one, digits and separators included.*
+
+
+      ## Demonstration: length of the first names
+
+
+      **Task.** Compute the length of each customer's first name.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LENGTH(first_name) AS name_length
+
+      FROM customers
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     first_name,
+
+      >     LEN(first_name) AS name_length
+
+      > FROM customers;
+
+      > ```
+
+
+      | first_name | name_length |
+
+      | --- | --- |
+
+      | Maria | 5 |
+
+      | ␣John | 5 |
+
+      | Georg | 5 |
+
+      | Martin | 6 |
+
+      | Peter | 5 |
+
+
+      You find the clue already used in 12.4: John has 5 characters for 4 letters, because of the leading space.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `LEN` is very useful for checking data quality: checking that a postal code has exactly 5 characters, that a phone number has the right length, or spotting abnormally short or long values."
   lessons/sb12-s06/title:
-    h: 225aa4d8ae
-    t: '12.6 LEN: counting characters'
+    h: "225aa4d8ae"
+    t: "12.6 LEN: counting characters"
   lessons/sb12-s07/body:
-    h: 0a120704a1
-    t: "## The principle\n\nThese two functions cut a piece of a string at one of its ends:\n\n- `LEFT` extracts a given number of characters **from the start** of the value (you count from left to right);\n- `RIGHT` extracts a given number of characters **from the end** of the value (you count from right to left).\n\nBoth need the same two pieces of information: the value to cut and the number of characters you want.\n\n```text\nLEFT(valeur, nombre_de_caracteres)\nRIGHT(valeur, nombre_de_caracteres)\n```\n\nWith `'Maria'` and 2 characters: `LEFT` counts M (1), a (2), then cuts and returns `'Ma'`; `RIGHT` starts from the other end, a (1), i (2), and returns `'ia'`. A simple rule for choosing: if the part you want is at the start, `LEFT`; if it is at the end, `RIGHT`.\n\n![LEFT et RIGHT découpent aux deux extrémités de la chaîne.](/bootcamp/figs/int-050.png)\n\n*LEFT and RIGHT cut at the two ends of the string.*\n\n## Demonstration 1: the first two characters\n\n**Task.** Get the first two characters of each first name. The characters you want are at the start: you use `LEFT`.\n\n```sql run\nSELECT\n    first_name,\n    LEFT(first_name, 2) AS first_2_chars\nFROM customers\n```\n\n| first_name | first_2_chars |\n| --- | --- |\n| Maria | Ma |\n| ␣John | ␣J |\n| Georg | Ge |\n| Martin | Ma |\n| Peter | Pe |\n\nFor John, the result seems to contain only \"J\": the first of the two extracted characters is the stray space. You can live with it, or fix it by **cleaning the value first**, that is, by nesting `TRIM` inside `LEFT`:\n\n```sql run\nSELECT\n    first_name,\n    LEFT(TRIM(first_name), 2) AS first_2_chars\nFROM customers\n```\n\n| first_name | first_2_chars |\n| --- | --- |\n| Maria | Ma |\n| ␣John | Jo |\n| Georg | Ge |\n| Martin | Ma |\n| Peter | Pe |\n\nSQL first runs `TRIM` (the inner function), which turns `'␣John'` into `'John'`, then `LEFT` cuts this clean result: `'Jo'`.\n\n## Demonstration 2: the last two characters\n\n**Task.** Get the last two characters of each first name. This time you start from the end: `RIGHT`.\n\n```sql run\nSELECT\n    first_name,\n    RIGHT(first_name, 2) AS last_2_chars\nFROM customers\n```\n\n| first_name | last_2_chars |\n| --- | --- |\n| Maria | ia |\n| ␣John | hn |\n| Georg | rg |\n| Martin | in |\n| Peter | er |\n\nJohn causes no problem here: his space is at the start, and `RIGHT` works on the end. However, a value with **trailing** spaces would cause the same problem as before, and the fix would be the same: `RIGHT(TRIM(first_name), 2)`.\n\n> [!TIP|Tip]\n>\n> Make it a habit: before extracting part of a string whose cleanliness is not guaranteed, clean it with `TRIM`. It costs nothing and avoids results that are wrong but hard to notice."
+    h: "0a120704a1"
+    t: "## The principle
+
+
+      These two functions cut a piece of a string at one of its ends:
+
+
+      - `LEFT` extracts a given number of characters **from the start** of the value (you count from left to right);
+
+      - `RIGHT` extracts a given number of characters **from the end** of the value (you count from right to left).
+
+
+      Both need the same two pieces of information: the value to cut and the number of characters you want.
+
+
+      ```text
+
+      LEFT(valeur, nombre_de_caracteres)
+
+      RIGHT(valeur, nombre_de_caracteres)
+
+      ```
+
+
+      With `'Maria'` and 2 characters: `LEFT` counts M (1), a (2), then cuts and returns `'Ma'`; `RIGHT` starts from the other end, a (1), i (2), and returns `'ia'`. A simple rule for choosing: if the part you want is at the start, `LEFT`; if it is at the end, `RIGHT`.
+
+
+      ![LEFT et RIGHT découpent aux deux extrémités de la chaîne.](/bootcamp/figs/int-050.png)
+
+
+      *LEFT and RIGHT cut at the two ends of the string.*
+
+
+      ## Demonstration 1: the first two characters
+
+
+      **Task.** Get the first two characters of each first name. The characters you want are at the start: you use `LEFT`.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LEFT(first_name, 2) AS first_2_chars
+
+      FROM customers
+
+      ```
+
+
+      | first_name | first_2_chars |
+
+      | --- | --- |
+
+      | Maria | Ma |
+
+      | ␣John | ␣J |
+
+      | Georg | Ge |
+
+      | Martin | Ma |
+
+      | Peter | Pe |
+
+
+      For John, the result seems to contain only \"J\": the first of the two extracted characters is the stray space. You can live with it, or fix it by **cleaning the value first**, that is, by nesting `TRIM` inside `LEFT`:
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    LEFT(TRIM(first_name), 2) AS first_2_chars
+
+      FROM customers
+
+      ```
+
+
+      | first_name | first_2_chars |
+
+      | --- | --- |
+
+      | Maria | Ma |
+
+      | ␣John | Jo |
+
+      | Georg | Ge |
+
+      | Martin | Ma |
+
+      | Peter | Pe |
+
+
+      SQL first runs `TRIM` (the inner function), which turns `'␣John'` into `'John'`, then `LEFT` cuts this clean result: `'Jo'`.
+
+
+      ## Demonstration 2: the last two characters
+
+
+      **Task.** Get the last two characters of each first name. This time you start from the end: `RIGHT`.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    RIGHT(first_name, 2) AS last_2_chars
+
+      FROM customers
+
+      ```
+
+
+      | first_name | last_2_chars |
+
+      | --- | --- |
+
+      | Maria | ia |
+
+      | ␣John | hn |
+
+      | Georg | rg |
+
+      | Martin | in |
+
+      | Peter | er |
+
+
+      John causes no problem here: his space is at the start, and `RIGHT` works on the end. However, a value with **trailing** spaces would cause the same problem as before, and the fix would be the same: `RIGHT(TRIM(first_name), 2)`.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Make it a habit: before extracting part of a string whose cleanliness is not guaranteed, clean it with `TRIM`. It costs nothing and avoids results that are wrong but hard to notice."
   lessons/sb12-s07/title:
-    h: f85ae581d5
-    t: '12.7 LEFT and RIGHT: extracting the start or the end'
+    h: "f85ae581d5"
+    t: "12.7 LEFT and RIGHT: extracting the start or the end"
   lessons/sb12-s08/body:
-    h: a60bb02cb8
-    t: "## The principle\n\n`LEFT` and `RIGHT` can only cut at the ends. When the portion you want starts elsewhere, you use `SUBSTRING`, which needs **three** pieces of information:\n\n```text\nSUBSTRING(valeur, position_de_depart, longueur)\n```\n\n- the **value** to cut;\n- the **starting position**: the number of the first character to extract (the first character of the string is number 1);\n- the **length**: how many characters to take from there.\n\n## Example 1: \"after the 2nd character, extract 2 characters\"\n\nOn `'Maria'`: M is in position 1, a in position 2. \"After the second character\" therefore means you start at **position 3**, on the r. You want 2 characters: r and i.\n\n```sql run\nSELECT SUBSTRING('Maria', 3, 2)   -- 'ri'\n```\n\n> [!WARNING|Warning]\n>\n> Do not confuse \"after the nth character\" with \"from the nth character\". \"After the 2nd\" translates to a starting position of **3**.\n\n## Example 2: \"after the 2nd character, extract everything else\"\n\nThe start does not change (position 3), but the length becomes tricky: for `'Maria'`, 3 characters remain (r, i, a); for `'Martin'`, 4 remain (r, t, i, n). A fixed length does not suit every row of a column, where each value has its own size.\n\nThe trick is to make the length **dynamic** by computing it with `LEN`. `LEN('Maria')` is 5 and `LEN('Martin')` is 6: that is more than you need, but it is not a problem. When you ask `SUBSTRING` for more characters than remain, SQL raises no error: it simply returns everything that is left up to the end of the string. The total length of the value is therefore always a safe upper bound.\n\n![Longueur dynamique : demander LEN(valeur) caractères garantit de tout récupérer jusqu'à la fin (cases en pointillé : demandées mais inexistantes, sans erreur).](/bootcamp/figs/int-051.png)\n\n*Dynamic length: asking for LEN(value) characters guarantees you get everything up to the end (dotted boxes: requested but nonexistent, with no error).*\n\n## Demonstration: removing the first character of the first names\n\n**Task.** Display the customers' first names without their first character. Neither `LEFT` nor `RIGHT` fits, because the part you want does not start at the beginning and does not have a fixed size from the end: this is a job for `SUBSTRING`.\n\n**Step 1: the starting position.** You want everything that follows the first character, so you start at position 2.\n\n**Step 2: a first try with a fixed length.** Maria has 4 characters after the M; let's try 4.\n\n```sql run\nSELECT\n    first_name,\n    SUBSTRING(first_name, 2, 4) AS sub_name\nFROM customers\n```\n\n| first_name | sub_name | Observation |\n| --- | --- | --- |\n| Maria | aria | correct |\n| ␣John | John | wrong: the \"first character\" removed was the space |\n| Georg | eorg | correct |\n| Martin | arti | wrong: the final n is missing |\n| Peter | eter | correct |\n\nTwo problems show up: John's space, and the fixed length that is too short for Martin (5 characters after the M).\n\n**Step 3: clean first.** You nest `TRIM` so that position 1 really is the first letter: John then gives `ohn`.\n\n**Step 4: make the length dynamic.** You replace the 4 with `LEN(first_name)`, which is always enough whatever the size of the first name, even if it had twenty characters.\n\n```sql run\nSELECT\n    first_name,\n    SUBSTRING(TRIM(first_name), 2, LENGTH(first_name)) AS sub_name\nFROM customers\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> SELECT\n>     first_name,\n>     SUBSTRING(TRIM(first_name), 2, LEN(first_name)) AS sub_name\n> FROM customers;\n> ```\n\n| first_name | sub_name |\n| --- | --- |\n| Maria | aria |\n| ␣John | ohn |\n| Georg | eorg |\n| Martin | artin |\n| Peter | eter |\n\nAll the rows are now correct, and the query is fully dynamic. It combines three functions in a single expression: `TRIM` to clean, `LEN` to compute the length, `SUBSTRING` to extract. This is typical of real SQL work: you solve complex tasks by combining several simple functions."
+    h: "a60bb02cb8"
+    t: "## The principle
+
+
+      `LEFT` and `RIGHT` can only cut at the ends. When the portion you want starts elsewhere, you use `SUBSTRING`, which needs **three** pieces of information:
+
+
+      ```text
+
+      SUBSTRING(valeur, position_de_depart, longueur)
+
+      ```
+
+
+      - the **value** to cut;
+
+      - the **starting position**: the number of the first character to extract (the first character of the string is number 1);
+
+      - the **length**: how many characters to take from there.
+
+
+      ## Example 1: \"after the 2nd character, extract 2 characters\"
+
+
+      On `'Maria'`: M is in position 1, a in position 2. \"After the second character\" therefore means you start at **position 3**, on the r. You want 2 characters: r and i.
+
+
+      ```sql run
+
+      SELECT SUBSTRING('Maria', 3, 2)   -- 'ri'
+
+      ```
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Do not confuse \"after the nth character\" with \"from the nth character\". \"After the 2nd\" translates to a starting position of **3**.
+
+
+      ## Example 2: \"after the 2nd character, extract everything else\"
+
+
+      The start does not change (position 3), but the length becomes tricky: for `'Maria'`, 3 characters remain (r, i, a); for `'Martin'`, 4 remain (r, t, i, n). A fixed length does not suit every row of a column, where each value has its own size.
+
+
+      The trick is to make the length **dynamic** by computing it with `LEN`. `LEN('Maria')` is 5 and `LEN('Martin')` is 6: that is more than you need, but it is not a problem. When you ask `SUBSTRING` for more characters than remain, SQL raises no error: it simply returns everything that is left up to the end of the string. The total length of the value is therefore always a safe upper bound.
+
+
+      ![Longueur dynamique : demander LEN(valeur) caractères garantit de tout récupérer jusqu'à la fin (cases en pointillé : demandées mais inexistantes, sans erreur).](/bootcamp/figs/int-051.png)
+
+
+      *Dynamic length: asking for LEN(value) characters guarantees you get everything up to the end (dotted boxes: requested but nonexistent, with no error).*
+
+
+      ## Demonstration: removing the first character of the first names
+
+
+      **Task.** Display the customers' first names without their first character. Neither `LEFT` nor `RIGHT` fits, because the part you want does not start at the beginning and does not have a fixed size from the end: this is a job for `SUBSTRING`.
+
+
+      **Step 1: the starting position.** You want everything that follows the first character, so you start at position 2.
+
+
+      **Step 2: a first try with a fixed length.** Maria has 4 characters after the M; let's try 4.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    SUBSTRING(first_name, 2, 4) AS sub_name
+
+      FROM customers
+
+      ```
+
+
+      | first_name | sub_name | Observation |
+
+      | --- | --- | --- |
+
+      | Maria | aria | correct |
+
+      | ␣John | John | wrong: the \"first character\" removed was the space |
+
+      | Georg | eorg | correct |
+
+      | Martin | arti | wrong: the final n is missing |
+
+      | Peter | eter | correct |
+
+
+      Two problems show up: John's space, and the fixed length that is too short for Martin (5 characters after the M).
+
+
+      **Step 3: clean first.** You nest `TRIM` so that position 1 really is the first letter: John then gives `ohn`.
+
+
+      **Step 4: make the length dynamic.** You replace the 4 with `LEN(first_name)`, which is always enough whatever the size of the first name, even if it had twenty characters.
+
+
+      ```sql run
+
+      SELECT
+
+      \    first_name,
+
+      \    SUBSTRING(TRIM(first_name), 2, LENGTH(first_name)) AS sub_name
+
+      FROM customers
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > SELECT
+
+      >     first_name,
+
+      >     SUBSTRING(TRIM(first_name), 2, LEN(first_name)) AS sub_name
+
+      > FROM customers;
+
+      > ```
+
+
+      | first_name | sub_name |
+
+      | --- | --- |
+
+      | Maria | aria |
+
+      | ␣John | ohn |
+
+      | Georg | eorg |
+
+      | Martin | artin |
+
+      | Peter | eter |
+
+
+      All the rows are now correct, and the query is fully dynamic. It combines three functions in a single expression: `TRIM` to clean, `LEN` to compute the length, `SUBSTRING` to extract. This is typical of real SQL work: you solve complex tasks by combining several simple functions."
   lessons/sb12-s08/title:
-    h: c6eebe93a2
-    t: '12.8 SUBSTRING: extracting a portion from the middle'
+    h: "c6eebe93a2"
+    t: "12.8 SUBSTRING: extracting a portion from the middle"
   lessons/sb12-s09/body:
-    h: f1de5bbe69
-    t: 'The chapter showed several useful nestings. Here is a summary, with the execution order (from the inside out):
+    h: "f1de5bbe69"
+    t: "The chapter showed several useful nestings. Here is a summary, with the execution order (from the inside out):
 
 
-      | Expression | What happens | Result for `''␣John''` |
+      | Expression | What happens | Result for `'␣John'` |
 
       | --- | --- | --- |
 
@@ -172,48 +1067,290 @@ units:
 
       - String functions fall into three groups: manipulation (`CONCAT`, `UPPER`, `LOWER`, `TRIM`, `REPLACE`), calculation (`LEN`), extraction (`LEFT`, `RIGHT`, `SUBSTRING`).
 
-      - `CONCAT` combines several values; add a separator (`'' ''`, `''-''`…) between them for a readable result.
+      - `CONCAT` combines several values; add a separator (`' '`, `'-'`…) between them for a readable result.
 
       - `TRIM` removes leading and trailing spaces; `WHERE col != TRIM(col)` spots the values to clean.
 
-      - `REPLACE(valeur, ancien, nouveau)` replaces all occurrences; with `''''` as the new value, it removes them.
+      - `REPLACE(valeur, ancien, nouveau)` replaces all occurrences; with `''` as the new value, it removes them.
 
       - `LEFT`/`RIGHT` cut at the ends; `SUBSTRING(valeur, départ, longueur)` cuts anywhere, and `LEN(valeur)` serves as a dynamic length.
 
-      - Clean with `TRIM` before extracting: invisible spaces distort the results.'
+      - Clean with `TRIM` before extracting: invisible spaces distort the results."
   lessons/sb12-s09/title:
-    h: e9b7e6aa46
-    t: '12.9 Recap: combining string functions'
+    h: "e9b7e6aa46"
+    t: "12.9 Recap: combining string functions"
   lessons/sb12-s10/body:
-    h: 2e3fc7c384
-    t: '1. **Write a query that displays, for each customer, an** `info` **column of the form** `Maria - Germany`**.** Answer: `SELECT CONCAT(first_name, '' - '', country) AS info FROM customers;`
+    h: "2e3fc7c384"
+    t: "1. **Write a query that displays, for each customer, an** `info` **column of the form** `Maria - Germany`**.** Answer: `SELECT CONCAT(first_name, ' - ', country) AS info FROM customers;`
 
-      2. **What do** `UPPER(''maria'')` **and** `LOWER(''MaRiA'')` **return?** Answer: `''MARIA''` and `''maria''`.
+      2. **What do** `UPPER('maria')` **and** `LOWER('MaRiA')` **return?** Answer: `'MARIA'` and `'maria'`.
 
-      3. **Why does John''s first name come out with a length of 5 when it has 4 letters?** Answer: it is stored with a leading space, and the space counts as a character.
+      3. **Why does John's first name come out with a length of 5 when it has 4 letters?** Answer: it is stored with a leading space, and the space counts as a character.
 
       4. **Write the filter that lists the customers whose first name contains leading or trailing spaces.** Answer: `WHERE first_name != TRIM(first_name)` (or, to also catch trailing spaces in SQL Server, `WHERE DATALENGTH(first_name) != DATALENGTH(TRIM(first_name))`).
 
-      5. **How do you turn** `''2025-01-15''` **into** `''20250115''`**?** Answer: `REPLACE(''2025-01-15'', ''-'', '''')`.
+      5. **How do you turn** `'2025-01-15'` **into** `'20250115'`**?** Answer: `REPLACE('2025-01-15', '-', '')`.
 
-      6. **What is** `LEN(''2026-01-23'')`**? Why?** Answer: 10: eight digits and two hyphens; separators count.
+      6. **What is** `LEN('2026-01-23')`**? Why?** Answer: 10: eight digits and two hyphens; separators count.
 
-      7. **What do** `LEFT(''Georg'', 3)` **and** `RIGHT(''Georg'', 3)` **return?** Answer: `''Geo''` and `''org''`.
+      7. **What do** `LEFT('Georg', 3)` **and** `RIGHT('Georg', 3)` **return?** Answer: `'Geo'` and `'org'`.
 
-      8. **What does** `SUBSTRING(''Martin'', 3, 2)` **return?** Answer: `''rt''` (start on the 3rd character, r, then 2 characters).
+      8. **What does** `SUBSTRING('Martin', 3, 2)` **return?** Answer: `'rt'` (start on the 3rd character, r, then 2 characters).
 
-      9. **Why write** `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` **rather than** `SUBSTRING(first_name, 2, 4)`**?** Answer: `TRIM` prevents the leading space from being taken as the first character, and `LEN` gives a length that is always sufficient, whereas 4 truncates longer first names (Martin becomes "arti").
+      9. **Why write** `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` **rather than** `SUBSTRING(first_name, 2, 4)`**?** Answer: `TRIM` prevents the leading space from being taken as the first character, and `LEN` gives a length that is always sufficient, whereas 4 truncates longer first names (Martin becomes \"arti\").
 
-      10. **Write an expression that returns the first three letters of the cleaned first name, in uppercase.** Answer: `UPPER(LEFT(TRIM(first_name), 3))`; for John: `''JOH''`.'
+      10. **Write an expression that returns the first three letters of the cleaned first name, in uppercase.** Answer: `UPPER(LEFT(TRIM(first_name), 3))`; for John: `'JOH'`."
   lessons/sb12-s10/title:
-    h: cbe5cbf592
-    t: Check yourself
+    h: "cbe5cbf592"
+    t: "Check yourself"
   pdf_chapters/0:
-    h: eecdd795cc
-    t: SQL Bootcamp — 12. String functions
+    h: "eecdd795cc"
+    t: "SQL Bootcamp — 12. String functions"
+  quiz/questions/sb12-q01/explanation:
+    h: "644357edd4"
+    t: "`CONCAT`, `TRIM` and `REPLACE` change or combine the value (manipulation). `LEN` is alone in the calculation group: it returns a number. `LEFT`, `RIGHT` and `SUBSTRING` extract a part of the value."
+  quiz/questions/sb12-q01/extra/right/0:
+    h: "010015ec37"
+    t: "manipulation"
+  quiz/questions/sb12-q01/extra/right/1:
+    h: "94d4800048"
+    t: "calculation"
+  quiz/questions/sb12-q01/extra/right/2:
+    h: "815fe72003"
+    t: "extraction"
+  quiz/questions/sb12-q01/options/0:
+    h: "fbb5d001d7"
+    t: "`CONCAT`"
+  quiz/questions/sb12-q01/options/1:
+    h: "d015866518"
+    t: "`LEN`"
+  quiz/questions/sb12-q01/options/2:
+    h: "4ef5fca928"
+    t: "`SUBSTRING`"
+  quiz/questions/sb12-q01/options/3:
+    h: "fa2128ac28"
+    t: "`REPLACE`"
+  quiz/questions/sb12-q01/options/4:
+    h: "4f815cb8da"
+    t: "`RIGHT`"
+  quiz/questions/sb12-q01/options/5:
+    h: "1c27589f38"
+    t: "`TRIM`"
+  quiz/questions/sb12-q01/prompt:
+    h: "23444164a0"
+    t: "Put each string function in its group."
+  quiz/questions/sb12-q02/explanation:
+    h: "1407f092f7"
+    t: "`CONCAT` glues the values end to end, adding nothing. To get `Maria Germany`, you must pass a separator as an extra argument: `CONCAT(first_name, ' ', country)`. A missing separator causes no error, only a hard-to-read result."
+  quiz/questions/sb12-q02/options/0:
+    h: "aac9b32d81"
+    t: "`Maria Germany`"
+  quiz/questions/sb12-q02/options/1:
+    h: "a45c304885"
+    t: "`MariaGermany`"
+  quiz/questions/sb12-q02/options/2:
+    h: "7c96c6167c"
+    t: "`Maria-Germany`"
+  quiz/questions/sb12-q02/options/3:
+    h: "d293aeedb1"
+    t: "An error: a separator is required"
+  quiz/questions/sb12-q02/prompt:
+    h: "a27e25fe3b"
+    t: "What does this query return for Maria (country: Germany)?
+
+
+      ```sql
+
+      SELECT CONCAT(first_name, country) AS name_country
+
+      FROM customers
+
+      ```"
+  quiz/questions/sb12-q03/explanation:
+    h: "46dc33ddf6"
+    t: "`CONCAT` treats a NULL value as an empty string: you get the first name and the separator. It is SQL Server's `+` operator that would make the whole result NULL."
+  quiz/questions/sb12-q03/options/0:
+    h: "eef19c5430"
+    t: "NULL"
+  quiz/questions/sb12-q03/options/1:
+    h: "7fdc85ef82"
+    t: "`'Mary '` (Mary followed by a space)"
+  quiz/questions/sb12-q03/options/2:
+    h: "d0dd983ef0"
+    t: "`'Mary NULL'`"
+  quiz/questions/sb12-q03/options/3:
+    h: "817d6bc1d6"
+    t: "A conversion error"
+  quiz/questions/sb12-q03/prompt:
+    h: "b108577233"
+    t: "In `Sales.Customers`, Mary has no last name (`LastName` is NULL). What does `CONCAT(FirstName, ' ', LastName)` return for her?"
+  quiz/questions/sb12-q04/explanation:
+    h: "165617358b"
+    t: "`LOWER` applies first (`' john'`), then `UPPER` overrides its effect: only the outer function counts for the case. Neither of them removes the leading space: you would need `TRIM` to get `'JOHN'`."
+  quiz/questions/sb12-q04/options/0:
+    h: "69671ca463"
+    t: "`' john'`"
+  quiz/questions/sb12-q04/options/1:
+    h: "089e5b21e6"
+    t: "`' JOHN'`"
+  quiz/questions/sb12-q04/options/2:
+    h: "c1ab8e4a62"
+    t: "`'JOHN'`"
+  quiz/questions/sb12-q04/options/3:
+    h: "4eb4521be7"
+    t: "`' John'`"
+  quiz/questions/sb12-q04/prompt:
+    h: "7af43ee976"
+    t: "What does `UPPER(LOWER(' John'))` return?"
+  quiz/questions/sb12-q05/explanation:
+    h: "d368602ef4"
+    t: "A clean first name is identical to its trimmed version; only a first name with leading or trailing spaces differs from `TRIM(first_name)`. The filter changes nothing, it detects. And `TRIM` does not touch spaces in the middle of a string."
+  quiz/questions/sb12-q05/options/0:
+    h: "52e60126b0"
+    t: "It removes the spaces from all first names."
+  quiz/questions/sb12-q05/options/1:
+    h: "f0cb0de87c"
+    t: "It lists the first names that have spaces at the start or at the end."
+  quiz/questions/sb12-q05/options/2:
+    h: "fc6202794a"
+    t: "It lists the first names that contain a space in the middle."
+  quiz/questions/sb12-q05/options/3:
+    h: "c0055afb1f"
+    t: "It never returns any row."
+  quiz/questions/sb12-q05/prompt:
+    h: "f47607a9e1"
+    t: "What does this filter do?
+
+
+      ```sql
+
+      SELECT first_name
+
+      FROM customers
+
+      WHERE first_name != TRIM(first_name)
+
+      ```"
+  quiz/questions/sb12-q06/explanation:
+    h: "8768baed68"
+    t: "To remove a character, you replace it with an empty string: two quotes side by side `''`, with nothing in between, not even a space. With `' '`, each hyphen would become a space."
+  quiz/questions/sb12-q06/prompt:
+    h: "f69ed662c9"
+    t: "To turn `'123-456-7890'` into `'1234567890'`, you write `REPLACE('123-456-7890', '-', \\_\\_\\_)`."
+  quiz/questions/sb12-q07/explanation:
+    h: "c9d7a91fae"
+    t: "`REPLACE` replaces **all** the occurrences found, wherever they are in the string, not only the first or the last one: both `.txt` become `.csv`."
+  quiz/questions/sb12-q07/options/0:
+    h: "f2d542d59e"
+    t: "`'a.csv.backup.txt'`"
+  quiz/questions/sb12-q07/options/1:
+    h: "2458ee7581"
+    t: "`'a.txt.backup.csv'`"
+  quiz/questions/sb12-q07/options/2:
+    h: "acc5a4cd71"
+    t: "`'a.csv.backup.csv'`"
+  quiz/questions/sb12-q07/options/3:
+    h: "690d916563"
+    t: "`'a.txt.backup.txt'`"
+  quiz/questions/sb12-q07/prompt:
+    h: "b376870a19"
+    t: "What does `REPLACE('a.txt.backup.txt', '.txt', '.csv')` return?"
+  quiz/questions/sb12-q08/explanation:
+    h: "95c0aca248"
+    t: "`LEN` counts all the characters, separators included: the date has 8 digits + 2 hyphens = 10, the number 10 digits, and `'MariaPeter'` 10 letters. Without its hyphens, the date has only 8 characters, and `'Maria'` has 5."
+  quiz/questions/sb12-q08/options/0:
+    h: "7aaea1860b"
+    t: "`LEN('2026-01-23')`"
+  quiz/questions/sb12-q08/options/1:
+    h: "83e5686a42"
+    t: "`LEN('Maria')`"
+  quiz/questions/sb12-q08/options/2:
+    h: "84ef2953a3"
+    t: "`LEN('1234567890')`"
+  quiz/questions/sb12-q08/options/3:
+    h: "352428fb77"
+    t: "`LEN(REPLACE('2026-01-23', '-', ''))`"
+  quiz/questions/sb12-q08/options/4:
+    h: "a480c24ac9"
+    t: "`LEN(CONCAT('Maria', 'Peter'))`"
+  quiz/questions/sb12-q08/prompt:
+    h: "faf51c0501"
+    t: "Which of these expressions are equal to 10?"
+  quiz/questions/sb12-q09/explanation:
+    h: "d96e7a8afb"
+    t: "`LEFT` takes the first n characters, `RIGHT` the last n, and both keep the normal reading order: `RIGHT` does not reverse the string, hence `'org'` and not `'gro'`."
+  quiz/questions/sb12-q09/options/0:
+    h: "ebaf2a79e3"
+    t: "`'Geo'` and `'org'`"
+  quiz/questions/sb12-q09/options/1:
+    h: "2930d3a2b4"
+    t: "`'Geo'` and `'gro'`"
+  quiz/questions/sb12-q09/options/2:
+    h: "b4a59f42ff"
+    t: "`'org'` and `'Geo'`"
+  quiz/questions/sb12-q09/options/3:
+    h: "123b10092f"
+    t: "`'Ge'` and `'rg'`"
+  quiz/questions/sb12-q09/prompt:
+    h: "42f7ef351f"
+    t: "What do `LEFT('Georg', 3)` and `RIGHT('Georg', 3)` return?"
+  quiz/questions/sb12-q10/explanation:
+    h: "2e73f6cbf5"
+    t: "The first character is number 1: position 3 is the r. You take 2 characters from there: r and i. `'ar'` would be the result of starting at position 2."
+  quiz/questions/sb12-q10/options/0:
+    h: "e6e02b3548"
+    t: "`'ar'`"
+  quiz/questions/sb12-q10/options/1:
+    h: "9d4ebf935a"
+    t: "`'ri'`"
+  quiz/questions/sb12-q10/options/2:
+    h: "db88d24702"
+    t: "`'ria'`"
+  quiz/questions/sb12-q10/options/3:
+    h: "4e5b0130e6"
+    t: "`'ia'`"
+  quiz/questions/sb12-q10/prompt:
+    h: "6392df0cec"
+    t: "What does `SUBSTRING('Maria', 3, 2)` return?"
+  quiz/questions/sb12-q11/explanation:
+    h: "141cbcc6b1"
+    t: "A fixed length of 4 cuts the longer first names (Martin becomes `arti`), and without `TRIM` the leading space is taken as the first character. `LEN(first_name)` is an upper bound: a bit more than needed, but asking for too many characters raises no error, SQL simply returns everything that remains."
+  quiz/questions/sb12-q11/options/0:
+    h: "7b32150330"
+    t: "Because `SUBSTRING` requires a function as its third argument."
+  quiz/questions/sb12-q11/options/1:
+    h: "b7cf43fe1d"
+    t: "Because `TRIM` avoids removing a space instead of the first letter, and `LEN` gives a length that is always enough."
+  quiz/questions/sb12-q11/options/2:
+    h: "461c74aebe"
+    t: "Because asking for more characters than remain causes an error."
+  quiz/questions/sb12-q11/options/3:
+    h: "e4f39760c2"
+    t: "Because `LEN` returns exactly the number of characters left after position 2."
+  quiz/questions/sb12-q11/prompt:
+    h: "afa98ed730"
+    t: "Why write `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` rather than `SUBSTRING(first_name, 2, 4)` to remove the first character?"
+  quiz/questions/sb12-q12/explanation:
+    h: "58e2c1263c"
+    t: "The innermost function runs first: `TRIM` gives `'John'`, `LEFT(…, 3)` gives `'Joh'`, then `UPPER` gives `'JOH'`. Cleaning before extracting prevents the space from counting among the three characters."
+  quiz/questions/sb12-q12/options/0:
+    h: "7454f426d2"
+    t: "convert to uppercase (`UPPER`)"
+  quiz/questions/sb12-q12/options/1:
+    h: "aa046b13d4"
+    t: "remove the spaces (`TRIM`)"
+  quiz/questions/sb12-q12/options/2:
+    h: "3b6268bb5f"
+    t: "keep the first three characters (`LEFT`)"
+  quiz/questions/sb12-q12/prompt:
+    h: "4ca1029c63"
+    t: "To get `'JOH'` from `' John'`, the expression `UPPER(LEFT(TRIM(first_name), 3))` applies three steps. Put them in the order of execution."
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 0caefe1ad5
-    t: 'The first subgroup of single-row functions: the functions that work on text.'
+    h: "0caefe1ad5"
+    t: "The first subgroup of single-row functions: the functions that work on text."
   title:
-    h: 73b9ec7c19
-    t: String functions
+    h: "73b9ec7c19"
+    t: "String functions"

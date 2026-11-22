@@ -572,5 +572,226 @@ lessons:
       8. **Tu sais que deux tables n'ont aucune ligne en commun. UNION ou UNION ALL ?** Réponse : `UNION ALL` : même résultat, mais plus rapide, car il n'y a pas d'étape de suppression des doublons.
       9. **Comment distinguer, dans un UNION de** `Orders` **et** `OrdersArchive`**, la provenance de deux commandes qui ont le même OrderID ?** Réponse : ajouter dans chaque requête une colonne constante, par exemple `'Orders' AS SourceTable` dans la première et `'OrdersArchive'` dans la seconde.
       10. **Comment vérifier qu'une table migrée de la base A vers la base B est complète ?** Réponse : exécuter `A EXCEPT B` puis `B EXCEPT A` ; si les deux résultats sont vides, les deux tables sont identiques.
-quiz: null
+quiz:
+  id: "sb10-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb10-q01"
+      type: "single"
+      prompt: "Les clients de `Sales.Customers` sont Jossef Goldberg, Kevin Brown, Mary (sans nom), Mark Schwarz, Anna Adams ; les employés sont Frank Lee, Kevin Brown, Mary (sans nom), Michael Ray, Carol Baker. Combien de lignes renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT FirstName, LastName FROM Sales.Customers
+
+        UNION
+
+        SELECT FirstName, LastName FROM Sales.Employees
+
+        ```"
+      options:
+        - "8"
+        - "10"
+        - "9"
+        - "2"
+      answer:
+        - 0
+      explanation: "`UNION` supprime les doublons : Kevin Brown et Mary, présents des deux côtés, ne comptent qu'une fois, d'où 10 − 2 = 8. Mary est bien reconnue comme doublon, car les opérateurs ensemblistes considèrent deux `NULL` comme égaux. 10 est le résultat de `UNION ALL`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q02"
+      type: "single"
+      prompt: "Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT FirstName, LastName FROM Sales.Employees
+
+        EXCEPT
+
+        SELECT FirstName, LastName FROM Sales.Customers
+
+        ```"
+      options:
+        - "Frank Lee, Michael Ray et Carol Baker"
+        - "Jossef Goldberg, Mark Schwarz et Anna Adams"
+        - "Kevin Brown et Mary"
+        - "Les 8 personnes distinctes"
+      answer:
+        - 0
+      explanation: "`EXCEPT` garde les lignes de la **première** requête absentes de la seconde : les employés qui ne sont pas clients. Jossef, Mark et Anna seraient le résultat avec les requêtes inversées ; Kevin et Mary celui d'`INTERSECT`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q03"
+      type: "single"
+      prompt: "Pourquoi cette requête est-elle refusée ?
+
+
+        ```sql
+
+        SELECT FirstName FROM Sales.Customers
+
+        ORDER BY FirstName
+
+        UNION
+
+        SELECT FirstName FROM Sales.Employees
+
+        ```"
+      options:
+        - "`ORDER BY` ne s'écrit qu'une fois, tout à la fin, et trie le résultat combiné"
+        - "`UNION` n'accepte qu'une seule colonne par requête"
+        - "Il faut un `ORDER BY` dans chacune des deux requêtes"
+        - "Les deux requêtes doivent porter sur la même table"
+      answer:
+        - 0
+      explanation: "Chaque requête peut avoir `WHERE`, `JOIN`, `GROUP BY`… mais `ORDER BY` est l'exception : on le place après la dernière requête, et il s'applique à l'ensemble. Une seule colonne de chaque côté est tout à fait valide."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q04"
+      type: "single"
+      prompt: "Comment s'appelle la première colonne du résultat ?
+
+
+        ```sql
+
+        SELECT CustomerID AS ID, LastName FROM Sales.Customers
+
+        UNION
+
+        SELECT EmployeeID AS Code, LastName FROM Sales.Employees
+
+        ```"
+      options:
+        - "`ID`"
+        - "`Code`"
+        - "`CustomerID`"
+        - "`EmployeeID`"
+      answer:
+        - 0
+      explanation: "C'est la première requête qui nomme les colonnes du résultat ; les noms et alias des requêtes suivantes sont ignorés. L'alias `Code` n'a donc aucun effet."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q05"
+      type: "multiple"
+      prompt: "Pour quels opérateurs l'ordre des deux requêtes ne change-t-il pas les lignes renvoyées ?"
+      options:
+        - "`UNION`"
+        - "`UNION ALL`"
+        - "`EXCEPT`"
+        - "`INTERSECT`"
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "`EXCEPT` est le seul opérateur sensible à l'ordre : il ne garde que des lignes de la première requête, la seconde servant de liste de contrôle. Pour les trois autres, inverser les requêtes ne change que les noms de colonnes (et l'ordre d'affichage)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q06"
+      type: "single"
+      prompt: "Pourquoi cette requête échoue-t-elle ?
+
+
+        ```sql
+
+        SELECT CustomerID, LastName FROM Sales.Customers
+
+        UNION
+
+        SELECT FirstName, LastName FROM Sales.Employees
+
+        ```"
+      options:
+        - "La 1re colonne est un entier d'un côté et du texte de l'autre : SQL ne peut pas convertir `'Frank'` en entier"
+        - "Les deux requêtes n'ont pas le même nombre de colonnes"
+        - "Les colonnes n'ont pas les mêmes noms des deux côtés"
+        - "`UNION` interdit les colonnes d'identifiants"
+      answer:
+        - 0
+      explanation: "Il y a bien deux colonnes de chaque côté, et les noms n'ont aucune importance. Mais SQL associe les colonnes par position : `CustomerID` (`INT`) en face de `FirstName` (texte), les types ne sont pas compatibles."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q07"
+      type: "single"
+      prompt: "Cette requête s'exécute sans erreur. Qu'en penses-tu ?
+
+
+        ```sql
+
+        SELECT FirstName, LastName FROM Sales.Customers
+
+        UNION
+
+        SELECT LastName, FirstName FROM Sales.Employees
+
+        ```"
+      options:
+        - "Elle est fausse : la colonne `FirstName` contient des noms de famille pour les employés, et SQL ne peut pas s'en rendre compte"
+        - "Elle est juste : SQL remet les colonnes dans l'ordre grâce à leurs noms"
+        - "Elle est juste, car toutes les colonnes sont du texte"
+        - "Elle renvoie 8 lignes, comme la version correcte"
+      answer:
+        - 0
+      explanation: "SQL vérifie le nombre, l'ordre et les types, jamais le sens. Les prénoms et noms sont mélangés, et Kevin Brown apparaît même deux fois (une fois dans chaque sens) : 10 lignes au lieu de 8. C'est à toi de vérifier que chaque position contient la même information."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q08"
+      type: "fill"
+      prompt: "Tu sais que deux tables n'ont aucune ligne en commun. Pour les empiler le plus vite possible, tu écris UNION \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "ALL"
+            - "all"
+      explanation: "`UNION ALL` n'a pas d'étape de détection des doublons (qui oblige le moteur à trier ou hacher les lignes). Sans doublon possible, il donne le même résultat que `UNION`, plus rapidement."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q09"
+      type: "matching"
+      prompt: "Associe chaque besoin de projet à l'opérateur adapté."
+      options:
+        - "réunir des tables similaires avant une seule analyse"
+        - "trouver ce qui est nouveau dans le chargement du jour par rapport à la veille"
+        - "vérifier qu'une migration de A vers B est complète"
+        - "trouver les personnes à la fois clientes et employées"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "`UNION` / `UNION ALL`"
+          - "`jour2 EXCEPT jour1`"
+          - "`A EXCEPT B` puis `B EXCEPT A`, tous deux vides"
+          - "`INTERSECT`"
+      explanation: "On consolide d'abord pour n'avoir qu'une logique d'analyse à maintenir. `EXCEPT` dépend de l'ordre : pour le delta, le nouveau lot vient en premier ; pour la migration, il faut tester les deux sens. `INTERSECT` garde les lignes communes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb10-q10"
+      type: "single"
+      prompt: "Dans un `UNION` de `Sales.Orders` et `Sales.OrdersArchive`, deux lignes ont `OrderID = 1`. Comment montrer de quelle table vient chacune ?"
+      options:
+        - "Ajouter une colonne constante, `'Orders' AS SourceTable` dans la 1re requête et `'OrdersArchive'` dans la 2e"
+        - "Remplacer `UNION` par un `INNER JOIN` sur `OrderID`"
+        - "Ajouter `ORDER BY OrderID` à la fin"
+        - "Préfixer les colonnes par le nom de leur table"
+      answer:
+        - 0
+      explanation: "Une valeur fixe répétée sur chaque ligne indique la provenance ; l'alias n'est utile que dans la première requête. Le tri regroupe les deux commandes n° 1 mais ne dit pas laquelle est l'archive, et une jointure accolerait des colonnes au lieu d'empiler des lignes."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

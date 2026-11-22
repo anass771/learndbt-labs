@@ -1287,5 +1287,194 @@ lessons:
       - Les deux vues de rapport, présentées comme un « produit fini » utilisable par un outil de visualisation (et, si tu le souhaites, un petit tableau de bord Power BI construit dessus).
       - Une section « Principaux enseignements » chiffrée avec tes propres résultats.
       - Un lien vers le dépôt GitHub sur ton CV et ton profil LinkedIn, accompagné d'une phrase qui résume le projet : construction d'un entrepôt de données en trois couches puis analyse exploratoire et avancée en T-SQL.
-quiz: null
+quiz:
+  id: "sbp4-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sbp4-q01"
+      type: "single"
+      prompt: "Tu regroupes les ventes par mois avec `FORMAT(order_date, 'yyyy-MMM')` et tu tries sur ce libellé. Quel problème vas-tu rencontrer ?"
+      options:
+        - "Aucun : le libellé se trie dans l'ordre chronologique"
+        - "Le libellé est du texte : il se trie par ordre alphabétique (`2013-Apr` avant `2013-Feb`)"
+        - "`FORMAT` mélange les années entre elles dans le regroupement"
+        - "`FORMAT` renvoie toujours le 1er du mois"
+      answer:
+        - 1
+      explanation: "Le texte est joli mais se trie par ordre alphabétique des noms de mois. La troncature (`DATETRUNC(month, …)`) renvoie une vraie date au 1er du mois, qui se trie correctement : on trie sur elle et on affiche le libellé à côté. L'année fait partie du libellé, donc les années ne sont pas mélangées."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q02"
+      type: "single"
+      prompt: "Que calcule `running_total` dans cette requête ?
+
+
+        ```sql
+
+        SELECT order_year, total_sales,
+
+        \       SUM(total_sales) OVER (ORDER BY order_year) AS running_total
+
+        FROM (SELECT YEAR(order_date) AS order_year, SUM(sales_amount) AS total_sales
+
+        \      FROM gold.fact_sales
+
+        \      WHERE order_date IS NOT NULL
+
+        \      GROUP BY YEAR(order_date)) AS t;
+
+        ```"
+      options:
+        - "Le total général répété sur chaque ligne"
+        - "Le cumul du chiffre d'affaires depuis la première année jusqu'à l'année de la ligne"
+        - "Le chiffre d'affaires de l'année précédente"
+        - "La moyenne des années"
+      answer:
+        - 1
+      explanation: "Quand une fenêtre contient un `ORDER BY`, son cadre par défaut va du début de la partition jusqu'à la ligne courante : on obtient un cumul. C'est `SUM(…) OVER ()`, sans `ORDER BY`, qui répéterait le total général sur chaque ligne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q03"
+      type: "fill"
+      prompt: "Pour une moyenne mobile sur 3 mois (le mois courant et les deux précédents), on écrit `AVG(total_sales) OVER (ORDER BY order_month ROWS BETWEEN \\_\\_\\_ PRECEDING AND \\_\\_\\_ ROW)`."
+      answer: []
+      extra:
+        blanks:
+          - - "2"
+          - - "CURRENT"
+            - "current"
+      explanation: "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limite la fenêtre à trois lignes : la ligne courante et les deux précédentes. Sans cadre explicite, la moyenne porterait sur tout l'historique depuis le début."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q04"
+      type: "single"
+      prompt: "Dans une analyse de performance par produit et par année, quelle expression va chercher les ventes de l'année précédente du **même** produit ?"
+      options:
+        - "`LAG(current_sales) OVER (ORDER BY order_year)`"
+        - "`LAG(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`"
+        - "`LEAD(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`"
+        - "`AVG(current_sales) OVER (PARTITION BY product_name)`"
+      answer:
+        - 1
+      explanation: "`LAG` lit la ligne précédente ; `PARTITION BY product_name` l'empêche d'aller chercher la ligne d'un autre produit. Sans partition, la « ligne précédente » peut appartenir à un autre produit. `LEAD` lit l'année **suivante**, et `AVG … OVER (PARTITION BY …)` donne la moyenne du produit, l'autre référence de comparaison."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q05"
+      type: "single"
+      prompt: "Pourquoi écrire `(current_sales - py_sales) * 100.0 / NULLIF(py_sales, 0)` pour l'évolution en pourcentage ?"
+      options:
+        - "Pour remplacer les `NULL` par 0"
+        - "Parce que `NULLIF(py_sales, 0)` renvoie `NULL` quand `py_sales` vaut 0 : le résultat devient `NULL` au lieu d'une erreur de division par zéro"
+        - "Pour arrondir le résultat à une décimale"
+        - "Pour ignorer les produits sans ventes l'année courante"
+      answer:
+        - 1
+      explanation: "`NULLIF(a, b)` renvoie `NULL` si `a = b`, sinon `a`. Diviser par `NULL` donne `NULL`, alors que diviser par 0 fait échouer la requête. Le `* 100.0` force un calcul décimal ; l'arrondi se fait avec `ROUND`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q06"
+      type: "matching"
+      prompt: "Associe chaque fenêtre au total de référence qu'elle répète sur chaque ligne d'une analyse « part du tout » par sous-catégorie."
+      options:
+        - "`SUM(total_sales) OVER ()`"
+        - "`SUM(total_sales) OVER (PARTITION BY category)`"
+        - "`SUM(total_sales) OVER (ORDER BY total_sales DESC)`"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "le total général de toutes les lignes"
+          - "le total de la catégorie de la ligne"
+          - "un cumul, pas un total de référence"
+      explanation: "La fenêtre vide `OVER ()` porte sur toutes les lignes du résultat : c'est le « tout » général. `PARTITION BY category` fait de la catégorie le « tout » : les parts d'une même catégorie font alors 100. Avec un `ORDER BY`, la fenêtre devient cumulative."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q07"
+      type: "single"
+      prompt: "Selon les règles du projet, quel segment reçoit un client dont l'historique d'achat dure 14 mois et qui a dépensé 3 200 au total ?"
+      options:
+        - "VIP"
+        - "Regular"
+        - "New"
+        - "Aucun : il manque une règle"
+      answer:
+        - 1
+      explanation: "Au moins 12 mois d'historique : le client n'est pas New. Sa dépense (3 200) ne dépasse pas 5 000 : il n'est pas VIP. Il est donc Regular. Les trois règles couvrent tous les cas : New dépend seulement de l'ancienneté."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q08"
+      type: "single"
+      prompt: "Cette requête échoue dans SQL Server. Pourquoi ?
+
+
+        ```sql
+
+        SELECT customer_key,
+
+        \       CASE WHEN lifespan >= 12 AND total_spending > 5000 THEN 'VIP'
+
+        \            WHEN lifespan >= 12 THEN 'Regular'
+
+        \            ELSE 'New'
+
+        \       END AS segment_client,
+
+        \       COUNT(*) AS nb
+
+        FROM customer_spending
+
+        GROUP BY segment_client;
+
+        ```"
+      options:
+        - "Parce que `CASE` est interdit dans un `SELECT` qui contient un `GROUP BY`"
+        - "Parce que le `GROUP BY` est évalué avant le `SELECT` : l'alias `segment_client` n'existe pas encore (et `customer_key` n'est ni agrégé ni regroupé)"
+        - "Parce que `COUNT(*)` doit porter sur une colonne"
+        - "Parce qu'il manque un `ORDER BY`"
+      answer:
+        - 1
+      explanation: "Le `GROUP BY` ne peut pas utiliser un alias défini dans le même `SELECT`. On empile donc des CTE : la première calcule l'historique, la deuxième le segment, et la requête finale regroupe sur `segment_client`. De plus, toute colonne non agrégée du `SELECT` doit figurer dans le `GROUP BY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q09"
+      type: "multiple"
+      prompt: "La vue `gold.report_customers` est construite en couches de CTE à partir de `gold.fact_sales`. Quelles affirmations sont vraies ?"
+      options:
+        - "Elle contient une ligne par client : attributs, agrégats, segments et KPI dérivés"
+        - "Les clients qui n'ont jamais commandé n'y apparaissent pas, car on part de la table des faits"
+        - "Elle stocke une copie des données, qu'il faut recharger chaque nuit"
+        - "Le plan suit trois couches : requête de base, agrégation au niveau client, `SELECT` final avec segments et KPI"
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "Une ligne par client = attributs + agrégats + segments + KPI, construite en trois couches. Comme on part des faits, seuls les clients ayant acheté y figurent (il faudrait partir de la dimension avec un `LEFT JOIN` pour les autres). Une vue ne stocke rien : elle est recalculée à chaque requête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp4-q10"
+      type: "single"
+      prompt: "Dans `gold.report_products`, `avg_monthly_revenue` vaut « CA ÷ `lifespan` (ou CA si `lifespan` = 0) ». Pour un produit vendu une seule fois, pour 1 200, quelle valeur obtient-on ?"
+      options:
+        - "`NULL`"
+        - "`0`"
+        - "`1200`"
+        - "Une erreur de division par zéro"
+      answer:
+        - 2
+      explanation: "Vendu une seule fois, le produit a une première et une dernière vente identiques : `lifespan` = 0 mois. La règle évite alors la division par zéro en renvoyant le CA lui-même, 1 200, au lieu d'une erreur ou d'un `NULL`."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

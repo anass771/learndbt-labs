@@ -926,5 +926,227 @@ lessons:
       8. **Que renvoie** `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)`**, sans cadre ? Quel cadre est appliqué ?** Réponse : un total cumulé par statut (10, 30, 55, 105, 135 pour `Delivered`), car le cadre implicite est `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. En cas de dates en double dans un statut, les lignes ex æquo recevraient le même cumul.
       9. **On veut garder uniquement les commandes dont le total par statut dépasse 200. Peut-on écrire** `WHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 200` **?** Réponse : non, une fonction de fenêtrage n'est autorisée que dans `SELECT` et `ORDER BY` (le `WHERE` est évalué avant elle). Il faut calculer la colonne dans une sous-requête ou une CTE, puis filtrer à l'extérieur.
       10. **Dans une requête avec** `GROUP BY CustomerID`**, lequel de ces classements est accepté :** `RANK() OVER (ORDER BY Sales DESC)` **ou** `RANK() OVER (ORDER BY SUM(Sales) DESC)` **?** Réponse : seul le second ; `Sales` brute n'est ni regroupée ni agrégée, alors que `SUM(Sales)` est un agrégat disponible après le regroupement. Résultat : client 3 (125) rang 1, client 1 (110) rang 2, client 4 (90) rang 3, client 2 (55) rang 4.
-quiz: null
+quiz:
+  id: "sb18-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb18-q01"
+      type: "single"
+      prompt: "`Sales.Orders` contient 10 commandes réparties sur 4 produits. Combien de lignes renvoient ces deux requêtes ?
+
+
+        ```sql
+
+        -- A
+
+        SELECT ProductID, SUM(Sales) FROM Sales.Orders GROUP BY ProductID
+
+        -- B
+
+        SELECT ProductID, SUM(Sales) OVER (PARTITION BY ProductID) FROM Sales.Orders
+
+        ```"
+      options:
+        - "A : 4, B : 4"
+        - "A : 4, B : 10"
+        - "A : 10, B : 4"
+        - "A : 10, B : 10"
+      answer:
+        - 1
+      explanation: "Le `GROUP BY` fusionne les lignes : une par produit (4). La fonction de fenêtrage garde la granularité d'origine : 10 commandes, chacune avec le total de son produit. `PARTITION BY` découpe, mais ne fusionne pas."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q02"
+      type: "single"
+      prompt: "Que renvoie `SELECT SUM(Sales) OVER () FROM Sales.Orders` (total des ventes : 380) ?"
+      options:
+        - "Une seule ligne : 380"
+        - "10 lignes affichant toutes 380"
+        - "10 lignes affichant chacune la vente de la commande"
+        - "Une erreur, car `OVER` ne peut pas être vide"
+      answer:
+        - 1
+      explanation: "`OVER ()` vide est valide : toute la table forme une seule fenêtre. Le total est calculé une fois et recopié sur chacune des 10 lignes, qui ne sont pas fusionnées. Une seule ligne serait le résultat d'un `SUM(Sales)` sans `OVER`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q03"
+      type: "single"
+      prompt: "Le produit 101 a deux commandes `Delivered` (10 et 20) et deux commandes `Shipped` (90 et 20). Quelle valeur reçoit la commande 8 (produit 101, `Shipped`, 90) avec `SUM(Sales) OVER (PARTITION BY ProductID, OrderStatus)` ?"
+      options:
+        - "90"
+        - "110"
+        - "140"
+        - "245"
+      answer:
+        - 1
+      explanation: "Avec deux colonnes, il y a une fenêtre par couple (produit, statut) : (101, Shipped) contient 90 et 20, soit 110. 140 est le total du seul produit 101 ; 245 celui du seul statut `Shipped`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q04"
+      type: "single"
+      prompt: "Que se passe-t-il avec `SELECT OrderID, RANK() OVER (PARTITION BY OrderStatus) FROM Sales.Orders` ?"
+      options:
+        - "Chaque commande reçoit le rang 1"
+        - "Les commandes sont classées par `OrderID`"
+        - "Erreur : une fonction de classement exige un `ORDER BY` dans `OVER`"
+        - "Erreur : `RANK` n'accepte pas de `PARTITION BY`"
+      answer:
+        - 2
+      explanation: "Pour les fonctions de classement et de valeur, `ORDER BY` est obligatoire : classer n'a pas de sens sans critère. `PARTITION BY`, lui, reste facultatif pour toutes les familles, et SQL n'invente pas de tri par défaut."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q05"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les sous-clauses à l'intérieur des parenthèses de `OVER`."
+      options:
+        - "`ROWS UNBOUNDED PRECEDING`"
+        - "`PARTITION BY Category`"
+        - "`ORDER BY OrderDate`"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "On découpe d'abord (`PARTITION BY`), on trie chaque fenêtre (`ORDER BY`), puis on restreint les lignes prises en compte avec le cadre, qui exige l'`ORDER BY` placé avant lui : `AVG(Sales) OVER (PARTITION BY Category ORDER BY OrderDate ROWS UNBOUNDED PRECEDING)`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q06"
+      type: "single"
+      prompt: "Dans la fenêtre `Shipped` triée par date, les ventes sont 15, 60, 90, 20, 60. Que vaut `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)` sur la ligne de 90 ?"
+      options:
+        - "165"
+        - "170"
+        - "110"
+        - "245"
+      answer:
+        - 1
+      explanation: "Le cadre prend la ligne précédente, la ligne courante et la suivante : 60 + 90 + 20 = 170. 165 serait le cumul jusqu'à la ligne (15 + 60 + 90) ; 245 le total de toute la fenêtre."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q07"
+      type: "multiple"
+      prompt: "Quelles écritures de cadre sont valides dans SQL Server ?"
+      options:
+        - "`ROWS 2 PRECEDING`"
+        - "`ROWS UNBOUNDED PRECEDING`"
+        - "`ROWS 2 FOLLOWING`"
+        - "`ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING`"
+        - "`ROWS BETWEEN 1 FOLLOWING AND 1 PRECEDING`"
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "La forme abrégée n'existe que pour `PRECEDING` (et inclut la ligne courante). Avec `FOLLOWING`, il faut la forme complète `BETWEEN … AND …`. Enfin la borne basse doit venir avant la borne haute : `1 FOLLOWING AND 1 PRECEDING` est inversé."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q08"
+      type: "single"
+      prompt: "Que renvoie `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)`, sans cadre écrit ?"
+      options:
+        - "Le total de chaque statut, identique sur toutes ses lignes"
+        - "Un total cumulé par statut, car le cadre par défaut va du début de la fenêtre à la ligne courante"
+        - "La vente de chaque commande, car il n'y a pas de cadre"
+        - "Une erreur, car un `ORDER BY` impose d'écrire un cadre"
+      answer:
+        - 1
+      explanation: "Dès qu'un `ORDER BY` est présent, SQL applique le cadre implicite `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` : on obtient un cumul (10, 30, 55, 105, 135 pour `Delivered`). Le total identique sur chaque ligne est ce qu'on obtient sans `ORDER BY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q09"
+      type: "single"
+      prompt: "On veut garder les commandes dont le total par statut dépasse 200. Que se passe-t-il avec cette requête ?
+
+
+        ```sql
+
+        SELECT OrderID, OrderStatus, Sales
+
+        FROM Sales.Orders
+
+        WHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 200
+
+        ```"
+      options:
+        - "Elle renvoie les 5 commandes `Shipped`"
+        - "Elle renvoie les 10 commandes"
+        - "Erreur : une fonction de fenêtrage n'est autorisée que dans `SELECT` et `ORDER BY` ; il faut une sous-requête"
+        - "Erreur : il faut remplacer `WHERE` par `HAVING`"
+      answer:
+        - 2
+      explanation: "Le `WHERE` est évalué avant les fonctions de fenêtrage : il ne peut pas utiliser leur résultat. On calcule la colonne dans une sous-requête (ou une CTE), puis on filtre dans la requête externe. `HAVING` filtre des groupes d'un `GROUP BY`, pas des fonctions de fenêtrage."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q10"
+      type: "single"
+      prompt: "Dans une requête avec `GROUP BY CustomerID`, quel classement est accepté ?"
+      options:
+        - "`RANK() OVER (ORDER BY Sales DESC)`"
+        - "`RANK() OVER (ORDER BY SUM(Sales) DESC)`"
+        - "`RANK() OVER (ORDER BY OrderDate)`"
+        - "`RANK(SUM(Sales)) OVER ()`"
+      answer:
+        - 1
+      explanation: "Après le regroupement, la fonction de fenêtrage ne peut utiliser que des colonnes du `GROUP BY` ou des agrégats : `SUM(Sales)` est disponible, `Sales` et `OrderDate` bruts ne le sont plus. `RANK` a des parenthèses vides et exige un `ORDER BY`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q11"
+      type: "single"
+      prompt: "Sans filtre, le total des commandes `Delivered` vaut 135. Que vaut `Total_Sales` sur les lignes `Delivered` de cette requête (les commandes livrées des produits 101 et 102 valent 10, 20 et 30) ?
+
+
+        ```sql
+
+        SELECT OrderID, OrderStatus, Sales,
+
+        \       SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales
+
+        FROM Sales.Orders
+
+        WHERE ProductID IN (101, 102)
+
+        ```"
+      options:
+        - "135"
+        - "60"
+        - "30"
+        - "185"
+      answer:
+        - 1
+      explanation: "SQL filtre d'abord avec le `WHERE`, puis calcule la fenêtre sur les lignes restantes : 10 + 20 + 30 = 60. 135 inclurait les produits 104 et 105, déjà écartés ; 185 est le total des lignes `Shipped` restantes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb18-q12"
+      type: "matching"
+      prompt: "Associe chaque élément d'une fonction de fenêtrage à son rôle."
+      options:
+        - "`OVER`"
+        - "`PARTITION BY`"
+        - "`ORDER BY`"
+        - "Le cadre (`ROWS BETWEEN …`)"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "signale une fonction de fenêtrage et définit la fenêtre"
+          - "découpe les lignes en fenêtres"
+          - "trie les lignes à l'intérieur de chaque fenêtre"
+          - "ne retient qu'une portion de la fenêtre pour chaque ligne"
+      explanation: "`OVER` transforme l'agrégat en fonction de fenêtrage ; à l'intérieur, `PARTITION BY` découpe, `ORDER BY` trie et le cadre forme une « fenêtre dans la fenêtre » qui se déplace avec la ligne courante."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

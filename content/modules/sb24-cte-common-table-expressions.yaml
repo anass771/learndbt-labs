@@ -962,5 +962,269 @@ lessons:
       8. **Dans la suite de 1 à 20, que se passe-t-il si l'on écrit** `WHERE MyNumber <= 20` **?** Quand la valeur courante vaut 20, la condition est encore vraie : une itération de plus produit 21. La suite irait de 1 à 21.
       9. **Une CTE récursive doit générer 500 valeurs. Que faut-il ajouter ?** Elle nécessite 499 récursions, au-delà de la limite par défaut de 100 : il faut ajouter `OPTION (MAXRECURSION 500)` (ou plus) à la fin de la requête principale.
       10. **Dans la CTE de hiérarchie, qu'est-ce qui arrête la boucle ?** L'`INNER JOIN e.ManagerID = ceh.EmployeeID` : à la troisième récursion, aucun employé n'a pour manager 4 ou 5, la jointure ne renvoie aucune ligne et la récursion s'arrête d'elle-même.
-quiz: null
+quiz:
+  id: "sb24-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb24-q01"
+      type: "single"
+      prompt: "Quelle est la différence majeure entre une CTE et une sous-requête ?"
+      options:
+        - "Le résultat d'une CTE est nommé et peut être utilisé plusieurs fois dans la requête principale ; celui d'une sous-requête ne sert qu'à un seul endroit"
+        - "Une CTE est stockée dans la base et reste disponible pour les autres requêtes"
+        - "Une sous-requête est toujours plus lente qu'une CTE"
+        - "Une CTE ne peut lire qu'une seule table"
+      answer:
+        - 0
+      explanation: "La CTE est une table virtuelle nommée : on peut la sélectionner, la joindre et la rejoindre autant de fois qu'on veut, alors qu'une sous-requête doit être réécrite à chaque endroit où l'on en a besoin. Elle reste toutefois temporaire et locale : elle n'est pas stockée dans la base (c'est le rôle d'une vue)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q02"
+      type: "single"
+      prompt: "On exécute ces deux instructions à la suite. Que se passe-t-il pour la seconde ?
+
+
+        ```sql
+
+        WITH CTE_Total_Sales AS (
+
+        \    SELECT CustomerID, SUM(Sales) AS TotalSales
+
+        \    FROM Sales.Orders
+
+        \    GROUP BY CustomerID
+
+        )
+
+        SELECT * FROM CTE_Total_Sales;
+
+
+        SELECT * FROM CTE_Total_Sales WHERE TotalSales > 100;
+
+        ```"
+      options:
+        - "Elle renvoie les clients 1 et 3"
+        - "Elle échoue : la CTE n'existe que dans la première instruction"
+        - "Elle renvoie les quatre clients, car le filtre est ignoré"
+        - "Elle renvoie le résultat mis en cache de la première instruction"
+      answer:
+        - 1
+      explanation: "Une CTE est locale (visible uniquement par la requête principale qui la suit) et éphémère (détruite à la fin de l'instruction). La seconde instruction ne la connaît pas : SQL répond que l'objet n'existe pas. Pour réutiliser la logique dans plusieurs requêtes, on en ferait une vue."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q03"
+      type: "matching"
+      prompt: "Associe chaque type de CTE à sa définition."
+      options:
+        - "CTE autonome"
+        - "CTE imbriquée"
+        - "CTE récursive"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "ne lit que les tables de la base et peut s'exécuter seule"
+          - "lit le résultat d'une autre CTE"
+          - "se lit elle-même, de façon répétée, jusqu'à une condition d'arrêt"
+      explanation: "Le résultat d'une CTE peut être utilisé par la requête principale (CTE autonome), par une autre CTE (CTE imbriquée, qui ne peut pas être testée seule) ou par elle-même (CTE récursive)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q04"
+      type: "multiple"
+      prompt: "Dans SQL Server, quels éléments peut-on utiliser à l'intérieur de la requête d'une CTE ?"
+      options:
+        - "Des `JOIN`"
+        - "Un `GROUP BY`"
+        - "Une fonction de fenêtrage"
+        - "Un `ORDER BY` (sans `TOP` ni `OFFSET`)"
+        - "Un `HAVING`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 4
+      explanation: "Presque tout est permis dans une CTE : jointures, filtres, `GROUP BY`, `HAVING`, agrégats, fonctions de fenêtrage. La seule clause refusée est `ORDER BY` (sauf avec `TOP`, `OFFSET` ou `FOR XML`) : le tri se fait dans la requête principale."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q05"
+      type: "single"
+      prompt: "Quelle est la dernière valeur produite par cette CTE récursive ?
+
+
+        ```sql
+
+        WITH Series AS (
+
+        \    SELECT 1 AS N
+
+        \    UNION ALL
+
+        \    SELECT N + 3
+
+        \    FROM Series
+
+        \    WHERE N < 10
+
+        )
+
+        SELECT * FROM Series
+
+        ```"
+      options:
+        - "7"
+        - "10"
+        - "13"
+        - "9"
+      answer:
+        - 1
+      explanation: "La suite est 1, 4, 7, 10. Quand la valeur courante vaut 7, `7 < 10` est vrai : on produit 10. Quand elle vaut 10, `10 < 10` est faux : la requête récursive ne renvoie plus rien et la boucle s'arrête. La condition porte sur la valeur courante, pas sur la valeur produite, d'où le fait que 10 apparaisse mais pas 13."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q06"
+      type: "ordering"
+      prompt: "Remets dans l'ordre le déroulement d'une CTE récursive."
+      options:
+        - "La requête récursive s'exécute et ses nouvelles lignes s'ajoutent au résultat"
+        - "La requête d'ancrage s'exécute une seule fois et produit les lignes de départ"
+        - "La requête principale lit le résultat complet, une seule fois"
+        - "On répète tant que la requête récursive renvoie des lignes (condition d'arrêt non atteinte)"
+      answer:
+        - 1
+        - 0
+        - 3
+        - 2
+      explanation: "L'ancrage fournit le point de départ ; la requête récursive tourne ensuite en boucle, chaque itération ajoutant des lignes, jusqu'à ce que la condition d'arrêt (un `WHERE` ou un `INNER JOIN`) ne laisse plus rien passer. La boucle n'a lieu que dans la CTE : la requête principale ne s'exécute qu'une fois, sur le résultat complet."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q07"
+      type: "fill"
+      prompt: "Dans une CTE récursive, la requête d'ancrage et la requête récursive sont reliées par l'opérateur \\_\\_\\_ (qui garde les doublons)."
+      answer: []
+      extra:
+        blanks:
+          - - "UNION ALL"
+            - "union all"
+      explanation: "Deux `SELECT` ne peuvent pas se suivre directement : on les combine avec `UNION ALL` (ou `UNION` si l'on veut éliminer les doublons)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q08"
+      type: "single"
+      prompt: "Dans la CTE récursive de la hiérarchie des employés, qu'est-ce qui joue le rôle de condition d'arrêt ?
+
+
+        ```sql
+
+        SELECT e.EmployeeID, e.FirstName, e.ManagerID, Level + 1
+
+        FROM Sales.Employees AS e
+
+        INNER JOIN CTE_Emp_Hierarchy AS ceh
+
+        \    ON e.ManagerID = ceh.EmployeeID
+
+        ```"
+      options:
+        - "Le `WHERE ManagerID IS NULL` de la requête d'ancrage"
+        - "L'`INNER JOIN` : quand plus aucun employé n'a pour manager une des nouvelles lignes, il ne renvoie rien"
+        - "La limite de 100 récursions de SQL Server"
+        - "Le calcul `Level + 1`"
+      answer:
+        - 1
+      explanation: "L'`INNER JOIN` filtre les lignes comme un `WHERE` : à la troisième récursion, aucun employé n'a pour manager 4 ou 5, la jointure ne renvoie rien et la boucle s'arrête d'elle-même. Le `WHERE` de l'ancrage ne fixe que le point de départ, et la limite de 100 n'est qu'un garde-fou contre les boucles infinies."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q09"
+      type: "single"
+      prompt: "Dans SQL Server, une CTE récursive doit générer les nombres de 1 à 1 000. Où place-t-on `OPTION (MAXRECURSION 5000)` ?"
+      options:
+        - "Juste après `WITH Series AS`"
+        - "Entre la requête d'ancrage et `UNION ALL`"
+        - "À la fin de la requête principale"
+        - "Dans le `WHERE` de la requête récursive"
+      answer:
+        - 2
+      explanation: "La clause `OPTION (MAXRECURSION n)` s'ajoute à la fin de la requête principale. Sans elle, la limite par défaut de 100 récursions provoque une erreur bien avant 1 000."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q10"
+      type: "single"
+      prompt: "Dans le rapport client, on remplace `LEFT JOIN CTE_Total_Sales AS cts` par `INNER JOIN CTE_Total_Sales AS cts` (les autres jointures restent des `LEFT JOIN`). Combien de lignes renvoie le rapport ?"
+      options:
+        - "5 : tous les clients"
+        - "4 : Anna disparaît"
+        - "1 : seul le meilleur client reste"
+        - "0 : la requête échoue"
+      answer:
+        - 1
+      explanation: "Anna n'a passé aucune commande : elle n'a pas de ligne dans `CTE_Total_Sales`. Avec un `INNER JOIN`, sa ligne de `Customers` n'a pas de correspondance et disparaît ; le `LEFT JOIN` la gardait avec des `NULL`. On joint une CTE exactement comme une table."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q11"
+      type: "single"
+      prompt: "Ta requête empile neuf CTE, dont plusieurs lisent la même table avec le même `GROUP BY CustomerID`. Que conseille le formateur ?"
+      options:
+        - "Rien : plus il y a de CTE, plus le code est organisé"
+        - "Fusionner les CTE qui peuvent l'être et viser 3 à 5 CTE ; au-delà, découper le travail en plusieurs requêtes"
+        - "Remplacer toutes les CTE par des sous-requêtes imbriquées"
+        - "Transformer chaque CTE en CTE récursive"
+      answer:
+        - 1
+      explanation: "Trop de CTE rendent la requête illisible et peuvent consommer beaucoup de mémoire. Deux CTE qui lisent la même table avec le même regroupement (comme `CTE_Total_Sales` et `CTE_Last_Order`) peuvent calculer `SUM(Sales)` et `MAX(OrderDate)` dans un seul bloc. 3 à 5 CTE restent lisibles."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb24-q12"
+      type: "single"
+      prompt: "Que manque-t-il dans cette requête pour qu'elle s'exécute ?
+
+
+        ```sql
+
+        WITH CTE_Total_Sales AS (
+
+        \    SELECT CustomerID, SUM(Sales) AS TotalSales
+
+        \    FROM Sales.Orders
+
+        \    GROUP BY CustomerID
+
+        )
+
+        CTE_Last_Order AS (
+
+        \    SELECT CustomerID, MAX(OrderDate) AS Last_Order
+
+        \    FROM Sales.Orders
+
+        \    GROUP BY CustomerID
+
+        )
+
+        SELECT * FROM CTE_Total_Sales JOIN CTE_Last_Order USING (CustomerID)
+
+        ```"
+      options:
+        - "Un second `WITH` devant `CTE_Last_Order`"
+        - "Une virgule devant `CTE_Last_Order`"
+        - "Une virgule après la parenthèse de `CTE_Last_Order`"
+        - "Un `ORDER BY` dans chaque CTE"
+      answer:
+        - 1
+      explanation: "Seule la première CTE commence par `WITH` ; chaque CTE suivante est introduite par une virgule. Un second `WITH` serait une erreur, et une virgule après la dernière CTE ferait attendre à SQL une CTE de plus."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

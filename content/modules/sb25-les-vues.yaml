@@ -754,5 +754,202 @@ lessons:
          Sécurité au niveau des lignes (le `WHERE`) et au niveau des colonnes (colonnes sensibles absentes du `SELECT`). Elle renvoie les commandes 3, 4, 7 et 8.
 
       10. **Pourquoi recommande-t-on des vues plutôt que des tables pour les data marts ?** Ils sont plus rapides à faire évoluer, ne nécessitent aucun ETL entre l'entrepôt et les marts, gardent le data warehouse comme source unique de vérité et garantissent la cohérence des données.
-quiz: null
+quiz:
+  id: "sb25-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb25-q01"
+      type: "single"
+      prompt: "Qu'est-ce que le moteur enregistre réellement quand on exécute `CREATE VIEW Sales.V_Monthly_Summary AS (SELECT …)` ?"
+      options:
+        - "Une copie du résultat de la requête, dans la zone des données utilisateur"
+        - "Les métadonnées de la vue et le texte de sa requête, dans le catalogue système"
+        - "Le résultat de la requête, dans le cache"
+        - "Une table temporaire dans `tempdb`"
+      answer:
+        - 1
+      explanation: "Une vue est une requête persistée : le catalogue garde son nom, ses colonnes et sa requête, mais aucune donnée n'est copiée, ni sur le disque ni dans le cache. C'est pour cela qu'elle affiche toujours des données à jour. Une table, elle, stocke ses lignes dans la zone des données utilisateur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q02"
+      type: "matching"
+      prompt: "Associe chaque niveau d'abstraction aux personnes qui y travaillent."
+      options:
+        - "Niveau physique (interne)"
+        - "Niveau logique (conceptuel)"
+        - "Niveau vue (externe)"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "le DBA : fichiers, partitions, logs, sauvegardes"
+          - "les développeurs et data engineers : tables, relations, vues, index"
+          - "les utilisateurs finaux et outils BI : uniquement des vues"
+      explanation: "Plus on monte, plus la complexité diminue et l'abstraction augmente. Le niveau vue, tout en haut, n'expose que des vues prêtes à consommer : c'est pourquoi les vues comptent autant."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q03"
+      type: "multiple"
+      prompt: "Quelles affirmations sur les vues et les tables sont exactes ?"
+      options:
+        - "Une vue ne stocke aucune donnée."
+        - "Interroger une vue est plus rapide qu'interroger directement la table."
+        - "Modifier une vue est facile : on réécrit simplement sa requête."
+        - "Interroger une vue exécute deux requêtes : celle de la vue, puis celle de l'utilisateur."
+        - "Supprimer une vue efface les données des tables qu'elle lit."
+      answer:
+        - 0
+        - 2
+        - 3
+      explanation: "La vue ne stocke rien et se modifie en quelques secondes. Comme sa requête est réexécutée avant celle de l'utilisateur, elle est plus lente qu'une table. `DROP VIEW` n'efface que la définition et les métadonnées : les tables restent intactes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q04"
+      type: "single"
+      prompt: "Dans SQL Server, on exécute `CREATE VIEW V_Test AS SELECT OrderID FROM Sales.Orders`. Dans quel schéma la vue est-elle rangée ?"
+      options:
+        - "`Sales`, comme la table qu'elle lit"
+        - "`dbo`, le schéma par défaut"
+        - "`INFORMATION_SCHEMA`"
+        - "Aucun : une vue n'appartient pas à un schéma"
+      answer:
+        - 1
+      explanation: "Sans schéma précisé, SQL Server range l'objet dans le schéma par défaut `dbo`, quelle que soit la table lue. Pour la placer dans `Sales`, on écrit `CREATE VIEW Sales.V_Test AS …`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q05"
+      type: "single"
+      prompt: "Dans le motif suivant, que renvoie `OBJECT_ID('Sales.V_Monthly_Summary', 'V')` si la vue n'existe pas encore ?
+
+
+        ```sql
+
+        IF OBJECT_ID('Sales.V_Monthly_Summary', 'V') IS NOT NULL
+
+        \    DROP VIEW Sales.V_Monthly_Summary;
+
+        GO
+
+        CREATE VIEW Sales.V_Monthly_Summary AS …
+
+        ```"
+      options:
+        - "0"
+        - "`NULL`, donc le `DROP VIEW` est sauté"
+        - "Une erreur qui arrête le script"
+        - "L'identifiant de la table `Sales.Orders`"
+      answer:
+        - 1
+      explanation: "`OBJECT_ID` cherche dans le catalogue un objet de ce nom et de type `'V'` (vue) ; s'il n'existe pas, il renvoie `NULL`. Le test `IS NOT NULL` est alors faux, rien n'est supprimé, et le `CREATE VIEW` crée la vue. Le script fonctionne donc que la vue existe ou non."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q06"
+      type: "ordering"
+      prompt: "Un analyste exécute `SELECT * FROM Sales.V_Order_Details`. Remets dans l'ordre ce que fait le moteur."
+      options:
+        - "Il exécute la requête de la vue, qui lit les tables physiques"
+        - "Il va chercher la requête de la vue dans le catalogue système"
+        - "Il renvoie le résultat final à l'analyste"
+        - "Il exécute la requête de l'utilisateur sur ce résultat"
+      answer:
+        - 1
+        - 0
+        - 3
+        - 2
+      explanation: "Le moteur reconnaît une vue : il lit sa requête dans le catalogue (pas des données), l'exécute sur les tables, applique ensuite la requête de l'utilisateur et renvoie le résultat. Deux requêtes à chaque interrogation, d'où le coût supérieur à celui d'une table."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q07"
+      type: "single"
+      prompt: "Trois analystes réécrivent chacun la même CTE (jointure de `Orders` et `Customers` + `SUM`) dans leurs requêtes. Que conseille le cours ?"
+      options:
+        - "Garder les trois CTE, car une CTE ne demande aucune maintenance"
+        - "Enregistrer cette logique une seule fois dans une vue que les trois analystes interrogent"
+        - "Copier le résultat dans trois tables, une par analyste"
+        - "Remplacer les CTE par des sous-requêtes"
+      answer:
+        - 1
+      explanation: "Une CTE ne réduit la redondance qu'à l'intérieur d'une requête ; une logique partagée par plusieurs requêtes et plusieurs personnes mérite d'être persistée dans une vue, corrigée à un seul endroit. Des tables recopiées devraient être tenues synchronisées. La CTE reste le bon choix quand la logique ne sert qu'à une requête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q08"
+      type: "single"
+      prompt: "La vue `Sales.V_Order_Details_EU` filtre avec `WHERE c.Country != 'USA'`. Qu'arrive-t-il aux commandes d'un client dont le pays est `NULL` ?"
+      options:
+        - "Elles apparaissent, puisque `NULL` n'est pas `'USA'`"
+        - "Elles sont exclues, car une comparaison avec `NULL` n'est jamais vraie"
+        - "La création de la vue échoue"
+        - "Elles apparaissent avec le pays `'Unknown'`"
+      answer:
+        - 1
+      explanation: "`NULL != 'USA'` ne vaut ni vrai ni faux mais inconnu, et le `WHERE` ne garde que les lignes où la condition est vraie. Ces commandes disparaissent donc de la vue : sur des données réelles, il faut décider consciemment de leur sort (par exemple avec `OR c.Country IS NULL`)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q09"
+      type: "single"
+      prompt: "On crée une vue `SELECT * FROM Sales.Orders`, puis on insère une onzième commande dans `Sales.Orders`. Que renvoie ensuite `SELECT COUNT(*)` sur la vue ?"
+      options:
+        - "10 : la vue a gardé les données du moment de sa création"
+        - "11 : la requête de la vue est réexécutée à chaque interrogation"
+        - "Une erreur : il faut recréer la vue"
+        - "0 : une vue ne contient aucune donnée"
+      answer:
+        - 1
+      explanation: "La vue ne garde aucun résultat : chaque `SELECT` relance sa requête sur la table, qui contient désormais 11 lignes. Une vue est donc toujours à jour. Elle ne contient pas de données, mais elle les présente à partir des tables sous-jacentes, d'où 11 et non 0."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q10"
+      type: "fill"
+      prompt: "Dans une vue, la sécurité au niveau des lignes s'obtient avec la clause \\_\\_\\_, et la sécurité au niveau des colonnes en choisissant les colonnes dans le \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "WHERE"
+            - "where"
+          - - "SELECT"
+            - "select"
+      explanation: "Le `WHERE` de la vue masque des lignes (par exemple les commandes américaines) ; une colonne absente du `SELECT` (comme `Department`) est invisible pour les utilisateurs de la vue. Les deux se combinent, comme pour une vue destinée à des stagiaires."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q11"
+      type: "single"
+      prompt: "Dans `V_Order_Details`, pourquoi protège-t-on prénom et nom avec `COALESCE(…, '')` avant de les concaténer avec `+` ?"
+      options:
+        - "Parce que `'Mary' + ' ' + NULL` donne `NULL` : le nom complet de Mary disparaîtrait"
+        - "Parce que `+` refuse les chaînes vides"
+        - "Pour supprimer les espaces en trop"
+        - "Pour trier les clients par ordre alphabétique"
+      answer:
+        - 0
+      explanation: "Une concaténation avec un `NULL` donne `NULL`. Mary n'a pas de nom de famille : sans `COALESCE`, son nom complet serait vide. En remplaçant `NULL` par `''`, on garde au moins le prénom (avec une espace finale, `'Mary '`)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb25-q12"
+      type: "single"
+      prompt: "Pourquoi recommande-t-on de construire les data marts d'un data warehouse avec des vues (data marts virtuels) ?"
+      options:
+        - "Parce que les vues sont plus rapides que les tables"
+        - "Parce qu'il n'y a aucun ETL à construire et que l'entrepôt reste la source unique de vérité"
+        - "Parce que les vues copient les données de l'entrepôt chaque nuit"
+        - "Parce que Power BI ne sait pas lire les tables"
+      answer:
+        - 1
+      explanation: "Les marts en vues évoluent vite, ne demandent aucun chargement entre l'entrepôt et les marts, et reflètent toujours l'état actuel de l'entrepôt : une seule source de vérité, des données cohérentes. Ce n'est pas une question de vitesse (une table reste plus rapide), et une vue ne copie rien."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

@@ -669,5 +669,185 @@ lessons:
       8. **Que renvoie** `LAST_VALUE(Sales) OVER (ORDER BY Month)` **et comment le corriger ?** Réponse : la valeur de la ligne courante (le cadre par défaut s'arrête à `CURRENT ROW`) ; on ajoute `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`.
       9. **Donne deux autres façons d'obtenir la plus grosse vente de chaque produit sans** `LAST_VALUE`**.** Réponse : `FIRST_VALUE(Sales) OVER (PARTITION BY ProductID ORDER BY Sales DESC)` et `MAX(Sales) OVER (PARTITION BY ProductID)`.
       10. **Calcule, pour la commande 7 (produit 102, ventes 30), l'écart à la vente la plus haute du produit.** Réponse : la plus haute vente du produit 102 est 60, donc 30 − 60 = −30 (avec `Sales - MAX(Sales) OVER (PARTITION BY ProductID)`).
-quiz: null
+quiz:
+  id: "sb21-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb21-q01"
+      type: "single"
+      prompt: "Les ventes mensuelles sont : janvier 20, février 10, mars 30, avril 5. Que vaut `LAG(Sales, 2) OVER (ORDER BY Month)` sur la ligne d'avril ?"
+      options:
+        - "30"
+        - "10"
+        - "20"
+        - "NULL"
+      answer:
+        - 1
+      explanation: "`LAG` regarde en arrière ; avec un offset de 2, il remonte de deux lignes depuis avril : on saute mars et on lit février, soit 10. 30 serait la réponse avec l'offset par défaut (1), et `NULL` n'apparaît que sur les deux premières lignes (janvier et février), qui n'ont pas deux mois avant elles."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q02"
+      type: "single"
+      prompt: "Dans la requête suivante, quelles lignes reçoivent `NULL` dans la colonne `NextOrder` ?
+
+
+        ```sql
+
+        SELECT OrderID, CustomerID, OrderDate,
+
+        \       LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder
+
+        FROM Sales.Orders
+
+        ```"
+      options:
+        - "Uniquement la toute dernière commande de la table"
+        - "La dernière commande de chaque client"
+        - "La première commande de chaque client"
+        - "Aucune ligne : `LEAD` trouve toujours une valeur"
+      answer:
+        - 1
+      explanation: "Avec `PARTITION BY CustomerID`, chaque client forme une fenêtre indépendante. `LEAD` lit la ligne suivante dans la même partition : la dernière commande de chaque client n'a pas de suivante, donc `NULL` (le client 4, qui n'a qu'une commande, n'a que cette ligne `NULL`). La première ligne de chaque partition, elle, aurait `NULL` avec `LAG`, pas avec `LEAD`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q03"
+      type: "multiple"
+      prompt: "Quelles affirmations sur les fonctions de valeur sont exactes ?"
+      options:
+        - "Les quatre fonctions (`LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE`) exigent un `ORDER BY` dans `OVER()`."
+        - "`LEAD` et `LAG` acceptent un cadre `ROWS BETWEEN …`."
+        - "`LAST_VALUE` a presque toujours besoin d'un cadre explicite."
+        - "On peut leur passer une colonne de n'importe quel type, par exemple une date."
+        - "Sans offset, `LAG` lit la ligne courante (offset 0)."
+      answer:
+        - 0
+        - 2
+        - 3
+      explanation: "Le tri est obligatoire pour les quatre, et elles acceptent tout type (nombre, texte, date). `LAST_VALUE` doit recevoir un cadre qui va jusqu'à la fin de la fenêtre. En revanche, `LEAD`/`LAG` refusent tout cadre (c'est l'offset qui désigne la ligne), et l'offset par défaut vaut 1, la ligne voisine, pas 0."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q04"
+      type: "single"
+      prompt: "Avec les ventes janvier 20, février 10, mars 30, avril 5, que renvoie `LAST_VALUE(Sales) OVER (ORDER BY Month)` (sans cadre) sur la ligne de février ?"
+      options:
+        - "5"
+        - "10"
+        - "20"
+        - "NULL"
+      answer:
+        - 1
+      explanation: "Avec un `ORDER BY` et sans cadre, le cadre par défaut est `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` : il s'arrête à la ligne courante. Pour février, le cadre est {janvier, février} et sa dernière ligne est février lui-même : 10. On attendait 5 (avril), qu'on n'obtient qu'avec `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q05"
+      type: "fill"
+      prompt: "Pour que `LAST_VALUE` lise vraiment la dernière ligne de la fenêtre, on écrit le cadre `ROWS BETWEEN CURRENT ROW AND UNBOUNDED \\_\\_\\_`."
+      answer: []
+      extra:
+        blanks:
+          - - "FOLLOWING"
+            - "following"
+      explanation: "`UNBOUNDED FOLLOWING` étend le cadre jusqu'à la dernière ligne de la fenêtre : la fin du cadre est fixe, son début suit la ligne courante. `UNBOUNDED PRECEDING` désigne au contraire la première ligne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q06"
+      type: "single"
+      prompt: "Dans l'analyse MoM, `(CurrentMonthSales - PreviousMonthSales) / PreviousMonthSales * 100` affiche 0 pour février (90 / 105) dans SQL Server. Pourquoi ?"
+      options:
+        - "Parce que `LAG` renvoie `NULL` pour janvier"
+        - "Parce que les deux colonnes sont des `INT` : SQL Server fait une division entière, 90 / 105 = 0"
+        - "Parce qu'il manque un `ROUND(..., 1)`"
+        - "Parce que la fonction de fenêtrage s'exécute avant le `GROUP BY`"
+      answer:
+        - 1
+      explanation: "Entier divisé par entier donne un entier tronqué : 90 / 105 vaut 0, et 0 × 100 reste 0. On convertit un opérande, par exemple `CAST(... AS FLOAT)`. `ROUND` ne fait qu'arrondir un résultat déjà faux, et le `NULL` de janvier ne concerne que la ligne de janvier."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q07"
+      type: "single"
+      prompt: "Pourquoi la requête suivante est-elle valide ?
+
+
+        ```sql
+
+        SELECT MONTH(OrderDate) AS OrderMonth,
+
+        \       SUM(Sales) AS CurrentMonthSales,
+
+        \       LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales
+
+        FROM Sales.Orders
+
+        GROUP BY MONTH(OrderDate)
+
+        ```"
+      options:
+        - "Parce que la fonction de fenêtrage s'exécute après le `GROUP BY`, sur les lignes déjà agrégées (une par mois)"
+        - "Parce que `LAG` calcule lui-même la somme des ventes"
+        - "Elle n'est pas valide : on ne peut pas imbriquer un agrégat dans `LAG`"
+        - "Parce que `SUM(Sales)` est recalculé pour chaque commande"
+      answer:
+        - 0
+      explanation: "Le `GROUP BY` produit d'abord une ligne par mois avec `SUM(Sales)` ; la fonction de fenêtrage travaille ensuite sur ces trois lignes et va chercher la somme du mois précédent. On obtient (1, 105, NULL), (2, 195, 105), (3, 80, 195). `LAG` ne calcule rien : il recopie une valeur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q08"
+      type: "matching"
+      prompt: "Associe chaque fonction à la ligne dont elle lit la valeur."
+      options:
+        - "`LAG()`"
+        - "`LEAD()`"
+        - "`FIRST_VALUE()`"
+        - "`LAST_VALUE()`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "une ligne située avant la ligne courante"
+          - "une ligne située après la ligne courante"
+          - "la première ligne du cadre"
+          - "la dernière ligne du cadre"
+      explanation: "*Lag* = traîner derrière : la ligne précédente ; *lead* = mener : la ligne suivante. `FIRST_VALUE` et `LAST_VALUE` visent les bords du cadre, ce qui explique pourquoi le cadre par défaut piège `LAST_VALUE`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q09"
+      type: "single"
+      prompt: "Quelle expression donne, sur chaque commande, la date de la plus grosse vente de son produit ?"
+      options:
+        - "`MAX(OrderDate) OVER (PARTITION BY ProductID)`"
+        - "`FIRST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales DESC)`"
+        - "`LAST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales)`"
+        - "`MAX(Sales) OVER (PARTITION BY ProductID)`"
+      answer:
+        - 1
+      explanation: "Trier par ventes décroissantes place la plus grosse vente en tête de chaque partition, et `FIRST_VALUE` lit sa date (une autre colonne que celle du tri). `MAX(OrderDate)` donne la date la plus récente, pas celle de la plus grosse vente ; `MAX(Sales)` donne le montant, pas la date ; `LAST_VALUE` sans cadre renvoie la date de la ligne courante."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb21-q10"
+      type: "single"
+      prompt: "Dans l'analyse de fidélité, on oublie le `PARTITION BY` : `DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (ORDER BY OrderDate))`. Que vaut le résultat pour la commande 2 (client 3, le 2025-01-05), sachant que la commande suivante dans le temps est la commande 3 (client 1, le 2025-01-10) et que la commande suivante du client 3 date du 2025-02-05 ?"
+      options:
+        - "31"
+        - "5"
+        - "NULL"
+        - "0"
+      answer:
+        - 1
+      explanation: "Sans partition, la « commande suivante » est la suivante dans l'ordre global des dates, quel que soit le client : la commande 3 du client 1, cinq jours plus tard. Le 31 correct (jusqu'au 2025-02-05) n'apparaît qu'avec `PARTITION BY CustomerID`. Les écarts calculés sans partition mélangent les clients et n'ont aucun sens."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

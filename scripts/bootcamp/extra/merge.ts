@@ -20,12 +20,14 @@ const H = (s: string) => crypto.createHash('sha1').update(s, 'utf8').digest('hex
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
 const files = fs.readdirSync(here).filter((f) => /^sbp?\d+\.yaml$/.test(f) && (!only || only.includes(f.replace('.yaml', '')))).sort();
 
+// Every text in double quotes: no value is read as a date, a number or a boolean by another YAML reader.
+const Q = { lineWidth: 0, defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN' } as const;
 const storePath = (doc: string) => path.join(root, 'content/i18n/en', `${doc}.yaml`);
 const loadStore = (doc: string) => (fs.existsSync(storePath(doc)) ? YAML.parse(fs.readFileSync(storePath(doc), 'utf8'))?.units ?? {} : {});
 function saveStore(doc: string, units: Record<string, { h: string; t: string }>) {
   const sorted = Object.fromEntries(Object.entries(units).sort(([a], [b]) => (a < b ? -1 : 1)));
   fs.writeFileSync(storePath(doc), `# Translation of ${doc} (fr → en), made with scripts/i18n/content.py — edit with \`apply\`, not by hand.\n`
-    + YAML.stringify({ doc, from: 'fr', to: 'en', units: sorted }, { lineWidth: 0 }));
+    + YAML.stringify({ doc, from: 'fr', to: 'en', units: sorted }, Q));
 }
 
 const labsFile = path.join(root, 'content/practice/sql-bootcamp-labs.yaml');
@@ -55,9 +57,13 @@ for (const f of files) {
     const quiz = { id: `${mod}-quiz`, title: 'Vérifie tes acquis', pass_score: 70, questions };
     const p = path.join(root, 'content/modules', modFile);
     let text = fs.readFileSync(p, 'utf8');
-    const block = YAML.stringify({ quiz }, { lineWidth: 0 }).trimEnd();
+    const block = YAML.stringify({ quiz }, Q).trimEnd();
     if (/^quiz: null$/m.test(text)) text = text.replace(/^quiz: null$/m, () => block);
-    else text = text.replace(/^quiz:\n(?:[ -].*\n)*/m, () => block + '\n');
+    else {
+      // An earlier quiz: everything from `quiz:` to the next top-level key (multi-line texts contain blank lines).
+      const start = text.search(/^quiz:$/m); const rest = text.slice(start + 1); const next = rest.search(/^[A-Za-z_]+:/m);
+      text = text.slice(0, start) + block + '\n' + (next >= 0 ? rest.slice(next) : '');
+    }
     fs.writeFileSync(p, text);
     for (const k of Object.keys(store)) if (k.startsWith('quiz/')) delete store[k];
     store['quiz/title'] = { h: H('Vérifie tes acquis'), t: 'Check yourself' };
@@ -100,5 +106,5 @@ const order = (id: string) => id.replace(/\d+/g, (n) => n.padStart(4, '0'));
 labs.groups.sort((a: any, b: any) => (order(a.id) < order(b.id) ? -1 : 1));
 labs.exercises.sort((a: any, b: any) => (order(a.id) < order(b.id) ? -1 : 1));
 fs.writeFileSync(labsFile, '# Written by scripts/bootcamp/extra/merge.ts from scripts/bootcamp/extra/<module>.yaml — edit those files, then re-run it.\n'
-  + YAML.stringify(labs, { lineWidth: 0 }));
+  + YAML.stringify(labs, Q));
 saveStore('_sqlbl', labStore);

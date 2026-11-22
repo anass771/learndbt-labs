@@ -922,5 +922,206 @@ lessons:
       9. **Sur 100, 80, 80, 50, 20 (tri décroissant), pourquoi le premier 80 a-t-il un CUME_DIST de 0,6 et non 0,4 ?** Réponse : en cas d'égalité, `CUME_DIST` retient la dernière position de la valeur (3), d'où 3 ÷ 5 = 0,6.
 
       10. **Pour exporter une table d'un million de lignes en 10 lots, quelle requête préparer ?** Réponse : `SELECT NTILE(10) OVER (ORDER BY <clé primaire>) AS Lot, * FROM la_table;` puis exporter chaque lot séparément (`WHERE Lot = 1`, `= 2`…).
-quiz: null
+quiz:
+  id: "sb20-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb20-q01"
+      type: "single"
+      prompt: "Pourquoi la requête `SELECT RANK() OVER () FROM Sales.Orders` échoue-t-elle ?"
+      options:
+        - "Parce que `RANK` exige une colonne entre ses parenthèses"
+        - "Parce qu'une fonction de classement exige un `ORDER BY` dans `OVER`"
+        - "Parce qu'il manque un `PARTITION BY`"
+        - "Parce qu'il faut un cadre `ROWS BETWEEN …`"
+      answer:
+        - 1
+      explanation: "SQL trie toujours avant de classer : sans `ORDER BY`, la notion de position n'existe pas. Les parenthèses de `RANK` restent vides, `PARTITION BY` est facultatif et le cadre est même interdit pour les fonctions de classement."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q02"
+      type: "matching"
+      prompt: "Sur les ventes 100, 80, 80, 50, 20 triées par ordre décroissant, associe chaque fonction à la suite de rangs qu'elle produit."
+      options:
+        - "`ROW_NUMBER()`"
+        - "`RANK()`"
+        - "`DENSE_RANK()`"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "1, 2, 3, 4, 5"
+          - "1, 2, 2, 4, 5"
+          - "1, 2, 2, 3, 4"
+      explanation: "`ROW_NUMBER` ignore les égalités (numéros uniques) ; `RANK` partage le rang 2 puis reprend à la position réelle (4), en laissant un trou ; `DENSE_RANK` partage le rang 2 puis continue avec 3, sans trou."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q03"
+      type: "single"
+      prompt: "Sur les ventes 70, 50, 50, 50, 20 triées par ordre décroissant, que donne `RANK()` ?"
+      options:
+        - "1, 2, 3, 4, 5"
+        - "1, 2, 2, 2, 3"
+        - "1, 2, 2, 2, 5"
+        - "1, 2, 2, 2, 4"
+      answer:
+        - 2
+      explanation: "Les trois 50 partagent le rang 2 ; la valeur 20 est en cinquième position, elle reçoit 5 (les rangs 3 et 4 sont sautés). 1, 2, 2, 2, 3 serait `DENSE_RANK`, et 1 à 5 `ROW_NUMBER`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q04"
+      type: "single"
+      prompt: "Que renvoie la valeur maximale de `DENSE_RANK() OVER (ORDER BY Sales DESC)` sur `Sales.Orders` (10 commandes, avec deux ventes à 60 et deux à 20) ?"
+      options:
+        - "10"
+        - "9"
+        - "8"
+        - "4"
+      answer:
+        - 2
+      explanation: "Le maximum de `DENSE_RANK` est égal au nombre de valeurs distinctes du critère de tri : chacun des deux groupes ex æquo « consomme » un rang de moins, 10 − 2 = 8. `ROW_NUMBER` et `RANK` finiraient à 10, car ils reposent sur la position."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q05"
+      type: "single"
+      prompt: "Pourquoi ne peut-on pas écrire `WHERE ROW_NUMBER() OVER (ORDER BY Sales DESC) = 1` ?"
+      options:
+        - "Parce que `ROW_NUMBER` commence à 0"
+        - "Parce que le `WHERE` est évalué avant les fonctions de fenêtrage : il faut calculer le rang dans une sous-requête puis filtrer à l'extérieur"
+        - "Parce qu'il faut écrire `HAVING` à la place de `WHERE`"
+        - "Parce qu'un filtre sur un rang exige `RANK` et non `ROW_NUMBER`"
+      answer:
+        - 1
+      explanation: "Top N, Bottom N et dédoublonnage suivent toujours le même schéma : rang calculé dans une sous-requête (ou une CTE), filtre dans la requête externe. Les rangs commencent à 1, et toutes les fonctions de classement peuvent être filtrées ainsi."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q06"
+      type: "single"
+      prompt: "Combien de lignes reçoit chaque paquet avec `NTILE(3)` sur 11 lignes ?"
+      options:
+        - "4, 4, 3"
+        - "3, 4, 4"
+        - "4, 3, 4"
+        - "3, 3, 5"
+      answer:
+        - 0
+      explanation: "11 ÷ 3 = 3 reste 2 : chaque paquet reçoit 3 lignes et les 2 premiers en reçoivent une de plus. Les paquets les plus grands viennent toujours en premier, et l'écart n'est jamais de plus d'une ligne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q07"
+      type: "single"
+      prompt: "Sur 100, 80, 80, 50, 20 (tri décroissant), que vaut `CUME_DIST()` pour le premier 80 ?"
+      options:
+        - "0,4"
+        - "0,6"
+        - "0,25"
+        - "0,5"
+      answer:
+        - 1
+      explanation: "`CUME_DIST` = position ÷ N, et en cas d'égalité il retient la **dernière** position de la valeur : 80 occupe les positions 2 et 3, d'où 3 ÷ 5 = 0,6 pour les deux 80. 0,4 utiliserait la position 2 ; 0,25 est le `PERCENT_RANK`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q08"
+      type: "single"
+      prompt: "Sur 100, 80, 80, 50, 30 (tri décroissant), que vaut `PERCENT_RANK()` pour 50 ?"
+      options:
+        - "0,8"
+        - "0,6"
+        - "0,75"
+        - "1"
+      answer:
+        - 2
+      explanation: "`PERCENT_RANK` = (position − 1) ÷ (N − 1) : 50 est en position 4, d'où 3 ÷ 4 = 0,75. 0,8 serait le `CUME_DIST` (4 ÷ 5). La dernière ligne (30) vaut 1."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q09"
+      type: "multiple"
+      prompt: "Quelles affirmations sur la syntaxe des fonctions de classement sont vraies ?"
+      options:
+        - "Les parenthèses restent vides, sauf pour `NTILE(n)`."
+        - "`ORDER BY` est obligatoire dans `OVER`."
+        - "`PARTITION BY` est facultatif : sans lui, le classement est global."
+        - "On peut restreindre le calcul avec `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW`."
+        - "`ROW_NUMBER` donne le même numéro à deux lignes ex æquo."
+      answer:
+        - 0
+        - 1
+        - 2
+      explanation: "Expression vide (sauf `NTILE`), `ORDER BY` obligatoire, `PARTITION BY` facultatif. Le cadre est interdit : le rang se calcule toujours par rapport à toute la partition. Et `ROW_NUMBER` donne toujours des numéros uniques, même pour des valeurs identiques."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q10"
+      type: "fill"
+      prompt: "Pour ne garder, par commande, que la version la plus récente de `Sales.OrdersArchive`, complète :
+
+
+        `ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime \\_\\_\\_) AS rn` … puis `WHERE rn = 1`"
+      answer: []
+      extra:
+        blanks:
+          - - "DESC"
+            - "desc"
+      explanation: "On partitionne par ce qui devrait être la clé et on trie du plus récent au plus ancien : la ligne la plus à jour reçoit `rn = 1`. Avec l'ordre croissant (par défaut), on garderait la plus ancienne version."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q11"
+      type: "single"
+      prompt: "Combien de lignes renvoie cette requête (les commandes portent sur 4 produits différents) ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM (
+
+        \    SELECT OrderID, ProductID, Sales,
+
+        \           ROW_NUMBER() OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS RankByProduct
+
+        \    FROM Sales.Orders
+
+        ) AS t
+
+        WHERE RankByProduct = 1
+
+        ```"
+      options:
+        - "1"
+        - "4"
+        - "10"
+        - "Cela dépend du nombre d'ex æquo"
+      answer:
+        - 1
+      explanation: "Le compteur repart à 1 dans chaque partition et `ROW_NUMBER` ne donne qu'un seul 1 par partition, même en cas d'égalité : une ligne par produit, la meilleure vente de chacun, soit 4. Avec `RANK`, des ex æquo en tête pourraient ajouter des lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb20-q12"
+      type: "single"
+      prompt: "On doit exporter une très grosse table en 10 lots de taille équivalente. Quelle expression prépare le numéro de lot ?"
+      options:
+        - "`NTILE(10) OVER (ORDER BY <clé primaire>)`"
+        - "`ROW_NUMBER(10) OVER (ORDER BY <clé primaire>)`"
+        - "`CUME_DIST() OVER (ORDER BY <clé primaire>) * 10`"
+        - "`NTILE() OVER (PARTITION BY 10)`"
+      answer:
+        - 0
+      explanation: "`NTILE(n)` répartit les lignes en n paquets quasi égaux ; trier par la clé primaire donne des lots qui sont des plages continues d'identifiants. `ROW_NUMBER` n'accepte pas d'argument, et `NTILE()` vide ou sans `ORDER BY` est une erreur."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

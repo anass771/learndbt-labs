@@ -215,5 +215,130 @@ lessons:
       7. **Pourquoi le trigger utilise-t-il** `CAST(EmployeeID AS VARCHAR)` **?** Réponse : `EmployeeID` est un entier ; sans conversion, la concaténation avec le texte 'New Employee Added = ' provoquerait une erreur de conversion.
       8. **Écrivez l'en-tête d'un trigger qui journalise les suppressions d'employés, et indiquez quelle table virtuelle lire.** Réponse : `CREATE TRIGGER trg_AfterDeleteEmployee ON Sales.Employees AFTER DELETE AS BEGIN … END`, en lisant les identifiants dans la table virtuelle `DELETED`.
       9. **Où trouver un trigger DML dans l'Object Explorer de SSMS ?** Réponse : sous la table concernée : Tables &gt; `Sales.Employees` &gt; Triggers.
-quiz: null
+quiz:
+  id: "sb29-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb29-q01"
+      type: "single"
+      prompt: "Quelle est la différence fondamentale entre une procédure stockée et un trigger ?"
+      options:
+        - "Le trigger ne peut contenir qu'une instruction `SELECT`."
+        - "La procédure doit être lancée avec `EXEC` ; le trigger s'exécute automatiquement en réaction à un événement sur sa table."
+        - "Le trigger est stocké côté client, la procédure côté serveur."
+        - "La procédure s'exécute automatiquement chaque nuit, le trigger à la demande."
+      answer:
+        - 1
+      explanation: "Un trigger est une procédure spéciale attachée à une table : personne ne l'appelle, il est « déclenché » par un `INSERT`, `UPDATE` ou `DELETE`. Les deux vivent dans la base, et un trigger peut contenir n'importe quelles instructions (par exemple un `INSERT` dans un journal)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q02"
+      type: "matching"
+      prompt: "Associe chaque besoin au type de trigger qui convient."
+      options:
+        - "Journaliser chaque nouvel employé inséré"
+        - "Être averti quand une table est supprimée de la base"
+        - "Tracer chaque connexion d'un utilisateur au serveur"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "Trigger DML"
+          - "Trigger DDL"
+          - "Trigger LOGON"
+      explanation: "Les triggers DML réagissent aux modifications de données (`INSERT`, `UPDATE`, `DELETE`), les triggers DDL aux modifications de structure (`CREATE`, `ALTER`, `DROP`), les triggers LOGON à l'ouverture d'une session."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q03"
+      type: "single"
+      prompt: "Qu'est-ce qui distingue un trigger `INSTEAD OF INSERT` d'un trigger `AFTER INSERT` ?"
+      options:
+        - "Il s'exécute à la place de l'insertion, qui n'a lieu que si le trigger la réalise lui-même."
+        - "Il s'exécute avant l'insertion, puis l'insertion a lieu dans tous les cas."
+        - "Il s'exécute une seule fois par jour au lieu de chaque insertion."
+        - "Il ne peut pas lire la table `INSERTED`."
+      answer:
+        - 0
+      explanation: "`AFTER` attend que les données soient insérées ; `INSTEAD OF` remplace l'opération demandée : c'est lui qui décide de la réaliser, de la modifier ou de la bloquer. Rien ne garantit que l'insertion ait lieu « ensuite »."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q04"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les morceaux de la définition d'un trigger."
+      options:
+        - "`AFTER INSERT`"
+        - "`CREATE TRIGGER trg_AfterInsertEmployee`"
+        - "`AS BEGIN … END`"
+        - "`ON Sales.Employees`"
+      answer:
+        - 1
+        - 3
+        - 0
+        - 2
+      explanation: "Le nom, la table à laquelle le trigger est attaché (`ON`), le « quand » (moment et opération), puis le « quoi » entre `AS BEGIN` et `END`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q05"
+      type: "single"
+      prompt: "Pourquoi la colonne `LogID` n'apparaît-elle pas dans l'`INSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage, LogDate)` du trigger ?"
+      options:
+        - "Parce qu'elle est déclarée `IDENTITY(1,1)` : SQL Server la numérote tout seul."
+        - "Parce que le trigger la copie depuis `INSERTED`."
+        - "Parce qu'une clé primaire reste toujours `NULL` dans un journal."
+        - "Parce que `GETDATE()` la remplit."
+      answer:
+        - 0
+      explanation: "`IDENTITY(1,1)` attribue 1 à la première ligne puis ajoute 1 à chaque nouvelle ligne. `GETDATE()` remplit `LogDate`, et `INSERTED` fournit `EmployeeID`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q06"
+      type: "multiple"
+      prompt: "Quelles affirmations sur les tables virtuelles `INSERTED` et `DELETED` sont vraies ?"
+      options:
+        - "`INSERTED` contient les lignes qui viennent d'être insérées, avec toutes leurs colonnes."
+        - "Lors d'un `UPDATE`, `DELETED` contient les anciennes valeurs et `INSERTED` les nouvelles."
+        - "On peut interroger `INSERTED` dans une fenêtre de requête ordinaire pour voir les dernières insertions."
+        - "Comme on les lit avec un `SELECT`, le trigger journalise aussi une insertion de plusieurs lignes à la fois."
+      answer:
+        - 0
+        - 1
+        - 3
+      explanation: "Ces tables n'existent que pendant l'exécution du trigger : en dehors, `SELECT * FROM INSERTED` ne fonctionne pas. Le reste est vrai, ce qui permet par exemple de journaliser un salaire avant/après."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q07"
+      type: "single"
+      prompt: "Le trigger `trg_AfterInsertEmployee` est créé sur une table de journal vide. On insère l'employé 6, puis l'employé 7. Que contient `Sales.EmployeeLogs` ?"
+      options:
+        - "Aucune ligne : il faut lancer `EXEC trg_AfterInsertEmployee`."
+        - "Une ligne, pour l'employé 7 uniquement."
+        - "Deux lignes : (1, 6, 'New Employee Added = 6', …) et (2, 7, 'New Employee Added = 7', …)."
+        - "Sept lignes, une par employé de la table."
+      answer:
+        - 2
+      explanation: "Chaque insertion déclenche le trigger, qui ajoute une ligne par ligne de `INSERTED`. Les employés 1 à 5 existaient avant la création du trigger : ils ne sont pas journalisés."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb29-q08"
+      type: "fill"
+      prompt: "Pour journaliser les suppressions d'employés : `CREATE TRIGGER trg_AfterDeleteEmployee ON Sales.Employees AFTER DELETE AS BEGIN … END`, en lisant les identifiants dans la table virtuelle \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "DELETED"
+            - "deleted"
+      explanation: "`DELETED`, la jumelle d'`INSERTED`, contient les lignes supprimées. Après un `DELETE`, `INSERTED` est vide."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

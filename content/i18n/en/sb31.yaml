@@ -1,41 +1,41 @@
 # Translation of sb31 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb31
-from: fr
-to: en
+doc: "sb31"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: a39f2f43f0
-    t: '31.1 The execution plan: how the engine thinks'
+    h: "a39f2f43f0"
+    t: "31.1 The execution plan: how the engine thinks"
   intro/objectives/1:
-    h: a09f9f83a8
-    t: '31.2 Preparing the demonstration: an indexed table and its heap copy'
+    h: "a09f9f83a8"
+    t: "31.2 Preparing the demonstration: an indexed table and its heap copy"
   intro/objectives/2:
-    h: e21fad5f0f
-    t: 31.3 Three ways to display a plan
+    h: "e21fad5f0f"
+    t: "31.3 Three ways to display a plan"
   intro/objectives/3:
-    h: 6ede4bc435
-    t: '31.4 Reading a first plan: table scan versus clustered index scan'
+    h: "6ede4bc435"
+    t: "31.4 Reading a first plan: table scan versus clustered index scan"
   intro/objectives/4:
-    h: cdb5a69b64
-    t: '31.5 Adding a sort: the Sort operator disappears thanks to the index'
+    h: "cdb5a69b64"
+    t: "31.5 Adding a sort: the Sort operator disappears thanks to the index"
   intro/objectives/5:
-    h: fc5e1e9cc9
-    t: '31.6 Filtering on a column: Index Seek, Key Lookup and Nested Loops'
+    h: "fc5e1e9cc9"
+    t: "31.6 Filtering on a column: Index Seek, Key Lookup and Nested Loops"
   intro/objectives/6:
-    h: 9e8ca9e5ca
-    t: '31.7 An analytical query: join, aggregation and columnstore index'
+    h: "9e8ca9e5ca"
+    t: "31.7 An analytical query: join, aggregation and columnstore index"
   intro/objectives/7:
-    h: 497ba4d640
-    t: 31.8 Comparing two execution plans
+    h: "497ba4d640"
+    t: "31.8 Comparing two execution plans"
   lessons/sb31-s00/body:
-    h: aae1cc3af5
-    t: 'The previous chapters presented a whole range of indexes: clustered, non-clustered, columnstore, filtered, unique… One very practical question remains: faced with a slow query, **where** should you create an index, on **which** table and on **which** columns? Does the problem come from reading a table, a join, a sort, an aggregation? Guessing at random leads straight to useless indexes. The tool that lets you answer with certainty is called the **execution plan**. This chapter shows how to display it, how to read it, how to use it to validate an index, and then how to influence that plan with **hints**. It ends with a complete method for organizing indexing in a project.'
+    h: "aae1cc3af5"
+    t: "The previous chapters presented a whole range of indexes: clustered, non-clustered, columnstore, filtered, unique… One very practical question remains: faced with a slow query, **where** should you create an index, on **which** table and on **which** columns? Does the problem come from reading a table, a join, a sort, an aggregation? Guessing at random leads straight to useless indexes. The tool that lets you answer with certainty is called the **execution plan**. This chapter shows how to display it, how to read it, how to use it to validate an index, and then how to influence that plan with **hints**. It ends with a complete method for organizing indexing in a project."
   lessons/sb31-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb31-s01/body:
-    h: aee60b7ddf
-    t: 'When you send a query to SQL Server, the engine does not rush to the disk to read pages. It starts by **thinking**: it draws up a plan, exactly as you would check a mapping app before setting off on a trip to choose the best route. This plan is a sequence of ordered steps, built from two ingredients: the text of the query and the **statistics** the database keeps up to date about its data (number of rows, distribution of values…).
+    h: "aee60b7ddf"
+    t: "When you send a query to SQL Server, the engine does not rush to the disk to read pages. It starts by **thinking**: it draws up a plan, exactly as you would check a mapping app before setting off on a trip to choose the best route. This plan is a sequence of ordered steps, built from two ingredients: the text of the query and the **statistics** the database keeps up to date about its data (number of rows, distribution of values…).
 
 
       For a query that reads a table and joins it to another, the engine must for example decide:
@@ -51,22 +51,22 @@ units:
       Once the plan is ready, the engine **executes** it: it reads the tables, performs the join, selects the columns and returns the result. It then does one last thing, often overlooked: it **stores the plan in a cache**. If the same query comes back, it recognizes that it has already done this thinking, retrieves the plan from the cache and goes straight to execution, which is much faster than recalculating everything.
 
 
-      ![Cycle de vie d''une requête : planification, exécution, mise en cache du plan.](/bootcamp/figs/adv-076.png)
+      ![Cycle de vie d'une requête : planification, exécution, mise en cache du plan.](/bootcamp/figs/adv-076.png)
 
 
       *Life cycle of a query: planning, execution, plan caching.*
 
 
-      There is nothing secret about this plan: SQL Server lets you display it. You can see how the data was read, how the tables were joined, how much each step cost. It is a kind of window into the engine''s reasoning, and it is from there that you make informed indexing decisions.'
+      There is nothing secret about this plan: SQL Server lets you display it. You can see how the data was read, how the tables were joined, how much each step cost. It is a kind of window into the engine's reasoning, and it is from there that you make informed indexing decisions."
   lessons/sb31-s01/title:
-    h: a39f2f43f0
-    t: '31.1 The execution plan: how the engine thinks'
+    h: "a39f2f43f0"
+    t: "31.1 The execution plan: how the engine thinks"
   lessons/sb31-s02/body:
-    h: 7020f7de96
-    t: 'To compare plans, you need data of a reasonable size. The demonstration therefore uses the Microsoft sample database `AdventureWorksDW2022` (a data warehouse) and its fact table `FactResellerSales`. In the Object Explorer, this table''s *Indexes* folder shows a clustered index on the primary key: the rows are therefore stored in a B-tree, sorted by the key.
+    h: "7020f7de96"
+    t: "To compare plans, you need data of a reasonable size. The demonstration therefore uses the Microsoft sample database `AdventureWorksDW2022` (a data warehouse) and its fact table `FactResellerSales`. In the Object Explorer, this table's *Indexes* folder shows a clustered index on the primary key: the rows are therefore stored in a B-tree, sorted by the key.
 
 
-      You then create a "mirror" of this table, with the same data but **without any index**. A `SELECT … INTO` is enough, because it copies the columns and rows but neither the primary key nor the indexes. The suffix `_HP` is a reminder that it is a *heap*:
+      You then create a \"mirror\" of this table, with the same data but **without any index**. A `SELECT … INTO` is enough, because it copies the columns and rows but neither the primary key nor the indexes. The suffix `_HP` is a reminder that it is a *heap*:
 
 
       ```sql
@@ -82,13 +82,13 @@ units:
       ```
 
 
-      The message reports a little over 60,000 rows inserted (the instructor says "about 60,000"). After refreshing the Object Explorer, the new table appears and its *Indexes* folder is empty: it really is a heap. You now have two tables with identical content, one organized as a clustered index, the other unordered, which lets you measure the effect of an index precisely.'
+      The message reports a little over 60,000 rows inserted (the instructor says \"about 60,000\"). After refreshing the Object Explorer, the new table appears and its *Indexes* folder is empty: it really is a heap. You now have two tables with identical content, one organized as a clustered index, the other unordered, which lets you measure the effect of an index precisely."
   lessons/sb31-s02/title:
-    h: a09f9f83a8
-    t: '31.2 Preparing the demonstration: an indexed table and its heap copy'
+    h: "a09f9f83a8"
+    t: "31.2 Preparing the demonstration: an indexed table and its heap copy"
   lessons/sb31-s03/body:
-    h: 342d2e5a38
-    t: 'In the SSMS toolbar, three buttons relate to execution plans:
+    h: "342d2e5a38"
+    t: "In the SSMS toolbar, three buttons relate to execution plans:
 
 
       | Button | When is the plan obtained? | What it shows |
@@ -112,13 +112,13 @@ units:
       > Comparing the estimated plan and the actual plan is a good health check for the database. If they match, the statistics and indexes are consistent with the data. If they differ markedly (for example an estimated row count far from the actual count), it is often a sign of outdated statistics or an indexing problem.
 
 
-      From here on, you work only with the **actual execution plan**, which you need to remember to turn on before each run.'
+      From here on, you work only with the **actual execution plan**, which you need to remember to turn on before each run."
   lessons/sb31-s03/title:
-    h: e21fad5f0f
-    t: 31.3 Three ways to display a plan
+    h: "e21fad5f0f"
+    t: "31.3 Three ways to display a plan"
   lessons/sb31-s04/body:
-    h: cef9bf529b
-    t: 'Open two query windows side by side, one on the indexed table, the other on the heap, and run the simplest query there is:
+    h: "cef9bf529b"
+    t: "Open two query windows side by side, one on the indexed table, the other on the heap, and run the simplest query there is:
 
 
       ```sql
@@ -149,7 +149,7 @@ units:
       ## On the heap side: the Table Scan
 
 
-      The heap''s plan contains only two operators: **Table Scan** then **SELECT**. A table scan goes through the entire table, row after row; it is the only possible option when no index exists. Hovering over the operator shows a tooltip detailing what happened, but it is not very convenient to read. It is better to **right-click &gt; Properties**: the same information is displayed in a panel on the right. The most useful items:
+      The heap's plan contains only two operators: **Table Scan** then **SELECT**. A table scan goes through the entire table, row after row; it is the only possible option when no index exists. Hovering over the operator shows a tooltip detailing what happened, but it is not very convenient to read. It is better to **right-click &gt; Properties**: the same information is displayed in a panel on the right. The most useful items:
 
 
       - **Number of Rows Read**: here the whole table, which is never a good sign on a big table;
@@ -167,13 +167,13 @@ units:
       On the original table, the right-hand operator is called **Clustered Index Scan**. The word *scan* indicates a traversal: depending on the query, it can cover the whole index or only a range. The properties settle the question: here too, the number of rows read equals the total number of rows. The CPU and I/O costs are practically the same as for the heap (the instructor notes values of around 0.07 in both cases).
 
 
-      Conclusion: for a `SELECT *` with no filter or sort, the index brings nothing. That makes sense: the query asks for everything, so the engine has to read everything, whatever the organization of the table.'
+      Conclusion: for a `SELECT *` with no filter or sort, the index brings nothing. That makes sense: the query asks for everything, so the engine has to read everything, whatever the organization of the table."
   lessons/sb31-s04/title:
-    h: 6ede4bc435
-    t: '31.4 Reading a first plan: table scan versus clustered index scan'
+    h: "6ede4bc435"
+    t: "31.4 Reading a first plan: table scan versus clustered index scan"
   lessons/sb31-s05/body:
-    h: 100db52f3f
-    t: 'Add a sort on the table''s key, the order number:
+    h: "100db52f3f"
+    t: "Add a sort on the table's key, the order number:
 
 
       ```sql
@@ -193,26 +193,26 @@ units:
       - **Indexed table**: Clustered Index Scan then SELECT, **without any Sort**. The rows of a clustered index are already stored in key order; the engine just has to read them in order.
 
 
-      This is the first tangible benefit of an index: an `ORDER BY` on the clustered index column is "free". The plan lets you see it and quantify it, operator by operator.
+      This is the first tangible benefit of an index: an `ORDER BY` on the clustered index column is \"free\". The plan lets you see it and quantify it, operator by operator.
 
 
       ## Which index was used?
 
 
-      In the properties of the read operator, the **Object** section (expand it) shows the exact name of the index used, here the table''s primary key index (a name of the form `PK_FactResellerSales_…`). Comparing with the *Indexes* folder in the Object Explorer, you find the same name.
+      In the properties of the read operator, the **Object** section (expand it) shows the exact name of the index used, here the table's primary key index (a name of the form `PK_FactResellerSales_…`). Comparing with the *Indexes* folder in the Object Explorer, you find the same name.
 
 
       > [!WARNING|Warning]
 
       >
 
-      > Creating an index does not guarantee it will be used. After each index creation, rerun the target query and check in the plan (*Object* section) that the engine actually uses it. If it ignores it, the index does not meet the need: it takes up space and slows down writes for nothing.'
+      > Creating an index does not guarantee it will be used. After each index creation, rerun the target query and check in the plan (*Object* section) that the engine actually uses it. If it ignores it, the index does not meet the need: it takes up space and slows down writes for nothing."
   lessons/sb31-s05/title:
-    h: cdb5a69b64
-    t: '31.5 Adding a sort: the Sort operator disappears thanks to the index'
+    h: "cdb5a69b64"
+    t: "31.5 Adding a sort: the Sort operator disappears thanks to the index"
   lessons/sb31-s06/body:
-    h: b0f7f07add
-    t: '## Before the index
+    h: "b0f7f07add"
+    t: "## Before the index
 
 
       Now filter on a column that has nothing to do with the key, the carrier tracking number (`CarrierTrackingNumber`). The value searched for is simply taken from the first row of the previous result:
@@ -224,13 +224,13 @@ units:
 
       FROM FactResellerSales
 
-      WHERE CarrierTrackingNumber = ''4911-403C-98'';
+      WHERE CarrierTrackingNumber = '4911-403C-98';
 
       SELECT *
 
       FROM FactResellerSales_HP
 
-      WHERE CarrierTrackingNumber = ''4911-403C-98'';
+      WHERE CarrierTrackingNumber = '4911-403C-98';
 
       ```
 
@@ -253,7 +253,7 @@ units:
       Rerun the query on the indexed table. The plan looks completely different:
 
 
-      ![Plan après création de l''index non-clustered sur CarrierTrackingNumber.](/bootcamp/figs/adv-078.png)
+      ![Plan après création de l'index non-clustered sur CarrierTrackingNumber.](/bootcamp/figs/adv-078.png)
 
 
       *Plan after creating the non-clustered index on `CarrierTrackingNumber`.*
@@ -282,7 +282,7 @@ units:
       ## The Key Lookup
 
 
-      Below the seek is a **Key Lookup** operator. It is explained by the `SELECT *`: the non-clustered index contains only the `CarrierTrackingNumber` column (plus a pointer to the row). It knows nothing about the other columns. For each of the 12 rows found, the engine must therefore go and "fetch" the rest of the row from the clustered index, using the key. This is called a *lookup* (a targeted search), not a scan: it too covers only 12 rows.
+      Below the seek is a **Key Lookup** operator. It is explained by the `SELECT *`: the non-clustered index contains only the `CarrierTrackingNumber` column (plus a pointer to the row). It knows nothing about the other columns. For each of the 12 rows found, the engine must therefore go and \"fetch\" the rest of the row from the clustered index, using the key. This is called a *lookup* (a targeted search), not a scan: it too covers only 12 rows.
 
 
       ## The Nested Loops
@@ -308,14 +308,14 @@ units:
       ## Cost percentages
 
 
-      Under each operator, SSMS shows its share of the query''s total cost. Here, the SELECT and the Nested Loops are at about 0%, the Index Seek around 6%, and most of it goes to the **Key Lookup**, the step that brings back all the columns. These percentages immediately point to where to optimize first.
+      Under each operator, SSMS shows its share of the query's total cost. Here, the SELECT and the Nested Loops are at about 0%, the Index Seek around 6%, and most of it goes to the **Key Lookup**, the step that brings back all the columns. These percentages immediately point to where to optimize first.
 
 
       > [!WARNING|Warning]
 
       >
 
-      > A short plan is not necessarily a fast plan. The heap''s plan (Table Scan + SELECT) looks simpler than the indexed table''s (four operators), but when you add up the costs, the indexed version is by far the cheapest. Judge a plan by its costs and rows read, not by its number of boxes.
+      > A short plan is not necessarily a fast plan. The heap's plan (Table Scan + SELECT) looks simpler than the indexed table's (four operators), but when you add up the costs, the indexed version is by far the cheapest. Judge a plan by its costs and rows read, not by its number of boxes.
 
 
       ## Getting rid of the lookup
@@ -330,24 +330,92 @@ units:
 
       FROM FactResellerSales
 
-      WHERE CarrierTrackingNumber = ''4911-403C-98'';
+      WHERE CarrierTrackingNumber = '4911-403C-98';
 
       ```
 
 
-      The plan shrinks to Index Seek + SELECT: all the necessary data is in the index itself. This is the idea of a **covering** index: when the index contains all the columns used by the query, the engine no longer needs to go back to the table. Choosing your columns carefully instead of writing `SELECT *` can therefore change the plan.'
+      The plan shrinks to Index Seek + SELECT: all the necessary data is in the index itself. This is the idea of a **covering** index: when the index contains all the columns used by the query, the engine no longer needs to go back to the table. Choosing your columns carefully instead of writing `SELECT *` can therefore change the plan."
   lessons/sb31-s06/title:
-    h: fc5e1e9cc9
-    t: '31.6 Filtering on a column: Index Seek, Key Lookup and Nested Loops'
+    h: "fc5e1e9cc9"
+    t: "31.6 Filtering on a column: Index Seek, Key Lookup and Nested Loops"
   lessons/sb31-s07/body:
-    h: 22c1c39a79
-    t: "Now for a typical reporting query: join sales to products and calculate total sales per product.\n\n```sql\nSELECT\n    p.EnglishProductName AS ProductName,\n    SUM(s.SalesAmount)   AS TotalSales\nFROM FactResellerSales s\nJOIN DimProduct p\n    ON p.ProductKey = s.ProductKey\nGROUP BY p.EnglishProductName;\n```\n\nThe result is a list of products with their total. The plan, on the other hand, is much richer. Read it from right to left:\n\n1. **Fact table branch**: a Clustered Index Scan reads `FactResellerSales`; a **Hash Match** (aggregate) computes the sums per product; a **Sort** sorts the result, because the rest of the plan needs sorted data.\n2. **Dimension branch**: a Clustered Index Scan reads `DimProduct`, a small table (the instructor notes about 600 rows). Its output is already sorted by the key, since it is a clustered index.\n3. **Merge Join**: with two sorted streams available, the engine chooses the merge join, much more efficient here than a Nested Loops.\n4. Finally, one last sort and the SELECT.\n\n![Plan de l'agrégation par produit (table de faits en rowstore) : l'essentiel du coût est dans la lecture de la table de faits.](/bootcamp/figs/adv-079.png)\n\n*Plan of the aggregation by product (fact table in rowstore): most of the cost is in reading the fact table.*\n\nThe percentages speak for themselves: about **71%** of the total cost is concentrated on reading the fact table. If the query is considered too slow, that is where you need to act.\n\n## Trying a columnstore index\n\nWe know that columnstore indexes are designed for aggregations on large tables. To check this, you turn the heap `FactResellerSales_HP` into a columnstore table (a clustered columnstore takes no column list: it covers the whole table):\n\n```sql\nCREATE CLUSTERED COLUMNSTORE INDEX idx_FactResellerSales_HP\nON FactResellerSales_HP;\n```\n\nThe table's *Indexes* folder now shows a clustered columnstore index: it is no longer a heap. Rerun the same aggregation query, but on `FactResellerSales_HP`, with the actual plan turned on. Findings:\n\n- the read operator for the fact table becomes a **Columnstore Index Scan** (physical operation), and the *Object* section confirms that the columnstore index is used, which is inevitable since all the table's data lives in that index;\n- its share of the total cost drops from about **71% to about 6%**;\n- the estimated CPU and I/O costs of this read are much lower than those of the rowstore Clustered Index Scan.\n\nThis is a concrete demonstration of the power of columnstore: on a large fact table queried with aggregations, it massively reduces the resources consumed."
+    h: "22c1c39a79"
+    t: "Now for a typical reporting query: join sales to products and calculate total sales per product.
+
+
+      ```sql
+
+      SELECT
+
+      \    p.EnglishProductName AS ProductName,
+
+      \    SUM(s.SalesAmount)   AS TotalSales
+
+      FROM FactResellerSales s
+
+      JOIN DimProduct p
+
+      \    ON p.ProductKey = s.ProductKey
+
+      GROUP BY p.EnglishProductName;
+
+      ```
+
+
+      The result is a list of products with their total. The plan, on the other hand, is much richer. Read it from right to left:
+
+
+      1. **Fact table branch**: a Clustered Index Scan reads `FactResellerSales`; a **Hash Match** (aggregate) computes the sums per product; a **Sort** sorts the result, because the rest of the plan needs sorted data.
+
+      2. **Dimension branch**: a Clustered Index Scan reads `DimProduct`, a small table (the instructor notes about 600 rows). Its output is already sorted by the key, since it is a clustered index.
+
+      3. **Merge Join**: with two sorted streams available, the engine chooses the merge join, much more efficient here than a Nested Loops.
+
+      4. Finally, one last sort and the SELECT.
+
+
+      ![Plan de l'agrégation par produit (table de faits en rowstore) : l'essentiel du coût est dans la lecture de la table de faits.](/bootcamp/figs/adv-079.png)
+
+
+      *Plan of the aggregation by product (fact table in rowstore): most of the cost is in reading the fact table.*
+
+
+      The percentages speak for themselves: about **71%** of the total cost is concentrated on reading the fact table. If the query is considered too slow, that is where you need to act.
+
+
+      ## Trying a columnstore index
+
+
+      We know that columnstore indexes are designed for aggregations on large tables. To check this, you turn the heap `FactResellerSales_HP` into a columnstore table (a clustered columnstore takes no column list: it covers the whole table):
+
+
+      ```sql
+
+      CREATE CLUSTERED COLUMNSTORE INDEX idx_FactResellerSales_HP
+
+      ON FactResellerSales_HP;
+
+      ```
+
+
+      The table's *Indexes* folder now shows a clustered columnstore index: it is no longer a heap. Rerun the same aggregation query, but on `FactResellerSales_HP`, with the actual plan turned on. Findings:
+
+
+      - the read operator for the fact table becomes a **Columnstore Index Scan** (physical operation), and the *Object* section confirms that the columnstore index is used, which is inevitable since all the table's data lives in that index;
+
+      - its share of the total cost drops from about **71% to about 6%**;
+
+      - the estimated CPU and I/O costs of this read are much lower than those of the rowstore Clustered Index Scan.
+
+
+      This is a concrete demonstration of the power of columnstore: on a large fact table queried with aggregations, it massively reduces the resources consumed."
   lessons/sb31-s07/title:
-    h: 9e8ca9e5ca
-    t: '31.7 An analytical query: join, aggregation and columnstore index'
+    h: "9e8ca9e5ca"
+    t: "31.7 An analytical query: join, aggregation and columnstore index"
   lessons/sb31-s08/body:
-    h: d65141e41a
-    t: 'Switching from one tab to another to compare numbers works, but SSMS offers something better:
+    h: "d65141e41a"
+    t: "Switching from one tab to another to compare numbers works, but SSMS offers something better:
 
 
       1. In the tab of the first plan (for example the columnstore version), right-click the plan then **Save Execution Plan As…**, and give it a name (for example `query_columnstore.sqlplan`).
@@ -359,25 +427,143 @@ units:
       4. SSMS displays the two plans one above the other (the current plan at the top, the saved plan at the bottom) and a properties window that puts the values of each operator side by side.
 
 
-      This before/after comparison is at the heart of the approach: you make a hypothesis (a new index), apply it, compare the plans, and start again until you find the right index, on the right table, on the right column. The execution plan thus reveals how SQL Server processes the query, which resources it consumes, and whether each index is useful or not.'
+      This before/after comparison is at the heart of the approach: you make a hypothesis (a new index), apply it, compare the plans, and start again until you find the right index, on the right table, on the right column. The execution plan thus reveals how SQL Server processes the query, which resources it consumes, and whether each index is useful or not."
   lessons/sb31-s08/title:
-    h: 497ba4d640
-    t: 31.8 Comparing two execution plans
+    h: "497ba4d640"
+    t: "31.8 Comparing two execution plans"
   lessons/sb31-s09/body:
-    h: 1ff3132181
-    t: "So far, SQL Server has always decided on the plan by itself, based on its statistics. Yet the resulting plan is not always the best: outdated statistics, too many indexes confusing the optimizer… For these cases, T-SQL offers **hints**: keywords added to the query that **force** the engine to carry out a step in a certain way. You then intervene directly in the execution plan. The demonstrations go back to the `SalesDB` database.\n\n## The starting point\n\n```sql run\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n```\n\nThe plan shows both tables being read through their clustered index (the primary key) and a **Nested Loops** join. With these tiny tables, it is an excellent choice. But imagine that `Orders` and `Customers` contain millions of rows and that the optimizer, misled, insists on using nested loops, which are poorly suited to large volumes.\n\n## Query hint: forcing the join type\n\nA query-level hint goes **at the very end**, in an `OPTION (…)` clause:\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nOPTION (HASH JOIN);\n```\n\nIn the new plan, the join is no longer a Nested Loops but a **Hash Match**. The query result does not change; only the join technique has changed. (The variants `OPTION (LOOP JOIN)` and `OPTION (MERGE JOIN)` exist in the same way.)\n\n## Table hint: forcing a seek\n\nA table hint goes right after the table name, with `WITH (…)`. It dictates how to read **that** table. If the plan shows an index scan on `Customers` while a suitable index exists, you can require a seek:\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c WITH (FORCESEEK)\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID;\n-- OPTION (HASH JOIN);   -- mis en commentaire, voir ci-dessous\n```\n\nDuring the demonstration, the first attempt failed: the query still combined `FORCESEEK` and `OPTION (HASH JOIN)`, and SQL Server replied that it could not produce a plan satisfying these constraints. That makes sense: a hash join reads its input in bulk, whereas a seek means fetching rows one by one based on the values from the other table, which is what nested loops allow. Once the join hint was removed, the query ran: the plan went back to a Nested Loops, and access to `Customers` is now an **Index Seek** instead of a scan. The `Orders` table, with no hint, is still read according to the optimizer's choice.\n\n> [!WARNING|Warning]\n>\n> Hints are orders, not suggestions. If the requested combination is impossible, the query fails instead of being run with another plan. Add them one at a time and test.\n\n## Table hint: imposing a specific index\n\nWhen a table has several indexes and the optimizer does not choose the most relevant one (the *Object* section of the plan reveals this), you can point it to the index to use by its name:\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c WITH (INDEX([PK_customers]))\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID;\n```\n\nThe plan confirms that access to `Customers` goes through the named index. So you can force a read or join method just as well as a specific index you created yourself.\n\n| Hint | Placement | Effect |\n| --- | --- | --- |\n| `OPTION (HASH JOIN)` / `(MERGE JOIN)` / `(LOOP JOIN)` | End of the query | Imposes the physical join algorithm |\n| `WITH (FORCESEEK)` | After a table name | Imposes a seek on an index of that table |\n| `WITH (INDEX(nom_index))` | After a table name | Imposes the index to use to read that table |\n\n## The instructor's recommendations\n\nHints are powerful, but the instructor says he has paid the price for them in his projects. Two rules follow:\n\n1. **Test the hint in every environment.** A hint that speeds up a query in development can be useless, or even harmful, in production. The most common reason: the production database contains much more data, and the ideal plan there is not the same. What works here does not necessarily work there.\n2. **Never make it a permanent solution.** Faced with a query that is suddenly slow and whose plan is bad for no obvious reason, a hint can serve as an emergency workaround to get acceptable performance back. But you then need to look for the real cause: outdated statistics, bad indexes, etc. A hint is a temporary patch, not a fix."
+    h: "1ff3132181"
+    t: "So far, SQL Server has always decided on the plan by itself, based on its statistics. Yet the resulting plan is not always the best: outdated statistics, too many indexes confusing the optimizer… For these cases, T-SQL offers **hints**: keywords added to the query that **force** the engine to carry out a step in a certain way. You then intervene directly in the execution plan. The demonstrations go back to the `SalesDB` database.
+
+
+      ## The starting point
+
+
+      ```sql run
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID
+
+      ```
+
+
+      The plan shows both tables being read through their clustered index (the primary key) and a **Nested Loops** join. With these tiny tables, it is an excellent choice. But imagine that `Orders` and `Customers` contain millions of rows and that the optimizer, misled, insists on using nested loops, which are poorly suited to large volumes.
+
+
+      ## Query hint: forcing the join type
+
+
+      A query-level hint goes **at the very end**, in an `OPTION (…)` clause:
+
+
+      ```sql
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID
+
+      OPTION (HASH JOIN);
+
+      ```
+
+
+      In the new plan, the join is no longer a Nested Loops but a **Hash Match**. The query result does not change; only the join technique has changed. (The variants `OPTION (LOOP JOIN)` and `OPTION (MERGE JOIN)` exist in the same way.)
+
+
+      ## Table hint: forcing a seek
+
+
+      A table hint goes right after the table name, with `WITH (…)`. It dictates how to read **that** table. If the plan shows an index scan on `Customers` while a suitable index exists, you can require a seek:
+
+
+      ```sql
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c WITH (FORCESEEK)
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID;
+
+      -- OPTION (HASH JOIN);   -- mis en commentaire, voir ci-dessous
+
+      ```
+
+
+      During the demonstration, the first attempt failed: the query still combined `FORCESEEK` and `OPTION (HASH JOIN)`, and SQL Server replied that it could not produce a plan satisfying these constraints. That makes sense: a hash join reads its input in bulk, whereas a seek means fetching rows one by one based on the values from the other table, which is what nested loops allow. Once the join hint was removed, the query ran: the plan went back to a Nested Loops, and access to `Customers` is now an **Index Seek** instead of a scan. The `Orders` table, with no hint, is still read according to the optimizer's choice.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > Hints are orders, not suggestions. If the requested combination is impossible, the query fails instead of being run with another plan. Add them one at a time and test.
+
+
+      ## Table hint: imposing a specific index
+
+
+      When a table has several indexes and the optimizer does not choose the most relevant one (the *Object* section of the plan reveals this), you can point it to the index to use by its name:
+
+
+      ```sql
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c WITH (INDEX([PK_customers]))
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID;
+
+      ```
+
+
+      The plan confirms that access to `Customers` goes through the named index. So you can force a read or join method just as well as a specific index you created yourself.
+
+
+      | Hint | Placement | Effect |
+
+      | --- | --- | --- |
+
+      | `OPTION (HASH JOIN)` / `(MERGE JOIN)` / `(LOOP JOIN)` | End of the query | Imposes the physical join algorithm |
+
+      | `WITH (FORCESEEK)` | After a table name | Imposes a seek on an index of that table |
+
+      | `WITH (INDEX(nom_index))` | After a table name | Imposes the index to use to read that table |
+
+
+      ## The instructor's recommendations
+
+
+      Hints are powerful, but the instructor says he has paid the price for them in his projects. Two rules follow:
+
+
+      1. **Test the hint in every environment.** A hint that speeds up a query in development can be useless, or even harmful, in production. The most common reason: the production database contains much more data, and the ideal plan there is not the same. What works here does not necessarily work there.
+
+      2. **Never make it a permanent solution.** Faced with a query that is suddenly slow and whose plan is bad for no obvious reason, a hint can serve as an emergency workaround to get acceptable performance back. But you then need to look for the real cause: outdated statistics, bad indexes, etc. A hint is a temporary patch, not a fix."
   lessons/sb31-s09/title:
-    h: 3afabfb8ce
-    t: '31.9 SQL hints: imposing your choices on the engine'
+    h: "3afabfb8ce"
+    t: "31.9 SQL hints: imposing your choices on the engine"
   lessons/sb31-s10/body:
-    h: 4c476a2a24
-    t: 'In a project, every index should exist for a specific reason. Without a shared guideline, experience shows that you pile up redundancies, never-used indexes and wasted storage, and that the whole system ends up slowing down. Each team should therefore adopt a written **indexing strategy** that all developers commit to. There is no single one that works everywhere: the instructor presents his own, which each team must adapt to its context.
+    h: "4c476a2a24"
+    t: "In a project, every index should exist for a specific reason. Without a shared guideline, experience shows that you pile up redundancies, never-used indexes and wasted storage, and that the whole system ends up slowing down. Each team should therefore adopt a written **indexing strategy** that all developers commit to. There is no single one that works everywhere: the instructor presents his own, which each team must adapt to its context.
 
 
       If you had to remember only one piece of advice, it would be this: **avoid over-indexing**. It is the most common trap: people believe that adding indexes necessarily speeds up queries, whereas too many produce the opposite effect, for two reasons:
 
 
-      - **Writes slow down.** Every `INSERT`, `UPDATE` or `DELETE` requires updating, re-sorting and reorganizing *all* the table''s indexes. The more there are, the more each write costs.
+      - **Writes slow down.** Every `INSERT`, `UPDATE` or `DELETE` requires updating, re-sorting and reorganizing *all* the table's indexes. The more there are, the more each write costs.
 
       - **The optimizer gets lost.** With many indexes, the range of possible plans widens: building the plan takes longer (and that time is added before execution), and the risk of choosing a bad plan, with a poorly chosen index, increases.
 
@@ -386,22 +572,22 @@ units:
 
       >
 
-      > "Less is more": a few well-chosen indexes are far better than a multitude. Put "Avoid over-indexing" at the top of the team''s development rules.
+      > \"Less is more\": a few well-chosen indexes are far better than a multitude. Put \"Avoid over-indexing\" at the top of the team's development rules.
 
 
       Beyond this golden rule, the strategy unfolds in **four phases**, from the most general to the most targeted:
 
 
-      ![Les quatre phases de la stratégie d''indexation, du général au particulier.](/bootcamp/figs/adv-080.png)
+      ![Les quatre phases de la stratégie d'indexation, du général au particulier.](/bootcamp/figs/adv-080.png)
 
 
-      *The four phases of the indexing strategy, from the general to the specific.*'
+      *The four phases of the indexing strategy, from the general to the specific.*"
   lessons/sb31-s10/title:
-    h: f6a8cc32e8
-    t: '31.10 Indexing strategy: the golden rule'
+    h: "f6a8cc32e8"
+    t: "31.10 Indexing strategy: the golden rule"
   lessons/sb31-s11/body:
-    h: 005bb387f8
-    t: 'At the start of a project, you need to set the indexing goal clearly, and to do that, understand the nature of the system. There are two main families of databases.
+    h: "005bb387f8"
+    t: "At the start of a project, you need to set the indexing goal clearly, and to do that, understand the nature of the system. There are two main families of databases.
 
 
       ![OLAP contre OLTP : nature du système, modèle de données, index de base et objectif.](/bootcamp/figs/adv-081.png)
@@ -431,19 +617,19 @@ units:
       The model is very different: many normalized tables of various sizes, strongly linked to each other by primary and foreign keys. The basic rule is to create a **clustered index on the primary key** of each table, which speeds up searches, sorts and joins. Beyond that, you need to be much more careful than in OLAP before adding an index: each one makes writes heavier, which is precisely what you are trying to protect.
 
 
-      Understanding the nature of the project and its main pain point lets you set the goal (reads, writes, or both): this is the initial strategy, still a rough plan.'
+      Understanding the nature of the project and its main pain point lets you set the goal (reads, writes, or both): this is the initial strategy, still a rough plan."
   lessons/sb31-s11/title:
-    h: fc6c5f7ae6
-    t: '31.11 Phase 1: the initial strategy based on the type of system'
+    h: "fc6c5f7ae6"
+    t: "31.11 Phase 1: the initial strategy based on the type of system"
   lessons/sb31-s12/body:
-    h: 1121015dcd
-    t: 'The second phase dives into the project itself, in three steps.
+    h: "1121015dcd"
+    t: "The second phase dives into the project itself, in three steps.
 
 
       ## 1. Identify the most used tables and columns
 
 
-      You review the project''s queries to spot the tables that come up everywhere (in the instructor''s example, the fact table `FactInternetSales` appears in a great many scripts), then how their columns are used. You notice, for example, that several queries all filter on the order date key (`OrderDateKey`): it is a recurring pattern, so a natural candidate for indexing.
+      You review the project's queries to spot the tables that come up everywhere (in the instructor's example, the fact table `FactInternetSales` appears in a great many scripts), then how their columns are used. You notice, for example, that several queries all filter on the order date key (`OrderDateKey`): it is a recurring pattern, so a natural candidate for indexing.
 
 
       To speed up this analysis, the instructor uses an AI to which he provides his SQL scripts, with a request along the lines of: analyze the queries and produce a usage report of the tables and columns, giving for each table the total number of uses, for each column the number of appearances, and their main use (filtering, joining, grouping…). In his example, the report shows `FactInternetSales` as the most used table (13 times), the amount column mostly aggregated, `OrderDateKey` used five times as a filter and the other keys mostly in joins. Enough to derive solid indexing leads.
@@ -470,13 +656,13 @@ units:
       ## 3. Test the index
 
 
-      As always: check in the execution plan that the index is used and that it brings a gain.'
+      As always: check in the execution plan that the index is used and that it brings a gain."
   lessons/sb31-s12/title:
-    h: 7d6b865485
-    t: '31.12 Phase 2: indexing based on usage'
+    h: "7d6b865485"
+    t: "31.12 Phase 2: indexing based on usage"
   lessons/sb31-s13/body:
-    h: 2a763e7c54
-    t: 'This phase tackles specific problems, query by query:
+    h: "2a763e7c54"
+    t: "This phase tackles specific problems, query by query:
 
 
       1. **Identify slow queries**, reported by users or spotted by the team in the logs.
@@ -488,13 +674,13 @@ units:
       4. **Test** by comparing the plans before and after, and by checking that the query uses the new index. If no gain appears, the analysis needs to be redone: dig deeper into the plan and choose a better index.
 
 
-      You repeat this cycle until all queries are fast, without forgetting that indexing is not the only optimization technique. Over the phases, you thus move from a general method to a very targeted approach.'
+      You repeat this cycle until all queries are fast, without forgetting that indexing is not the only optimization technique. Over the phases, you thus move from a general method to a very targeted approach."
   lessons/sb31-s13/title:
-    h: 91086a5e04
-    t: '31.13 Phase 3: indexing by scenario'
+    h: "91086a5e04"
+    t: "31.13 Phase 3: indexing by scenario"
   lessons/sb31-s14/body:
-    h: '5355102243'
-    t: 'The work does not stop once the indexes are created: you need to watch over their health over time. The metadata and dynamic management views (DMVs) of the `sys` schema provide most of the necessary information (they were presented in the chapter on indexes). Five checkpoints:
+    h: "5355102243"
+    t: "The work does not stop once the indexes are created: you need to watch over their health over time. The metadata and dynamic management views (DMVs) of the `sys` schema provide most of the necessary information (they were presented in the chapter on indexes). Five checkpoints:
 
 
       1. **Monitor index usage**: how many times each index is used and when it was last used, in order to find the ones that are never used.
@@ -544,13 +730,13 @@ units:
 
       - Hints (`OPTION (HASH JOIN)`, `WITH (FORCESEEK)`, `WITH (INDEX(…))`) force the plan: test them in every environment and use them only as a temporary workaround.
 
-      - Indexing strategy in four phases (initial OLAP/OLTP, usage, scenarios, monitoring) and one golden rule: avoid over-indexing.'
+      - Indexing strategy in four phases (initial OLAP/OLTP, usage, scenarios, monitoring) and one golden rule: avoid over-indexing."
   lessons/sb31-s14/title:
-    h: 85128e8d82
-    t: '31.14 Phase 4: monitoring and maintenance'
+    h: "85128e8d82"
+    t: "31.14 Phase 4: monitoring and maintenance"
   lessons/sb31-s15/body:
-    h: ca799b9a82
-    t: '1. **In which direction do you read a graphical execution plan, and which operator is usually on the right?** From right to left; on the right are the table read operators (scan or seek), on the left the `SELECT`.
+    h: "ca799b9a82"
+    t: "1. **In which direction do you read a graphical execution plan, and which operator is usually on the right?** From right to left; on the right are the table read operators (scan or seek), on the left the `SELECT`.
 
       2. **What is the difference between the estimated plan and the actual plan? What is comparing them for?** The estimated plan is calculated without running the query; the actual plan is the one really used, obtained after execution. A large gap between the two reveals statistics or indexes in poor condition.
 
@@ -568,16 +754,282 @@ units:
 
       9. **Give two reasons why over-indexing degrades performance.** Every write has to update all the indexes (slower INSERT/UPDATE/DELETE); the optimizer has a harder time building a plan and risks choosing a bad one.
 
-      10. **A table has 18% fragmentation. What should you do? And at 45%?** At 18%: reorganize the index (`REORGANIZE`). At 45%: rebuild it (`REBUILD`).'
+      10. **A table has 18% fragmentation. What should you do? And at 45%?** At 18%: reorganize the index (`REORGANIZE`). At 45%: rebuild it (`REBUILD`)."
   lessons/sb31-s15/title:
-    h: 132c211407
-    t: 31.15 Check yourself
+    h: "132c211407"
+    t: "31.15 Check yourself"
   pdf_chapters/0:
-    h: ef59dd94cd
-    t: SQL Bootcamp — 31. Execution plans, hints and indexing strategy
+    h: "ef59dd94cd"
+    t: "SQL Bootcamp — 31. Execution plans, hints and indexing strategy"
+  quiz/questions/sb31-q01/explanation:
+    h: "03315f37fb"
+    t: "A plan is read from right to left (and top to bottom when there are several branches): the rightmost operator, usually a scan or a seek, is the first thing the engine does, and the final `SELECT` is on the far left. The \"natural\" reading direction, left to right, is precisely the trap: you would start at the end."
+  quiz/questions/sb31-q01/options/0:
+    h: "46bfc2e991"
+    t: "Left to right; reading the table is on the far left, the `SELECT` on the far right"
+  quiz/questions/sb31-q01/options/1:
+    h: "1dcf846f84"
+    t: "Right to left; reading the table is on the far right, the `SELECT` on the far left"
+  quiz/questions/sb31-q01/options/2:
+    h: "ec979cf63e"
+    t: "Bottom to top; reading the table is at the bottom, the `SELECT` at the top"
+  quiz/questions/sb31-q01/options/3:
+    h: "a3c9f28b49"
+    t: "In any direction: only the cost percentages matter"
+  quiz/questions/sb31-q01/prompt:
+    h: "f9a399a282"
+    t: "In SSMS, you display the graphical plan of a query that reads a table. In which direction do you read it, and where is the operator that reads the table?"
+  quiz/questions/sb31-q02/explanation:
+    h: "9f7afa3506"
+    t: "The estimated plan is a forecast computed without running the query; the actual plan is the one really used, shown in an *Execution plan* tab after execution; live statistics animate the plan during execution. A large gap between estimated and actual (for example in the number of rows) often signals stale statistics."
+  quiz/questions/sb31-q02/extra/right/0:
+    h: "620a1064eb"
+    t: "Before execution, without running the query"
+  quiz/questions/sb31-q02/extra/right/1:
+    h: "88b395a050"
+    t: "After execution, with the actual row counts"
+  quiz/questions/sb31-q02/extra/right/2:
+    h: "dc771f279b"
+    t: "During execution, with the rows flowing live"
+  quiz/questions/sb31-q02/options/0:
+    h: "814bf843f5"
+    t: "Display Estimated Execution Plan"
+  quiz/questions/sb31-q02/options/1:
+    h: "20770fa681"
+    t: "Include Actual Execution Plan"
+  quiz/questions/sb31-q02/options/2:
+    h: "018860125c"
+    t: "Include Live Query Statistics"
+  quiz/questions/sb31-q02/prompt:
+    h: "309718c680"
+    t: "Match each SSMS button with the moment the plan is obtained."
+  quiz/questions/sb31-q03/explanation:
+    h: "d5bc85fea7"
+    t: "With no filter and no sort, everything must be read, whatever the organization of the table: the heap gives a Table Scan, the indexed table a Clustered Index Scan that also reads every row, with almost identical CPU and I/O costs. The index is not ignored (it does appear in the plan), it simply has nothing to offer here."
+  quiz/questions/sb31-q03/options/0:
+    h: "118e7924b1"
+    t: "Because SQL Server ignores clustered indexes for `SELECT *`"
+  quiz/questions/sb31-q03/options/1:
+    h: "d3fe9cbb74"
+    t: "Because the query asks for every row: the engine must read everything in both cases (Table Scan or full Clustered Index Scan)"
+  quiz/questions/sb31-q03/options/2:
+    h: "a8070d1dcb"
+    t: "Because the plan of the heap is cached and reused for the indexed table"
+  quiz/questions/sb31-q03/options/3:
+    h: "2e556414b1"
+    t: "Because the clustered index has no statistics yet"
+  quiz/questions/sb31-q03/prompt:
+    h: "24e50a593f"
+    t: "`FactResellerSales` has a clustered index, `FactResellerSales_HP` is a heap with the same data. Why do these two queries cost about the same?
+
+
+      ```sql
+
+      SELECT * FROM FactResellerSales;
+
+      SELECT * FROM FactResellerSales_HP;
+
+      ```"
+  quiz/questions/sb31-q04/explanation:
+    h: "638b20825b"
+    t: "On the heap, the rows are unordered: an expensive Sort operator is needed after the Table Scan. In a clustered index, the rows are already stored in key order, the engine reads them in order and the Sort disappears: an `ORDER BY` on the key is \"free\". There is no Index Seek, because no filter lets the engine target rows."
+  quiz/questions/sb31-q04/options/0:
+    h: "8d474fa62c"
+    t: "Key Lookup"
+  quiz/questions/sb31-q04/options/1:
+    h: "bd09bc7070"
+    t: "Index Seek"
+  quiz/questions/sb31-q04/options/2:
+    h: "adc4e96a47"
+    t: "Sort"
+  quiz/questions/sb31-q04/options/3:
+    h: "3abdd0a595"
+    t: "Hash Match"
+  quiz/questions/sb31-q04/prompt:
+    h: "5d0fb2c6cd"
+    t: "You add `ORDER BY SalesOrderNumber` (the key of the clustered index) to the two previous queries. Which operator appears in the plan of the heap, but not in the plan of the indexed table?"
+  quiz/questions/sb31-q05/explanation:
+    h: "0a33f59ccb"
+    t: "The Table Scan reads every row of a heap; the Index Scan goes through an index, entirely or over a range; the Index Seek goes straight down the B-tree to the wanted rows. An Index Scan over the whole table is not necessarily better than a Table Scan: only the properties (*Number of Rows Read*) tell how many rows were read."
+  quiz/questions/sb31-q05/options/0:
+    h: "bd09bc7070"
+    t: "Index Seek"
+  quiz/questions/sb31-q05/options/1:
+    h: "922227ee8d"
+    t: "Table Scan"
+  quiz/questions/sb31-q05/options/2:
+    h: "95f944476e"
+    t: "Index Scan"
+  quiz/questions/sb31-q05/prompt:
+    h: "b5752adf24"
+    t: "Rank these three ways of reading a table, from the slowest to the most efficient."
+  quiz/questions/sb31-q06/explanation:
+    h: "307ee71626"
+    t: "The non-clustered index contains only `CarrierTrackingNumber` (and a pointer): with `SELECT *`, the Key Lookup fetches the other columns from the clustered index for each row found. If the query asks only for the indexed column, the index fully covers it and the plan shrinks to Index Seek + SELECT. A join hint changes nothing: the Nested Loops only combines the seek and the lookup."
+  quiz/questions/sb31-q06/options/0:
+    h: "1d5b5bef29"
+    t: "Add `ORDER BY SalesOrderNumber`"
+  quiz/questions/sb31-q06/options/1:
+    h: "f9244227bc"
+    t: "Replace `SELECT *` with `SELECT CarrierTrackingNumber`"
+  quiz/questions/sb31-q06/options/2:
+    h: "9c097dd191"
+    t: "Add `OPTION (HASH JOIN)`"
+  quiz/questions/sb31-q06/options/3:
+    h: "7341ceda93"
+    t: "Replace `=` with `LIKE '4911%'`"
+  quiz/questions/sb31-q06/prompt:
+    h: "ed5eaea3ee"
+    t: "After `CREATE NONCLUSTERED INDEX idx_FactReseller_CTA ON FactResellerSales (CarrierTrackingNumber);`, the plan of this query shows an Index Seek, a Key Lookup and a Nested Loops. Which rewrite makes the Key Lookup disappear?
+
+
+      ```sql
+
+      SELECT *
+
+      FROM FactResellerSales
+
+      WHERE CarrierTrackingNumber = '4911-403C-98';
+
+      ```"
+  quiz/questions/sb31-q07/explanation:
+    h: "05a6abee72"
+    t: "Nested Loops looks, for each row of one input, for the matches in the other: perfect for a few rows. Merge Join walks through two already sorted lists in parallel, as in the analytical query where the dimension comes out of its clustered index already sorted. Hash Match builds a hash table on one input and probes it with the other: suited to large unsorted volumes. These joins describe *how* rows are matched, not *which* rows are kept (INNER, LEFT…)."
+  quiz/questions/sb31-q07/extra/right/0:
+    h: "6a28556240"
+    t: "Small volumes, or a small input facing an index"
+  quiz/questions/sb31-q07/extra/right/1:
+    h: "85d6ba84ae"
+    t: "Two inputs already sorted on the join key"
+  quiz/questions/sb31-q07/extra/right/2:
+    h: "ac7147609e"
+    t: "Large unsorted volumes"
+  quiz/questions/sb31-q07/options/0:
+    h: "2fceffacb2"
+    t: "Nested Loops"
+  quiz/questions/sb31-q07/options/1:
+    h: "072d611838"
+    t: "Merge Join"
+  quiz/questions/sb31-q07/options/2:
+    h: "bb3fc47a4d"
+    t: "Hash Join / Hash Match"
+  quiz/questions/sb31-q07/prompt:
+    h: "972ff38f42"
+    t: "Match each physical join with the situation it suits."
+  quiz/questions/sb31-q08/explanation:
+    h: "689466e75a"
+    t: "A short plan is not necessarily a fast plan. The Table Scan reads the whole table to keep 12 rows; the Index Seek reads 12, and the Key Lookup only works on those 12 rows. Adding up the costs, the indexed version is by far the cheapest. The Key Lookup shows, on the contrary, that the index is used: it fills in the columns missing from the index."
+  quiz/questions/sb31-q08/options/0:
+    h: "f203b6f804"
+    t: "The heap plan is faster, since it has fewer steps"
+  quiz/questions/sb31-q08/options/1:
+    h: "1a2f4d5510"
+    t: "Nothing from the number of boxes: you must compare costs and rows read, and here the indexed version reads 12 rows instead of about 60,000"
+  quiz/questions/sb31-q08/options/2:
+    h: "52d0b8e52f"
+    t: "Both plans cost the same, since they return the same 12 rows"
+  quiz/questions/sb31-q08/options/3:
+    h: "7529542009"
+    t: "The Key Lookup proves that the index is not used"
+  quiz/questions/sb31-q08/prompt:
+    h: "3ad1e99b3b"
+    t: "For the same filtered query, the plan of the heap has two operators (Table Scan, SELECT) and the plan of the indexed table four (Index Seek, Key Lookup, Nested Loops, SELECT). What can you conclude?"
+  quiz/questions/sb31-q09/explanation:
+    h: "36032cb777"
+    t: "A query hint goes at the very end, in an `OPTION (…)` clause: `OPTION (HASH JOIN)`, `OPTION (MERGE JOIN)` or `OPTION (LOOP JOIN)`. The result does not change, only the join technique does. `WITH (…)` is written after a table name: that is a table hint."
+  quiz/questions/sb31-q09/prompt:
+    h: "74e1d298fd"
+    t: "Fill in to force a hash join on the whole query (query hint):
+
+
+      ```sql
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID
+
+      \\_\\_\\_ (HASH JOIN);
+
+      ```"
+  quiz/questions/sb31-q10/explanation:
+    h: "2f3716635a"
+    t: "Hints are orders, not suggestions. A hash join reads its input in bulk, whereas a seek means fetching rows one by one from the values of the other table (which nested loops allow): the combination is impossible and the query fails. Once `OPTION (HASH JOIN)` is removed, it runs with a Nested Loops and an Index Seek on `Customers`."
+  quiz/questions/sb31-q10/options/0:
+    h: "f26589b91a"
+    t: "SQL Server applies the hint it finds most useful and ignores the other"
+  quiz/questions/sb31-q10/options/1:
+    h: "4b77befb92"
+    t: "The query runs with a Hash Match and an Index Seek on `Customers`"
+  quiz/questions/sb31-q10/options/2:
+    h: "2237de2392"
+    t: "The query fails: SQL Server cannot produce a plan that respects both constraints"
+  quiz/questions/sb31-q10/options/3:
+    h: "828421e418"
+    t: "The query runs, but returns fewer rows"
+  quiz/questions/sb31-q10/prompt:
+    h: "da9ce9b9e3"
+    t: "What happens when you run this query?
+
+
+      ```sql
+
+      SELECT o.OrderID, c.FirstName
+
+      FROM Sales.Customers AS c WITH (FORCESEEK)
+
+      INNER JOIN Sales.Orders AS o
+
+      \    ON c.CustomerID = o.CustomerID
+
+      OPTION (HASH JOIN);
+
+      ```"
+  quiz/questions/sb31-q11/explanation:
+    h: "dca6748f88"
+    t: "The two reasons behind the golden rule \"avoid over-indexing\": writes slow down, since every index must be maintained, and the range of possible plans widens, which lengthens planning and raises the risk of a bad choice. An index never makes a result wrong: it changes how data is read, not what is read."
+  quiz/questions/sb31-q11/options/0:
+    h: "8475166692"
+    t: "Every `INSERT`, `UPDATE` or `DELETE` must update all the indexes of the table"
+  quiz/questions/sb31-q11/options/1:
+    h: "12a5bd9413"
+    t: "`SELECT` queries may return wrong results"
+  quiz/questions/sb31-q11/options/2:
+    h: "ffecb43e97"
+    t: "The optimizer takes longer to build the plan and risks choosing a bad index"
+  quiz/questions/sb31-q11/options/3:
+    h: "c1512a8692"
+    t: "SQL Server refuses to create more than two indexes per table"
+  quiz/questions/sb31-q11/prompt:
+    h: "fe9f89a321"
+    t: "Why does over-indexing hurt performance? (several answers)"
+  quiz/questions/sb31-q12/explanation:
+    h: "398124597e"
+    t: "In an OLAP system, the weak point is most often reading: reports aggregate large volumes. The ideal index is the columnstore, hence the rule \"all large, frequently used fact tables switch to columnstore\". Optimizing writes with a clustered index on the primary key and few other indexes is the typical strategy of an OLTP system."
+  quiz/questions/sb31-q12/options/0:
+    h: "c6ad32b0fa"
+    t: "Optimize writing: create no index apart from the primary keys"
+  quiz/questions/sb31-q12/options/1:
+    h: "a7dd0e4b5f"
+    t: "Optimize reading: switch the large, frequently used fact tables to columnstore"
+  quiz/questions/sb31-q12/options/2:
+    h: "8e762b98ce"
+    t: "Create a non-clustered index on every column of every table"
+  quiz/questions/sb31-q12/options/3:
+    h: "6705692106"
+    t: "Force `OPTION (LOOP JOIN)` in every report"
+  quiz/questions/sb31-q12/prompt:
+    h: "818a379c0c"
+    t: "Your project is a data warehouse (OLAP): very large fact tables in a star schema, constantly aggregated by reports. Which initial indexing strategy matches the instructor's phase 1?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 10e74959e0
-    t: 'The previous chapters introduced a whole range of indexes: clustered, non-clustered, columnstore, filtered, unique… One very practical question remains: faced with a slow query, where should you create an index, on which columns and of what type? The execution plan gives the answer.'
+    h: "10e74959e0"
+    t: "The previous chapters introduced a whole range of indexes: clustered, non-clustered, columnstore, filtered, unique… One very practical question remains: faced with a slow query, where should you create an index, on which columns and of what type? The execution plan gives the answer."
   title:
-    h: 58033795be
-    t: Execution plans, hints and indexing strategy
+    h: "58033795be"
+    t: "Execution plans, hints and indexing strategy"

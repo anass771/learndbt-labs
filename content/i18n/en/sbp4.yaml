@@ -1,83 +1,2234 @@
 # Translation of sbp4 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sbp4
-from: fr
-to: en
+doc: "sbp4"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: cd9168b0d2
-    t: Lab 4.1 – Change over time
+    h: "cd9168b0d2"
+    t: "Lab 4.1 – Change over time"
   intro/objectives/1:
-    h: befad70cb2
-    t: Lab 4.2 – Cumulative analysis
+    h: "befad70cb2"
+    t: "Lab 4.2 – Cumulative analysis"
   intro/objectives/2:
-    h: fabb23fc45
-    t: Lab 4.3 – Performance analysis (vs average, vs previous year)
+    h: "fabb23fc45"
+    t: "Lab 4.3 – Performance analysis (vs average, vs previous year)"
   intro/objectives/3:
-    h: 5bc4e66e5c
-    t: Lab 4.4 – Part-to-whole
+    h: "5bc4e66e5c"
+    t: "Lab 4.4 – Part-to-whole"
   intro/objectives/4:
-    h: 14ac65581d
-    t: Lab 4.5 – Segmentation (products by cost range, VIP / Regular / New customers)
+    h: "14ac65581d"
+    t: "Lab 4.5 – Segmentation (products by cost range, VIP / Regular / New customers)"
   intro/objectives/5:
-    h: ec76e19598
-    t: Lab 4.6 – Customer report (view gold.report_customers)
+    h: "ec76e19598"
+    t: "Lab 4.6 – Customer report (view gold.report_customers)"
   intro/objectives/6:
-    h: a728b3f449
-    t: Lab 4.7 – Product report (view gold.report_products)
+    h: "a728b3f449"
+    t: "Lab 4.7 – Product report (view gold.report_products)"
   intro/objectives/7:
-    h: 3a2d0798ec
-    t: Lab 4.8 – Publishing your work (Git, README)
+    h: "3a2d0798ec"
+    t: "Lab 4.8 – Publishing your work (Git, README)"
   lessons/sbp4-l4-1/body:
-    h: 7d1b64bf04
-    t: "> [!OBJECTIVES|Objective]\n>\n> Track how sales, customers and quantities change by year and then by month, to spot trends and seasonality.\n\n**Estimated time:** 35 minutes. **Prerequisites:** project 2 (especially lab 3.4); chapter 14 (dates: `YEAR`, `MONTH`, `DATETRUNC`, `FORMAT`).\n\n## Context\n\nA change-over-time analysis is a magnitude analysis whose dimension is a **date**. Formula: **AGGREGATE([measure]) by [date dimension]**, for example revenue by year or number of customers by month. Choosing the **granularity** is the important decision: the year gives the underlying trend, the month reveals seasonality, the day is often too noisy.\n\nThere are three ways to \"bring\" a date down to a month: extract two numbers (`YEAR` and `MONTH`), truncate the date (`DATETRUNC(month, …)`, which returns a real date on the 1st of the month) or format it as text (`FORMAT(…, 'yyyy-MMM')`). Truncation is the best for sorting; text looks nice but sorts alphabetically.\n\n![Mesure par mois : la courbe montre la saisonnalité, la droite pointillée la tendance.](/bootcamp/figs/lab-028.png)\n\n*Measure by month: the curve shows seasonality, the dotted line the trend.*\n\n## Guided steps\n\n1. Yearly change in revenue, customers and quantities:\n\n   ```sql\n   SELECT\n       YEAR(order_date)            AS annee,\n       SUM(sales_amount)           AS total_ventes,\n       COUNT(DISTINCT customer_key) AS nb_clients,\n       SUM(quantity)               AS quantite\n   FROM gold.fact_sales\n   WHERE order_date IS NOT NULL\n   GROUP BY YEAR(order_date)\n   ORDER BY annee;\n   ```\n\n2. The same analysis by month, with date truncation:\n\n   ```sql\n   SELECT\n       DATETRUNC(month, order_date) AS mois,\n       SUM(sales_amount)            AS total_ventes,\n       COUNT(DISTINCT customer_key) AS nb_clients,\n       SUM(quantity)                AS quantite\n   FROM gold.fact_sales\n   WHERE order_date IS NOT NULL\n   GROUP BY DATETRUNC(month, order_date)\n   ORDER BY mois;\n   ```\n\n3. Test the text version and observe the sorting problem:\n\n   ```sql\n   SELECT\n       FORMAT(order_date, 'yyyy-MMM') AS mois_texte,\n       SUM(sales_amount)              AS total_ventes\n   FROM gold.fact_sales\n   WHERE order_date IS NOT NULL\n   GROUP BY FORMAT(order_date, 'yyyy-MMM')\n   ORDER BY mois_texte;   -- Apr, Aug, Dec... : ordre alphabétique !\n   ```\n\n## Your turn\n\n1. Display the revenue by **month of the year**, all years combined (12 rows), to highlight seasonality. Which is the best month?\n2. Display the number of distinct orders and the average basket by year.\n3. Display the yearly change in revenue **by product category**.\n4. Display the number of new customers by year of account creation (`create_date` from `dim_customers`).\n5. Produce a monthly version with a readable label AND correct sorting (two columns: the truncated date for sorting, the text for display).\n\n> [!NOTE|Hint]\n>\n> For exercise 1, group on `MONTH(order_date)` alone. For exercise 5, you can group on `DATETRUNC(month, order_date)` and compute the label with `FORMAT(DATETRUNC(month, order_date), 'yyyy-MMM')` in the `SELECT`: since it depends only on the grouped expression, SQL Server accepts it.\n\n## Checkpoint\n\n- The sum of the yearly revenue equals the total sales of the KPI report (excluding any rows with a NULL date, which you excluded: check how much they weigh).\n- Exercise 1 returns exactly **12 rows**.\n- The first and last years are probably incomplete (lab 3.4): their low totals do not mean a drop in activity.\n\n## Solution\n\n```sql\n-- Exercice 1 – saisonnalité\nSELECT MONTH(order_date) AS mois, SUM(sales_amount) AS total_ventes\nFROM gold.fact_sales\nWHERE order_date IS NOT NULL\nGROUP BY MONTH(order_date)\nORDER BY total_ventes DESC;     -- le meilleur mois en premier\n-- Exercice 2 – commandes et panier moyen par année\nSELECT\n    YEAR(order_date)               AS annee,\n    COUNT(DISTINCT order_number)   AS nb_commandes,\n    SUM(sales_amount) * 1.0\n      / COUNT(DISTINCT order_number) AS panier_moyen\nFROM gold.fact_sales\nWHERE order_date IS NOT NULL\nGROUP BY YEAR(order_date)\nORDER BY annee;\n-- Exercice 3 – CA annuel par catégorie\nSELECT\n    YEAR(f.order_date)  AS annee,\n    p.category,\n    SUM(f.sales_amount) AS total_ventes\nFROM gold.fact_sales f\nLEFT JOIN gold.dim_products p ON p.product_key = f.product_key\nWHERE f.order_date IS NOT NULL\nGROUP BY YEAR(f.order_date), p.category\nORDER BY annee, total_ventes DESC;\n-- Exercice 4 – nouveaux clients par année\nSELECT YEAR(create_date) AS annee_creation, COUNT(*) AS nouveaux_clients\nFROM gold.dim_customers\nGROUP BY YEAR(create_date)\nORDER BY annee_creation;\n-- Exercice 5 – libellé lisible et tri correct\nSELECT\n    DATETRUNC(month, order_date)                     AS mois,\n    FORMAT(DATETRUNC(month, order_date), 'yyyy-MMM') AS mois_libelle,\n    SUM(sales_amount)                                AS total_ventes\nFROM gold.fact_sales\nWHERE order_date IS NOT NULL\nGROUP BY DATETRUNC(month, order_date)\nORDER BY mois;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Grouping by `MONTH(order_date)` alone thinking you get a time series (you then mix the Januaries of all the years); sorting a text label; forgetting NULL dates, which form a \"NULL\" row at the top of the result; concluding there is a decline from an incomplete year.\n\n## Bonus challenge\n\nCompute, by year, the number of active customers (who ordered during the year) and the number of new customers (whose **first** order falls in the year). Hint: a CTE that computes `MIN(order_date)` per customer."
+    h: "7d1b64bf04"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Track how sales, customers and quantities change by year and then by month, to spot trends and seasonality.
+
+
+      **Estimated time:** 35 minutes. **Prerequisites:** project 2 (especially lab 3.4); chapter 14 (dates: `YEAR`, `MONTH`, `DATETRUNC`, `FORMAT`).
+
+
+      ## Context
+
+
+      A change-over-time analysis is a magnitude analysis whose dimension is a **date**. Formula: **AGGREGATE([measure]) by [date dimension]**, for example revenue by year or number of customers by month. Choosing the **granularity** is the important decision: the year gives the underlying trend, the month reveals seasonality, the day is often too noisy.
+
+
+      There are three ways to \"bring\" a date down to a month: extract two numbers (`YEAR` and `MONTH`), truncate the date (`DATETRUNC(month, …)`, which returns a real date on the 1st of the month) or format it as text (`FORMAT(…, 'yyyy-MMM')`). Truncation is the best for sorting; text looks nice but sorts alphabetically.
+
+
+      ![Mesure par mois : la courbe montre la saisonnalité, la droite pointillée la tendance.](/bootcamp/figs/lab-028.png)
+
+
+      *Measure by month: the curve shows seasonality, the dotted line the trend.*
+
+
+      ## Guided steps
+
+
+      1. Yearly change in revenue, customers and quantities:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       YEAR(order_date)            AS annee,
+
+      \       SUM(sales_amount)           AS total_ventes,
+
+      \       COUNT(DISTINCT customer_key) AS nb_clients,
+
+      \       SUM(quantity)               AS quantite
+
+      \   FROM gold.fact_sales
+
+      \   WHERE order_date IS NOT NULL
+
+      \   GROUP BY YEAR(order_date)
+
+      \   ORDER BY annee;
+
+      \   ```
+
+
+      2. The same analysis by month, with date truncation:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       DATETRUNC(month, order_date) AS mois,
+
+      \       SUM(sales_amount)            AS total_ventes,
+
+      \       COUNT(DISTINCT customer_key) AS nb_clients,
+
+      \       SUM(quantity)                AS quantite
+
+      \   FROM gold.fact_sales
+
+      \   WHERE order_date IS NOT NULL
+
+      \   GROUP BY DATETRUNC(month, order_date)
+
+      \   ORDER BY mois;
+
+      \   ```
+
+
+      3. Test the text version and observe the sorting problem:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       FORMAT(order_date, 'yyyy-MMM') AS mois_texte,
+
+      \       SUM(sales_amount)              AS total_ventes
+
+      \   FROM gold.fact_sales
+
+      \   WHERE order_date IS NOT NULL
+
+      \   GROUP BY FORMAT(order_date, 'yyyy-MMM')
+
+      \   ORDER BY mois_texte;   -- Apr, Aug, Dec... : ordre alphabétique !
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. Display the revenue by **month of the year**, all years combined (12 rows), to highlight seasonality. Which is the best month?
+
+      2. Display the number of distinct orders and the average basket by year.
+
+      3. Display the yearly change in revenue **by product category**.
+
+      4. Display the number of new customers by year of account creation (`create_date` from `dim_customers`).
+
+      5. Produce a monthly version with a readable label AND correct sorting (two columns: the truncated date for sorting, the text for display).
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 1, group on `MONTH(order_date)` alone. For exercise 5, you can group on `DATETRUNC(month, order_date)` and compute the label with `FORMAT(DATETRUNC(month, order_date), 'yyyy-MMM')` in the `SELECT`: since it depends only on the grouped expression, SQL Server accepts it.
+
+
+      ## Checkpoint
+
+
+      - The sum of the yearly revenue equals the total sales of the KPI report (excluding any rows with a NULL date, which you excluded: check how much they weigh).
+
+      - Exercise 1 returns exactly **12 rows**.
+
+      - The first and last years are probably incomplete (lab 3.4): their low totals do not mean a drop in activity.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – saisonnalité
+
+      SELECT MONTH(order_date) AS mois, SUM(sales_amount) AS total_ventes
+
+      FROM gold.fact_sales
+
+      WHERE order_date IS NOT NULL
+
+      GROUP BY MONTH(order_date)
+
+      ORDER BY total_ventes DESC;     -- le meilleur mois en premier
+
+      -- Exercice 2 – commandes et panier moyen par année
+
+      SELECT
+
+      \    YEAR(order_date)               AS annee,
+
+      \    COUNT(DISTINCT order_number)   AS nb_commandes,
+
+      \    SUM(sales_amount) * 1.0
+
+      \      / COUNT(DISTINCT order_number) AS panier_moyen
+
+      FROM gold.fact_sales
+
+      WHERE order_date IS NOT NULL
+
+      GROUP BY YEAR(order_date)
+
+      ORDER BY annee;
+
+      -- Exercice 3 – CA annuel par catégorie
+
+      SELECT
+
+      \    YEAR(f.order_date)  AS annee,
+
+      \    p.category,
+
+      \    SUM(f.sales_amount) AS total_ventes
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      WHERE f.order_date IS NOT NULL
+
+      GROUP BY YEAR(f.order_date), p.category
+
+      ORDER BY annee, total_ventes DESC;
+
+      -- Exercice 4 – nouveaux clients par année
+
+      SELECT YEAR(create_date) AS annee_creation, COUNT(*) AS nouveaux_clients
+
+      FROM gold.dim_customers
+
+      GROUP BY YEAR(create_date)
+
+      ORDER BY annee_creation;
+
+      -- Exercice 5 – libellé lisible et tri correct
+
+      SELECT
+
+      \    DATETRUNC(month, order_date)                     AS mois,
+
+      \    FORMAT(DATETRUNC(month, order_date), 'yyyy-MMM') AS mois_libelle,
+
+      \    SUM(sales_amount)                                AS total_ventes
+
+      FROM gold.fact_sales
+
+      WHERE order_date IS NOT NULL
+
+      GROUP BY DATETRUNC(month, order_date)
+
+      ORDER BY mois;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Grouping by `MONTH(order_date)` alone thinking you get a time series (you then mix the Januaries of all the years); sorting a text label; forgetting NULL dates, which form a \"NULL\" row at the top of the result; concluding there is a decline from an incomplete year.
+
+
+      ## Bonus challenge
+
+
+      Compute, by year, the number of active customers (who ordered during the year) and the number of new customers (whose **first** order falls in the year). Hint: a CTE that computes `MIN(order_date)` per customer."
   lessons/sbp4-l4-1/title:
-    h: cd9168b0d2
-    t: Lab 4.1 – Change over time
+    h: "cd9168b0d2"
+    t: "Lab 4.1 – Change over time"
   lessons/sbp4-l4-2/body:
-    h: 884cb240ef
-    t: "> [!OBJECTIVES|Objective]\n>\n> Compute running totals and moving averages with window functions, to see how activity accumulates over time.\n\n**Estimated time:** 35 minutes. **Prerequisites:** lab 4.1; chapters 18-21 (window functions: `OVER`, `PARTITION BY`, `ORDER BY`, `ROWS` frame), chapter 23 (subqueries).\n\n## Context\n\nLab 4.1 answered \"how much this month?\". Cumulative analysis answers \"**how much since the beginning?**\". Formula: **cumulative AGGREGATE([measure]) by [date dimension]**. You use it to track a company's growth, check whether a yearly target will be reached, or smooth a series with a moving average.\n\nThe technique works in two steps: first you aggregate by period (subquery or CTE), then you apply a window function with `ORDER BY` on the period. When a window contains an `ORDER BY`, its default frame goes \"from the start of the partition up to the current row\", which produces exactly a running total. Adding `PARTITION BY` restarts the running total from zero for each group (for example each year).\n\n![Principe du total cumulé.](/bootcamp/figs/lab-029.png)\n\n*How a running total works.*\n\n## Guided steps\n\n1. Aggregate sales by month in a subquery, then accumulate:\n\n   ```sql\n   SELECT\n       mois,\n       total_ventes,\n       SUM(total_ventes) OVER (ORDER BY mois) AS ventes_cumulees\n   FROM (\n       SELECT\n           DATETRUNC(month, order_date) AS mois,\n           SUM(sales_amount)            AS total_ventes\n       FROM gold.fact_sales\n       WHERE order_date IS NOT NULL\n       GROUP BY DATETRUNC(month, order_date)\n   ) t\n   ORDER BY mois;\n   ```\n\n2. Restart the running total from zero each year with `PARTITION BY`:\n\n   ```sql\n   SELECT\n       mois,\n       total_ventes,\n       SUM(total_ventes) OVER (PARTITION BY YEAR(mois)\n                               ORDER BY mois) AS cumul_annuel\n   FROM (\n       SELECT DATETRUNC(month, order_date) AS mois,\n              SUM(sales_amount)            AS total_ventes\n       FROM gold.fact_sales\n       WHERE order_date IS NOT NULL\n       GROUP BY DATETRUNC(month, order_date)\n   ) t\n   ORDER BY mois;\n   ```\n\n3. Add a moving average of the average price over the whole history:\n\n   ```sql\n   SELECT\n       annee,\n       prix_moyen,\n       AVG(prix_moyen) OVER (ORDER BY annee) AS moyenne_mobile_prix\n   FROM (\n       SELECT DATETRUNC(year, order_date) AS annee,\n              AVG(price)                  AS prix_moyen\n       FROM gold.fact_sales\n       WHERE order_date IS NOT NULL\n       GROUP BY DATETRUNC(year, order_date)\n   ) t\n   ORDER BY annee;\n   ```\n\n## Your turn\n\n1. Compute the running total of revenue **by year** (one row per year, accumulated since the first year).\n2. Compute the monthly running total of the number of distinct customers who ordered during the month. Explain why this running total **overestimates** the actual number of different customers.\n3. Compute a **3-month** moving average of revenue (the current month and the two previous ones).\n4. For each category, compute the monthly running total of revenue (the running total restarts from zero for each category).\n\n> [!NOTE|Hint]\n>\n> For a sliding window, specify the frame: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`. Without an explicit frame, the average covers the whole history since the beginning.\n\n## Checkpoint\n\n- The **last** value of the overall running total equals the total revenue (excluding NULL dates).\n- With `PARTITION BY YEAR(mois)`, the running total of the first month of each year equals the sales of that month.\n- The first two rows of the 3-month moving average cover only 1 and then 2 months: this is normal.\n\n## Solution\n\n```sql\n-- Exercice 1 – cumul annuel\nWITH ventes_annee AS (\n    SELECT YEAR(order_date) AS annee, SUM(sales_amount) AS total_ventes\n    FROM gold.fact_sales\n    WHERE order_date IS NOT NULL\n    GROUP BY YEAR(order_date)\n)\nSELECT annee, total_ventes,\n       SUM(total_ventes) OVER (ORDER BY annee) AS ventes_cumulees\nFROM ventes_annee\nORDER BY annee;\n-- Exercice 2 – cumul des clients mensuels\nWITH clients_mois AS (\n    SELECT DATETRUNC(month, order_date)  AS mois,\n           COUNT(DISTINCT customer_key) AS nb_clients\n    FROM gold.fact_sales\n    WHERE order_date IS NOT NULL\n    GROUP BY DATETRUNC(month, order_date)\n)\nSELECT mois, nb_clients,\n       SUM(nb_clients) OVER (ORDER BY mois) AS clients_cumules\nFROM clients_mois\nORDER BY mois;\n-- Un client qui achète dans 3 mois différents est compté 3 fois :\n-- on cumule des « clients-mois », pas des clients distincts.\n-- Exercice 3 – moyenne mobile sur 3 mois\nWITH ventes_mois AS (\n    SELECT DATETRUNC(month, order_date) AS mois,\n           SUM(sales_amount)            AS total_ventes\n    FROM gold.fact_sales\n    WHERE order_date IS NOT NULL\n    GROUP BY DATETRUNC(month, order_date)\n)\nSELECT mois, total_ventes,\n       AVG(total_ventes * 1.0) OVER (ORDER BY mois\n                                     ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)\n           AS moyenne_mobile_3m\nFROM ventes_mois\nORDER BY mois;\n-- Exercice 4 – cumul par catégorie\nWITH ventes_cat AS (\n    SELECT p.category,\n           DATETRUNC(month, f.order_date) AS mois,\n           SUM(f.sales_amount)            AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    WHERE f.order_date IS NOT NULL\n    GROUP BY p.category, DATETRUNC(month, f.order_date)\n)\nSELECT category, mois, total_ventes,\n       SUM(total_ventes) OVER (PARTITION BY category ORDER BY mois) AS cumul_categorie\nFROM ventes_cat\nORDER BY category, mois;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Applying `SUM() OVER (ORDER BY order_date)` directly to the fact table (you accumulate row by row, with duplicate dates) instead of aggregating by period first; forgetting `ORDER BY` in the window (you get the grand total on every row); computing an integer average by accident (`AVG` of integers returns an integer).\n\n## Bonus challenge\n\nCompare the running total obtained with the default frame (`RANGE`) and with `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` on **non-aggregated** data: why do the results differ when several rows have the same date?"
+    h: "884cb240ef"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Compute running totals and moving averages with window functions, to see how activity accumulates over time.
+
+
+      **Estimated time:** 35 minutes. **Prerequisites:** lab 4.1; chapters 18-21 (window functions: `OVER`, `PARTITION BY`, `ORDER BY`, `ROWS` frame), chapter 23 (subqueries).
+
+
+      ## Context
+
+
+      Lab 4.1 answered \"how much this month?\". Cumulative analysis answers \"**how much since the beginning?**\". Formula: **cumulative AGGREGATE([measure]) by [date dimension]**. You use it to track a company's growth, check whether a yearly target will be reached, or smooth a series with a moving average.
+
+
+      The technique works in two steps: first you aggregate by period (subquery or CTE), then you apply a window function with `ORDER BY` on the period. When a window contains an `ORDER BY`, its default frame goes \"from the start of the partition up to the current row\", which produces exactly a running total. Adding `PARTITION BY` restarts the running total from zero for each group (for example each year).
+
+
+      ![Principe du total cumulé.](/bootcamp/figs/lab-029.png)
+
+
+      *How a running total works.*
+
+
+      ## Guided steps
+
+
+      1. Aggregate sales by month in a subquery, then accumulate:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       mois,
+
+      \       total_ventes,
+
+      \       SUM(total_ventes) OVER (ORDER BY mois) AS ventes_cumulees
+
+      \   FROM (
+
+      \       SELECT
+
+      \           DATETRUNC(month, order_date) AS mois,
+
+      \           SUM(sales_amount)            AS total_ventes
+
+      \       FROM gold.fact_sales
+
+      \       WHERE order_date IS NOT NULL
+
+      \       GROUP BY DATETRUNC(month, order_date)
+
+      \   ) t
+
+      \   ORDER BY mois;
+
+      \   ```
+
+
+      2. Restart the running total from zero each year with `PARTITION BY`:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       mois,
+
+      \       total_ventes,
+
+      \       SUM(total_ventes) OVER (PARTITION BY YEAR(mois)
+
+      \                               ORDER BY mois) AS cumul_annuel
+
+      \   FROM (
+
+      \       SELECT DATETRUNC(month, order_date) AS mois,
+
+      \              SUM(sales_amount)            AS total_ventes
+
+      \       FROM gold.fact_sales
+
+      \       WHERE order_date IS NOT NULL
+
+      \       GROUP BY DATETRUNC(month, order_date)
+
+      \   ) t
+
+      \   ORDER BY mois;
+
+      \   ```
+
+
+      3. Add a moving average of the average price over the whole history:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       annee,
+
+      \       prix_moyen,
+
+      \       AVG(prix_moyen) OVER (ORDER BY annee) AS moyenne_mobile_prix
+
+      \   FROM (
+
+      \       SELECT DATETRUNC(year, order_date) AS annee,
+
+      \              AVG(price)                  AS prix_moyen
+
+      \       FROM gold.fact_sales
+
+      \       WHERE order_date IS NOT NULL
+
+      \       GROUP BY DATETRUNC(year, order_date)
+
+      \   ) t
+
+      \   ORDER BY annee;
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. Compute the running total of revenue **by year** (one row per year, accumulated since the first year).
+
+      2. Compute the monthly running total of the number of distinct customers who ordered during the month. Explain why this running total **overestimates** the actual number of different customers.
+
+      3. Compute a **3-month** moving average of revenue (the current month and the two previous ones).
+
+      4. For each category, compute the monthly running total of revenue (the running total restarts from zero for each category).
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For a sliding window, specify the frame: `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`. Without an explicit frame, the average covers the whole history since the beginning.
+
+
+      ## Checkpoint
+
+
+      - The **last** value of the overall running total equals the total revenue (excluding NULL dates).
+
+      - With `PARTITION BY YEAR(mois)`, the running total of the first month of each year equals the sales of that month.
+
+      - The first two rows of the 3-month moving average cover only 1 and then 2 months: this is normal.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – cumul annuel
+
+      WITH ventes_annee AS (
+
+      \    SELECT YEAR(order_date) AS annee, SUM(sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales
+
+      \    WHERE order_date IS NOT NULL
+
+      \    GROUP BY YEAR(order_date)
+
+      )
+
+      SELECT annee, total_ventes,
+
+      \       SUM(total_ventes) OVER (ORDER BY annee) AS ventes_cumulees
+
+      FROM ventes_annee
+
+      ORDER BY annee;
+
+      -- Exercice 2 – cumul des clients mensuels
+
+      WITH clients_mois AS (
+
+      \    SELECT DATETRUNC(month, order_date)  AS mois,
+
+      \           COUNT(DISTINCT customer_key) AS nb_clients
+
+      \    FROM gold.fact_sales
+
+      \    WHERE order_date IS NOT NULL
+
+      \    GROUP BY DATETRUNC(month, order_date)
+
+      )
+
+      SELECT mois, nb_clients,
+
+      \       SUM(nb_clients) OVER (ORDER BY mois) AS clients_cumules
+
+      FROM clients_mois
+
+      ORDER BY mois;
+
+      -- Un client qui achète dans 3 mois différents est compté 3 fois :
+
+      -- on cumule des « clients-mois », pas des clients distincts.
+
+      -- Exercice 3 – moyenne mobile sur 3 mois
+
+      WITH ventes_mois AS (
+
+      \    SELECT DATETRUNC(month, order_date) AS mois,
+
+      \           SUM(sales_amount)            AS total_ventes
+
+      \    FROM gold.fact_sales
+
+      \    WHERE order_date IS NOT NULL
+
+      \    GROUP BY DATETRUNC(month, order_date)
+
+      )
+
+      SELECT mois, total_ventes,
+
+      \       AVG(total_ventes * 1.0) OVER (ORDER BY mois
+
+      \                                     ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+
+      \           AS moyenne_mobile_3m
+
+      FROM ventes_mois
+
+      ORDER BY mois;
+
+      -- Exercice 4 – cumul par catégorie
+
+      WITH ventes_cat AS (
+
+      \    SELECT p.category,
+
+      \           DATETRUNC(month, f.order_date) AS mois,
+
+      \           SUM(f.sales_amount)            AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      \    GROUP BY p.category, DATETRUNC(month, f.order_date)
+
+      )
+
+      SELECT category, mois, total_ventes,
+
+      \       SUM(total_ventes) OVER (PARTITION BY category ORDER BY mois) AS cumul_categorie
+
+      FROM ventes_cat
+
+      ORDER BY category, mois;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Applying `SUM() OVER (ORDER BY order_date)` directly to the fact table (you accumulate row by row, with duplicate dates) instead of aggregating by period first; forgetting `ORDER BY` in the window (you get the grand total on every row); computing an integer average by accident (`AVG` of integers returns an integer).
+
+
+      ## Bonus challenge
+
+
+      Compare the running total obtained with the default frame (`RANGE`) and with `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` on **non-aggregated** data: why do the results differ when several rows have the same date?"
   lessons/sbp4-l4-2/title:
-    h: befad70cb2
-    t: Lab 4.2 – Cumulative analysis
+    h: "befad70cb2"
+    t: "Lab 4.2 – Cumulative analysis"
   lessons/sbp4-l4-3/body:
-    h: 719f117759
-    t: "> [!OBJECTIVES|Objective]\n>\n> Compare the performance of each product, year by year, with two references: its own average and the previous year, and describe the gap with a label.\n\n**Estimated time:** 45 minutes. **Prerequisites:** labs 4.1-4.2; chapters 18-21 (window functions, `LAG`), chapter 16 (CASE), chapter 24 (CTEs).\n\n## Context\n\nA number on its own does not say whether it is \"good\": 50,000 in sales, is that a lot? Performance analysis compares the current value with a **target**. Formula: **current measure − reference measure**, where the reference can be an average, the previous year (*year over year*), a goal or the maximum.\n\nWindow functions do all the work without a self-join: `AVG(…) OVER (PARTITION BY produit)` places the product's average on each of its rows, and `LAG(…) OVER (PARTITION BY produit ORDER BY année)` fetches the value of the previous year. A `CASE` then translates the gap into words: \"above average\", \"increasing\"…\n\n![Chaque année d'un produit est comparée à la moyenne du produit et à l'année précédente.](/bootcamp/figs/lab-030.png)\n\n*Each year of a product is compared with the product's average and with the previous year.*\n\n## Guided steps\n\n1. Build the base: revenue by product and by year, in a CTE.\n\n   ```sql\n   WITH ventes_annuelles AS (\n       SELECT\n           YEAR(f.order_date)  AS annee,\n           p.product_name,\n           SUM(f.sales_amount) AS ventes\n       FROM gold.fact_sales f\n       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n       WHERE f.order_date IS NOT NULL\n       GROUP BY YEAR(f.order_date), p.product_name\n   )\n   SELECT * FROM ventes_annuelles\n   ORDER BY product_name, annee;\n   ```\n\n2. Add the comparison with the product's average (replace the final `SELECT`):\n\n   ```sql\n   SELECT\n       annee,\n       product_name,\n       ventes,\n       AVG(ventes) OVER (PARTITION BY product_name)          AS moyenne_produit,\n       ventes - AVG(ventes) OVER (PARTITION BY product_name) AS ecart_moyenne,\n       CASE\n           WHEN ventes > AVG(ventes) OVER (PARTITION BY product_name) THEN 'Au-dessus de la moyenne'\n           WHEN ventes < AVG(ventes) OVER (PARTITION BY product_name) THEN 'En dessous de la moyenne'\n           ELSE 'Dans la moyenne'\n       END AS statut_moyenne\n   FROM ventes_annuelles\n   ORDER BY product_name, annee;\n   ```\n\n3. Then add the comparison with the previous year using `LAG`:\n\n   ```text\n       LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee)          AS ventes_annee_prec,\n       ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ecart_annee_prec,\n       CASE\n           WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) > 0 THEN 'Hausse'\n           WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) < 0 THEN 'Baisse'\n           ELSE 'Stable ou première année'\n       END AS evolution\n   ```\n\n## Your turn\n\n1. Put steps 1 to 3 together into a single complete query (one CTE, then the `SELECT` with both comparisons).\n2. Add the percentage change compared with the previous year, rounded to one decimal place (avoid division by zero).\n3. Do the same performance analysis **by category** and by year instead of by product.\n4. Compare the revenue of each **month** with the same month of the previous year (not with the previous month).\n5. Display only the products whose sales in the last year are down compared with the previous year.\n\n> [!NOTE|Hint]\n>\n> Exercise 2: `NULLIF(LAG(...) OVER (...), 0)` in the denominator. Exercise 4: partition by `MONTH(mois)` and sort by `YEAR(mois)` in `LAG`. Exercise 5: wrap the query in a second CTE so you can filter on the `evolution` column.\n\n## Checkpoint\n\n- For each product, the `ventes_annee_prec` column is NULL in its **first** year of sales, and the status is \"Stable ou première année\".\n- For a given product, the sum of `ecart_moyenne` over all its years is **zero** (give or take rounding).\n- The displayed average is identical on all the rows of the same product.\n\n## Solution\n\n```sql\n-- Exercices 1 et 2 – requête complète\nWITH ventes_annuelles AS (\n    SELECT YEAR(f.order_date) AS annee, p.product_name,\n           SUM(f.sales_amount) AS ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    WHERE f.order_date IS NOT NULL\n    GROUP BY YEAR(f.order_date), p.product_name\n)\nSELECT\n    annee,\n    product_name,\n    ventes,\n    AVG(ventes) OVER (PARTITION BY product_name)          AS moyenne_produit,\n    ventes - AVG(ventes) OVER (PARTITION BY product_name) AS ecart_moyenne,\n    CASE WHEN ventes > AVG(ventes) OVER (PARTITION BY product_name) THEN 'Au-dessus de la moyenne'\n         WHEN ventes < AVG(ventes) OVER (PARTITION BY product_name) THEN 'En dessous de la moyenne'\n         ELSE 'Dans la moyenne' END                    AS statut_moyenne,\n    LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ventes_annee_prec,\n    ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ecart_annee_prec,\n    CASE WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) > 0 THEN 'Hausse'\n         WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) < 0 THEN 'Baisse'\n         ELSE 'Stable ou première année' END           AS evolution,\n    ROUND(\n      (ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee)) * 100.0\n      / NULLIF(LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee), 0)\n    , 1) AS evolution_pct\nFROM ventes_annuelles\nORDER BY product_name, annee;\n-- Exercice 3 – même logique par catégorie\nWITH ventes_cat AS (\n    SELECT YEAR(f.order_date) AS annee, p.category, SUM(f.sales_amount) AS ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    WHERE f.order_date IS NOT NULL\n    GROUP BY YEAR(f.order_date), p.category\n)\nSELECT annee, category, ventes,\n       ventes - AVG(ventes) OVER (PARTITION BY category)                AS ecart_moyenne,\n       ventes - LAG(ventes) OVER (PARTITION BY category ORDER BY annee) AS ecart_annee_prec\nFROM ventes_cat\nORDER BY category, annee;\n-- Exercice 4 – mois vs même mois de l'année précédente\nWITH ventes_mois AS (\n    SELECT DATETRUNC(month, order_date) AS mois, SUM(sales_amount) AS ventes\n    FROM gold.fact_sales\n    WHERE order_date IS NOT NULL\n    GROUP BY DATETRUNC(month, order_date)\n)\nSELECT mois, ventes,\n       LAG(ventes) OVER (PARTITION BY MONTH(mois) ORDER BY YEAR(mois)) AS ventes_meme_mois_an_prec\nFROM ventes_mois\nORDER BY mois;\n-- Exercice 5 – produits en baisse la dernière année\nWITH ventes_annuelles AS (\n    SELECT YEAR(f.order_date) AS annee, p.product_name, SUM(f.sales_amount) AS ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    WHERE f.order_date IS NOT NULL\n    GROUP BY YEAR(f.order_date), p.product_name\n), comparaison AS (\n    SELECT annee, product_name, ventes,\n           LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ventes_annee_prec\n    FROM ventes_annuelles\n)\nSELECT *\nFROM comparaison\nWHERE annee = (SELECT MAX(annee) FROM ventes_annuelles)\n  AND ventes < ventes_annee_prec\nORDER BY ventes - ventes_annee_prec;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Forgetting `PARTITION BY product_name` in `LAG`: a product's first year is then compared with the last year of the previous product; using `LAG` without `ORDER BY` (syntax error); comparing with the previous year when a product was not sold that year (`LAG` takes the previous row, not necessarily year N−1); dividing by a zero value.\n\n## Bonus challenge\n\nTo avoid the missing-year trap, replace `LAG` with a self-join of the CTE on `a.product_name = b.product_name AND b.annee = a.annee - 1`, and compare the two results."
+    h: "719f117759"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Compare the performance of each product, year by year, with two references: its own average and the previous year, and describe the gap with a label.
+
+
+      **Estimated time:** 45 minutes. **Prerequisites:** labs 4.1-4.2; chapters 18-21 (window functions, `LAG`), chapter 16 (CASE), chapter 24 (CTEs).
+
+
+      ## Context
+
+
+      A number on its own does not say whether it is \"good\": 50,000 in sales, is that a lot? Performance analysis compares the current value with a **target**. Formula: **current measure − reference measure**, where the reference can be an average, the previous year (*year over year*), a goal or the maximum.
+
+
+      Window functions do all the work without a self-join: `AVG(…) OVER (PARTITION BY produit)` places the product's average on each of its rows, and `LAG(…) OVER (PARTITION BY produit ORDER BY année)` fetches the value of the previous year. A `CASE` then translates the gap into words: \"above average\", \"increasing\"…
+
+
+      ![Chaque année d'un produit est comparée à la moyenne du produit et à l'année précédente.](/bootcamp/figs/lab-030.png)
+
+
+      *Each year of a product is compared with the product's average and with the previous year.*
+
+
+      ## Guided steps
+
+
+      1. Build the base: revenue by product and by year, in a CTE.
+
+
+      \   ```sql
+
+      \   WITH ventes_annuelles AS (
+
+      \       SELECT
+
+      \           YEAR(f.order_date)  AS annee,
+
+      \           p.product_name,
+
+      \           SUM(f.sales_amount) AS ventes
+
+      \       FROM gold.fact_sales f
+
+      \       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \       WHERE f.order_date IS NOT NULL
+
+      \       GROUP BY YEAR(f.order_date), p.product_name
+
+      \   )
+
+      \   SELECT * FROM ventes_annuelles
+
+      \   ORDER BY product_name, annee;
+
+      \   ```
+
+
+      2. Add the comparison with the product's average (replace the final `SELECT`):
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       annee,
+
+      \       product_name,
+
+      \       ventes,
+
+      \       AVG(ventes) OVER (PARTITION BY product_name)          AS moyenne_produit,
+
+      \       ventes - AVG(ventes) OVER (PARTITION BY product_name) AS ecart_moyenne,
+
+      \       CASE
+
+      \           WHEN ventes > AVG(ventes) OVER (PARTITION BY product_name) THEN 'Au-dessus de la moyenne'
+
+      \           WHEN ventes < AVG(ventes) OVER (PARTITION BY product_name) THEN 'En dessous de la moyenne'
+
+      \           ELSE 'Dans la moyenne'
+
+      \       END AS statut_moyenne
+
+      \   FROM ventes_annuelles
+
+      \   ORDER BY product_name, annee;
+
+      \   ```
+
+
+      3. Then add the comparison with the previous year using `LAG`:
+
+
+      \   ```text
+
+      \       LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee)          AS ventes_annee_prec,
+
+      \       ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ecart_annee_prec,
+
+      \       CASE
+
+      \           WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) > 0 THEN 'Hausse'
+
+      \           WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) < 0 THEN 'Baisse'
+
+      \           ELSE 'Stable ou première année'
+
+      \       END AS evolution
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. Put steps 1 to 3 together into a single complete query (one CTE, then the `SELECT` with both comparisons).
+
+      2. Add the percentage change compared with the previous year, rounded to one decimal place (avoid division by zero).
+
+      3. Do the same performance analysis **by category** and by year instead of by product.
+
+      4. Compare the revenue of each **month** with the same month of the previous year (not with the previous month).
+
+      5. Display only the products whose sales in the last year are down compared with the previous year.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > Exercise 2: `NULLIF(LAG(...) OVER (...), 0)` in the denominator. Exercise 4: partition by `MONTH(mois)` and sort by `YEAR(mois)` in `LAG`. Exercise 5: wrap the query in a second CTE so you can filter on the `evolution` column.
+
+
+      ## Checkpoint
+
+
+      - For each product, the `ventes_annee_prec` column is NULL in its **first** year of sales, and the status is \"Stable ou première année\".
+
+      - For a given product, the sum of `ecart_moyenne` over all its years is **zero** (give or take rounding).
+
+      - The displayed average is identical on all the rows of the same product.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercices 1 et 2 – requête complète
+
+      WITH ventes_annuelles AS (
+
+      \    SELECT YEAR(f.order_date) AS annee, p.product_name,
+
+      \           SUM(f.sales_amount) AS ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      \    GROUP BY YEAR(f.order_date), p.product_name
+
+      )
+
+      SELECT
+
+      \    annee,
+
+      \    product_name,
+
+      \    ventes,
+
+      \    AVG(ventes) OVER (PARTITION BY product_name)          AS moyenne_produit,
+
+      \    ventes - AVG(ventes) OVER (PARTITION BY product_name) AS ecart_moyenne,
+
+      \    CASE WHEN ventes > AVG(ventes) OVER (PARTITION BY product_name) THEN 'Au-dessus de la moyenne'
+
+      \         WHEN ventes < AVG(ventes) OVER (PARTITION BY product_name) THEN 'En dessous de la moyenne'
+
+      \         ELSE 'Dans la moyenne' END                    AS statut_moyenne,
+
+      \    LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ventes_annee_prec,
+
+      \    ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ecart_annee_prec,
+
+      \    CASE WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) > 0 THEN 'Hausse'
+
+      \         WHEN ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) < 0 THEN 'Baisse'
+
+      \         ELSE 'Stable ou première année' END           AS evolution,
+
+      \    ROUND(
+
+      \      (ventes - LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee)) * 100.0
+
+      \      / NULLIF(LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee), 0)
+
+      \    , 1) AS evolution_pct
+
+      FROM ventes_annuelles
+
+      ORDER BY product_name, annee;
+
+      -- Exercice 3 – même logique par catégorie
+
+      WITH ventes_cat AS (
+
+      \    SELECT YEAR(f.order_date) AS annee, p.category, SUM(f.sales_amount) AS ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      \    GROUP BY YEAR(f.order_date), p.category
+
+      )
+
+      SELECT annee, category, ventes,
+
+      \       ventes - AVG(ventes) OVER (PARTITION BY category)                AS ecart_moyenne,
+
+      \       ventes - LAG(ventes) OVER (PARTITION BY category ORDER BY annee) AS ecart_annee_prec
+
+      FROM ventes_cat
+
+      ORDER BY category, annee;
+
+      -- Exercice 4 – mois vs même mois de l'année précédente
+
+      WITH ventes_mois AS (
+
+      \    SELECT DATETRUNC(month, order_date) AS mois, SUM(sales_amount) AS ventes
+
+      \    FROM gold.fact_sales
+
+      \    WHERE order_date IS NOT NULL
+
+      \    GROUP BY DATETRUNC(month, order_date)
+
+      )
+
+      SELECT mois, ventes,
+
+      \       LAG(ventes) OVER (PARTITION BY MONTH(mois) ORDER BY YEAR(mois)) AS ventes_meme_mois_an_prec
+
+      FROM ventes_mois
+
+      ORDER BY mois;
+
+      -- Exercice 5 – produits en baisse la dernière année
+
+      WITH ventes_annuelles AS (
+
+      \    SELECT YEAR(f.order_date) AS annee, p.product_name, SUM(f.sales_amount) AS ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      \    GROUP BY YEAR(f.order_date), p.product_name
+
+      ), comparaison AS (
+
+      \    SELECT annee, product_name, ventes,
+
+      \           LAG(ventes) OVER (PARTITION BY product_name ORDER BY annee) AS ventes_annee_prec
+
+      \    FROM ventes_annuelles
+
+      )
+
+      SELECT *
+
+      FROM comparaison
+
+      WHERE annee = (SELECT MAX(annee) FROM ventes_annuelles)
+
+      \  AND ventes < ventes_annee_prec
+
+      ORDER BY ventes - ventes_annee_prec;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Forgetting `PARTITION BY product_name` in `LAG`: a product's first year is then compared with the last year of the previous product; using `LAG` without `ORDER BY` (syntax error); comparing with the previous year when a product was not sold that year (`LAG` takes the previous row, not necessarily year N−1); dividing by a zero value.
+
+
+      ## Bonus challenge
+
+
+      To avoid the missing-year trap, replace `LAG` with a self-join of the CTE on `a.product_name = b.product_name AND b.annee = a.annee - 1`, and compare the two results."
   lessons/sbp4-l4-3/title:
-    h: fabb23fc45
-    t: Lab 4.3 – Performance analysis (vs average, vs previous year)
+    h: "fabb23fc45"
+    t: "Lab 4.3 – Performance analysis (vs average, vs previous year)"
   lessons/sbp4-l4-4/body:
-    h: 5857871b2a
-    t: "> [!OBJECTIVES|Objective]\n>\n> Compute the contribution of each value of a dimension to the total (percentage of revenue by category, by country…), to find out where activity is concentrated.\n\n**Estimated time:** 30 minutes. **Prerequisites:** labs 3.6 and 4.2; chapters 18-21 (empty window `OVER ()`), chapter 24 (CTEs).\n\n## Context\n\nPart-to-whole analysis is the SQL equivalent of a pie chart. Formula: **([measure] / total([measure])) × 100 by [dimension]**. It answers questions like \"which category makes up most of our revenue?\", and often reveals a dangerous **dependency**: if a single category accounts for the overwhelming majority of sales, the company is fragile.\n\nThe technical difficulty is to have, on each row, both the group's value and the grand total. The empty window `SUM(…) OVER ()` solves the problem: it covers **all** the rows of the result and repeats the grand total on each one.\n\n![Chaque catégorie occupe une fraction de la barre du total.](/bootcamp/figs/lab-031.png)\n\n*Each category takes up a fraction of the total bar.*\n\n## Guided steps\n\n1. Compute the revenue by category in a CTE:\n\n   ```sql\n   WITH ventes_categorie AS (\n       SELECT p.category, SUM(f.sales_amount) AS total_ventes\n       FROM gold.fact_sales f\n       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n       GROUP BY p.category\n   )\n   SELECT * FROM ventes_categorie;\n   ```\n\n2. Add the grand total and the percentage:\n\n   ```sql\n   SELECT\n       category,\n       total_ventes,\n       SUM(total_ventes) OVER () AS total_general,\n       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2)\n           AS part_pct\n   FROM ventes_categorie\n   ORDER BY total_ventes DESC;\n   ```\n\n3. For display, add a text column with the % symbol:\n\n   ```text\n       CONCAT(ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2), ' %')\n           AS part_affichee\n   ```\n\n## Your turn\n\n1. Share of each **country** in the total revenue.\n2. Share of each category in the **number of products** in the catalog (computed on `dim_products` alone).\n3. Share of each **subcategory within its category** (the reference total is the category's, not the grand total).\n4. Share of each year's revenue in the total of the whole history.\n\n> [!NOTE|Hint]\n>\n> For exercise 3, replace `OVER ()` with `OVER (PARTITION BY category)`: the \"whole\" becomes the category. The percentages within the same category must then add up to 100.\n\n## Checkpoint\n\n- The sum of the `part_pct` column is 100 (give or take rounding) in each exercise.\n- In exercise 3, the sum is 100 **for each category**.\n- No share is 0 because an integer division truncated everything: if that is the case, the `CAST` is missing.\n\n## Solution\n\n```sql\n-- Exercice 1 – part par pays\nWITH ventes_pays AS (\n    SELECT c.country, SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    GROUP BY c.country\n)\nSELECT country, total_ventes,\n       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2) AS part_pct\nFROM ventes_pays\nORDER BY total_ventes DESC;\n-- Exercice 2 – part de chaque catégorie dans le catalogue\nSELECT category,\n       COUNT(*) AS nb_produits,\n       ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 2) AS part_pct\nFROM gold.dim_products\nGROUP BY category\nORDER BY nb_produits DESC;\n-- Ici la fenêtre s'applique APRÈS le GROUP BY : SUM(COUNT(*)) OVER ()\n-- additionne les comptages de tous les groupes.\n-- Exercice 3 – part d'une sous-catégorie dans sa catégorie\nWITH ventes_sc AS (\n    SELECT p.category, p.subcategory, SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    GROUP BY p.category, p.subcategory\n)\nSELECT category, subcategory, total_ventes,\n       ROUND(CAST(total_ventes AS FLOAT)\n             / SUM(total_ventes) OVER (PARTITION BY category) * 100, 2) AS part_dans_categorie\nFROM ventes_sc\nORDER BY category, total_ventes DESC;\n-- Exercice 4 – part de chaque année\nWITH ventes_annee AS (\n    SELECT YEAR(order_date) AS annee, SUM(sales_amount) AS total_ventes\n    FROM gold.fact_sales\n    WHERE order_date IS NOT NULL\n    GROUP BY YEAR(order_date)\n)\nSELECT annee, total_ventes,\n       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2) AS part_pct\nFROM ventes_annee\nORDER BY annee;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Integer division (`total_ventes / total` with two integers gives 0); rounding before multiplying by 100; computing the total with a subquery that does not cover the same scope as the groups (for example without the same date filter), so that the shares no longer add up to 100.\n\n## Bonus challenge\n\nAdd a `part_cumulee` column (running total of the shares sorted in descending order) and identify the number of categories or products that make 80% of the revenue (Pareto principle)."
+    h: "5857871b2a"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Compute the contribution of each value of a dimension to the total (percentage of revenue by category, by country…), to find out where activity is concentrated.
+
+
+      **Estimated time:** 30 minutes. **Prerequisites:** labs 3.6 and 4.2; chapters 18-21 (empty window `OVER ()`), chapter 24 (CTEs).
+
+
+      ## Context
+
+
+      Part-to-whole analysis is the SQL equivalent of a pie chart. Formula: **([measure] / total([measure])) × 100 by [dimension]**. It answers questions like \"which category makes up most of our revenue?\", and often reveals a dangerous **dependency**: if a single category accounts for the overwhelming majority of sales, the company is fragile.
+
+
+      The technical difficulty is to have, on each row, both the group's value and the grand total. The empty window `SUM(…) OVER ()` solves the problem: it covers **all** the rows of the result and repeats the grand total on each one.
+
+
+      ![Chaque catégorie occupe une fraction de la barre du total.](/bootcamp/figs/lab-031.png)
+
+
+      *Each category takes up a fraction of the total bar.*
+
+
+      ## Guided steps
+
+
+      1. Compute the revenue by category in a CTE:
+
+
+      \   ```sql
+
+      \   WITH ventes_categorie AS (
+
+      \       SELECT p.category, SUM(f.sales_amount) AS total_ventes
+
+      \       FROM gold.fact_sales f
+
+      \       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \       GROUP BY p.category
+
+      \   )
+
+      \   SELECT * FROM ventes_categorie;
+
+      \   ```
+
+
+      2. Add the grand total and the percentage:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       category,
+
+      \       total_ventes,
+
+      \       SUM(total_ventes) OVER () AS total_general,
+
+      \       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2)
+
+      \           AS part_pct
+
+      \   FROM ventes_categorie
+
+      \   ORDER BY total_ventes DESC;
+
+      \   ```
+
+
+      3. For display, add a text column with the % symbol:
+
+
+      \   ```text
+
+      \       CONCAT(ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2), ' %')
+
+      \           AS part_affichee
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. Share of each **country** in the total revenue.
+
+      2. Share of each category in the **number of products** in the catalog (computed on `dim_products` alone).
+
+      3. Share of each **subcategory within its category** (the reference total is the category's, not the grand total).
+
+      4. Share of each year's revenue in the total of the whole history.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 3, replace `OVER ()` with `OVER (PARTITION BY category)`: the \"whole\" becomes the category. The percentages within the same category must then add up to 100.
+
+
+      ## Checkpoint
+
+
+      - The sum of the `part_pct` column is 100 (give or take rounding) in each exercise.
+
+      - In exercise 3, the sum is 100 **for each category**.
+
+      - No share is 0 because an integer division truncated everything: if that is the case, the `CAST` is missing.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – part par pays
+
+      WITH ventes_pays AS (
+
+      \    SELECT c.country, SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    GROUP BY c.country
+
+      )
+
+      SELECT country, total_ventes,
+
+      \       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2) AS part_pct
+
+      FROM ventes_pays
+
+      ORDER BY total_ventes DESC;
+
+      -- Exercice 2 – part de chaque catégorie dans le catalogue
+
+      SELECT category,
+
+      \       COUNT(*) AS nb_produits,
+
+      \       ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 2) AS part_pct
+
+      FROM gold.dim_products
+
+      GROUP BY category
+
+      ORDER BY nb_produits DESC;
+
+      -- Ici la fenêtre s'applique APRÈS le GROUP BY : SUM(COUNT(*)) OVER ()
+
+      -- additionne les comptages de tous les groupes.
+
+      -- Exercice 3 – part d'une sous-catégorie dans sa catégorie
+
+      WITH ventes_sc AS (
+
+      \    SELECT p.category, p.subcategory, SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    GROUP BY p.category, p.subcategory
+
+      )
+
+      SELECT category, subcategory, total_ventes,
+
+      \       ROUND(CAST(total_ventes AS FLOAT)
+
+      \             / SUM(total_ventes) OVER (PARTITION BY category) * 100, 2) AS part_dans_categorie
+
+      FROM ventes_sc
+
+      ORDER BY category, total_ventes DESC;
+
+      -- Exercice 4 – part de chaque année
+
+      WITH ventes_annee AS (
+
+      \    SELECT YEAR(order_date) AS annee, SUM(sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales
+
+      \    WHERE order_date IS NOT NULL
+
+      \    GROUP BY YEAR(order_date)
+
+      )
+
+      SELECT annee, total_ventes,
+
+      \       ROUND(CAST(total_ventes AS FLOAT) / SUM(total_ventes) OVER () * 100, 2) AS part_pct
+
+      FROM ventes_annee
+
+      ORDER BY annee;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Integer division (`total_ventes / total` with two integers gives 0); rounding before multiplying by 100; computing the total with a subquery that does not cover the same scope as the groups (for example without the same date filter), so that the shares no longer add up to 100.
+
+
+      ## Bonus challenge
+
+
+      Add a `part_cumulee` column (running total of the shares sorted in descending order) and identify the number of categories or products that make 80% of the revenue (Pareto principle)."
   lessons/sbp4-l4-4/title:
-    h: 5bc4e66e5c
-    t: Lab 4.4 – Part-to-whole
+    h: "5bc4e66e5c"
+    t: "Lab 4.4 – Part-to-whole"
   lessons/sbp4-l4-5/body:
-    h: 075a1be8b6
-    t: "> [!OBJECTIVES|Objective]\n>\n> Create new dimensions from measures: place products into cost ranges and customers into three segments (VIP, Regular, New) based on their purchase history, then count each segment.\n\n**Estimated time:** 45 minutes. **Prerequisites:** labs 3.6 and 4.1; chapter 16 (CASE), chapter 14 (`DATEDIFF`), chapter 24 (CTEs).\n\n## Context\n\nSegmenting means **turning a measure into a dimension**: you cut a cost, a spend or a tenure into ranges, then aggregate another measure by these ranges. Formula: **AGGREGATE([measure]) by [measure range]**. The central tool is `CASE WHEN`, which assigns a label to each row based on thresholds. Since you then group on this label, it is convenient to compute the segmentation in a CTE, then do the `GROUP BY` in the outer query.\n\nCustomer segmentation uses two criteria: **tenure** (time between their first and last order) and their **total spend**. The project rules are as follows:\n\n| Segment | Tenure (purchase history) | Total spend |\n| --- | --- | --- |\n| **VIP** | at least 12 months | more than 5,000 |\n| **Regular** | at least 12 months | 5,000 or less |\n| **New** | less than 12 months | any |\n\n![Arbre de décision de la segmentation des clients.](/bootcamp/figs/lab-032.png)\n\n*Decision tree for customer segmentation.*\n\n## Guided steps\n\n1. Segment the products by cost range:\n\n   ```sql\n   WITH segments_produits AS (\n       SELECT\n           product_key,\n           product_name,\n           cost,\n           CASE\n               WHEN cost < 100              THEN 'Moins de 100'\n               WHEN cost BETWEEN 100 AND 500 THEN '100-500'\n               WHEN cost BETWEEN 501 AND 1000 THEN '501-1000'\n               ELSE 'Plus de 1000'\n           END AS tranche_cout\n       FROM gold.dim_products\n   )\n   SELECT tranche_cout, COUNT(product_key) AS nb_produits\n   FROM segments_produits\n   GROUP BY tranche_cout\n   ORDER BY nb_produits DESC;\n   ```\n\n2. Prepare the customer segmentation: for each customer, total spend, first and last order, tenure in months.\n\n   ```sql\n   WITH historique_client AS (\n       SELECT\n           c.customer_key,\n           SUM(f.sales_amount) AS depense_totale,\n           MIN(f.order_date)   AS premiere_commande,\n           MAX(f.order_date)   AS derniere_commande,\n           DATEDIFF(month, MIN(f.order_date), MAX(f.order_date)) AS anciennete_mois\n       FROM gold.fact_sales f\n       LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n       GROUP BY c.customer_key\n   )\n   SELECT * FROM historique_client;\n   ```\n\n3. Apply the rules of the table with a `CASE`. The order of the `WHEN` clauses matters: the first true one wins.\n\n   ```sql\n   SELECT\n       customer_key,\n       depense_totale,\n       anciennete_mois,\n       CASE\n           WHEN anciennete_mois >= 12 AND depense_totale > 5000  THEN 'VIP'\n           WHEN anciennete_mois >= 12 AND depense_totale <= 5000 THEN 'Regular'\n           ELSE 'New'\n       END AS segment_client\n   FROM historique_client;\n   ```\n\n## Your turn\n\n1. Put steps 2 and 3 together and count the number of customers in each segment (3 rows).\n2. For each segment, also display the average spend and the total revenue; compute each segment's share of revenue (lab 4.4).\n3. Segment the customers by **age group** (under 20, 20-29, 30-39, 40-49, 50 and over) and count them.\n4. Compute the revenue generated by each product cost range.\n\n> [!NOTE|Hint]\n>\n> The `GROUP BY` cannot use the `segment_client` alias defined in the same `SELECT` (the `GROUP BY` is evaluated before). So stack two CTEs: the first computes the history, the second the segment, and the final query groups.\n\n## Checkpoint\n\n- The sum of the customers in the three segments equals the number of **purchasing** customers (KPI from lab 3.5), not the total number of customers: customers without an order are not segmented.\n- The sum of the products in the four ranges equals the total number of products.\n- A customer whose first and last orders are the same has a tenure of 0 months and ends up in \"New\".\n\n## Solution\n\n```sql\n-- Exercices 1 et 2 – segments clients\nWITH historique_client AS (\n    SELECT\n        c.customer_key,\n        SUM(f.sales_amount) AS depense_totale,\n        DATEDIFF(month, MIN(f.order_date), MAX(f.order_date)) AS anciennete_mois\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    GROUP BY c.customer_key\n), segments AS (\n    SELECT\n        customer_key,\n        depense_totale,\n        CASE\n            WHEN anciennete_mois >= 12 AND depense_totale > 5000  THEN 'VIP'\n            WHEN anciennete_mois >= 12 AND depense_totale <= 5000 THEN 'Regular'\n            ELSE 'New'\n        END AS segment_client\n    FROM historique_client\n)\nSELECT\n    segment_client,\n    COUNT(customer_key)  AS nb_clients,\n    AVG(depense_totale)  AS depense_moyenne,\n    SUM(depense_totale)  AS total_ventes,\n    ROUND(CAST(SUM(depense_totale) AS FLOAT)\n          / SUM(SUM(depense_totale)) OVER () * 100, 2) AS part_ca_pct\nFROM segments\nGROUP BY segment_client\nORDER BY nb_clients DESC;\n-- Exercice 3 – tranches d'âge\nWITH ages AS (\n    SELECT customer_key,\n           DATEDIFF(year, birthdate, GETDATE()) AS age\n    FROM gold.dim_customers\n    WHERE birthdate IS NOT NULL\n)\nSELECT\n    CASE WHEN age < 20 THEN 'Moins de 20 ans'\n         WHEN age < 30 THEN '20-29 ans'\n         WHEN age < 40 THEN '30-39 ans'\n         WHEN age < 50 THEN '40-49 ans'\n         ELSE '50 ans et plus' END AS tranche_age,\n    COUNT(*) AS nb_clients\nFROM ages\nGROUP BY CASE WHEN age < 20 THEN 'Moins de 20 ans'\n              WHEN age < 30 THEN '20-29 ans'\n              WHEN age < 40 THEN '30-39 ans'\n              WHEN age < 50 THEN '40-49 ans'\n              ELSE '50 ans et plus' END\nORDER BY MIN(age);\n-- Exercice 4 – CA par tranche de coût\nWITH segments_produits AS (\n    SELECT product_key,\n           CASE WHEN cost < 100 THEN 'Moins de 100'\n                WHEN cost BETWEEN 100 AND 500 THEN '100-500'\n                WHEN cost BETWEEN 501 AND 1000 THEN '501-1000'\n                ELSE 'Plus de 1000' END AS tranche_cout\n    FROM gold.dim_products\n)\nSELECT s.tranche_cout, SUM(f.sales_amount) AS total_ventes\nFROM gold.fact_sales f\nLEFT JOIN segments_produits s ON s.product_key = f.product_key\nGROUP BY s.tranche_cout\nORDER BY total_ventes DESC;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Ranges that overlap or leave gaps (a cost of 500.5 with integer bounds if `cost` is decimal: in that case, prefer successive `<` bounds); putting the `'New'` case first with a condition that is too broad; segmenting on `dim_customers` without a join and assigning a segment to customers with no purchase; sorting the ranges alphabetically (\"100-500\" before \"Moins de 100\").\n\n## Bonus challenge\n\nAdd an ordering column (`1, 2, 3, 4`) to the cost ranges to display them in logical order, then cross customer segment × age group in a single table."
+    h: "075a1be8b6"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Create new dimensions from measures: place products into cost ranges and customers into three segments (VIP, Regular, New) based on their purchase history, then count each segment.
+
+
+      **Estimated time:** 45 minutes. **Prerequisites:** labs 3.6 and 4.1; chapter 16 (CASE), chapter 14 (`DATEDIFF`), chapter 24 (CTEs).
+
+
+      ## Context
+
+
+      Segmenting means **turning a measure into a dimension**: you cut a cost, a spend or a tenure into ranges, then aggregate another measure by these ranges. Formula: **AGGREGATE([measure]) by [measure range]**. The central tool is `CASE WHEN`, which assigns a label to each row based on thresholds. Since you then group on this label, it is convenient to compute the segmentation in a CTE, then do the `GROUP BY` in the outer query.
+
+
+      Customer segmentation uses two criteria: **tenure** (time between their first and last order) and their **total spend**. The project rules are as follows:
+
+
+      | Segment | Tenure (purchase history) | Total spend |
+
+      | --- | --- | --- |
+
+      | **VIP** | at least 12 months | more than 5,000 |
+
+      | **Regular** | at least 12 months | 5,000 or less |
+
+      | **New** | less than 12 months | any |
+
+
+      ![Arbre de décision de la segmentation des clients.](/bootcamp/figs/lab-032.png)
+
+
+      *Decision tree for customer segmentation.*
+
+
+      ## Guided steps
+
+
+      1. Segment the products by cost range:
+
+
+      \   ```sql
+
+      \   WITH segments_produits AS (
+
+      \       SELECT
+
+      \           product_key,
+
+      \           product_name,
+
+      \           cost,
+
+      \           CASE
+
+      \               WHEN cost < 100              THEN 'Moins de 100'
+
+      \               WHEN cost BETWEEN 100 AND 500 THEN '100-500'
+
+      \               WHEN cost BETWEEN 501 AND 1000 THEN '501-1000'
+
+      \               ELSE 'Plus de 1000'
+
+      \           END AS tranche_cout
+
+      \       FROM gold.dim_products
+
+      \   )
+
+      \   SELECT tranche_cout, COUNT(product_key) AS nb_produits
+
+      \   FROM segments_produits
+
+      \   GROUP BY tranche_cout
+
+      \   ORDER BY nb_produits DESC;
+
+      \   ```
+
+
+      2. Prepare the customer segmentation: for each customer, total spend, first and last order, tenure in months.
+
+
+      \   ```sql
+
+      \   WITH historique_client AS (
+
+      \       SELECT
+
+      \           c.customer_key,
+
+      \           SUM(f.sales_amount) AS depense_totale,
+
+      \           MIN(f.order_date)   AS premiere_commande,
+
+      \           MAX(f.order_date)   AS derniere_commande,
+
+      \           DATEDIFF(month, MIN(f.order_date), MAX(f.order_date)) AS anciennete_mois
+
+      \       FROM gold.fact_sales f
+
+      \       LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \       GROUP BY c.customer_key
+
+      \   )
+
+      \   SELECT * FROM historique_client;
+
+      \   ```
+
+
+      3. Apply the rules of the table with a `CASE`. The order of the `WHEN` clauses matters: the first true one wins.
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       customer_key,
+
+      \       depense_totale,
+
+      \       anciennete_mois,
+
+      \       CASE
+
+      \           WHEN anciennete_mois >= 12 AND depense_totale > 5000  THEN 'VIP'
+
+      \           WHEN anciennete_mois >= 12 AND depense_totale <= 5000 THEN 'Regular'
+
+      \           ELSE 'New'
+
+      \       END AS segment_client
+
+      \   FROM historique_client;
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. Put steps 2 and 3 together and count the number of customers in each segment (3 rows).
+
+      2. For each segment, also display the average spend and the total revenue; compute each segment's share of revenue (lab 4.4).
+
+      3. Segment the customers by **age group** (under 20, 20-29, 30-39, 40-49, 50 and over) and count them.
+
+      4. Compute the revenue generated by each product cost range.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > The `GROUP BY` cannot use the `segment_client` alias defined in the same `SELECT` (the `GROUP BY` is evaluated before). So stack two CTEs: the first computes the history, the second the segment, and the final query groups.
+
+
+      ## Checkpoint
+
+
+      - The sum of the customers in the three segments equals the number of **purchasing** customers (KPI from lab 3.5), not the total number of customers: customers without an order are not segmented.
+
+      - The sum of the products in the four ranges equals the total number of products.
+
+      - A customer whose first and last orders are the same has a tenure of 0 months and ends up in \"New\".
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercices 1 et 2 – segments clients
+
+      WITH historique_client AS (
+
+      \    SELECT
+
+      \        c.customer_key,
+
+      \        SUM(f.sales_amount) AS depense_totale,
+
+      \        DATEDIFF(month, MIN(f.order_date), MAX(f.order_date)) AS anciennete_mois
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    GROUP BY c.customer_key
+
+      ), segments AS (
+
+      \    SELECT
+
+      \        customer_key,
+
+      \        depense_totale,
+
+      \        CASE
+
+      \            WHEN anciennete_mois >= 12 AND depense_totale > 5000  THEN 'VIP'
+
+      \            WHEN anciennete_mois >= 12 AND depense_totale <= 5000 THEN 'Regular'
+
+      \            ELSE 'New'
+
+      \        END AS segment_client
+
+      \    FROM historique_client
+
+      )
+
+      SELECT
+
+      \    segment_client,
+
+      \    COUNT(customer_key)  AS nb_clients,
+
+      \    AVG(depense_totale)  AS depense_moyenne,
+
+      \    SUM(depense_totale)  AS total_ventes,
+
+      \    ROUND(CAST(SUM(depense_totale) AS FLOAT)
+
+      \          / SUM(SUM(depense_totale)) OVER () * 100, 2) AS part_ca_pct
+
+      FROM segments
+
+      GROUP BY segment_client
+
+      ORDER BY nb_clients DESC;
+
+      -- Exercice 3 – tranches d'âge
+
+      WITH ages AS (
+
+      \    SELECT customer_key,
+
+      \           DATEDIFF(year, birthdate, GETDATE()) AS age
+
+      \    FROM gold.dim_customers
+
+      \    WHERE birthdate IS NOT NULL
+
+      )
+
+      SELECT
+
+      \    CASE WHEN age < 20 THEN 'Moins de 20 ans'
+
+      \         WHEN age < 30 THEN '20-29 ans'
+
+      \         WHEN age < 40 THEN '30-39 ans'
+
+      \         WHEN age < 50 THEN '40-49 ans'
+
+      \         ELSE '50 ans et plus' END AS tranche_age,
+
+      \    COUNT(*) AS nb_clients
+
+      FROM ages
+
+      GROUP BY CASE WHEN age < 20 THEN 'Moins de 20 ans'
+
+      \              WHEN age < 30 THEN '20-29 ans'
+
+      \              WHEN age < 40 THEN '30-39 ans'
+
+      \              WHEN age < 50 THEN '40-49 ans'
+
+      \              ELSE '50 ans et plus' END
+
+      ORDER BY MIN(age);
+
+      -- Exercice 4 – CA par tranche de coût
+
+      WITH segments_produits AS (
+
+      \    SELECT product_key,
+
+      \           CASE WHEN cost < 100 THEN 'Moins de 100'
+
+      \                WHEN cost BETWEEN 100 AND 500 THEN '100-500'
+
+      \                WHEN cost BETWEEN 501 AND 1000 THEN '501-1000'
+
+      \                ELSE 'Plus de 1000' END AS tranche_cout
+
+      \    FROM gold.dim_products
+
+      )
+
+      SELECT s.tranche_cout, SUM(f.sales_amount) AS total_ventes
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN segments_produits s ON s.product_key = f.product_key
+
+      GROUP BY s.tranche_cout
+
+      ORDER BY total_ventes DESC;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Ranges that overlap or leave gaps (a cost of 500.5 with integer bounds if `cost` is decimal: in that case, prefer successive `<` bounds); putting the `'New'` case first with a condition that is too broad; segmenting on `dim_customers` without a join and assigning a segment to customers with no purchase; sorting the ranges alphabetically (\"100-500\" before \"Moins de 100\").
+
+
+      ## Bonus challenge
+
+
+      Add an ordering column (`1, 2, 3, 4`) to the cost ranges to display them in logical order, then cross customer segment × age group in a single table."
   lessons/sbp4-l4-5/title:
-    h: 14ac65581d
-    t: Lab 4.5 – Segmentation (products by cost range, VIP / Regular / New customers)
+    h: "14ac65581d"
+    t: "Lab 4.5 – Segmentation (products by cost range, VIP / Regular / New customers)"
   lessons/sbp4-l4-6/body:
-    h: 7f7a183892
-    t: "> [!OBJECTIVES|Objective]\n>\n> Bring together in a single view, with one row per customer, all the useful information and metrics: identity, age, segment, age group, number of orders, revenue, quantities, products bought, tenure, recency, average basket and average monthly spend.\n\n**Estimated time:** 60 minutes. **Prerequisites:** labs 4.1 to 4.5; chapter 24 (CTEs), chapter 25 (views), chapter 16 (CASE), chapter 15 (NULL, `NULLIF`).\n\n## Context\n\nUntil now, each analysis was an isolated query. A **report** brings them together around an entity (here the customer) so that a business user, or a tool like Power BI, can consult everything in a single table. You build it in layers, with successive CTEs, then save it as a view in the `gold` schema.\n\nThe structure always follows the same plan: (1) a **base query** that retrieves the useful columns by joining facts and dimensions; (2) an **aggregation** at customer level; (3) a final `SELECT` that adds the computed **segments** and **KPIs**. General formula of the view: **one row per customer = attributes (dimensions) + aggregates (measures) + segments + derived KPIs**.\n\n![Construction en couches du rapport clients.](/bootcamp/figs/lab-033.png)\n\n*Layer-by-layer construction of the customer report.*\n\n## Guided steps\n\n1. **Base query.** For each sales row, retrieve the columns you need, already preparing the full name and the age:\n\n   ```sql\n   WITH base_query AS (\n       SELECT\n           f.order_number,\n           f.product_key,\n           f.order_date,\n           f.sales_amount,\n           f.quantity,\n           c.customer_key,\n           c.customer_number,\n           CONCAT(c.first_name, ' ', c.last_name)  AS customer_name,\n           DATEDIFF(year, c.birthdate, GETDATE())  AS age\n       FROM gold.fact_sales f\n       LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n       WHERE f.order_date IS NOT NULL\n   )\n   SELECT * FROM base_query;\n   ```\n\n   Check the result before going further: this is the golden rule of building in layers.\n\n2. **Aggregation by customer.** Add a second CTE (after a comma):\n\n   ```sql\n   , customer_agg AS (\n       SELECT\n           customer_key,\n           customer_number,\n           customer_name,\n           age,\n           COUNT(DISTINCT order_number) AS total_orders,\n           SUM(sales_amount)            AS total_sales,\n           SUM(quantity)                AS total_quantity,\n           COUNT(DISTINCT product_key)  AS total_products,\n           MAX(order_date)              AS last_order_date,\n           DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan\n       FROM base_query\n       GROUP BY customer_key, customer_number, customer_name, age\n   )\n   ```\n\n3. **Final SELECT.** Add segments and KPIs. The divisions are protected against zero:\n\n   ```sql\n   SELECT\n       customer_key,\n       customer_number,\n       customer_name,\n       age,\n       CASE WHEN age < 20 THEN 'Moins de 20'\n            WHEN age BETWEEN 20 AND 29 THEN '20-29'\n            WHEN age BETWEEN 30 AND 39 THEN '30-39'\n            WHEN age BETWEEN 40 AND 49 THEN '40-49'\n            ELSE '50 et plus' END                          AS age_group,\n       CASE WHEN lifespan >= 12 AND total_sales > 5000 THEN 'VIP'\n            WHEN lifespan >= 12 AND total_sales <= 5000 THEN 'Regular'\n            ELSE 'New' END                                 AS customer_segment,\n       last_order_date,\n       DATEDIFF(month, last_order_date, GETDATE())         AS recency,\n       total_orders,\n       total_sales,\n       total_quantity,\n       total_products,\n       lifespan,\n       -- panier moyen : CA / nombre de commandes\n       CASE WHEN total_orders = 0 THEN 0\n            ELSE total_sales / total_orders END             AS avg_order_value,\n       -- dépense mensuelle moyenne : CA / ancienneté en mois\n       CASE WHEN lifespan = 0 THEN total_sales\n            ELSE total_sales / lifespan END                 AS avg_monthly_spend\n   FROM customer_agg;\n   ```\n\n4. **Creating the view.** Place `CREATE OR ALTER VIEW gold.report_customers AS` just before the `WITH`, run it, then check that it appears in Object Explorer (*Views* folder, refresh it).\n\n> [!NOTE|NULL age]\n>\n> If the date of birth is unknown, `age` is NULL and the `CASE` falls into the `ELSE`: the customer would wrongly be classified as \"50 et plus\". Add a `WHEN age IS NULL THEN 'Inconnu'` branch at the top.\n\n## Your turn\n\n1. Write the complete script that creates the `gold.report_customers` view, including the \"Inconnu\" branch for the age.\n2. Query the view: number of customers and total revenue by `customer_segment`.\n3. Query the view: number of customers by `age_group` and by segment (cross table in rows).\n4. List the 10 most \"dormant\" VIP customers (highest recency).\n5. Compare the average basket of the three segments.\n\n## Checkpoint\n\n- `SELECT COUNT(*) FROM gold.report_customers;` = number of purchasing customers (KPI from lab 3.5); no duplicates: `COUNT(DISTINCT customer_key)` gives the same number.\n- `SUM(total_sales)` of the view = total revenue (excluding rows with a NULL date).\n- No `avg_order_value` or `avg_monthly_spend` column is NULL and running it produces no division-by-zero error.\n- The breakdown by segment is identical to that of lab 4.5.\n\n## Solution\n\n```sql\n/* ==========================================================\n   Rapport clients : une ligne par client ayant commandé\n   ========================================================== */\nCREATE OR ALTER VIEW gold.report_customers AS\nWITH base_query AS (\n    -- 1) colonnes utiles, ligne de vente par ligne de vente\n    SELECT\n        f.order_number, f.product_key, f.order_date,\n        f.sales_amount, f.quantity,\n        c.customer_key, c.customer_number,\n        CONCAT(c.first_name, ' ', c.last_name) AS customer_name,\n        DATEDIFF(year, c.birthdate, GETDATE()) AS age\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    WHERE f.order_date IS NOT NULL\n), customer_agg AS (\n    -- 2) agrégation au niveau client\n    SELECT\n        customer_key, customer_number, customer_name, age,\n        COUNT(DISTINCT order_number) AS total_orders,\n        SUM(sales_amount)            AS total_sales,\n        SUM(quantity)                AS total_quantity,\n        COUNT(DISTINCT product_key)  AS total_products,\n        MAX(order_date)              AS last_order_date,\n        DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan\n    FROM base_query\n    GROUP BY customer_key, customer_number, customer_name, age\n)\n-- 3) segments et KPI\nSELECT\n    customer_key, customer_number, customer_name, age,\n    CASE WHEN age IS NULL THEN 'Inconnu'\n         WHEN age < 20 THEN 'Moins de 20'\n         WHEN age BETWEEN 20 AND 29 THEN '20-29'\n         WHEN age BETWEEN 30 AND 39 THEN '30-39'\n         WHEN age BETWEEN 40 AND 49 THEN '40-49'\n         ELSE '50 et plus' END                    AS age_group,\n    CASE WHEN lifespan >= 12 AND total_sales > 5000 THEN 'VIP'\n         WHEN lifespan >= 12 AND total_sales <= 5000 THEN 'Regular'\n         ELSE 'New' END                           AS customer_segment,\n    last_order_date,\n    DATEDIFF(month, last_order_date, GETDATE())   AS recency,\n    total_orders, total_sales, total_quantity, total_products, lifespan,\n    CASE WHEN total_orders = 0 THEN 0\n         ELSE total_sales / total_orders END       AS avg_order_value,\n    CASE WHEN lifespan = 0 THEN total_sales\n         ELSE total_sales / lifespan END           AS avg_monthly_spend\nFROM customer_agg;\nGO\n-- Exercice 2 – par segment\nSELECT customer_segment, COUNT(*) AS nb_clients, SUM(total_sales) AS total_ventes\nFROM gold.report_customers\nGROUP BY customer_segment\nORDER BY total_ventes DESC;\n-- Exercice 3 – âge × segment\nSELECT age_group, customer_segment, COUNT(*) AS nb_clients\nFROM gold.report_customers\nGROUP BY age_group, customer_segment\nORDER BY age_group, customer_segment;\n-- Exercice 4 – VIP les moins récents\nSELECT TOP 10 customer_name, last_order_date, recency, total_sales\nFROM gold.report_customers\nWHERE customer_segment = 'VIP'\nORDER BY recency DESC;\n-- Exercice 5 – panier moyen par segment\nSELECT customer_segment, AVG(avg_order_value) AS panier_moyen\nFROM gold.report_customers\nGROUP BY customer_segment;\n```\n\nNote: `total_sales / total_orders` is an integer division if both columns are integers; for a precise average basket, write `total_sales * 1.0 / total_orders`. In a report intended for a dashboard, a rounded value is often enough: it is up to you to choose and to document it.\n\n> [!NOTE|Common mistakes]\n>\n> Putting `ORDER BY` at the end of the view (not allowed); forgetting the comma between two CTEs or adding another `WITH`; grouping on `age` computed in the `SELECT` of the same CTE (it must come from the previous layer, hence its calculation in `base_query`); dividing by `lifespan` without handling the 0 case; not running the `GO` and getting \"CREATE VIEW must be the only statement in the batch\".\n\n## Bonus challenge\n\nAdd a `customer_status` column: \"Active\" if the recency is less than 6 months, \"To follow up\" otherwise. Why does this column change from one day to the next without the data changing?"
+    h: "7f7a183892"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Bring together in a single view, with one row per customer, all the useful information and metrics: identity, age, segment, age group, number of orders, revenue, quantities, products bought, tenure, recency, average basket and average monthly spend.
+
+
+      **Estimated time:** 60 minutes. **Prerequisites:** labs 4.1 to 4.5; chapter 24 (CTEs), chapter 25 (views), chapter 16 (CASE), chapter 15 (NULL, `NULLIF`).
+
+
+      ## Context
+
+
+      Until now, each analysis was an isolated query. A **report** brings them together around an entity (here the customer) so that a business user, or a tool like Power BI, can consult everything in a single table. You build it in layers, with successive CTEs, then save it as a view in the `gold` schema.
+
+
+      The structure always follows the same plan: (1) a **base query** that retrieves the useful columns by joining facts and dimensions; (2) an **aggregation** at customer level; (3) a final `SELECT` that adds the computed **segments** and **KPIs**. General formula of the view: **one row per customer = attributes (dimensions) + aggregates (measures) + segments + derived KPIs**.
+
+
+      ![Construction en couches du rapport clients.](/bootcamp/figs/lab-033.png)
+
+
+      *Layer-by-layer construction of the customer report.*
+
+
+      ## Guided steps
+
+
+      1. **Base query.** For each sales row, retrieve the columns you need, already preparing the full name and the age:
+
+
+      \   ```sql
+
+      \   WITH base_query AS (
+
+      \       SELECT
+
+      \           f.order_number,
+
+      \           f.product_key,
+
+      \           f.order_date,
+
+      \           f.sales_amount,
+
+      \           f.quantity,
+
+      \           c.customer_key,
+
+      \           c.customer_number,
+
+      \           CONCAT(c.first_name, ' ', c.last_name)  AS customer_name,
+
+      \           DATEDIFF(year, c.birthdate, GETDATE())  AS age
+
+      \       FROM gold.fact_sales f
+
+      \       LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \       WHERE f.order_date IS NOT NULL
+
+      \   )
+
+      \   SELECT * FROM base_query;
+
+      \   ```
+
+
+      \   Check the result before going further: this is the golden rule of building in layers.
+
+
+      2. **Aggregation by customer.** Add a second CTE (after a comma):
+
+
+      \   ```sql
+
+      \   , customer_agg AS (
+
+      \       SELECT
+
+      \           customer_key,
+
+      \           customer_number,
+
+      \           customer_name,
+
+      \           age,
+
+      \           COUNT(DISTINCT order_number) AS total_orders,
+
+      \           SUM(sales_amount)            AS total_sales,
+
+      \           SUM(quantity)                AS total_quantity,
+
+      \           COUNT(DISTINCT product_key)  AS total_products,
+
+      \           MAX(order_date)              AS last_order_date,
+
+      \           DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan
+
+      \       FROM base_query
+
+      \       GROUP BY customer_key, customer_number, customer_name, age
+
+      \   )
+
+      \   ```
+
+
+      3. **Final SELECT.** Add segments and KPIs. The divisions are protected against zero:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       customer_key,
+
+      \       customer_number,
+
+      \       customer_name,
+
+      \       age,
+
+      \       CASE WHEN age < 20 THEN 'Moins de 20'
+
+      \            WHEN age BETWEEN 20 AND 29 THEN '20-29'
+
+      \            WHEN age BETWEEN 30 AND 39 THEN '30-39'
+
+      \            WHEN age BETWEEN 40 AND 49 THEN '40-49'
+
+      \            ELSE '50 et plus' END                          AS age_group,
+
+      \       CASE WHEN lifespan >= 12 AND total_sales > 5000 THEN 'VIP'
+
+      \            WHEN lifespan >= 12 AND total_sales <= 5000 THEN 'Regular'
+
+      \            ELSE 'New' END                                 AS customer_segment,
+
+      \       last_order_date,
+
+      \       DATEDIFF(month, last_order_date, GETDATE())         AS recency,
+
+      \       total_orders,
+
+      \       total_sales,
+
+      \       total_quantity,
+
+      \       total_products,
+
+      \       lifespan,
+
+      \       -- panier moyen : CA / nombre de commandes
+
+      \       CASE WHEN total_orders = 0 THEN 0
+
+      \            ELSE total_sales / total_orders END             AS avg_order_value,
+
+      \       -- dépense mensuelle moyenne : CA / ancienneté en mois
+
+      \       CASE WHEN lifespan = 0 THEN total_sales
+
+      \            ELSE total_sales / lifespan END                 AS avg_monthly_spend
+
+      \   FROM customer_agg;
+
+      \   ```
+
+
+      4. **Creating the view.** Place `CREATE OR ALTER VIEW gold.report_customers AS` just before the `WITH`, run it, then check that it appears in Object Explorer (*Views* folder, refresh it).
+
+
+      > [!NOTE|NULL age]
+
+      >
+
+      > If the date of birth is unknown, `age` is NULL and the `CASE` falls into the `ELSE`: the customer would wrongly be classified as \"50 et plus\". Add a `WHEN age IS NULL THEN 'Inconnu'` branch at the top.
+
+
+      ## Your turn
+
+
+      1. Write the complete script that creates the `gold.report_customers` view, including the \"Inconnu\" branch for the age.
+
+      2. Query the view: number of customers and total revenue by `customer_segment`.
+
+      3. Query the view: number of customers by `age_group` and by segment (cross table in rows).
+
+      4. List the 10 most \"dormant\" VIP customers (highest recency).
+
+      5. Compare the average basket of the three segments.
+
+
+      ## Checkpoint
+
+
+      - `SELECT COUNT(*) FROM gold.report_customers;` = number of purchasing customers (KPI from lab 3.5); no duplicates: `COUNT(DISTINCT customer_key)` gives the same number.
+
+      - `SUM(total_sales)` of the view = total revenue (excluding rows with a NULL date).
+
+      - No `avg_order_value` or `avg_monthly_spend` column is NULL and running it produces no division-by-zero error.
+
+      - The breakdown by segment is identical to that of lab 4.5.
+
+
+      ## Solution
+
+
+      ```sql
+
+      /* ==========================================================
+
+      \   Rapport clients : une ligne par client ayant commandé
+
+      \   ========================================================== */
+
+      CREATE OR ALTER VIEW gold.report_customers AS
+
+      WITH base_query AS (
+
+      \    -- 1) colonnes utiles, ligne de vente par ligne de vente
+
+      \    SELECT
+
+      \        f.order_number, f.product_key, f.order_date,
+
+      \        f.sales_amount, f.quantity,
+
+      \        c.customer_key, c.customer_number,
+
+      \        CONCAT(c.first_name, ' ', c.last_name) AS customer_name,
+
+      \        DATEDIFF(year, c.birthdate, GETDATE()) AS age
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      ), customer_agg AS (
+
+      \    -- 2) agrégation au niveau client
+
+      \    SELECT
+
+      \        customer_key, customer_number, customer_name, age,
+
+      \        COUNT(DISTINCT order_number) AS total_orders,
+
+      \        SUM(sales_amount)            AS total_sales,
+
+      \        SUM(quantity)                AS total_quantity,
+
+      \        COUNT(DISTINCT product_key)  AS total_products,
+
+      \        MAX(order_date)              AS last_order_date,
+
+      \        DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan
+
+      \    FROM base_query
+
+      \    GROUP BY customer_key, customer_number, customer_name, age
+
+      )
+
+      -- 3) segments et KPI
+
+      SELECT
+
+      \    customer_key, customer_number, customer_name, age,
+
+      \    CASE WHEN age IS NULL THEN 'Inconnu'
+
+      \         WHEN age < 20 THEN 'Moins de 20'
+
+      \         WHEN age BETWEEN 20 AND 29 THEN '20-29'
+
+      \         WHEN age BETWEEN 30 AND 39 THEN '30-39'
+
+      \         WHEN age BETWEEN 40 AND 49 THEN '40-49'
+
+      \         ELSE '50 et plus' END                    AS age_group,
+
+      \    CASE WHEN lifespan >= 12 AND total_sales > 5000 THEN 'VIP'
+
+      \         WHEN lifespan >= 12 AND total_sales <= 5000 THEN 'Regular'
+
+      \         ELSE 'New' END                           AS customer_segment,
+
+      \    last_order_date,
+
+      \    DATEDIFF(month, last_order_date, GETDATE())   AS recency,
+
+      \    total_orders, total_sales, total_quantity, total_products, lifespan,
+
+      \    CASE WHEN total_orders = 0 THEN 0
+
+      \         ELSE total_sales / total_orders END       AS avg_order_value,
+
+      \    CASE WHEN lifespan = 0 THEN total_sales
+
+      \         ELSE total_sales / lifespan END           AS avg_monthly_spend
+
+      FROM customer_agg;
+
+      GO
+
+      -- Exercice 2 – par segment
+
+      SELECT customer_segment, COUNT(*) AS nb_clients, SUM(total_sales) AS total_ventes
+
+      FROM gold.report_customers
+
+      GROUP BY customer_segment
+
+      ORDER BY total_ventes DESC;
+
+      -- Exercice 3 – âge × segment
+
+      SELECT age_group, customer_segment, COUNT(*) AS nb_clients
+
+      FROM gold.report_customers
+
+      GROUP BY age_group, customer_segment
+
+      ORDER BY age_group, customer_segment;
+
+      -- Exercice 4 – VIP les moins récents
+
+      SELECT TOP 10 customer_name, last_order_date, recency, total_sales
+
+      FROM gold.report_customers
+
+      WHERE customer_segment = 'VIP'
+
+      ORDER BY recency DESC;
+
+      -- Exercice 5 – panier moyen par segment
+
+      SELECT customer_segment, AVG(avg_order_value) AS panier_moyen
+
+      FROM gold.report_customers
+
+      GROUP BY customer_segment;
+
+      ```
+
+
+      Note: `total_sales / total_orders` is an integer division if both columns are integers; for a precise average basket, write `total_sales * 1.0 / total_orders`. In a report intended for a dashboard, a rounded value is often enough: it is up to you to choose and to document it.
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Putting `ORDER BY` at the end of the view (not allowed); forgetting the comma between two CTEs or adding another `WITH`; grouping on `age` computed in the `SELECT` of the same CTE (it must come from the previous layer, hence its calculation in `base_query`); dividing by `lifespan` without handling the 0 case; not running the `GO` and getting \"CREATE VIEW must be the only statement in the batch\".
+
+
+      ## Bonus challenge
+
+
+      Add a `customer_status` column: \"Active\" if the recency is less than 6 months, \"To follow up\" otherwise. Why does this column change from one day to the next without the data changing?"
   lessons/sbp4-l4-6/title:
-    h: ec76e19598
-    t: Lab 4.6 – Customer report (view gold.report_customers)
+    h: "ec76e19598"
+    t: "Lab 4.6 – Customer report (view gold.report_customers)"
   lessons/sbp4-l4-7/body:
-    h: 4bb31dd821
-    t: "> [!OBJECTIVES|Objective]\n>\n> Build, on your own this time, the `gold.report_products` view on the same model as the customer report: one row per product, with its attributes, its aggregates, a performance segment and KPIs (recency, average selling price, average revenue per order, average monthly revenue).\n\n**Estimated time:** 50 minutes. **Prerequisites:** lab 4.6; chapters 24 (CTEs), 25 (views), 16 (CASE).\n\n## Context\n\nThis is the same exercise as lab 4.6, seen from the product side. The benefit is twofold: reusing the three-layer plan (base, aggregation, KPIs) to check that you have understood it, and giving the business a view that answers at a glance \"which products are selling, which are declining, which no longer sell\". The general formula is the same: **one row per product = attributes + aggregates + segment + KPIs**.\n\n| Column | Definition |\n| --- | --- |\n| `product_key`, `product_name`, `category`, `subcategory`, `cost` | attributes from `dim_products` |\n| `total_orders`, `total_sales`, `total_quantity`, `total_customers` | distinct orders, revenue, quantities, distinct customers |\n| `last_sale_date`, `lifespan` | last sale; months between first and last sale |\n| `recency_in_months` | months elapsed since the last sale |\n| `avg_selling_price` | revenue ÷ quantity (price actually charged) |\n| `product_segment` | **High-Performer** if revenue &gt; 50,000; **Mid-Range** if revenue ≥ 10,000; **Low-Performer** otherwise |\n| `avg_order_revenue` | revenue ÷ number of orders |\n| `avg_monthly_revenue` | revenue ÷ `lifespan` (or revenue if `lifespan` = 0) |\n\n## Guided steps\n\n1. Write the base query starting from `fact_sales` and joining `dim_products`; keep the columns `order_number`, `order_date`, `customer_key`, `sales_amount`, `quantity` and the product attributes. Run it on its own and check it.\n2. Write the aggregation CTE at product level (group on all the attributes). Add the average selling price to it: `ROUND(AVG(CAST(sales_amount AS FLOAT) / NULLIF(quantity, 0)), 1) AS avg_selling_price`\n3. In the final `SELECT`, add the recency, the segment and the two average revenues, following lab 4.6 exactly.\n4. Wrap everything in `CREATE OR ALTER VIEW gold.report_products AS`.\n\n## Your turn\n\n1. Write the complete script for the view (this is the main exercise of this lab: try it without looking at the solution).\n2. How many products does each segment contain, and what share of revenue does each one represent?\n3. List the products that have not sold for more than 12 months (high recency).\n4. For each category, display the product with the highest average monthly revenue (reuse the technique from lab 3.7).\n5. Compare `avg_selling_price` and `cost`: display the average unit margin by category.\n\n> [!NOTE|Hint]\n>\n> The view only contains the products that were **sold**, because you start from the fact table. If you also want to include the products that were never sold, you would have to start from `dim_products` with a `LEFT JOIN` to the facts, and handle the NULLs.\n\n## Checkpoint\n\n- `COUNT(*)` of the view = `COUNT(DISTINCT product_key)` of `fact_sales`: one row per product sold, with no duplicates.\n- `SUM(total_sales)` of the view = total revenue (excluding rows with a NULL date).\n- The three segments cover all the products: `WHERE product_segment IS NULL` returns nothing.\n- `avg_selling_price` is close to the catalog price observed in `fact_sales.price` for that product.\n\n## Solution\n\n```sql\n/* ==========================================================\n   Rapport produits : une ligne par produit vendu\n   ========================================================== */\nCREATE OR ALTER VIEW gold.report_products AS\nWITH base_query AS (\n    -- 1) colonnes utiles\n    SELECT\n        f.order_number, f.order_date, f.customer_key,\n        f.sales_amount, f.quantity,\n        p.product_key, p.product_name, p.category, p.subcategory, p.cost\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    WHERE f.order_date IS NOT NULL\n), product_agg AS (\n    -- 2) agrégation au niveau produit\n    SELECT\n        product_key, product_name, category, subcategory, cost,\n        DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan,\n        MAX(order_date)              AS last_sale_date,\n        COUNT(DISTINCT order_number) AS total_orders,\n        COUNT(DISTINCT customer_key) AS total_customers,\n        SUM(sales_amount)            AS total_sales,\n        SUM(quantity)                AS total_quantity,\n        ROUND(AVG(CAST(sales_amount AS FLOAT) / NULLIF(quantity, 0)), 1) AS avg_selling_price\n    FROM base_query\n    GROUP BY product_key, product_name, category, subcategory, cost\n)\n-- 3) segment et KPI\nSELECT\n    product_key, product_name, category, subcategory, cost,\n    last_sale_date,\n    DATEDIFF(month, last_sale_date, GETDATE()) AS recency_in_months,\n    CASE WHEN total_sales > 50000  THEN 'High-Performer'\n         WHEN total_sales >= 10000 THEN 'Mid-Range'\n         ELSE 'Low-Performer' END            AS product_segment,\n    lifespan, total_orders, total_sales, total_quantity, total_customers,\n    avg_selling_price,\n    CASE WHEN total_orders = 0 THEN 0\n         ELSE total_sales / total_orders END  AS avg_order_revenue,\n    CASE WHEN lifespan = 0 THEN total_sales\n         ELSE total_sales / lifespan END      AS avg_monthly_revenue\nFROM product_agg;\nGO\n-- Exercice 2 – segments\nSELECT product_segment,\n       COUNT(*) AS nb_produits,\n       ROUND(CAST(SUM(total_sales) AS FLOAT) / SUM(SUM(total_sales)) OVER () * 100, 2) AS part_ca_pct\nFROM gold.report_products\nGROUP BY product_segment\nORDER BY part_ca_pct DESC;\n-- Exercice 3 – produits « dormants »\nSELECT product_name, category, last_sale_date, recency_in_months\nFROM gold.report_products\nWHERE recency_in_months > 12\nORDER BY recency_in_months DESC;\n-- Exercice 4 – meilleur revenu mensuel par catégorie\nSELECT category, product_name, avg_monthly_revenue\nFROM (\n    SELECT category, product_name, avg_monthly_revenue,\n           ROW_NUMBER() OVER (PARTITION BY category\n                              ORDER BY avg_monthly_revenue DESC) AS rang\n    FROM gold.report_products\n) t\nWHERE rang = 1;\n-- Exercice 5 – marge unitaire moyenne par catégorie\nSELECT category,\n       ROUND(AVG(avg_selling_price - cost), 1) AS marge_unitaire_moyenne\nFROM gold.report_products\nGROUP BY category\nORDER BY marge_unitaire_moyenne DESC;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Copying the customer report without changing the grouping key (you then aggregate by customer); using `COUNT(customer_key)` instead of `COUNT(DISTINCT customer_key)` for the number of customers; reversed order of the segment's `WHEN` clauses (the `>= 10000` test placed before `> 50000` puts all the good products in Mid-Range); dividing by a zero quantity.\n\n## Bonus challenge\n\nChange the view so that it also contains the products that were never sold (start from `dim_products`), with a \"Never sold\" segment and aggregates at 0 thanks to `COALESCE`."
+    h: "4bb31dd821"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Build, on your own this time, the `gold.report_products` view on the same model as the customer report: one row per product, with its attributes, its aggregates, a performance segment and KPIs (recency, average selling price, average revenue per order, average monthly revenue).
+
+
+      **Estimated time:** 50 minutes. **Prerequisites:** lab 4.6; chapters 24 (CTEs), 25 (views), 16 (CASE).
+
+
+      ## Context
+
+
+      This is the same exercise as lab 4.6, seen from the product side. The benefit is twofold: reusing the three-layer plan (base, aggregation, KPIs) to check that you have understood it, and giving the business a view that answers at a glance \"which products are selling, which are declining, which no longer sell\". The general formula is the same: **one row per product = attributes + aggregates + segment + KPIs**.
+
+
+      | Column | Definition |
+
+      | --- | --- |
+
+      | `product_key`, `product_name`, `category`, `subcategory`, `cost` | attributes from `dim_products` |
+
+      | `total_orders`, `total_sales`, `total_quantity`, `total_customers` | distinct orders, revenue, quantities, distinct customers |
+
+      | `last_sale_date`, `lifespan` | last sale; months between first and last sale |
+
+      | `recency_in_months` | months elapsed since the last sale |
+
+      | `avg_selling_price` | revenue ÷ quantity (price actually charged) |
+
+      | `product_segment` | **High-Performer** if revenue &gt; 50,000; **Mid-Range** if revenue ≥ 10,000; **Low-Performer** otherwise |
+
+      | `avg_order_revenue` | revenue ÷ number of orders |
+
+      | `avg_monthly_revenue` | revenue ÷ `lifespan` (or revenue if `lifespan` = 0) |
+
+
+      ## Guided steps
+
+
+      1. Write the base query starting from `fact_sales` and joining `dim_products`; keep the columns `order_number`, `order_date`, `customer_key`, `sales_amount`, `quantity` and the product attributes. Run it on its own and check it.
+
+      2. Write the aggregation CTE at product level (group on all the attributes). Add the average selling price to it: `ROUND(AVG(CAST(sales_amount AS FLOAT) / NULLIF(quantity, 0)), 1) AS avg_selling_price`
+
+      3. In the final `SELECT`, add the recency, the segment and the two average revenues, following lab 4.6 exactly.
+
+      4. Wrap everything in `CREATE OR ALTER VIEW gold.report_products AS`.
+
+
+      ## Your turn
+
+
+      1. Write the complete script for the view (this is the main exercise of this lab: try it without looking at the solution).
+
+      2. How many products does each segment contain, and what share of revenue does each one represent?
+
+      3. List the products that have not sold for more than 12 months (high recency).
+
+      4. For each category, display the product with the highest average monthly revenue (reuse the technique from lab 3.7).
+
+      5. Compare `avg_selling_price` and `cost`: display the average unit margin by category.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > The view only contains the products that were **sold**, because you start from the fact table. If you also want to include the products that were never sold, you would have to start from `dim_products` with a `LEFT JOIN` to the facts, and handle the NULLs.
+
+
+      ## Checkpoint
+
+
+      - `COUNT(*)` of the view = `COUNT(DISTINCT product_key)` of `fact_sales`: one row per product sold, with no duplicates.
+
+      - `SUM(total_sales)` of the view = total revenue (excluding rows with a NULL date).
+
+      - The three segments cover all the products: `WHERE product_segment IS NULL` returns nothing.
+
+      - `avg_selling_price` is close to the catalog price observed in `fact_sales.price` for that product.
+
+
+      ## Solution
+
+
+      ```sql
+
+      /* ==========================================================
+
+      \   Rapport produits : une ligne par produit vendu
+
+      \   ========================================================== */
+
+      CREATE OR ALTER VIEW gold.report_products AS
+
+      WITH base_query AS (
+
+      \    -- 1) colonnes utiles
+
+      \    SELECT
+
+      \        f.order_number, f.order_date, f.customer_key,
+
+      \        f.sales_amount, f.quantity,
+
+      \        p.product_key, p.product_name, p.category, p.subcategory, p.cost
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    WHERE f.order_date IS NOT NULL
+
+      ), product_agg AS (
+
+      \    -- 2) agrégation au niveau produit
+
+      \    SELECT
+
+      \        product_key, product_name, category, subcategory, cost,
+
+      \        DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan,
+
+      \        MAX(order_date)              AS last_sale_date,
+
+      \        COUNT(DISTINCT order_number) AS total_orders,
+
+      \        COUNT(DISTINCT customer_key) AS total_customers,
+
+      \        SUM(sales_amount)            AS total_sales,
+
+      \        SUM(quantity)                AS total_quantity,
+
+      \        ROUND(AVG(CAST(sales_amount AS FLOAT) / NULLIF(quantity, 0)), 1) AS avg_selling_price
+
+      \    FROM base_query
+
+      \    GROUP BY product_key, product_name, category, subcategory, cost
+
+      )
+
+      -- 3) segment et KPI
+
+      SELECT
+
+      \    product_key, product_name, category, subcategory, cost,
+
+      \    last_sale_date,
+
+      \    DATEDIFF(month, last_sale_date, GETDATE()) AS recency_in_months,
+
+      \    CASE WHEN total_sales > 50000  THEN 'High-Performer'
+
+      \         WHEN total_sales >= 10000 THEN 'Mid-Range'
+
+      \         ELSE 'Low-Performer' END            AS product_segment,
+
+      \    lifespan, total_orders, total_sales, total_quantity, total_customers,
+
+      \    avg_selling_price,
+
+      \    CASE WHEN total_orders = 0 THEN 0
+
+      \         ELSE total_sales / total_orders END  AS avg_order_revenue,
+
+      \    CASE WHEN lifespan = 0 THEN total_sales
+
+      \         ELSE total_sales / lifespan END      AS avg_monthly_revenue
+
+      FROM product_agg;
+
+      GO
+
+      -- Exercice 2 – segments
+
+      SELECT product_segment,
+
+      \       COUNT(*) AS nb_produits,
+
+      \       ROUND(CAST(SUM(total_sales) AS FLOAT) / SUM(SUM(total_sales)) OVER () * 100, 2) AS part_ca_pct
+
+      FROM gold.report_products
+
+      GROUP BY product_segment
+
+      ORDER BY part_ca_pct DESC;
+
+      -- Exercice 3 – produits « dormants »
+
+      SELECT product_name, category, last_sale_date, recency_in_months
+
+      FROM gold.report_products
+
+      WHERE recency_in_months > 12
+
+      ORDER BY recency_in_months DESC;
+
+      -- Exercice 4 – meilleur revenu mensuel par catégorie
+
+      SELECT category, product_name, avg_monthly_revenue
+
+      FROM (
+
+      \    SELECT category, product_name, avg_monthly_revenue,
+
+      \           ROW_NUMBER() OVER (PARTITION BY category
+
+      \                              ORDER BY avg_monthly_revenue DESC) AS rang
+
+      \    FROM gold.report_products
+
+      ) t
+
+      WHERE rang = 1;
+
+      -- Exercice 5 – marge unitaire moyenne par catégorie
+
+      SELECT category,
+
+      \       ROUND(AVG(avg_selling_price - cost), 1) AS marge_unitaire_moyenne
+
+      FROM gold.report_products
+
+      GROUP BY category
+
+      ORDER BY marge_unitaire_moyenne DESC;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Copying the customer report without changing the grouping key (you then aggregate by customer); using `COUNT(customer_key)` instead of `COUNT(DISTINCT customer_key)` for the number of customers; reversed order of the segment's `WHEN` clauses (the `>= 10000` test placed before `> 50000` puts all the good products in Mid-Range); dividing by a zero quantity.
+
+
+      ## Bonus challenge
+
+
+      Change the view so that it also contains the products that were never sold (start from `dim_products`), with a \"Never sold\" segment and aggregates at 0 thanks to `COALESCE`."
   lessons/sbp4-l4-7/title:
-    h: a728b3f449
-    t: Lab 4.7 – Product report (view gold.report_products)
+    h: "a728b3f449"
+    t: "Lab 4.7 – Product report (view gold.report_products)"
   lessons/sbp4-l4-8/body:
-    h: aebb54fa10
-    t: "> [!OBJECTIVES|Objective]\n>\n> Organize the scripts of the three projects in a clean Git repository, write a README that makes people want to read on, and publish everything on GitHub to use as a portfolio.\n\n**Estimated time:** 60 minutes. **Prerequisites:** projects 1 to 3 completed; Git installed and a GitHub account (no new SQL concepts).\n\n## Context\n\nA project that stays on your disk proves nothing to a recruiter. Published with a clear structure and a polished README, it shows what you can do: model, clean, analyze, document. The repository must be understandable in two minutes by someone who has never talked to you: they read the README, look at a diagram, open a script, and see comments that explain the business question.\n\n![Structure du dépôt et chemin de publication.](/bootcamp/figs/lab-034.png)\n\n*Repository structure and publishing path.*\n\n## Guided steps\n\n1. **Organize your files** according to the tree above. One script per step, named with a numeric prefix for the execution order (`01_…`, `02_…`). The report views go in `scripts/advanced/`.\n\n2. **Reread each script**: a header comment (purpose of the script, any warnings, for example \"this script drops and recreates the tables\"), and one comment per query. Remove the trial runs and the debugging `SELECT *`.\n\n3. **Write the README.md** (Markdown) with at least the following sections:\n\n   ```text\n   # Data Warehouse et analyse de données avec SQL Server\n   ## Présentation\n   Objectif du projet en 3 ou 4 phrases.\n   ## Architecture\n   Schéma (image dans docs/) : sources → Bronze → Silver → Gold.\n   ## Contenu du dépôt\n   Tableau des dossiers et de leur rôle.\n   ## Analyses réalisées\n   EDA (exploration, KPI, magnitude, classement) et analytique avancée\n   (évolution, cumul, performance, part du tout, segmentation, rapports).\n   ## Principaux enseignements\n   3 à 5 phrases tirées de TES résultats.\n   ## Comment reproduire\n   Version de SQL Server, ordre d'exécution des scripts.\n   ## Licence et auteur\n   ```\n\n4. **Initialize the repository** in the project folder (terminal open in that folder):\n\n   ```text\n   git init\n   git add .\n   git commit -m \"Projet data warehouse : scripts, documentation et analyses\"\n   ```\n\n5. **Create an empty repository on GitHub** (without a README, since you already have yours), then link it and push:\n\n   ```text\n   git branch -M main\n   git remote add origin https://github.com/<ton-compte>/sql-data-warehouse-project.git\n   git push -u origin main\n   ```\n\n6. Open the repository page in your browser and check that the README is displayed correctly, with its images.\n\n## Your turn\n\n1. Write a `.gitignore` file that excludes SQL Server backup files (`*.bak`), temporary files and, if you do not want to publish them, the CSVs in `datasets/`.\n2. Write the \"Key insights\" section of the README based on the results of your labs 3.5, 3.6, 4.4 and 4.5 (without making up numbers: copy the ones you got).\n3. Add an image of the Gold layer star schema to `docs/` and reference it in the README.\n4. Make a change (for example fix a comment), then make a second commit with a clear message and push it.\n\n> [!NOTE|Hint]\n>\n> An image is inserted in a README with `![Schéma en étoile](docs/star_schema.png)`. To check what will go into the next commit, use `git status` before each `git add`.\n\n## Checkpoint\n\n- `git status` shows \"nothing to commit, working tree clean\" after the push.\n- `git log --oneline` displays at least two commits with explicit messages.\n- On GitHub, the README is displayed as the repository's home page, the schema image is visible, and the `.bak` files do not appear.\n- An outside person can find the execution order of the scripts by reading only the README.\n\n## Solution\n\n```text\n# .gitignore (exercice 1)\n*.bak\n*.tmp\n~$*\n.vs/\n# décommente la ligne suivante si tu ne publies pas les données sources\n# datasets/\n```\n\n```text\n## Principaux enseignements   (exercice 2 – modèle à compléter)\n- L'historique couvre [N] années de ventes, de [première date] à [dernière date].\n- La catégorie [X] représente [Y] % du chiffre d'affaires : forte dépendance.\n- [Z] % des clients sont « New » ; les VIP, peu nombreux, pèsent [W] % du CA.\n- [K] produits ne se sont plus vendus depuis plus d'un an.\n```\n\n```text\n# Exercice 4 – second commit\ngit status\ngit add scripts/advanced/report_customers.sql\ngit commit -m \"Rapport clients : précise le commentaire sur l'âge inconnu\"\ngit push\n```\n\n> [!NOTE|Common mistakes]\n>\n> Creating the GitHub repository with a README and then pushing (history conflict: you then have to do a `git pull --rebase` first); publishing large files or database backups; leaving absolute paths from your machine in the `BULK INSERT` scripts without mentioning it in the README; a README without any image or result, which does not make anyone want to go further.\n\n## Bonus challenge\n\nAdd a `docs/results/` folder with three screenshots of telling results (KPI report, part-to-whole, segmentation) and comment on each one in a sentence in the README."
+    h: "aebb54fa10"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Organize the scripts of the three projects in a clean Git repository, write a README that makes people want to read on, and publish everything on GitHub to use as a portfolio.
+
+
+      **Estimated time:** 60 minutes. **Prerequisites:** projects 1 to 3 completed; Git installed and a GitHub account (no new SQL concepts).
+
+
+      ## Context
+
+
+      A project that stays on your disk proves nothing to a recruiter. Published with a clear structure and a polished README, it shows what you can do: model, clean, analyze, document. The repository must be understandable in two minutes by someone who has never talked to you: they read the README, look at a diagram, open a script, and see comments that explain the business question.
+
+
+      ![Structure du dépôt et chemin de publication.](/bootcamp/figs/lab-034.png)
+
+
+      *Repository structure and publishing path.*
+
+
+      ## Guided steps
+
+
+      1. **Organize your files** according to the tree above. One script per step, named with a numeric prefix for the execution order (`01_…`, `02_…`). The report views go in `scripts/advanced/`.
+
+
+      2. **Reread each script**: a header comment (purpose of the script, any warnings, for example \"this script drops and recreates the tables\"), and one comment per query. Remove the trial runs and the debugging `SELECT *`.
+
+
+      3. **Write the README.md** (Markdown) with at least the following sections:
+
+
+      \   ```text
+
+      \   # Data Warehouse et analyse de données avec SQL Server
+
+      \   ## Présentation
+
+      \   Objectif du projet en 3 ou 4 phrases.
+
+      \   ## Architecture
+
+      \   Schéma (image dans docs/) : sources → Bronze → Silver → Gold.
+
+      \   ## Contenu du dépôt
+
+      \   Tableau des dossiers et de leur rôle.
+
+      \   ## Analyses réalisées
+
+      \   EDA (exploration, KPI, magnitude, classement) et analytique avancée
+
+      \   (évolution, cumul, performance, part du tout, segmentation, rapports).
+
+      \   ## Principaux enseignements
+
+      \   3 à 5 phrases tirées de TES résultats.
+
+      \   ## Comment reproduire
+
+      \   Version de SQL Server, ordre d'exécution des scripts.
+
+      \   ## Licence et auteur
+
+      \   ```
+
+
+      4. **Initialize the repository** in the project folder (terminal open in that folder):
+
+
+      \   ```text
+
+      \   git init
+
+      \   git add .
+
+      \   git commit -m \"Projet data warehouse : scripts, documentation et analyses\"
+
+      \   ```
+
+
+      5. **Create an empty repository on GitHub** (without a README, since you already have yours), then link it and push:
+
+
+      \   ```text
+
+      \   git branch -M main
+
+      \   git remote add origin https://github.com/<ton-compte>/sql-data-warehouse-project.git
+
+      \   git push -u origin main
+
+      \   ```
+
+
+      6. Open the repository page in your browser and check that the README is displayed correctly, with its images.
+
+
+      ## Your turn
+
+
+      1. Write a `.gitignore` file that excludes SQL Server backup files (`*.bak`), temporary files and, if you do not want to publish them, the CSVs in `datasets/`.
+
+      2. Write the \"Key insights\" section of the README based on the results of your labs 3.5, 3.6, 4.4 and 4.5 (without making up numbers: copy the ones you got).
+
+      3. Add an image of the Gold layer star schema to `docs/` and reference it in the README.
+
+      4. Make a change (for example fix a comment), then make a second commit with a clear message and push it.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > An image is inserted in a README with `![Schéma en étoile](docs/star_schema.png)`. To check what will go into the next commit, use `git status` before each `git add`.
+
+
+      ## Checkpoint
+
+
+      - `git status` shows \"nothing to commit, working tree clean\" after the push.
+
+      - `git log --oneline` displays at least two commits with explicit messages.
+
+      - On GitHub, the README is displayed as the repository's home page, the schema image is visible, and the `.bak` files do not appear.
+
+      - An outside person can find the execution order of the scripts by reading only the README.
+
+
+      ## Solution
+
+
+      ```text
+
+      # .gitignore (exercice 1)
+
+      *.bak
+
+      *.tmp
+
+      ~$*
+
+      .vs/
+
+      # décommente la ligne suivante si tu ne publies pas les données sources
+
+      # datasets/
+
+      ```
+
+
+      ```text
+
+      ## Principaux enseignements   (exercice 2 – modèle à compléter)
+
+      - L'historique couvre [N] années de ventes, de [première date] à [dernière date].
+
+      - La catégorie [X] représente [Y] % du chiffre d'affaires : forte dépendance.
+
+      - [Z] % des clients sont « New » ; les VIP, peu nombreux, pèsent [W] % du CA.
+
+      - [K] produits ne se sont plus vendus depuis plus d'un an.
+
+      ```
+
+
+      ```text
+
+      # Exercice 4 – second commit
+
+      git status
+
+      git add scripts/advanced/report_customers.sql
+
+      git commit -m \"Rapport clients : précise le commentaire sur l'âge inconnu\"
+
+      git push
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Creating the GitHub repository with a README and then pushing (history conflict: you then have to do a `git pull --rebase` first); publishing large files or database backups; leaving absolute paths from your machine in the `BULK INSERT` scripts without mentioning it in the README; a README without any image or result, which does not make anyone want to go further.
+
+
+      ## Bonus challenge
+
+
+      Add a `docs/results/` folder with three screenshots of telling results (KPI report, part-to-whole, segmentation) and comment on each one in a sentence in the README."
   lessons/sbp4-l4-8/title:
-    h: 3a2d0798ec
-    t: Lab 4.8 – Publishing your work (Git, README)
+    h: "3a2d0798ec"
+    t: "Lab 4.8 – Publishing your work (Git, README)"
   lessons/sbp4-s00/body:
-    h: 955b2d672f
-    t: 'EDA taught you to get to know the data; advanced analytics is about **answering business questions**: are sales growing? Which products are doing better than last year? Which category weighs the most? Who are our best customers? You will combine everything you have seen in the course (dates, CASE, window functions, CTEs, views) and finish with two **reports** in the form of views, ready to be plugged into a visualization tool, and then with publishing your work.
+    h: "955b2d672f"
+    t: "EDA taught you to get to know the data; advanced analytics is about **answering business questions**: are sales growing? Which products are doing better than last year? Which category weighs the most? Who are our best customers? You will combine everything you have seen in the course (dates, CASE, window functions, CTEs, views) and finish with two **reports** in the form of views, ready to be plugged into a visualization tool, and then with publishing your work.
 
 
       | Lab | Analysis | General formula | Key SQL tools |
@@ -108,13 +2259,13 @@ units:
 
       >
 
-      > The `DATETRUNC` function only exists from SQL Server 2022 onward. If you have an older version, replace `DATETRUNC(month, d)` with `DATEFROMPARTS(YEAR(d), MONTH(d), 1)` and `DATETRUNC(year, d)` with `DATEFROMPARTS(YEAR(d), 1, 1)`.'
+      > The `DATETRUNC` function only exists from SQL Server 2022 onward. If you have an older version, replace `DATETRUNC(month, d)` with `DATEFROMPARTS(YEAR(d), MONTH(d), 1)` and `DATETRUNC(year, d)` with `DATEFROMPARTS(YEAR(d), 1, 1)`."
   lessons/sbp4-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sbp4-s09/body:
-    h: e6608b6a3f
-    t: '| ✓ | Item | Lab |
+    h: "e6608b6a3f"
+    t: "| ✓ | Item | Lab |
 
       | --- | --- | --- |
 
@@ -132,28 +2283,243 @@ units:
 
       | ☐ | View `gold.report_products` created and checked | 4.7 |
 
-      | ☐ | Public GitHub repository, complete README, `.gitignore` | 4.8 |'
+      | ☐ | Public GitHub repository, complete README, `.gitignore` | 4.8 |"
   lessons/sbp4-s09/title:
-    h: ec40f23198
-    t: Project 3 completion checklist
+    h: "ec40f23198"
+    t: "Project 3 completion checklist"
   lessons/sbp4-s10/body:
-    h: a9e6ff0f07
-    t: '- The scripts in `scripts/advanced/`, each introduced by the business question it answers.
+    h: "a9e6ff0f07"
+    t: "- The scripts in `scripts/advanced/`, each introduced by the business question it answers.
 
-      - The two report views, presented as a "finished product" usable by a visualization tool (and, if you wish, a small Power BI dashboard built on top of them).
+      - The two report views, presented as a \"finished product\" usable by a visualization tool (and, if you wish, a small Power BI dashboard built on top of them).
 
-      - A "Key insights" section with figures from your own results.
+      - A \"Key insights\" section with figures from your own results.
 
-      - A link to the GitHub repository on your CV and your LinkedIn profile, along with a sentence that sums up the project: building a three-layer data warehouse, then exploratory and advanced analysis in T-SQL.'
+      - A link to the GitHub repository on your CV and your LinkedIn profile, along with a sentence that sums up the project: building a three-layer data warehouse, then exploratory and advanced analysis in T-SQL."
   lessons/sbp4-s10/title:
-    h: 786d3cf888
-    t: What you can put in your portfolio (project 3)
+    h: "786d3cf888"
+    t: "What you can put in your portfolio (project 3)"
   pdf_chapters/0:
-    h: c82cfadda3
-    t: SQL Bootcamp — Project 3 – Advanced Analytics
+    h: "c82cfadda3"
+    t: "SQL Bootcamp — Project 3 – Advanced Analytics"
+  quiz/questions/sbp4-q01/explanation:
+    h: "d8d71d1ff6"
+    t: "The text looks nice but sorts alphabetically by month name. Truncation (`DATETRUNC(month, …)`) returns a real date on the 1st of the month, which sorts correctly: you sort on it and show the label next to it. The year is part of the label, so the years are not mixed."
+  quiz/questions/sbp4-q01/options/0:
+    h: "c6a86d6080"
+    t: "None: the label sorts in chronological order"
+  quiz/questions/sbp4-q01/options/1:
+    h: "05b1503100"
+    t: "The label is text: it sorts alphabetically (`2013-Apr` before `2013-Feb`)"
+  quiz/questions/sbp4-q01/options/2:
+    h: "66ba0c570e"
+    t: "`FORMAT` mixes the years together in the grouping"
+  quiz/questions/sbp4-q01/options/3:
+    h: "44af722216"
+    t: "`FORMAT` always returns the 1st of the month"
+  quiz/questions/sbp4-q01/prompt:
+    h: "a879042fac"
+    t: "You group sales by month with `FORMAT(order_date, 'yyyy-MMM')` and sort on that label. What problem will you hit?"
+  quiz/questions/sbp4-q02/explanation:
+    h: "6ec3982cba"
+    t: "When a window has an `ORDER BY`, its default frame goes from the start of the partition to the current row: you get a running total. It is `SUM(…) OVER ()`, with no `ORDER BY`, that would repeat the grand total on every row."
+  quiz/questions/sbp4-q02/options/0:
+    h: "59d3ed2090"
+    t: "The grand total repeated on every row"
+  quiz/questions/sbp4-q02/options/1:
+    h: "5908530039"
+    t: "The cumulative revenue from the first year up to the row's year"
+  quiz/questions/sbp4-q02/options/2:
+    h: "7f60d3ff26"
+    t: "The previous year's revenue"
+  quiz/questions/sbp4-q02/options/3:
+    h: "8445ffacd1"
+    t: "The average of the years"
+  quiz/questions/sbp4-q02/prompt:
+    h: "cd24b0d1ac"
+    t: "What does `running_total` compute in this query?
+
+
+      ```sql
+
+      SELECT order_year, total_sales,
+
+      \       SUM(total_sales) OVER (ORDER BY order_year) AS running_total
+
+      FROM (SELECT YEAR(order_date) AS order_year, SUM(sales_amount) AS total_sales
+
+      \      FROM gold.fact_sales
+
+      \      WHERE order_date IS NOT NULL
+
+      \      GROUP BY YEAR(order_date)) AS t;
+
+      ```"
+  quiz/questions/sbp4-q03/explanation:
+    h: "45c31ab595"
+    t: "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limits the window to three rows: the current row and the two before it. Without an explicit frame, the average would cover the whole history from the start."
+  quiz/questions/sbp4-q03/prompt:
+    h: "e38484ff0c"
+    t: "For a 3-month moving average (the current month and the two previous ones), you write `AVG(total_sales) OVER (ORDER BY order_month ROWS BETWEEN \\_\\_\\_ PRECEDING AND \\_\\_\\_ ROW)`."
+  quiz/questions/sbp4-q04/explanation:
+    h: "45026a57b7"
+    t: "`LAG` reads the previous row; `PARTITION BY product_name` stops it from fetching another product's row. Without a partition, the \"previous row\" may belong to another product. `LEAD` reads the **next** year, and `AVG … OVER (PARTITION BY …)` gives the product's average, the other comparison reference."
+  quiz/questions/sbp4-q04/options/0:
+    h: "0a77fb744a"
+    t: "`LAG(current_sales) OVER (ORDER BY order_year)`"
+  quiz/questions/sbp4-q04/options/1:
+    h: "668e1ddf4d"
+    t: "`LAG(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`"
+  quiz/questions/sbp4-q04/options/2:
+    h: "d9ee1605ad"
+    t: "`LEAD(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`"
+  quiz/questions/sbp4-q04/options/3:
+    h: "1b9712aeea"
+    t: "`AVG(current_sales) OVER (PARTITION BY product_name)`"
+  quiz/questions/sbp4-q04/prompt:
+    h: "aa7869eee4"
+    t: "In a performance analysis per product and per year, which expression fetches the previous year's sales of the **same** product?"
+  quiz/questions/sbp4-q05/explanation:
+    h: "a835208375"
+    t: "`NULLIF(a, b)` returns `NULL` if `a = b`, otherwise `a`. Dividing by `NULL` gives `NULL`, whereas dividing by 0 makes the query fail. The `* 100.0` forces a decimal computation; rounding is done with `ROUND`."
+  quiz/questions/sbp4-q05/options/0:
+    h: "62a11e468f"
+    t: "To replace `NULL`s with 0"
+  quiz/questions/sbp4-q05/options/1:
+    h: "09fbcb516f"
+    t: "Because `NULLIF(py_sales, 0)` returns `NULL` when `py_sales` is 0: the result becomes `NULL` instead of a division-by-zero error"
+  quiz/questions/sbp4-q05/options/2:
+    h: "a95eece61f"
+    t: "To round the result to one decimal"
+  quiz/questions/sbp4-q05/options/3:
+    h: "b64e1d085f"
+    t: "To ignore products with no sales in the current year"
+  quiz/questions/sbp4-q05/prompt:
+    h: "5606ea4f0f"
+    t: "Why write `(current_sales - py_sales) * 100.0 / NULLIF(py_sales, 0)` for the percentage change?"
+  quiz/questions/sbp4-q06/explanation:
+    h: "ec347540f1"
+    t: "The empty window `OVER ()` covers all rows of the result: it is the overall \"whole\". `PARTITION BY category` makes the category the \"whole\": the shares within one category then add up to 100. With an `ORDER BY`, the window becomes cumulative."
+  quiz/questions/sbp4-q06/extra/right/0:
+    h: "f7525901a5"
+    t: "the grand total of all rows"
+  quiz/questions/sbp4-q06/extra/right/1:
+    h: "311af3d2ce"
+    t: "the total of the row's category"
+  quiz/questions/sbp4-q06/extra/right/2:
+    h: "744ab94524"
+    t: "a running total, not a reference total"
+  quiz/questions/sbp4-q06/options/0:
+    h: "c43ecb6d4a"
+    t: "`SUM(total_sales) OVER ()`"
+  quiz/questions/sbp4-q06/options/1:
+    h: "c1bbab5eaf"
+    t: "`SUM(total_sales) OVER (PARTITION BY category)`"
+  quiz/questions/sbp4-q06/options/2:
+    h: "b95289051a"
+    t: "`SUM(total_sales) OVER (ORDER BY total_sales DESC)`"
+  quiz/questions/sbp4-q06/prompt:
+    h: "7bc10ea5ae"
+    t: "Match each window to the reference total it repeats on every row of a part-to-whole analysis by subcategory."
+  quiz/questions/sbp4-q07/explanation:
+    h: "d42c6b3db9"
+    t: "At least 12 months of history: the customer is not New. Their spending (3,200) does not exceed 5,000: they are not VIP. So they are Regular. The three rules cover every case: New depends only on the seniority."
+  quiz/questions/sbp4-q07/options/0:
+    h: "944b88d060"
+    t: "VIP"
+  quiz/questions/sbp4-q07/options/1:
+    h: "8d4e4ef3ea"
+    t: "Regular"
+  quiz/questions/sbp4-q07/options/2:
+    h: "6403f2b7eb"
+    t: "New"
+  quiz/questions/sbp4-q07/options/3:
+    h: "1ebef5a4e4"
+    t: "None: a rule is missing"
+  quiz/questions/sbp4-q07/prompt:
+    h: "d0b7458dff"
+    t: "According to the project's rules, which segment does a customer get whose purchase history lasts 14 months and who spent 3,200 in total?"
+  quiz/questions/sbp4-q08/explanation:
+    h: "f722c057f3"
+    t: "`GROUP BY` cannot use an alias defined in the same `SELECT`. So you stack CTEs: the first computes the history, the second the segment, and the final query groups on `segment_client`. Also, every non-aggregated column of the `SELECT` must appear in the `GROUP BY`."
+  quiz/questions/sbp4-q08/options/0:
+    h: "318a633ed6"
+    t: "Because `CASE` is not allowed in a `SELECT` that has a `GROUP BY`"
+  quiz/questions/sbp4-q08/options/1:
+    h: "ff2b600728"
+    t: "Because `GROUP BY` is evaluated before the `SELECT`: the alias `segment_client` does not exist yet (and `customer_key` is neither aggregated nor grouped)"
+  quiz/questions/sbp4-q08/options/2:
+    h: "83b807c7e8"
+    t: "Because `COUNT(*)` must target a column"
+  quiz/questions/sbp4-q08/options/3:
+    h: "4e691ebbc7"
+    t: "Because an `ORDER BY` is missing"
+  quiz/questions/sbp4-q08/prompt:
+    h: "7ecb3a9c41"
+    t: "This query fails in SQL Server. Why?
+
+
+      ```sql
+
+      SELECT customer_key,
+
+      \       CASE WHEN lifespan >= 12 AND total_spending > 5000 THEN 'VIP'
+
+      \            WHEN lifespan >= 12 THEN 'Regular'
+
+      \            ELSE 'New'
+
+      \       END AS segment_client,
+
+      \       COUNT(*) AS nb
+
+      FROM customer_spending
+
+      GROUP BY segment_client;
+
+      ```"
+  quiz/questions/sbp4-q09/explanation:
+    h: "8a8f06fa16"
+    t: "One row per customer = attributes + aggregates + segments + KPIs, built in three layers. Since you start from the facts, only customers who bought appear (you would start from the dimension with a `LEFT JOIN` for the others). A view stores nothing: it is recomputed on every query."
+  quiz/questions/sbp4-q09/options/0:
+    h: "9fea2a2484"
+    t: "It holds one row per customer: attributes, aggregates, segments and derived KPIs"
+  quiz/questions/sbp4-q09/options/1:
+    h: "28c6595879"
+    t: "Customers who never ordered do not appear in it, because you start from the fact table"
+  quiz/questions/sbp4-q09/options/2:
+    h: "3b3300d796"
+    t: "It stores a copy of the data, which must be reloaded every night"
+  quiz/questions/sbp4-q09/options/3:
+    h: "206ff29ec2"
+    t: "The plan follows three layers: base query, aggregation at customer level, final `SELECT` with segments and KPIs"
+  quiz/questions/sbp4-q09/prompt:
+    h: "e2d3f25fa8"
+    t: "The view `gold.report_customers` is built in layers of CTEs from `gold.fact_sales`. Which statements are true?"
+  quiz/questions/sbp4-q10/explanation:
+    h: "bbaa3e059b"
+    t: "Sold only once, the product has the same first and last sale: `lifespan` = 0 months. The rule then avoids the division by zero by returning the revenue itself, 1,200, instead of an error or a `NULL`."
+  quiz/questions/sbp4-q10/options/0:
+    h: "28ef3f8f7b"
+    t: "`NULL`"
+  quiz/questions/sbp4-q10/options/1:
+    h: "5259a43159"
+    t: "`0`"
+  quiz/questions/sbp4-q10/options/2:
+    h: "3ff4b999be"
+    t: "`1200`"
+  quiz/questions/sbp4-q10/options/3:
+    h: "9269d983db"
+    t: "A division-by-zero error"
+  quiz/questions/sbp4-q10/prompt:
+    h: "6532247051"
+    t: "In `gold.report_products`, `avg_monthly_revenue` is \"revenue ÷ `lifespan` (or revenue if `lifespan` = 0)\". For a product sold only once, for 1,200, what value do you get?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 2222dae9a0
-    t: 'EDA taught you to get to know the data; advanced analytics is about answering business questions: are sales growing?'
+    h: "2222dae9a0"
+    t: "EDA taught you to get to know the data; advanced analytics is about answering business questions: are sales growing?"
   title:
-    h: 221de3f7bb
-    t: Project 3 – Advanced Analytics
+    h: "221de3f7bb"
+    t: "Project 3 – Advanced Analytics"

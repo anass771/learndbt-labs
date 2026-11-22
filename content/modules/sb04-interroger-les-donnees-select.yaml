@@ -1592,5 +1592,303 @@ lessons:
       8. **Écris la requête qui renvoie la commande la plus ancienne.** Réponse : `SELECT TOP 1 * FROM orders ORDER BY order_date ASC`. Résultat : la commande 1001 du 2021-01-11.
       9. **Dans quel ordre SQL exécute-t-il** `SELECT`**,** `FROM`**,** `WHERE`**,** `ORDER BY` **et** `TOP` **?** Réponse : `FROM`, `WHERE`, `SELECT`, `ORDER BY`, `TOP`.
       10. **Que renvoie** `SELECT DISTINCT country FROM customers WHERE score > 400` **?** Réponse : le `WHERE` garde John (USA), Georg (UK) et Martin (Germany) ; les trois pays sont déjà différents, donc 3 lignes : Germany, UK, USA. Ici `DISTINCT` ne retire rien.
-quiz: null
+quiz:
+  id: "sb04-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb04-q01"
+      type: "multiple"
+      prompt: "Dans cette instruction, lesquels sont des **identifiants** ?
+
+
+        ```sql
+
+        SELECT
+
+        \    first_name,
+
+        \    LOWER(country)
+
+        FROM customers
+
+        WHERE country = 'Italy'
+
+        ```"
+      options:
+        - "`first_name`"
+        - "`customers`"
+        - "`country`"
+        - "`WHERE`"
+        - "`'Italy'`"
+        - "`=`"
+      answer:
+        - 0
+        - 1
+        - 2
+      explanation: "Les identifiants sont les noms des objets de ta base : colonnes (`first_name`, `country`) et tables (`customers`). `WHERE` est un mot-clé du langage, `'Italy'` une valeur (un littéral texte) et `=` un opérateur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q02"
+      type: "single"
+      prompt: "Pourquoi cette requête échoue-t-elle ?
+
+
+        ```sql
+
+        SELECT
+
+        \    first_name,
+
+        \    country,
+
+        FROM customers
+
+        ```"
+      options:
+        - "À cause de la virgule après `country` : SQL attend une autre colonne et tombe sur `FROM`"
+        - "Parce qu'il faut écrire `SELECT *` quand on lit la table `customers`"
+        - "Parce que les colonnes doivent être écrites sur une seule ligne"
+        - "Parce qu'il manque une clause `WHERE`"
+      answer:
+        - 0
+      explanation: "Il faut une virgule **entre** les colonnes, jamais après la dernière. La mise en page sur plusieurs lignes est libre, et `WHERE` est facultatif : seul `SELECT` est obligatoire."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q03"
+      type: "single"
+      prompt: "Que se passe-t-il avec `SELECT * FROM customers WHERE country = Germany` ?"
+      options:
+        - "Une erreur : sans apostrophes, SQL croit que `Germany` est un nom de colonne"
+        - "La requête renvoie Maria et Martin, les apostrophes sont facultatives"
+        - "La requête renvoie zéro ligne, sans erreur"
+        - "La requête renvoie tous les clients, car la condition est ignorée"
+      answer:
+        - 0
+      explanation: "Une valeur texte s'écrit entre apostrophes simples : `country = 'Germany'`. Seuls les nombres s'écrivent tels quels (`score != 0`). Sans apostrophes, SQL cherche une colonne `Germany`, qui n'existe pas."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q04"
+      type: "single"
+      prompt: "Que renvoie cette requête sur la table `customers` ?
+
+
+        ```sql
+
+        SELECT first_name
+
+        FROM customers
+
+        WHERE score > 500
+
+        ```"
+      options:
+        - "John et Georg"
+        - "John, Georg et Martin"
+        - "Maria et Peter"
+        - "John seulement"
+      answer:
+        - 0
+      explanation: "Seuls John (900) et Georg (750) ont un score **strictement** supérieur à 500. Martin a exactement 500 : `500 > 500` est faux, sa ligne est retirée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q05"
+      type: "single"
+      prompt: "Quel client apparaît en **première** ligne ?
+
+
+        ```sql
+
+        SELECT *
+
+        FROM customers
+
+        ORDER BY country ASC, score DESC
+
+        ```"
+      options:
+        - "Martin (Germany, 500)"
+        - "Maria (Germany, 350)"
+        - "John (USA, 900)"
+        - "Georg (UK, 750)"
+      answer:
+        - 0
+      explanation: "Le pays est prioritaire : Germany vient en premier dans l'ordre alphabétique. Dans ce groupe, le score décroissant place Martin (500) devant Maria (350). Le 900 de John n'est comparé qu'aux autres clients des USA, il n'arrive donc pas en tête."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q06"
+      type: "single"
+      prompt: "Pourquoi cette requête provoque-t-elle une erreur ?
+
+
+        ```sql
+
+        SELECT
+
+        \    country,
+
+        \    first_name,
+
+        \    SUM(score) AS total_score
+
+        FROM customers
+
+        GROUP BY country
+
+        ```"
+      options:
+        - "`first_name` n'est ni agrégée ni dans le `GROUP BY` : SQL ne sait pas quel prénom afficher pour chaque pays"
+        - "On ne peut pas donner d'alias à un `SUM`"
+        - "`GROUP BY` doit être écrit avant `FROM`"
+        - "Une requête avec `GROUP BY` ne peut contenir qu'une seule colonne dans le `SELECT`"
+      answer:
+        - 0
+      explanation: "Règle d'or : chaque colonne du `SELECT` est soit agrégée, soit dans le `GROUP BY`. Pour la ligne Germany, SQL devrait choisir entre Maria et Martin. On peut retirer `first_name`, ou l'ajouter au `GROUP BY` (on obtient alors 5 lignes)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q07"
+      type: "single"
+      prompt: "Combien de lignes renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT
+
+        \    country,
+
+        \    first_name,
+
+        \    SUM(score) AS total_score
+
+        FROM customers
+
+        GROUP BY country, first_name
+
+        ```"
+      options:
+        - "5"
+        - "3"
+        - "2"
+        - "1"
+      answer:
+        - 0
+      explanation: "Le résultat a une ligne par **combinaison** distincte des colonnes du `GROUP BY`. Il y a cinq combinaisons pays + prénom différentes : plus rien n'est fusionné. Avec `GROUP BY country` seul, on aurait eu 3 lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q08"
+      type: "matching"
+      prompt: "Plusieurs éléments d'une requête réduisent le résultat. Associe chacun à sa façon de filtrer."
+      options:
+        - "`WHERE`"
+        - "`HAVING`"
+        - "`DISTINCT`"
+        - "`TOP` / `LIMIT`"
+        - "La liste du `SELECT`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+      extra:
+        right:
+          - "Garde les lignes d'origine qui remplissent une condition, avant l'agrégation"
+          - "Garde les groupes dont l'agrégat remplit une condition"
+          - "Retire les doublons"
+          - "Coupe après un nombre de lignes, sans condition"
+          - "Garde seulement certaines colonnes"
+      explanation: "`WHERE` filtre les lignes avant tout calcul, `HAVING` filtre les groupes après le `GROUP BY`, `DISTINCT` supprime les répétitions, `TOP` (ou `LIMIT`) s'appuie seulement sur la position des lignes, et le `SELECT` filtre les colonnes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q09"
+      type: "single"
+      prompt: "Que renvoie cette requête ?
+
+
+        ```sql
+
+        SELECT
+
+        \    country,
+
+        \    SUM(score) AS total_score
+
+        FROM customers
+
+        WHERE score > 400
+
+        GROUP BY country
+
+        HAVING SUM(score) > 800
+
+        ```"
+      options:
+        - "Une ligne : USA 900"
+        - "Deux lignes : Germany 850 et USA 900"
+        - "Trois lignes : Germany 500, UK 750, USA 900"
+        - "Aucune ligne"
+      answer:
+        - 0
+      explanation: "Le `WHERE` retire d'abord Maria (350) et Peter (0). Les totaux deviennent Germany 500, UK 750, USA 900 ; le `HAVING` ne garde que USA. Le piège « Germany 850 » serait le résultat sans le `WHERE` : ici, le score de Maria a été écarté avant le calcul."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q10"
+      type: "ordering"
+      prompt: "Remets les clauses dans l'ordre où SQL les **exécute**."
+      options:
+        - "`SELECT DISTINCT`"
+        - "`GROUP BY`"
+        - "`TOP`"
+        - "`FROM`"
+        - "`ORDER BY`"
+        - "`WHERE`"
+        - "`HAVING`"
+      answer:
+        - 3
+        - 5
+        - 1
+        - 6
+        - 0
+        - 4
+        - 2
+      explanation: "Exécution : `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT DISTINCT`, `ORDER BY`, `TOP`. `SELECT` est écrit en premier mais traité en cinquième position, et `TOP` est appliqué en tout dernier, sur le résultat déjà trié."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q11"
+      type: "fill"
+      prompt: "Pour ne garder que les pays dont le score moyen dépasse 430, on complète : `SELECT country, AVG(score) AS avg_score FROM customers GROUP BY country \\_\\_\\_ AVG(score) > 430`."
+      answer: []
+      extra:
+        blanks:
+          - - "HAVING"
+            - "having"
+      explanation: "La condition porte sur un résultat calculé par groupe, donc `HAVING`, écrit juste après le `GROUP BY`. `WHERE` ne peut pas contenir d'agrégat, et il devrait de toute façon venir avant le `GROUP BY`. On répète `AVG(score)` plutôt que l'alias, car `HAVING` s'exécute avant `SELECT`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb04-q12"
+      type: "single"
+      prompt: "Une collègue veut les deux clients aux meilleurs scores et écrit `SELECT TOP 2 * FROM customers` (en DuckDB : `SELECT * FROM customers LIMIT 2`). Qu'en penses-tu ?"
+      options:
+        - "C'est faux : sans `ORDER BY score DESC`, on obtient les deux premières lignes venues, pas les meilleures"
+        - "C'est juste : `TOP` choisit toujours les plus grandes valeurs"
+        - "C'est juste : `TOP` trie automatiquement selon la clé primaire, puis garde les meilleurs scores"
+        - "C'est faux : il faudrait `WHERE TOP = 2`"
+      answer:
+        - 0
+      explanation: "`TOP` n'évalue aucune condition : il coupe le résultat à une position donnée. Pour un « Top N », il faut d'abord trier (`ORDER BY score DESC`), puis couper ; c'est possible parce que `TOP` est exécuté après `ORDER BY`."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

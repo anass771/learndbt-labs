@@ -1,80 +1,1693 @@
 # Translation of sbp3 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sbp3
-from: fr
-to: en
+doc: "sbp3"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: e90e2e2fd2
-    t: Lab 3.1 – Dimensions or measures? (classification exercise)
+    h: "e90e2e2fd2"
+    t: "Lab 3.1 – Dimensions or measures? (classification exercise)"
   intro/objectives/1:
-    h: 8c6b77f4fe
-    t: Lab 3.2 – Exploring the database (INFORMATION_SCHEMA)
+    h: "8c6b77f4fe"
+    t: "Lab 3.2 – Exploring the database (INFORMATION_SCHEMA)"
   intro/objectives/2:
-    h: 1a9811af0e
-    t: Lab 3.3 – Exploring the dimensions
+    h: "1a9811af0e"
+    t: "Lab 3.3 – Exploring the dimensions"
   intro/objectives/3:
-    h: cb8c5e2ecf
-    t: Lab 3.4 – Exploring the dates
+    h: "cb8c5e2ecf"
+    t: "Lab 3.4 – Exploring the dates"
   intro/objectives/4:
-    h: 97a54dd65a
-    t: Lab 3.5 – Exploring the measures and building the KPI report (UNION ALL)
+    h: "97a54dd65a"
+    t: "Lab 3.5 – Exploring the measures and building the KPI report (UNION ALL)"
   intro/objectives/5:
-    h: 0bfe0dbafe
-    t: Lab 3.6 – Magnitude analysis
+    h: "0bfe0dbafe"
+    t: "Lab 3.6 – Magnitude analysis"
   intro/objectives/6:
-    h: a07a16d761
-    t: Lab 3.7 – Ranking analysis (TOP and window functions)
+    h: "a07a16d761"
+    t: "Lab 3.7 – Ranking analysis (TOP and window functions)"
   intro/objectives/7:
-    h: b4521eac5c
-    t: Project 2 completion checklist
+    h: "b4521eac5c"
+    t: "Project 2 completion checklist"
   lessons/sbp3-l3-1/body:
-    h: 8abc3353aa
-    t: "> [!OBJECTIVES|Objective]\n>\n> Be able to tell, for any column, whether it is a **dimension** (you group or filter by it) or a **measure** (you aggregate it), because every analysis in this project relies on this pair.\n\n**Estimated time:** 20 minutes. **Prerequisites:** project 1 completed (Gold views available); review the aggregate functions and `GROUP BY` (course basics) and chapter 16 (CASE).\n\n## Context\n\nAlmost any analysis question can be rephrased as \"**a measure, broken down by a dimension**\": revenue *by country*, number of customers *by gender*, quantity sold *by month*. Before writing a single query, you therefore need to identify both ingredients. The test is simple: is the column **numeric**, and does it **make sense to add it up or average it**? If both answers are yes, it is a measure. In every other case, it is a dimension.\n\nThe classic trap: a column can be numeric without being a measure. A customer ID is a number, but adding up IDs makes no sense. A birth date is not a measure, but the age you **calculate** from it can become one (average age) or turn back into a dimension (age group).\n\n![Le test de classement d'une colonne.](/bootcamp/figs/lab-021.png)\n\n*The test for classifying a column.*\n\n## Guided steps\n\n1. Open SSMS, connect to your `DataWarehouse` database and open a new query window.\n\n2. Display a few rows of each view to have the columns in front of you:\n\n   ```sql\n   -- Aperçu des trois vues Gold\n   SELECT TOP 5 * FROM gold.dim_customers;\n   SELECT TOP 5 * FROM gold.dim_products;\n   SELECT TOP 5 * FROM gold.fact_sales;\n   ```\n\n3. On a sheet of paper (or in a SQL comment), make a three-column table: *column*, *dimension or measure*, *why*.\n\n4. Test your intuition on an easy case: a measure aggregates naturally, a dimension is used in `GROUP BY`.\n\n   ```sql\n   -- sales_amount est une mesure : la somme a un sens\n   SELECT SUM(sales_amount) AS total_ventes\n   FROM gold.fact_sales;\n   -- country est une dimension : on découpe par elle\n   SELECT country, COUNT(*) AS nb_clients\n   FROM gold.dim_customers\n   GROUP BY country;\n   ```\n\n5. Look at the case of a calculated column: age, derived from `birthdate`.\n\n   ```sql\n   -- L'âge comme mesure (moyenne) ...\n   SELECT AVG(DATEDIFF(year, birthdate, GETDATE())) AS age_moyen\n   FROM gold.dim_customers;\n   -- ... ou comme dimension (tranche d'âge)\n   SELECT\n       CASE WHEN DATEDIFF(year, birthdate, GETDATE()) < 40 THEN 'Moins de 40 ans'\n            ELSE '40 ans et plus' END AS tranche_age,\n       COUNT(*) AS nb_clients\n   FROM gold.dim_customers\n   GROUP BY CASE WHEN DATEDIFF(year, birthdate, GETDATE()) < 40 THEN 'Moins de 40 ans'\n                 ELSE '40 ans et plus' END;\n   ```\n\n## Your turn\n\n1. **Classification.** Classify each of the following columns as a dimension or a measure and justify it in one sentence: `customer_key`, `first_name`, `country`, `gender`, `birthdate`, `product_name`, `category`, `cost`, `product_line`, `order_date`, `sales_amount`, `quantity`, `price`, `order_number`.\n2. **Framing questions.** For each of the following business questions, name the measure and the dimension: (a) \"How many customers do we have in each country?\" (b) \"What is the revenue by product category?\" (c) \"How many items were sold each year?\"\n3. **The price trap.** `price` is numeric. Write a query that calculates the average price, then explain why `SUM(price)` does not really make business sense whereas `SUM(sales_amount)` does.\n4. **A derived measure.** From the fact table, write a query that counts the number of distinct orders. Which column plays the role of the measure here, even though it is not numeric?\n\n> [!NOTE|Hint]\n>\n> `COUNT` turns any column (even text) into a measure: you count occurrences. Think of `COUNT(DISTINCT …)` for orders, because an order can contain several rows (several products).\n\n## Checkpoint\n\n- You have classified the 14 columns: only `cost`, `sales_amount`, `quantity` and `price` are \"native\" measures; all the others (keys, names, country, dates, order number) are dimensions.\n- The query `SELECT SUM(sales_amount) FROM gold.fact_sales;` returns **a single row and a single column**, not NULL.\n- The query grouping by country returns as many rows as there are distinct countries (plus possibly an `n/a` row if some customers have no country).\n\n## Solution\n\n```sql\n/* Exercice 1 – classement\n   customer_key   : dimension (identifiant ; l'additionner n'a pas de sens)\n   first_name     : dimension (texte)\n   country        : dimension (on regroupe par pays)\n   gender         : dimension\n   birthdate      : dimension (date) ; l'âge calculé peut devenir une mesure\n   product_name   : dimension\n   category       : dimension\n   cost           : MESURE (coût moyen, coût total d'un stock)\n   product_line   : dimension\n   order_date     : dimension (on regroupe par année, mois...)\n   sales_amount   : MESURE (chiffre d'affaires)\n   quantity       : MESURE (articles vendus)\n   price          : MESURE (surtout en moyenne)\n   order_number   : dimension (mais COUNT(DISTINCT) en fait une mesure)\n   Exercice 2\n   (a) mesure : nombre de clients (COUNT)   dimension : country\n   (b) mesure : SUM(sales_amount)            dimension : category\n   (c) mesure : SUM(quantity)                dimension : année de order_date\n*/\n-- Exercice 3 – prix moyen\nSELECT AVG(price) AS prix_moyen\nFROM gold.fact_sales;\n-- Additionner des prix unitaires ne donne ni un CA ni une quantité :\n-- le résultat dépend du nombre de lignes et ne veut rien dire.\n-- sales_amount = quantity * price est déjà un montant : sa somme est le CA.\n-- Exercice 4 – nombre de commandes\nSELECT COUNT(DISTINCT order_number) AS nb_commandes\nFROM gold.fact_sales;\n-- order_number est une dimension (texte) ; COUNT(DISTINCT) en tire une mesure.\n```\n\n> [!NOTE|Common mistakes]\n>\n> Classifying an ID as a measure because it is numeric; forgetting that a date is a dimension (you break it down into years or months); counting orders with `COUNT(order_number)` instead of `COUNT(DISTINCT order_number)`, which counts order lines rather than orders.\n\n## Bonus challenge\n\nWrite a single query that displays, for each gender, the number of customers and their average age. How many measures and dimensions does it contain?"
+    h: "8abc3353aa"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Be able to tell, for any column, whether it is a **dimension** (you group or filter by it) or a **measure** (you aggregate it), because every analysis in this project relies on this pair.
+
+
+      **Estimated time:** 20 minutes. **Prerequisites:** project 1 completed (Gold views available); review the aggregate functions and `GROUP BY` (course basics) and chapter 16 (CASE).
+
+
+      ## Context
+
+
+      Almost any analysis question can be rephrased as \"**a measure, broken down by a dimension**\": revenue *by country*, number of customers *by gender*, quantity sold *by month*. Before writing a single query, you therefore need to identify both ingredients. The test is simple: is the column **numeric**, and does it **make sense to add it up or average it**? If both answers are yes, it is a measure. In every other case, it is a dimension.
+
+
+      The classic trap: a column can be numeric without being a measure. A customer ID is a number, but adding up IDs makes no sense. A birth date is not a measure, but the age you **calculate** from it can become one (average age) or turn back into a dimension (age group).
+
+
+      ![Le test de classement d'une colonne.](/bootcamp/figs/lab-021.png)
+
+
+      *The test for classifying a column.*
+
+
+      ## Guided steps
+
+
+      1. Open SSMS, connect to your `DataWarehouse` database and open a new query window.
+
+
+      2. Display a few rows of each view to have the columns in front of you:
+
+
+      \   ```sql
+
+      \   -- Aperçu des trois vues Gold
+
+      \   SELECT TOP 5 * FROM gold.dim_customers;
+
+      \   SELECT TOP 5 * FROM gold.dim_products;
+
+      \   SELECT TOP 5 * FROM gold.fact_sales;
+
+      \   ```
+
+
+      3. On a sheet of paper (or in a SQL comment), make a three-column table: *column*, *dimension or measure*, *why*.
+
+
+      4. Test your intuition on an easy case: a measure aggregates naturally, a dimension is used in `GROUP BY`.
+
+
+      \   ```sql
+
+      \   -- sales_amount est une mesure : la somme a un sens
+
+      \   SELECT SUM(sales_amount) AS total_ventes
+
+      \   FROM gold.fact_sales;
+
+      \   -- country est une dimension : on découpe par elle
+
+      \   SELECT country, COUNT(*) AS nb_clients
+
+      \   FROM gold.dim_customers
+
+      \   GROUP BY country;
+
+      \   ```
+
+
+      5. Look at the case of a calculated column: age, derived from `birthdate`.
+
+
+      \   ```sql
+
+      \   -- L'âge comme mesure (moyenne) ...
+
+      \   SELECT AVG(DATEDIFF(year, birthdate, GETDATE())) AS age_moyen
+
+      \   FROM gold.dim_customers;
+
+      \   -- ... ou comme dimension (tranche d'âge)
+
+      \   SELECT
+
+      \       CASE WHEN DATEDIFF(year, birthdate, GETDATE()) < 40 THEN 'Moins de 40 ans'
+
+      \            ELSE '40 ans et plus' END AS tranche_age,
+
+      \       COUNT(*) AS nb_clients
+
+      \   FROM gold.dim_customers
+
+      \   GROUP BY CASE WHEN DATEDIFF(year, birthdate, GETDATE()) < 40 THEN 'Moins de 40 ans'
+
+      \                 ELSE '40 ans et plus' END;
+
+      \   ```
+
+
+      ## Your turn
+
+
+      1. **Classification.** Classify each of the following columns as a dimension or a measure and justify it in one sentence: `customer_key`, `first_name`, `country`, `gender`, `birthdate`, `product_name`, `category`, `cost`, `product_line`, `order_date`, `sales_amount`, `quantity`, `price`, `order_number`.
+
+      2. **Framing questions.** For each of the following business questions, name the measure and the dimension: (a) \"How many customers do we have in each country?\" (b) \"What is the revenue by product category?\" (c) \"How many items were sold each year?\"
+
+      3. **The price trap.** `price` is numeric. Write a query that calculates the average price, then explain why `SUM(price)` does not really make business sense whereas `SUM(sales_amount)` does.
+
+      4. **A derived measure.** From the fact table, write a query that counts the number of distinct orders. Which column plays the role of the measure here, even though it is not numeric?
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > `COUNT` turns any column (even text) into a measure: you count occurrences. Think of `COUNT(DISTINCT …)` for orders, because an order can contain several rows (several products).
+
+
+      ## Checkpoint
+
+
+      - You have classified the 14 columns: only `cost`, `sales_amount`, `quantity` and `price` are \"native\" measures; all the others (keys, names, country, dates, order number) are dimensions.
+
+      - The query `SELECT SUM(sales_amount) FROM gold.fact_sales;` returns **a single row and a single column**, not NULL.
+
+      - The query grouping by country returns as many rows as there are distinct countries (plus possibly an `n/a` row if some customers have no country).
+
+
+      ## Solution
+
+
+      ```sql
+
+      /* Exercice 1 – classement
+
+      \   customer_key   : dimension (identifiant ; l'additionner n'a pas de sens)
+
+      \   first_name     : dimension (texte)
+
+      \   country        : dimension (on regroupe par pays)
+
+      \   gender         : dimension
+
+      \   birthdate      : dimension (date) ; l'âge calculé peut devenir une mesure
+
+      \   product_name   : dimension
+
+      \   category       : dimension
+
+      \   cost           : MESURE (coût moyen, coût total d'un stock)
+
+      \   product_line   : dimension
+
+      \   order_date     : dimension (on regroupe par année, mois...)
+
+      \   sales_amount   : MESURE (chiffre d'affaires)
+
+      \   quantity       : MESURE (articles vendus)
+
+      \   price          : MESURE (surtout en moyenne)
+
+      \   order_number   : dimension (mais COUNT(DISTINCT) en fait une mesure)
+
+      \   Exercice 2
+
+      \   (a) mesure : nombre de clients (COUNT)   dimension : country
+
+      \   (b) mesure : SUM(sales_amount)            dimension : category
+
+      \   (c) mesure : SUM(quantity)                dimension : année de order_date
+
+      */
+
+      -- Exercice 3 – prix moyen
+
+      SELECT AVG(price) AS prix_moyen
+
+      FROM gold.fact_sales;
+
+      -- Additionner des prix unitaires ne donne ni un CA ni une quantité :
+
+      -- le résultat dépend du nombre de lignes et ne veut rien dire.
+
+      -- sales_amount = quantity * price est déjà un montant : sa somme est le CA.
+
+      -- Exercice 4 – nombre de commandes
+
+      SELECT COUNT(DISTINCT order_number) AS nb_commandes
+
+      FROM gold.fact_sales;
+
+      -- order_number est une dimension (texte) ; COUNT(DISTINCT) en tire une mesure.
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Classifying an ID as a measure because it is numeric; forgetting that a date is a dimension (you break it down into years or months); counting orders with `COUNT(order_number)` instead of `COUNT(DISTINCT order_number)`, which counts order lines rather than orders.
+
+
+      ## Bonus challenge
+
+
+      Write a single query that displays, for each gender, the number of customers and their average age. How many measures and dimensions does it contain?"
   lessons/sbp3-l3-1/title:
-    h: e90e2e2fd2
-    t: Lab 3.1 – Dimensions or measures? (classification exercise)
+    h: "e90e2e2fd2"
+    t: "Lab 3.1 – Dimensions or measures? (classification exercise)"
   lessons/sbp3-l3-2/body:
-    h: 63f7cfcf02
-    t: "> [!OBJECTIVES|Objective]\n>\n> Take an inventory of the database with the `INFORMATION_SCHEMA` system views: which schemas, which tables and views, which columns and which types.\n\n**Estimated time:** 20 minutes. **Prerequisites:** lab 3.1; chapter 7 (`WHERE`, `LIKE`, `IN` filters) and chapter 25 (views).\n\n## Context\n\nWhen you arrive at a database you do not know (which is the case for anyone who will take over your work), the first reflex is to ask the server itself what it contains. For this, SQL Server exposes a special schema, `INFORMATION_SCHEMA`, which contains **metadata views**: \"tables that describe tables\". They are standardized (you find them in the same form in other DBMSs), and you query them with an ordinary `SELECT`.\n\nThe two most useful views are `INFORMATION_SCHEMA.TABLES` (one row per table or view, with its schema and type) and `INFORMATION_SCHEMA.COLUMNS` (one row per column, with its position, type, length and nullability).\n\n![Les deux vues de métadonnées utilisées dans ce lab.](/bootcamp/figs/lab-022.png)\n\n*The two metadata views used in this lab.*\n\n## Guided steps\n\n1. List all the objects in the database:\n\n   ```sql\n   -- Tous les objets (tables et vues), triés par schéma\n   SELECT TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE\n   FROM INFORMATION_SCHEMA.TABLES\n   ORDER BY TABLE_SCHEMA, TABLE_NAME;\n   ```\n\n   You should find the tables of the `bronze` and `silver` schemas (type `BASE TABLE`) and the three views of the `gold` schema (type `VIEW`).\n\n2. Narrow it down to the Gold layer, the only one analysts use:\n\n   ```sql\n   SELECT TABLE_NAME, TABLE_TYPE\n   FROM INFORMATION_SCHEMA.TABLES\n   WHERE TABLE_SCHEMA = 'gold';\n   ```\n\n3. Display the detailed structure of a view:\n\n   ```sql\n   -- Colonnes de la dimension clients, dans l'ordre de la vue\n   SELECT\n       ORDINAL_POSITION,\n       COLUMN_NAME,\n       DATA_TYPE,\n       CHARACTER_MAXIMUM_LENGTH,\n       IS_NULLABLE\n   FROM INFORMATION_SCHEMA.COLUMNS\n   WHERE TABLE_SCHEMA = 'gold'\n     AND TABLE_NAME   = 'dim_customers'\n   ORDER BY ORDINAL_POSITION;\n   ```\n\n4. Write down in your script, as a comment, the exact list of columns of each view: it is the reference for all the following labs.\n\n## Your turn\n\n1. Count the number of objects per schema and per type (one row per schema/type pair).\n2. Display, for each of the three Gold views, its number of columns.\n3. List all the date columns (`date`, `datetime`, `datetime2`) in the Gold layer, with the view they belong to.\n4. Find all the columns of the Gold layer whose name ends with `_key`. What do they tell you about the links between the views?\n5. List the numeric columns (`int`, `decimal`, `float`…) of `gold.fact_sales` and compare the list with your classification from lab 3.1.\n\n> [!NOTE|Hint]\n>\n> For exercise 4, use `LIKE '%\\_key' ESCAPE '\\'`: in `LIKE`, the `_` character means \"any single character\", so you have to escape it if you want an actual underscore.\n\n## Checkpoint\n\n- The filter on `TABLE_SCHEMA = 'gold'` returns exactly **3 rows**, all of type `VIEW`.\n- The `fact_sales` view has **9 columns** (`order_number`, `product_key`, `customer_key`, three dates, `sales_amount`, `quantity`, `price`).\n- The `*_key` columns appear both in a dimension and in the fact table: `customer_key` in `dim_customers` and `fact_sales`, `product_key` in `dim_products` and `fact_sales`.\n\n## Solution\n\n```sql\n-- Exercice 1 – objets par schéma et par type\nSELECT TABLE_SCHEMA, TABLE_TYPE, COUNT(*) AS nb_objets\nFROM INFORMATION_SCHEMA.TABLES\nGROUP BY TABLE_SCHEMA, TABLE_TYPE\nORDER BY TABLE_SCHEMA;\n-- Exercice 2 – nombre de colonnes par vue Gold\nSELECT TABLE_NAME, COUNT(*) AS nb_colonnes\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'gold'\nGROUP BY TABLE_NAME;\n-- Exercice 3 – colonnes de type date dans Gold\nSELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'gold'\n  AND DATA_TYPE IN ('date', 'datetime', 'datetime2', 'smalldatetime')\nORDER BY TABLE_NAME, ORDINAL_POSITION;\n-- Exercice 4 – colonnes clés de substitution\nSELECT TABLE_NAME, COLUMN_NAME\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'gold'\n  AND COLUMN_NAME LIKE '%\\_key' ESCAPE '\\'\nORDER BY COLUMN_NAME, TABLE_NAME;\n-- Chaque clé apparaît dans une dimension ET dans fact_sales :\n-- ce sont les colonnes de jointure du schéma en étoile.\n-- Exercice 5 – colonnes numériques de la table des faits\nSELECT COLUMN_NAME, DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'gold'\n  AND TABLE_NAME   = 'fact_sales'\n  AND DATA_TYPE IN ('int', 'bigint', 'smallint', 'tinyint',\n                    'decimal', 'numeric', 'float', 'real', 'money')\nORDER BY ORDINAL_POSITION;\n-- On y trouve les mesures (sales_amount, quantity, price)\n-- mais aussi les clés (product_key, customer_key) : numérique ≠ mesure.\n```\n\n> [!NOTE|Common mistakes]\n>\n> Forgetting the filter on `TABLE_SCHEMA` and confusing a Silver table with a Gold view of the same name; writing `'Gold'` instead of `'gold'` (harmless with the default collation, but best avoided); using `LIKE '%_key'` without escaping the underscore, which also brings back columns such as `monkey`.\n\n## Bonus challenge\n\nWrite a query that produces, for each Gold view, one row with the list of its columns separated by commas, in order (function `STRING_AGG(...) WITHIN GROUP (ORDER BY ORDINAL_POSITION)`). It is an automatic mini data catalog."
+    h: "63f7cfcf02"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Take an inventory of the database with the `INFORMATION_SCHEMA` system views: which schemas, which tables and views, which columns and which types.
+
+
+      **Estimated time:** 20 minutes. **Prerequisites:** lab 3.1; chapter 7 (`WHERE`, `LIKE`, `IN` filters) and chapter 25 (views).
+
+
+      ## Context
+
+
+      When you arrive at a database you do not know (which is the case for anyone who will take over your work), the first reflex is to ask the server itself what it contains. For this, SQL Server exposes a special schema, `INFORMATION_SCHEMA`, which contains **metadata views**: \"tables that describe tables\". They are standardized (you find them in the same form in other DBMSs), and you query them with an ordinary `SELECT`.
+
+
+      The two most useful views are `INFORMATION_SCHEMA.TABLES` (one row per table or view, with its schema and type) and `INFORMATION_SCHEMA.COLUMNS` (one row per column, with its position, type, length and nullability).
+
+
+      ![Les deux vues de métadonnées utilisées dans ce lab.](/bootcamp/figs/lab-022.png)
+
+
+      *The two metadata views used in this lab.*
+
+
+      ## Guided steps
+
+
+      1. List all the objects in the database:
+
+
+      \   ```sql
+
+      \   -- Tous les objets (tables et vues), triés par schéma
+
+      \   SELECT TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE
+
+      \   FROM INFORMATION_SCHEMA.TABLES
+
+      \   ORDER BY TABLE_SCHEMA, TABLE_NAME;
+
+      \   ```
+
+
+      \   You should find the tables of the `bronze` and `silver` schemas (type `BASE TABLE`) and the three views of the `gold` schema (type `VIEW`).
+
+
+      2. Narrow it down to the Gold layer, the only one analysts use:
+
+
+      \   ```sql
+
+      \   SELECT TABLE_NAME, TABLE_TYPE
+
+      \   FROM INFORMATION_SCHEMA.TABLES
+
+      \   WHERE TABLE_SCHEMA = 'gold';
+
+      \   ```
+
+
+      3. Display the detailed structure of a view:
+
+
+      \   ```sql
+
+      \   -- Colonnes de la dimension clients, dans l'ordre de la vue
+
+      \   SELECT
+
+      \       ORDINAL_POSITION,
+
+      \       COLUMN_NAME,
+
+      \       DATA_TYPE,
+
+      \       CHARACTER_MAXIMUM_LENGTH,
+
+      \       IS_NULLABLE
+
+      \   FROM INFORMATION_SCHEMA.COLUMNS
+
+      \   WHERE TABLE_SCHEMA = 'gold'
+
+      \     AND TABLE_NAME   = 'dim_customers'
+
+      \   ORDER BY ORDINAL_POSITION;
+
+      \   ```
+
+
+      4. Write down in your script, as a comment, the exact list of columns of each view: it is the reference for all the following labs.
+
+
+      ## Your turn
+
+
+      1. Count the number of objects per schema and per type (one row per schema/type pair).
+
+      2. Display, for each of the three Gold views, its number of columns.
+
+      3. List all the date columns (`date`, `datetime`, `datetime2`) in the Gold layer, with the view they belong to.
+
+      4. Find all the columns of the Gold layer whose name ends with `_key`. What do they tell you about the links between the views?
+
+      5. List the numeric columns (`int`, `decimal`, `float`…) of `gold.fact_sales` and compare the list with your classification from lab 3.1.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 4, use `LIKE '%\\_key' ESCAPE '\\'`: in `LIKE`, the `_` character means \"any single character\", so you have to escape it if you want an actual underscore.
+
+
+      ## Checkpoint
+
+
+      - The filter on `TABLE_SCHEMA = 'gold'` returns exactly **3 rows**, all of type `VIEW`.
+
+      - The `fact_sales` view has **9 columns** (`order_number`, `product_key`, `customer_key`, three dates, `sales_amount`, `quantity`, `price`).
+
+      - The `*_key` columns appear both in a dimension and in the fact table: `customer_key` in `dim_customers` and `fact_sales`, `product_key` in `dim_products` and `fact_sales`.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – objets par schéma et par type
+
+      SELECT TABLE_SCHEMA, TABLE_TYPE, COUNT(*) AS nb_objets
+
+      FROM INFORMATION_SCHEMA.TABLES
+
+      GROUP BY TABLE_SCHEMA, TABLE_TYPE
+
+      ORDER BY TABLE_SCHEMA;
+
+      -- Exercice 2 – nombre de colonnes par vue Gold
+
+      SELECT TABLE_NAME, COUNT(*) AS nb_colonnes
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      WHERE TABLE_SCHEMA = 'gold'
+
+      GROUP BY TABLE_NAME;
+
+      -- Exercice 3 – colonnes de type date dans Gold
+
+      SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      WHERE TABLE_SCHEMA = 'gold'
+
+      \  AND DATA_TYPE IN ('date', 'datetime', 'datetime2', 'smalldatetime')
+
+      ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+      -- Exercice 4 – colonnes clés de substitution
+
+      SELECT TABLE_NAME, COLUMN_NAME
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      WHERE TABLE_SCHEMA = 'gold'
+
+      \  AND COLUMN_NAME LIKE '%\\_key' ESCAPE '\\'
+
+      ORDER BY COLUMN_NAME, TABLE_NAME;
+
+      -- Chaque clé apparaît dans une dimension ET dans fact_sales :
+
+      -- ce sont les colonnes de jointure du schéma en étoile.
+
+      -- Exercice 5 – colonnes numériques de la table des faits
+
+      SELECT COLUMN_NAME, DATA_TYPE
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      WHERE TABLE_SCHEMA = 'gold'
+
+      \  AND TABLE_NAME   = 'fact_sales'
+
+      \  AND DATA_TYPE IN ('int', 'bigint', 'smallint', 'tinyint',
+
+      \                    'decimal', 'numeric', 'float', 'real', 'money')
+
+      ORDER BY ORDINAL_POSITION;
+
+      -- On y trouve les mesures (sales_amount, quantity, price)
+
+      -- mais aussi les clés (product_key, customer_key) : numérique ≠ mesure.
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Forgetting the filter on `TABLE_SCHEMA` and confusing a Silver table with a Gold view of the same name; writing `'Gold'` instead of `'gold'` (harmless with the default collation, but best avoided); using `LIKE '%_key'` without escaping the underscore, which also brings back columns such as `monkey`.
+
+
+      ## Bonus challenge
+
+
+      Write a query that produces, for each Gold view, one row with the list of its columns separated by commas, in order (function `STRING_AGG(...) WITHIN GROUP (ORDER BY ORDINAL_POSITION)`). It is an automatic mini data catalog."
   lessons/sbp3-l3-2/title:
-    h: 8c6b77f4fe
-    t: Lab 3.2 – Exploring the database (INFORMATION_SCHEMA)
+    h: "8c6b77f4fe"
+    t: "Lab 3.2 – Exploring the database (INFORMATION_SCHEMA)"
   lessons/sbp3-l3-3/body:
-    h: a082866afc
-    t: "> [!OBJECTIVES|Objective]\n>\n> Discover the distinct values of the dimensions (countries, genders, categories, subcategories, products) and the hierarchy that links them.\n\n**Estimated time:** 30 minutes. **Prerequisites:** labs 3.1 and 3.2; chapter 7 (filters), chapter 15 (NULL).\n\n## Context\n\nExploring a dimension means answering the question \"**which values can it take?**\". You do it with `SELECT DISTINCT`, possibly together with a count. It is an often neglected step, even though it prevents many mistakes: you will discover, for example, that there is an `n/a` value for unknown countries, or that products are organized into three levels (category, subcategory, product).\n\nThe general formula is: `SELECT DISTINCT [dimension] FROM [vue] ORDER BY [dimension]`. When you combine several nested dimensions, the **granularity** appears: each level details the previous one.\n\n![Hiérarchie de la dimension produit.](/bootcamp/figs/lab-023.png)\n\n*Hierarchy of the product dimension.*\n\n## Guided steps\n\n1. Explore a first, simple dimension, the customers' country:\n\n   ```sql\n   -- D'où viennent nos clients ?\n   SELECT DISTINCT country\n   FROM gold.dim_customers\n   ORDER BY country;\n   ```\n\n2. Add a count to see whether the values are evenly distributed:\n\n   ```sql\n   SELECT country, COUNT(*) AS nb_clients\n   FROM gold.dim_customers\n   GROUP BY country\n   ORDER BY nb_clients DESC;\n   ```\n\n3. Explore the product hierarchy by combining three levels:\n\n   ```sql\n   -- Les « grandes divisions » de l'offre\n   SELECT DISTINCT category, subcategory, product_name\n   FROM gold.dim_products\n   ORDER BY category, subcategory, product_name;\n   ```\n\n4. Scroll through the result: note the number of categories and observe that each subcategory belongs to only one category.\n\n## Your turn\n\n1. List the distinct values of `gender` and `marital_status` in `gold.dim_customers`, with the number of customers for each.\n2. List the product categories with, for each one, the number of distinct subcategories and the number of products.\n3. Display the distinct values of `product_line` and `maintenance`.\n4. Check whether there are products without a category (NULL category). How many are there?\n5. Check that no subcategory is attached to two different categories.\n\n> [!NOTE|Hint]\n>\n> For exercise 5, group by `subcategory` and keep, with `HAVING`, the groups where `COUNT(DISTINCT category) > 1`. An empty result is good news here.\n\n## Checkpoint\n\n- The list of countries contains a few countries (order of magnitude: fewer than ten) and perhaps an `n/a` value inherited from the Silver cleanup.\n- Genders are normalized (for example `Male`, `Female`, `n/a`): no variants such as `M`, `F`, `male`. If you see any, the Silver layer has not done its job.\n- The query of exercise 5 returns **zero rows**.\n\n## Solution\n\n```sql\n-- Exercice 1 – genres et statuts matrimoniaux\nSELECT gender, COUNT(*) AS nb_clients\nFROM gold.dim_customers\nGROUP BY gender\nORDER BY nb_clients DESC;\nSELECT marital_status, COUNT(*) AS nb_clients\nFROM gold.dim_customers\nGROUP BY marital_status\nORDER BY nb_clients DESC;\n-- Exercice 2 – taille de chaque catégorie\nSELECT\n    category,\n    COUNT(DISTINCT subcategory) AS nb_sous_categories,\n    COUNT(*)                    AS nb_produits\nFROM gold.dim_products\nGROUP BY category\nORDER BY nb_produits DESC;\n-- Exercice 3 – lignes de produits et maintenance\nSELECT DISTINCT product_line FROM gold.dim_products ORDER BY product_line;\nSELECT DISTINCT maintenance  FROM gold.dim_products ORDER BY maintenance;\n-- Exercice 4 – produits sans catégorie\nSELECT COUNT(*) AS nb_sans_categorie\nFROM gold.dim_products\nWHERE category IS NULL;          -- surtout pas \"= NULL\"\n-- Exercice 5 – cohérence de la hiérarchie\nSELECT subcategory, COUNT(DISTINCT category) AS nb_categories\nFROM gold.dim_products\nGROUP BY subcategory\nHAVING COUNT(DISTINCT category) > 1;   -- résultat attendu : vide\n```\n\n> [!NOTE|Common mistakes]\n>\n> Writing `WHERE category = NULL` (always false, you need `IS NULL`); forgetting that a `DISTINCT` on several columns applies to the **combination** of columns, not to each one separately; drawing conclusions about a country without noticing that there is an `n/a` value.\n\n## Bonus challenge\n\nFind the products that have **never** been sold (present in `dim_products` but absent from `fact_sales`). Hint: `LEFT JOIN` and a filter on a NULL key (chapters 8-9)."
+    h: "a082866afc"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Discover the distinct values of the dimensions (countries, genders, categories, subcategories, products) and the hierarchy that links them.
+
+
+      **Estimated time:** 30 minutes. **Prerequisites:** labs 3.1 and 3.2; chapter 7 (filters), chapter 15 (NULL).
+
+
+      ## Context
+
+
+      Exploring a dimension means answering the question \"**which values can it take?**\". You do it with `SELECT DISTINCT`, possibly together with a count. It is an often neglected step, even though it prevents many mistakes: you will discover, for example, that there is an `n/a` value for unknown countries, or that products are organized into three levels (category, subcategory, product).
+
+
+      The general formula is: `SELECT DISTINCT [dimension] FROM [vue] ORDER BY [dimension]`. When you combine several nested dimensions, the **granularity** appears: each level details the previous one.
+
+
+      ![Hiérarchie de la dimension produit.](/bootcamp/figs/lab-023.png)
+
+
+      *Hierarchy of the product dimension.*
+
+
+      ## Guided steps
+
+
+      1. Explore a first, simple dimension, the customers' country:
+
+
+      \   ```sql
+
+      \   -- D'où viennent nos clients ?
+
+      \   SELECT DISTINCT country
+
+      \   FROM gold.dim_customers
+
+      \   ORDER BY country;
+
+      \   ```
+
+
+      2. Add a count to see whether the values are evenly distributed:
+
+
+      \   ```sql
+
+      \   SELECT country, COUNT(*) AS nb_clients
+
+      \   FROM gold.dim_customers
+
+      \   GROUP BY country
+
+      \   ORDER BY nb_clients DESC;
+
+      \   ```
+
+
+      3. Explore the product hierarchy by combining three levels:
+
+
+      \   ```sql
+
+      \   -- Les « grandes divisions » de l'offre
+
+      \   SELECT DISTINCT category, subcategory, product_name
+
+      \   FROM gold.dim_products
+
+      \   ORDER BY category, subcategory, product_name;
+
+      \   ```
+
+
+      4. Scroll through the result: note the number of categories and observe that each subcategory belongs to only one category.
+
+
+      ## Your turn
+
+
+      1. List the distinct values of `gender` and `marital_status` in `gold.dim_customers`, with the number of customers for each.
+
+      2. List the product categories with, for each one, the number of distinct subcategories and the number of products.
+
+      3. Display the distinct values of `product_line` and `maintenance`.
+
+      4. Check whether there are products without a category (NULL category). How many are there?
+
+      5. Check that no subcategory is attached to two different categories.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 5, group by `subcategory` and keep, with `HAVING`, the groups where `COUNT(DISTINCT category) > 1`. An empty result is good news here.
+
+
+      ## Checkpoint
+
+
+      - The list of countries contains a few countries (order of magnitude: fewer than ten) and perhaps an `n/a` value inherited from the Silver cleanup.
+
+      - Genders are normalized (for example `Male`, `Female`, `n/a`): no variants such as `M`, `F`, `male`. If you see any, the Silver layer has not done its job.
+
+      - The query of exercise 5 returns **zero rows**.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – genres et statuts matrimoniaux
+
+      SELECT gender, COUNT(*) AS nb_clients
+
+      FROM gold.dim_customers
+
+      GROUP BY gender
+
+      ORDER BY nb_clients DESC;
+
+      SELECT marital_status, COUNT(*) AS nb_clients
+
+      FROM gold.dim_customers
+
+      GROUP BY marital_status
+
+      ORDER BY nb_clients DESC;
+
+      -- Exercice 2 – taille de chaque catégorie
+
+      SELECT
+
+      \    category,
+
+      \    COUNT(DISTINCT subcategory) AS nb_sous_categories,
+
+      \    COUNT(*)                    AS nb_produits
+
+      FROM gold.dim_products
+
+      GROUP BY category
+
+      ORDER BY nb_produits DESC;
+
+      -- Exercice 3 – lignes de produits et maintenance
+
+      SELECT DISTINCT product_line FROM gold.dim_products ORDER BY product_line;
+
+      SELECT DISTINCT maintenance  FROM gold.dim_products ORDER BY maintenance;
+
+      -- Exercice 4 – produits sans catégorie
+
+      SELECT COUNT(*) AS nb_sans_categorie
+
+      FROM gold.dim_products
+
+      WHERE category IS NULL;          -- surtout pas \"= NULL\"
+
+      -- Exercice 5 – cohérence de la hiérarchie
+
+      SELECT subcategory, COUNT(DISTINCT category) AS nb_categories
+
+      FROM gold.dim_products
+
+      GROUP BY subcategory
+
+      HAVING COUNT(DISTINCT category) > 1;   -- résultat attendu : vide
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Writing `WHERE category = NULL` (always false, you need `IS NULL`); forgetting that a `DISTINCT` on several columns applies to the **combination** of columns, not to each one separately; drawing conclusions about a country without noticing that there is an `n/a` value.
+
+
+      ## Bonus challenge
+
+
+      Find the products that have **never** been sold (present in `dim_products` but absent from `fact_sales`). Hint: `LEFT JOIN` and a filter on a NULL key (chapters 8-9)."
   lessons/sbp3-l3-3/title:
-    h: 1a9811af0e
-    t: Lab 3.3 – Exploring the dimensions
+    h: "1a9811af0e"
+    t: "Lab 3.3 – Exploring the dimensions"
   lessons/sbp3-l3-4/body:
-    h: d0c961aa96
-    t: "> [!OBJECTIVES|Objective]\n>\n> Know the time boundaries of the data: first and last order, period covered, age of the youngest and oldest customers.\n\n**Estimated time:** 25 minutes. **Prerequisites:** labs 3.1 to 3.3; chapter 14 (date functions: `DATEDIFF`, `GETDATE`, `YEAR`).\n\n## Context\n\nAn analysis only makes sense if you know which period it covers. Exploring a date dimension consists of finding its **boundaries** with `MIN` and `MAX`, then measuring the gap between them with `DATEDIFF`. General formula: `MIN([date])`, `MAX([date])`, `DATEDIFF(unité, MIN([date]), MAX([date]))`.\n\nThis step often reveals surprises: an incomplete year (sales stop early in the year), absurd birth dates, shipping dates earlier than order dates. Better to know before comparing two years with each other in project 3.\n\n![Explorer une date, c'est trouver ses deux bornes et l'écart qui les sépare.](/bootcamp/figs/lab-024.png)\n\n*Exploring a date means finding its two boundaries and the gap between them.*\n\n## Guided steps\n\n1. Find the first and the last order:\n\n   ```sql\n   SELECT\n       MIN(order_date) AS premiere_commande,\n       MAX(order_date) AS derniere_commande\n   FROM gold.fact_sales;\n   ```\n\n2. Add the span of the history, in years and in months:\n\n   ```sql\n   SELECT\n       MIN(order_date) AS premiere_commande,\n       MAX(order_date) AS derniere_commande,\n       DATEDIFF(year,  MIN(order_date), MAX(order_date)) AS etendue_annees,\n       DATEDIFF(month, MIN(order_date), MAX(order_date)) AS etendue_mois\n   FROM gold.fact_sales;\n   ```\n\n3. Explore the birth date to find the age of the youngest and the oldest customer:\n\n   ```sql\n   SELECT\n       MIN(birthdate) AS naissance_plus_ancienne,\n       DATEDIFF(year, MIN(birthdate), GETDATE()) AS age_plus_age,\n       MAX(birthdate) AS naissance_plus_recente,\n       DATEDIFF(year, MAX(birthdate), GETDATE()) AS age_plus_jeune\n   FROM gold.dim_customers;\n   ```\n\n   Note the crossover: the **oldest** customer corresponds to the **earliest** birth date, and therefore to `MIN`.\n\n## Your turn\n\n1. Count the number of distinct orders per order year. Is the most recent year complete?\n2. For the most recent year, display the months for which there are sales.\n3. Calculate the boundaries of `shipping_date` and `due_date`, then check that no order is shipped before it is placed.\n4. Calculate the average, minimum and maximum delay (in days) between order and shipping.\n5. Find the earliest and the most recent customer account creation date (`create_date`).\n\n> [!NOTE|Hint]\n>\n> `YEAR(order_date)` and `MONTH(order_date)` extract the year and the month. For exercise 3, a check query should return zero rows: `WHERE shipping_date < order_date`.\n\n## Checkpoint\n\n- The span in months is consistent with the span in years (about 12 times larger).\n- `DATEDIFF(year, …)` does **not** return a negative age; if it does, a birth date in the future slipped through the Silver cleanup.\n- The \"shipped before being ordered\" query returns **zero rows**.\n- Rows with a NULL `order_date` may exist (invalid dates replaced by NULL in Silver): note it, `MIN` and `MAX` ignore them.\n\n## Solution\n\n```sql\n-- Exercice 1 – commandes par année\nSELECT YEAR(order_date) AS annee,\n       COUNT(DISTINCT order_number) AS nb_commandes\nFROM gold.fact_sales\nWHERE order_date IS NOT NULL\nGROUP BY YEAR(order_date)\nORDER BY annee;\n-- Exercice 2 – mois présents la dernière année\nSELECT DISTINCT MONTH(order_date) AS mois\nFROM gold.fact_sales\nWHERE YEAR(order_date) = (SELECT YEAR(MAX(order_date)) FROM gold.fact_sales)\nORDER BY mois;\n-- Exercice 3 – bornes des autres dates + contrôle de cohérence\nSELECT MIN(shipping_date) AS premiere_expedition,\n       MAX(shipping_date) AS derniere_expedition,\n       MIN(due_date)      AS premiere_echeance,\n       MAX(due_date)      AS derniere_echeance\nFROM gold.fact_sales;\nSELECT *\nFROM gold.fact_sales\nWHERE shipping_date < order_date;      -- attendu : aucune ligne\n-- Exercice 4 – délais d'expédition\nSELECT\n    AVG(DATEDIFF(day, order_date, shipping_date)) AS delai_moyen_jours,\n    MIN(DATEDIFF(day, order_date, shipping_date)) AS delai_min_jours,\n    MAX(DATEDIFF(day, order_date, shipping_date)) AS delai_max_jours\nFROM gold.fact_sales;\n-- Exercice 5 – ancienneté des comptes clients\nSELECT MIN(create_date) AS premier_compte,\n       MAX(create_date) AS dernier_compte\nFROM gold.dim_customers;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Swapping `MIN` and `MAX` for ages; believing that `DATEDIFF(year, …)` gives the exact age (it counts calendar year changes: a person born on 31 December \"turns one year older\" on 1 January); comparing an incomplete year with a complete one without flagging it.\n\n## Bonus challenge\n\nCalculate an exact age: subtract 1 from `DATEDIFF(year, birthdate, GETDATE())` when this year's birthday has not yet passed (use `DATEADD` and `CASE`)."
+    h: "d0c961aa96"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Know the time boundaries of the data: first and last order, period covered, age of the youngest and oldest customers.
+
+
+      **Estimated time:** 25 minutes. **Prerequisites:** labs 3.1 to 3.3; chapter 14 (date functions: `DATEDIFF`, `GETDATE`, `YEAR`).
+
+
+      ## Context
+
+
+      An analysis only makes sense if you know which period it covers. Exploring a date dimension consists of finding its **boundaries** with `MIN` and `MAX`, then measuring the gap between them with `DATEDIFF`. General formula: `MIN([date])`, `MAX([date])`, `DATEDIFF(unité, MIN([date]), MAX([date]))`.
+
+
+      This step often reveals surprises: an incomplete year (sales stop early in the year), absurd birth dates, shipping dates earlier than order dates. Better to know before comparing two years with each other in project 3.
+
+
+      ![Explorer une date, c'est trouver ses deux bornes et l'écart qui les sépare.](/bootcamp/figs/lab-024.png)
+
+
+      *Exploring a date means finding its two boundaries and the gap between them.*
+
+
+      ## Guided steps
+
+
+      1. Find the first and the last order:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       MIN(order_date) AS premiere_commande,
+
+      \       MAX(order_date) AS derniere_commande
+
+      \   FROM gold.fact_sales;
+
+      \   ```
+
+
+      2. Add the span of the history, in years and in months:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       MIN(order_date) AS premiere_commande,
+
+      \       MAX(order_date) AS derniere_commande,
+
+      \       DATEDIFF(year,  MIN(order_date), MAX(order_date)) AS etendue_annees,
+
+      \       DATEDIFF(month, MIN(order_date), MAX(order_date)) AS etendue_mois
+
+      \   FROM gold.fact_sales;
+
+      \   ```
+
+
+      3. Explore the birth date to find the age of the youngest and the oldest customer:
+
+
+      \   ```sql
+
+      \   SELECT
+
+      \       MIN(birthdate) AS naissance_plus_ancienne,
+
+      \       DATEDIFF(year, MIN(birthdate), GETDATE()) AS age_plus_age,
+
+      \       MAX(birthdate) AS naissance_plus_recente,
+
+      \       DATEDIFF(year, MAX(birthdate), GETDATE()) AS age_plus_jeune
+
+      \   FROM gold.dim_customers;
+
+      \   ```
+
+
+      \   Note the crossover: the **oldest** customer corresponds to the **earliest** birth date, and therefore to `MIN`.
+
+
+      ## Your turn
+
+
+      1. Count the number of distinct orders per order year. Is the most recent year complete?
+
+      2. For the most recent year, display the months for which there are sales.
+
+      3. Calculate the boundaries of `shipping_date` and `due_date`, then check that no order is shipped before it is placed.
+
+      4. Calculate the average, minimum and maximum delay (in days) between order and shipping.
+
+      5. Find the earliest and the most recent customer account creation date (`create_date`).
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > `YEAR(order_date)` and `MONTH(order_date)` extract the year and the month. For exercise 3, a check query should return zero rows: `WHERE shipping_date < order_date`.
+
+
+      ## Checkpoint
+
+
+      - The span in months is consistent with the span in years (about 12 times larger).
+
+      - `DATEDIFF(year, …)` does **not** return a negative age; if it does, a birth date in the future slipped through the Silver cleanup.
+
+      - The \"shipped before being ordered\" query returns **zero rows**.
+
+      - Rows with a NULL `order_date` may exist (invalid dates replaced by NULL in Silver): note it, `MIN` and `MAX` ignore them.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – commandes par année
+
+      SELECT YEAR(order_date) AS annee,
+
+      \       COUNT(DISTINCT order_number) AS nb_commandes
+
+      FROM gold.fact_sales
+
+      WHERE order_date IS NOT NULL
+
+      GROUP BY YEAR(order_date)
+
+      ORDER BY annee;
+
+      -- Exercice 2 – mois présents la dernière année
+
+      SELECT DISTINCT MONTH(order_date) AS mois
+
+      FROM gold.fact_sales
+
+      WHERE YEAR(order_date) = (SELECT YEAR(MAX(order_date)) FROM gold.fact_sales)
+
+      ORDER BY mois;
+
+      -- Exercice 3 – bornes des autres dates + contrôle de cohérence
+
+      SELECT MIN(shipping_date) AS premiere_expedition,
+
+      \       MAX(shipping_date) AS derniere_expedition,
+
+      \       MIN(due_date)      AS premiere_echeance,
+
+      \       MAX(due_date)      AS derniere_echeance
+
+      FROM gold.fact_sales;
+
+      SELECT *
+
+      FROM gold.fact_sales
+
+      WHERE shipping_date < order_date;      -- attendu : aucune ligne
+
+      -- Exercice 4 – délais d'expédition
+
+      SELECT
+
+      \    AVG(DATEDIFF(day, order_date, shipping_date)) AS delai_moyen_jours,
+
+      \    MIN(DATEDIFF(day, order_date, shipping_date)) AS delai_min_jours,
+
+      \    MAX(DATEDIFF(day, order_date, shipping_date)) AS delai_max_jours
+
+      FROM gold.fact_sales;
+
+      -- Exercice 5 – ancienneté des comptes clients
+
+      SELECT MIN(create_date) AS premier_compte,
+
+      \       MAX(create_date) AS dernier_compte
+
+      FROM gold.dim_customers;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Swapping `MIN` and `MAX` for ages; believing that `DATEDIFF(year, …)` gives the exact age (it counts calendar year changes: a person born on 31 December \"turns one year older\" on 1 January); comparing an incomplete year with a complete one without flagging it.
+
+
+      ## Bonus challenge
+
+
+      Calculate an exact age: subtract 1 from `DATEDIFF(year, birthdate, GETDATE())` when this year's birthday has not yet passed (use `DATEADD` and `CASE`)."
   lessons/sbp3-l3-4/title:
-    h: cb8c5e2ecf
-    t: Lab 3.4 – Exploring the dates
+    h: "cb8c5e2ecf"
+    t: "Lab 3.4 – Exploring the dates"
   lessons/sbp3-l3-5/body:
-    h: 9397e62f01
-    t: "> [!OBJECTIVES|Objective]\n>\n> Calculate the company's \"headline figures\" (total revenue, quantities, average price, number of orders, products and customers), then bring them together in a single two-column report using `UNION ALL`.\n\n**Estimated time:** 40 minutes. **Prerequisites:** labs 3.1 to 3.4; chapter 10 (set operators, `UNION ALL`), chapters 8-9 (joins).\n\n## Context\n\nExploring a measure means aggregating it **without any dimension**: you get the most global figure possible, the one an executive wants to see at the top of their dashboard. The formula is simply `AGRÉGAT([mesure])`, without `GROUP BY`. These figures will serve as a reference: every finer analysis (by country, by category) must add back up to these totals when you sum its rows.\n\nEach KPI is easy to calculate, but having them in seven different queries is not practical. The trick is to give every query the same shape, **two columns**: the name of the indicator (text) and its value (number), then stack the results with `UNION ALL`. You get a readable vertical table, ready to be copied into a report.\n\n![Empiler des requêtes d'une ligne pour obtenir un tableau de KPI.](/bootcamp/figs/lab-025.png)\n\n*Stacking one-row queries to get a KPI table.*\n\n## Guided steps\n\n1. Calculate the measures of the fact table, one by one, checking each result:\n\n   ```sql\n   SELECT SUM(sales_amount)            AS total_ventes     FROM gold.fact_sales;\n   SELECT SUM(quantity)                AS quantite_totale  FROM gold.fact_sales;\n   SELECT AVG(price)                   AS prix_moyen       FROM gold.fact_sales;\n   SELECT COUNT(order_number)          AS nb_lignes        FROM gold.fact_sales;\n   SELECT COUNT(DISTINCT order_number) AS nb_commandes     FROM gold.fact_sales;\n   ```\n\n   Compare the last two: the difference shows that some orders contain several products.\n\n2. Calculate the counts coming from the dimensions:\n\n   ```sql\n   SELECT COUNT(product_key)  AS nb_produits FROM gold.dim_products;\n   SELECT COUNT(customer_key) AS nb_clients  FROM gold.dim_customers;\n   -- Clients qui ont réellement acheté (au moins une commande)\n   SELECT COUNT(DISTINCT customer_key) AS nb_clients_acheteurs\n   FROM gold.fact_sales;\n   ```\n\n3. Build the report by giving every query the same two columns. The column names of the result are those of the **first** query:\n\n   ```sql\n   -- Rapport de KPI : tous les grands chiffres en un seul résultat\n   SELECT 'Total ventes' AS measure_name, SUM(sales_amount) AS measure_value FROM gold.fact_sales\n   UNION ALL\n   SELECT 'Quantité totale', SUM(quantity) FROM gold.fact_sales\n   UNION ALL\n   SELECT 'Prix moyen', AVG(price) FROM gold.fact_sales\n   UNION ALL\n   SELECT 'Nb commandes', COUNT(DISTINCT order_number) FROM gold.fact_sales\n   UNION ALL\n   SELECT 'Nb produits', COUNT(product_key) FROM gold.dim_products\n   UNION ALL\n   SELECT 'Nb clients', COUNT(customer_key) FROM gold.dim_customers\n   UNION ALL\n   SELECT 'Nb clients acheteurs', COUNT(DISTINCT customer_key) FROM gold.fact_sales;\n   ```\n\n4. Run it and check that you get one row per indicator.\n\n## Your turn\n\n1. Add the average product cost (`cost` in `dim_products`) to the report.\n2. Add the number of distinct countries where customers are located.\n3. Add the average order value: total revenue divided by the number of distinct orders.\n4. Add the number of customers who **have never ordered** (customers in the dimension who are absent from the facts).\n5. Turn the report into a view `gold.report_kpi` so that you can query it with a simple `SELECT *`.\n\n> [!NOTE|Hint]\n>\n> For the average order value, watch out for integer division: if both terms are integers, SQL Server truncates the result. Multiply by `1.0` or use `CAST(... AS DECIMAL(10,2))`. For exercise 4, `NOT IN (SELECT customer_key FROM gold.fact_sales)` or a `LEFT JOIN … WHERE f.customer_key IS NULL`.\n\n## Checkpoint\n\n- The final report has **2 columns** and one row per indicator (7 rows after the guided steps, 11 after the exercises).\n- `Nb commandes` is less than or equal to the number of rows in `fact_sales`.\n- `Nb clients acheteurs` + `Nb clients sans commande` = `Nb clients`.\n- `SELECT * FROM gold.report_kpi;` returns exactly the same result as the script.\n\n## Solution\n\n```sql\nCREATE OR ALTER VIEW gold.report_kpi AS\nSELECT 'Total ventes' AS measure_name,\n       CAST(SUM(sales_amount) AS DECIMAL(18,2)) AS measure_value\nFROM gold.fact_sales\nUNION ALL\nSELECT 'Quantité totale', SUM(quantity) FROM gold.fact_sales\nUNION ALL\nSELECT 'Prix moyen', AVG(price) FROM gold.fact_sales\nUNION ALL\nSELECT 'Nb commandes', COUNT(DISTINCT order_number) FROM gold.fact_sales\nUNION ALL\nSELECT 'Nb produits', COUNT(product_key) FROM gold.dim_products\nUNION ALL\nSELECT 'Nb clients', COUNT(customer_key) FROM gold.dim_customers\nUNION ALL\nSELECT 'Nb clients acheteurs', COUNT(DISTINCT customer_key) FROM gold.fact_sales\nUNION ALL\n-- Exercice 1 : coût moyen des produits\nSELECT 'Coût moyen produit', AVG(cost) FROM gold.dim_products\nUNION ALL\n-- Exercice 2 : nombre de pays (on exclut la valeur inconnue)\nSELECT 'Nb pays', COUNT(DISTINCT country) FROM gold.dim_customers WHERE country <> 'n/a'\nUNION ALL\n-- Exercice 3 : panier moyen (division décimale)\nSELECT 'Panier moyen',\n       SUM(sales_amount) * 1.0 / COUNT(DISTINCT order_number)\nFROM gold.fact_sales\nUNION ALL\n-- Exercice 4 : clients sans commande\nSELECT 'Nb clients sans commande', COUNT(*)\nFROM gold.dim_customers c\nLEFT JOIN gold.fact_sales f ON f.customer_key = c.customer_key\nWHERE f.customer_key IS NULL;\nGO\n-- Exercice 5 : utilisation\nSELECT * FROM gold.report_kpi;\n```\n\nThe `CAST` in the first row fixes the type of the `measure_value` column for the whole union: without it, SQL Server chooses the \"strongest\" type among all the branches, which also works but makes the format less predictable.\n\n> [!NOTE|Common mistakes]\n>\n> Using `UNION` instead of `UNION ALL` (if two KPIs have the same value and the same name, one disappears; and the deduplication sort costs for nothing); putting a number in the first column and text in the second in one of the branches (conversion error); putting an `ORDER BY` in a view (not allowed without `TOP`); forgetting the `GO` before reusing the view in the same script.\n\n## Bonus challenge\n\nAdd a third column `measure_scope` that is `'Ventes'`, `'Produits'` or `'Clients'`, then query the view sorting by this column."
+    h: "9397e62f01"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Calculate the company's \"headline figures\" (total revenue, quantities, average price, number of orders, products and customers), then bring them together in a single two-column report using `UNION ALL`.
+
+
+      **Estimated time:** 40 minutes. **Prerequisites:** labs 3.1 to 3.4; chapter 10 (set operators, `UNION ALL`), chapters 8-9 (joins).
+
+
+      ## Context
+
+
+      Exploring a measure means aggregating it **without any dimension**: you get the most global figure possible, the one an executive wants to see at the top of their dashboard. The formula is simply `AGRÉGAT([mesure])`, without `GROUP BY`. These figures will serve as a reference: every finer analysis (by country, by category) must add back up to these totals when you sum its rows.
+
+
+      Each KPI is easy to calculate, but having them in seven different queries is not practical. The trick is to give every query the same shape, **two columns**: the name of the indicator (text) and its value (number), then stack the results with `UNION ALL`. You get a readable vertical table, ready to be copied into a report.
+
+
+      ![Empiler des requêtes d'une ligne pour obtenir un tableau de KPI.](/bootcamp/figs/lab-025.png)
+
+
+      *Stacking one-row queries to get a KPI table.*
+
+
+      ## Guided steps
+
+
+      1. Calculate the measures of the fact table, one by one, checking each result:
+
+
+      \   ```sql
+
+      \   SELECT SUM(sales_amount)            AS total_ventes     FROM gold.fact_sales;
+
+      \   SELECT SUM(quantity)                AS quantite_totale  FROM gold.fact_sales;
+
+      \   SELECT AVG(price)                   AS prix_moyen       FROM gold.fact_sales;
+
+      \   SELECT COUNT(order_number)          AS nb_lignes        FROM gold.fact_sales;
+
+      \   SELECT COUNT(DISTINCT order_number) AS nb_commandes     FROM gold.fact_sales;
+
+      \   ```
+
+
+      \   Compare the last two: the difference shows that some orders contain several products.
+
+
+      2. Calculate the counts coming from the dimensions:
+
+
+      \   ```sql
+
+      \   SELECT COUNT(product_key)  AS nb_produits FROM gold.dim_products;
+
+      \   SELECT COUNT(customer_key) AS nb_clients  FROM gold.dim_customers;
+
+      \   -- Clients qui ont réellement acheté (au moins une commande)
+
+      \   SELECT COUNT(DISTINCT customer_key) AS nb_clients_acheteurs
+
+      \   FROM gold.fact_sales;
+
+      \   ```
+
+
+      3. Build the report by giving every query the same two columns. The column names of the result are those of the **first** query:
+
+
+      \   ```sql
+
+      \   -- Rapport de KPI : tous les grands chiffres en un seul résultat
+
+      \   SELECT 'Total ventes' AS measure_name, SUM(sales_amount) AS measure_value FROM gold.fact_sales
+
+      \   UNION ALL
+
+      \   SELECT 'Quantité totale', SUM(quantity) FROM gold.fact_sales
+
+      \   UNION ALL
+
+      \   SELECT 'Prix moyen', AVG(price) FROM gold.fact_sales
+
+      \   UNION ALL
+
+      \   SELECT 'Nb commandes', COUNT(DISTINCT order_number) FROM gold.fact_sales
+
+      \   UNION ALL
+
+      \   SELECT 'Nb produits', COUNT(product_key) FROM gold.dim_products
+
+      \   UNION ALL
+
+      \   SELECT 'Nb clients', COUNT(customer_key) FROM gold.dim_customers
+
+      \   UNION ALL
+
+      \   SELECT 'Nb clients acheteurs', COUNT(DISTINCT customer_key) FROM gold.fact_sales;
+
+      \   ```
+
+
+      4. Run it and check that you get one row per indicator.
+
+
+      ## Your turn
+
+
+      1. Add the average product cost (`cost` in `dim_products`) to the report.
+
+      2. Add the number of distinct countries where customers are located.
+
+      3. Add the average order value: total revenue divided by the number of distinct orders.
+
+      4. Add the number of customers who **have never ordered** (customers in the dimension who are absent from the facts).
+
+      5. Turn the report into a view `gold.report_kpi` so that you can query it with a simple `SELECT *`.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For the average order value, watch out for integer division: if both terms are integers, SQL Server truncates the result. Multiply by `1.0` or use `CAST(... AS DECIMAL(10,2))`. For exercise 4, `NOT IN (SELECT customer_key FROM gold.fact_sales)` or a `LEFT JOIN … WHERE f.customer_key IS NULL`.
+
+
+      ## Checkpoint
+
+
+      - The final report has **2 columns** and one row per indicator (7 rows after the guided steps, 11 after the exercises).
+
+      - `Nb commandes` is less than or equal to the number of rows in `fact_sales`.
+
+      - `Nb clients acheteurs` + `Nb clients sans commande` = `Nb clients`.
+
+      - `SELECT * FROM gold.report_kpi;` returns exactly the same result as the script.
+
+
+      ## Solution
+
+
+      ```sql
+
+      CREATE OR ALTER VIEW gold.report_kpi AS
+
+      SELECT 'Total ventes' AS measure_name,
+
+      \       CAST(SUM(sales_amount) AS DECIMAL(18,2)) AS measure_value
+
+      FROM gold.fact_sales
+
+      UNION ALL
+
+      SELECT 'Quantité totale', SUM(quantity) FROM gold.fact_sales
+
+      UNION ALL
+
+      SELECT 'Prix moyen', AVG(price) FROM gold.fact_sales
+
+      UNION ALL
+
+      SELECT 'Nb commandes', COUNT(DISTINCT order_number) FROM gold.fact_sales
+
+      UNION ALL
+
+      SELECT 'Nb produits', COUNT(product_key) FROM gold.dim_products
+
+      UNION ALL
+
+      SELECT 'Nb clients', COUNT(customer_key) FROM gold.dim_customers
+
+      UNION ALL
+
+      SELECT 'Nb clients acheteurs', COUNT(DISTINCT customer_key) FROM gold.fact_sales
+
+      UNION ALL
+
+      -- Exercice 1 : coût moyen des produits
+
+      SELECT 'Coût moyen produit', AVG(cost) FROM gold.dim_products
+
+      UNION ALL
+
+      -- Exercice 2 : nombre de pays (on exclut la valeur inconnue)
+
+      SELECT 'Nb pays', COUNT(DISTINCT country) FROM gold.dim_customers WHERE country <> 'n/a'
+
+      UNION ALL
+
+      -- Exercice 3 : panier moyen (division décimale)
+
+      SELECT 'Panier moyen',
+
+      \       SUM(sales_amount) * 1.0 / COUNT(DISTINCT order_number)
+
+      FROM gold.fact_sales
+
+      UNION ALL
+
+      -- Exercice 4 : clients sans commande
+
+      SELECT 'Nb clients sans commande', COUNT(*)
+
+      FROM gold.dim_customers c
+
+      LEFT JOIN gold.fact_sales f ON f.customer_key = c.customer_key
+
+      WHERE f.customer_key IS NULL;
+
+      GO
+
+      -- Exercice 5 : utilisation
+
+      SELECT * FROM gold.report_kpi;
+
+      ```
+
+
+      The `CAST` in the first row fixes the type of the `measure_value` column for the whole union: without it, SQL Server chooses the \"strongest\" type among all the branches, which also works but makes the format less predictable.
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Using `UNION` instead of `UNION ALL` (if two KPIs have the same value and the same name, one disappears; and the deduplication sort costs for nothing); putting a number in the first column and text in the second in one of the branches (conversion error); putting an `ORDER BY` in a view (not allowed without `TOP`); forgetting the `GO` before reusing the view in the same script.
+
+
+      ## Bonus challenge
+
+
+      Add a third column `measure_scope` that is `'Ventes'`, `'Produits'` or `'Clients'`, then query the view sorting by this column."
   lessons/sbp3-l3-5/title:
-    h: 97a54dd65a
-    t: Lab 3.5 – Exploring the measures and building the KPI report (UNION ALL)
+    h: "97a54dd65a"
+    t: "Lab 3.5 – Exploring the measures and building the KPI report (UNION ALL)"
   lessons/sbp3-l3-6/body:
-    h: 95cff920df
-    t: "> [!OBJECTIVES|Objective]\n>\n> Compare the importance of the values of a dimension by aggregating a measure by that dimension: customers by country, products by category, revenue by category or by customer.\n\n**Estimated time:** 40 minutes. **Prerequisites:** labs 3.1 to 3.5; chapters 8-9 (joins, in particular `LEFT JOIN`).\n\n## Context\n\nLab 3.5 gave the totals; magnitude analysis **breaks them down**. The general formula is: **AGGREGATE([measure]) by [dimension]**, which in SQL is `SELECT dimension, AGRÉGAT(mesure) … GROUP BY dimension ORDER BY AGRÉGAT(mesure) DESC`. The descending sort immediately shows the values that \"weigh\" the most.\n\nWhen the measure is in the fact table and the dimension in a dimension table (revenue by country, for example), you need a **join** on the surrogate key. You start from `fact_sales` and attach the dimension with a `LEFT JOIN`, so as not to lose any sale even if a key were orphaned.\n\n![Magnitude : une mesure des faits, une dimension rattachée par sa clé, un regroupement et un tri.](/bootcamp/figs/lab-026.png)\n\n*Magnitude: a measure from the facts, a dimension attached by its key, a grouping and a sort.*\n\n## Guided steps\n\n1. Start with a magnitude that needs no join: the number of customers by country.\n\n   ```sql\n   -- Mesure : nombre de clients | Dimension : pays\n   SELECT country, COUNT(customer_key) AS nb_clients\n   FROM gold.dim_customers\n   GROUP BY country\n   ORDER BY nb_clients DESC;\n   ```\n\n2. Calculate the average product cost by category:\n\n   ```sql\n   SELECT category, AVG(cost) AS cout_moyen\n   FROM gold.dim_products\n   GROUP BY category\n   ORDER BY cout_moyen DESC;\n   ```\n\n3. Move on to a magnitude with a join: revenue by category.\n\n   ```sql\n   -- Mesure : SUM(sales_amount) (faits) | Dimension : category (dim_products)\n   SELECT\n       p.category,\n       SUM(f.sales_amount) AS total_ventes\n   FROM gold.fact_sales f\n   LEFT JOIN gold.dim_products p\n          ON p.product_key = f.product_key\n   GROUP BY p.category\n   ORDER BY total_ventes DESC;\n   ```\n\n4. Add up the resulting rows mentally (or with a query): the total must equal the \"Total ventes\" of the KPI report.\n\n## Your turn\n\n1. Number of customers by gender.\n2. Number of products by category.\n3. Total revenue by customer: display `customer_key`, first name, last name and total, from largest to smallest.\n4. Total quantity sold by customer country.\n5. Revenue and number of orders by category **and** subcategory.\n\n> [!NOTE|Hint]\n>\n> Every non-aggregated column of the `SELECT` must appear in the `GROUP BY`: for exercise 3, group by the key **and** by the first and last name. Grouping by the key avoids merging two people with the same name.\n\n## Checkpoint\n\n- The sum of the rows of \"revenue by category\", \"revenue by customer\" and \"quantity by country\" adds back up to the totals of lab 3.5 (check at least once with an overall query).\n- \"Customers by country\" added up = total number of customers.\n- If a `NULL` row appears in revenue by category, a sale points to a product that cannot be found: the Gold layer integrity check let an orphaned key through.\n\n## Solution\n\n```sql\n-- Exercice 1 – clients par genre\nSELECT gender, COUNT(customer_key) AS nb_clients\nFROM gold.dim_customers\nGROUP BY gender\nORDER BY nb_clients DESC;\n-- Exercice 2 – produits par catégorie\nSELECT category, COUNT(product_key) AS nb_produits\nFROM gold.dim_products\nGROUP BY category\nORDER BY nb_produits DESC;\n-- Exercice 3 – CA par client\nSELECT\n    c.customer_key,\n    c.first_name,\n    c.last_name,\n    SUM(f.sales_amount) AS total_ventes\nFROM gold.fact_sales f\nLEFT JOIN gold.dim_customers c\n       ON c.customer_key = f.customer_key\nGROUP BY c.customer_key, c.first_name, c.last_name\nORDER BY total_ventes DESC;\n-- Exercice 4 – quantité par pays\nSELECT\n    c.country,\n    SUM(f.quantity) AS quantite_totale\nFROM gold.fact_sales f\nLEFT JOIN gold.dim_customers c\n       ON c.customer_key = f.customer_key\nGROUP BY c.country\nORDER BY quantite_totale DESC;\n-- Exercice 5 – deux niveaux de la hiérarchie\nSELECT\n    p.category,\n    p.subcategory,\n    SUM(f.sales_amount)            AS total_ventes,\n    COUNT(DISTINCT f.order_number) AS nb_commandes\nFROM gold.fact_sales f\nLEFT JOIN gold.dim_products p\n       ON p.product_key = f.product_key\nGROUP BY p.category, p.subcategory\nORDER BY p.category, total_ventes DESC;\n-- Contrôle : la somme des catégories = total général\nSELECT SUM(total_ventes) AS controle\nFROM (\n    SELECT p.category, SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    GROUP BY p.category\n) t;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Starting from the dimension with an `INNER JOIN` and silently losing sales; joining on `product_id` or `product_number` instead of the surrogate key `product_key`; grouping by the customer's name alone (people with the same name are merged); forgetting the sort, even though it is what makes the magnitude readable.\n\n## Bonus challenge\n\nCalculate the breakdown of items sold by country **and** by category, then spot by eye, for each country, the dominant category. You will automate this in lab 3.7."
+    h: "95cff920df"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Compare the importance of the values of a dimension by aggregating a measure by that dimension: customers by country, products by category, revenue by category or by customer.
+
+
+      **Estimated time:** 40 minutes. **Prerequisites:** labs 3.1 to 3.5; chapters 8-9 (joins, in particular `LEFT JOIN`).
+
+
+      ## Context
+
+
+      Lab 3.5 gave the totals; magnitude analysis **breaks them down**. The general formula is: **AGGREGATE([measure]) by [dimension]**, which in SQL is `SELECT dimension, AGRÉGAT(mesure) … GROUP BY dimension ORDER BY AGRÉGAT(mesure) DESC`. The descending sort immediately shows the values that \"weigh\" the most.
+
+
+      When the measure is in the fact table and the dimension in a dimension table (revenue by country, for example), you need a **join** on the surrogate key. You start from `fact_sales` and attach the dimension with a `LEFT JOIN`, so as not to lose any sale even if a key were orphaned.
+
+
+      ![Magnitude : une mesure des faits, une dimension rattachée par sa clé, un regroupement et un tri.](/bootcamp/figs/lab-026.png)
+
+
+      *Magnitude: a measure from the facts, a dimension attached by its key, a grouping and a sort.*
+
+
+      ## Guided steps
+
+
+      1. Start with a magnitude that needs no join: the number of customers by country.
+
+
+      \   ```sql
+
+      \   -- Mesure : nombre de clients | Dimension : pays
+
+      \   SELECT country, COUNT(customer_key) AS nb_clients
+
+      \   FROM gold.dim_customers
+
+      \   GROUP BY country
+
+      \   ORDER BY nb_clients DESC;
+
+      \   ```
+
+
+      2. Calculate the average product cost by category:
+
+
+      \   ```sql
+
+      \   SELECT category, AVG(cost) AS cout_moyen
+
+      \   FROM gold.dim_products
+
+      \   GROUP BY category
+
+      \   ORDER BY cout_moyen DESC;
+
+      \   ```
+
+
+      3. Move on to a magnitude with a join: revenue by category.
+
+
+      \   ```sql
+
+      \   -- Mesure : SUM(sales_amount) (faits) | Dimension : category (dim_products)
+
+      \   SELECT
+
+      \       p.category,
+
+      \       SUM(f.sales_amount) AS total_ventes
+
+      \   FROM gold.fact_sales f
+
+      \   LEFT JOIN gold.dim_products p
+
+      \          ON p.product_key = f.product_key
+
+      \   GROUP BY p.category
+
+      \   ORDER BY total_ventes DESC;
+
+      \   ```
+
+
+      4. Add up the resulting rows mentally (or with a query): the total must equal the \"Total ventes\" of the KPI report.
+
+
+      ## Your turn
+
+
+      1. Number of customers by gender.
+
+      2. Number of products by category.
+
+      3. Total revenue by customer: display `customer_key`, first name, last name and total, from largest to smallest.
+
+      4. Total quantity sold by customer country.
+
+      5. Revenue and number of orders by category **and** subcategory.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > Every non-aggregated column of the `SELECT` must appear in the `GROUP BY`: for exercise 3, group by the key **and** by the first and last name. Grouping by the key avoids merging two people with the same name.
+
+
+      ## Checkpoint
+
+
+      - The sum of the rows of \"revenue by category\", \"revenue by customer\" and \"quantity by country\" adds back up to the totals of lab 3.5 (check at least once with an overall query).
+
+      - \"Customers by country\" added up = total number of customers.
+
+      - If a `NULL` row appears in revenue by category, a sale points to a product that cannot be found: the Gold layer integrity check let an orphaned key through.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – clients par genre
+
+      SELECT gender, COUNT(customer_key) AS nb_clients
+
+      FROM gold.dim_customers
+
+      GROUP BY gender
+
+      ORDER BY nb_clients DESC;
+
+      -- Exercice 2 – produits par catégorie
+
+      SELECT category, COUNT(product_key) AS nb_produits
+
+      FROM gold.dim_products
+
+      GROUP BY category
+
+      ORDER BY nb_produits DESC;
+
+      -- Exercice 3 – CA par client
+
+      SELECT
+
+      \    c.customer_key,
+
+      \    c.first_name,
+
+      \    c.last_name,
+
+      \    SUM(f.sales_amount) AS total_ventes
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN gold.dim_customers c
+
+      \       ON c.customer_key = f.customer_key
+
+      GROUP BY c.customer_key, c.first_name, c.last_name
+
+      ORDER BY total_ventes DESC;
+
+      -- Exercice 4 – quantité par pays
+
+      SELECT
+
+      \    c.country,
+
+      \    SUM(f.quantity) AS quantite_totale
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN gold.dim_customers c
+
+      \       ON c.customer_key = f.customer_key
+
+      GROUP BY c.country
+
+      ORDER BY quantite_totale DESC;
+
+      -- Exercice 5 – deux niveaux de la hiérarchie
+
+      SELECT
+
+      \    p.category,
+
+      \    p.subcategory,
+
+      \    SUM(f.sales_amount)            AS total_ventes,
+
+      \    COUNT(DISTINCT f.order_number) AS nb_commandes
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN gold.dim_products p
+
+      \       ON p.product_key = f.product_key
+
+      GROUP BY p.category, p.subcategory
+
+      ORDER BY p.category, total_ventes DESC;
+
+      -- Contrôle : la somme des catégories = total général
+
+      SELECT SUM(total_ventes) AS controle
+
+      FROM (
+
+      \    SELECT p.category, SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    GROUP BY p.category
+
+      ) t;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Starting from the dimension with an `INNER JOIN` and silently losing sales; joining on `product_id` or `product_number` instead of the surrogate key `product_key`; grouping by the customer's name alone (people with the same name are merged); forgetting the sort, even though it is what makes the magnitude readable.
+
+
+      ## Bonus challenge
+
+
+      Calculate the breakdown of items sold by country **and** by category, then spot by eye, for each country, the dominant category. You will automate this in lab 3.7."
   lessons/sbp3-l3-6/title:
-    h: 0bfe0dbafe
-    t: Lab 3.6 – Magnitude analysis
+    h: "0bfe0dbafe"
+    t: "Lab 3.6 – Magnitude analysis"
   lessons/sbp3-l3-7/body:
-    h: 89a7dc2986
-    t: "> [!OBJECTIVES|Objective]\n>\n> Identify the best and worst items of a dimension (Top N / Bottom N) with `TOP`, then with the ranking functions `ROW_NUMBER`, `RANK` and `DENSE_RANK`, including by group.\n\n**Estimated time:** 45 minutes. **Prerequisites:** lab 3.6; chapters 18-21 (window functions), chapter 23 (subqueries), chapter 24 (CTEs).\n\n## Context\n\nRanking extends magnitude: once the measure is aggregated by dimension, you keep only the **top N** or the **bottom N**. General formula: **rank [dimension] by AGGREGATE([measure])**. There are two techniques. `TOP N … ORDER BY` is the simplest, but it only handles a global ranking and ignores ties. Window functions assign a rank to each row, which lets you rank **within groups** (`PARTITION BY`) and choose how to handle ties.\n\n| Function | Tied values | Example ranks (scores 90, 80, 80, 70) |\n| --- | --- | --- |\n| `ROW_NUMBER()` | Different ranks, assigned arbitrarily | 1, 2, 3, 4 |\n| `RANK()` | Same rank, then a \"gap\" | 1, 2, 2, 4 |\n| `DENSE_RANK()` | Same rank, no gap | 1, 2, 2, 3 |\n\n![Le schéma en trois temps d'un classement par fonction de fenêtrage.](/bootcamp/figs/lab-027.png)\n\n*The three-step pattern of a ranking with a window function.*\n\n## Guided steps\n\n1. Top 5 products that bring in the most, with `TOP`:\n\n   ```sql\n   SELECT TOP 5\n       p.product_name,\n       SUM(f.sales_amount) AS total_ventes\n   FROM gold.fact_sales f\n   LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n   GROUP BY p.product_name\n   ORDER BY total_ventes DESC;\n   ```\n\n2. For the \"Bottom 5\", you just reverse the sort (`ORDER BY total_ventes ASC`).\n\n3. Same Top 5, this time with a window function. You cannot filter on a rank in the `WHERE` of the query that calculates it (the `WHERE` is evaluated before the window), hence the CTE:\n\n   ```sql\n   WITH ventes_produit AS (\n       SELECT\n           p.product_name,\n           SUM(f.sales_amount) AS total_ventes\n       FROM gold.fact_sales f\n       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n       GROUP BY p.product_name\n   ), classement AS (\n       SELECT\n           product_name,\n           total_ventes,\n           RANK() OVER (ORDER BY total_ventes DESC) AS rang\n       FROM ventes_produit\n   )\n   SELECT *\n   FROM classement\n   WHERE rang <= 5\n   ORDER BY rang;\n   ```\n\n4. Compare the two results. If there is a tie at 5th place, the `RANK` version returns more than 5 rows, whereas `TOP 5` arbitrarily drops one.\n\n## Your turn\n\n1. The 5 subcategories that generate the most revenue (with `TOP`).\n2. The 5 products with the lowest sales revenue (with `ROW_NUMBER`).\n3. The 10 customers who brought in the most (display key, first name, last name, total, rank).\n4. The 3 customers who placed the **fewest** distinct orders. Use `DENSE_RANK` and explain why the result can contain many more than 3 customers.\n5. For **each category**, the product with the highest sales revenue (a single product per category).\n6. For each country, the top 3 customers.\n\n> [!NOTE|Hint]\n>\n> Exercises 5 and 6 are \"by group\" rankings: add `PARTITION BY p.category` (or `c.country`) to the `OVER` clause. The rank then restarts at 1 in each group.\n\n## Checkpoint\n\n- The first product of the Top 5 is the same with `TOP` and with `RANK`.\n- Exercise 5 returns exactly **one row per category that has sales** (check the number with `COUNT(DISTINCT category)` on sales).\n- Exercise 6 returns at most 3 rows per country with `ROW_NUMBER`.\n- The revenue of the no. 1 customer equals the first row of \"revenue by customer\" in lab 3.6.\n\n## Solution\n\n```sql\n-- Exercice 1 – Top 5 sous-catégories\nSELECT TOP 5\n    p.subcategory,\n    SUM(f.sales_amount) AS total_ventes\nFROM gold.fact_sales f\nLEFT JOIN gold.dim_products p ON p.product_key = f.product_key\nGROUP BY p.subcategory\nORDER BY total_ventes DESC;\n-- Exercice 2 – Bottom 5 produits\nWITH ventes_produit AS (\n    SELECT p.product_name, SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    GROUP BY p.product_name\n)\nSELECT *\nFROM (\n    SELECT product_name, total_ventes,\n           ROW_NUMBER() OVER (ORDER BY total_ventes ASC) AS rang\n    FROM ventes_produit\n) t\nWHERE rang <= 5\nORDER BY rang;\n-- Exercice 3 – Top 10 clients\nWITH ventes_client AS (\n    SELECT c.customer_key, c.first_name, c.last_name,\n           SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    GROUP BY c.customer_key, c.first_name, c.last_name\n)\nSELECT *\nFROM (\n    SELECT *, RANK() OVER (ORDER BY total_ventes DESC) AS rang\n    FROM ventes_client\n) t\nWHERE rang <= 10\nORDER BY rang;\n-- Exercice 4 – clients ayant le moins de commandes\nWITH commandes_client AS (\n    SELECT c.customer_key, c.first_name, c.last_name,\n           COUNT(DISTINCT f.order_number) AS nb_commandes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    GROUP BY c.customer_key, c.first_name, c.last_name\n)\nSELECT *\nFROM (\n    SELECT *, DENSE_RANK() OVER (ORDER BY nb_commandes ASC) AS rang\n    FROM commandes_client\n) t\nWHERE rang <= 3\nORDER BY rang, customer_key;\n-- Beaucoup de clients n'ont qu'une seule commande : ils partagent tous\n-- le rang 1, d'où un résultat bien plus long que 3 lignes.\n-- Exercice 5 – meilleur produit de chaque catégorie\nWITH ventes AS (\n    SELECT p.category, p.product_name,\n           SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key\n    GROUP BY p.category, p.product_name\n)\nSELECT category, product_name, total_ventes\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY category\n                              ORDER BY total_ventes DESC) AS rang\n    FROM ventes\n) t\nWHERE rang = 1;\n-- Exercice 6 – top 3 clients par pays\nWITH ventes AS (\n    SELECT c.country, c.customer_key, c.first_name, c.last_name,\n           SUM(f.sales_amount) AS total_ventes\n    FROM gold.fact_sales f\n    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key\n    GROUP BY c.country, c.customer_key, c.first_name, c.last_name\n)\nSELECT *\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY country\n                              ORDER BY total_ventes DESC) AS rang\n    FROM ventes\n) t\nWHERE rang <= 3\nORDER BY country, rang;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Writing `WHERE RANK() OVER (…) <= 5` (not allowed: window functions are only permitted in `SELECT` and `ORDER BY`); forgetting `ORDER BY` with `TOP` (you get any N rows); using `ROW_NUMBER` when ties must be kept; forgetting `PARTITION BY` for a ranking by group.\n\n## Bonus challenge\n\nAdd `TOP 5 WITH TIES` to the query of step 1 and compare it with the `RANK` version: in which case do they return the same number of rows?"
+    h: "89a7dc2986"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Identify the best and worst items of a dimension (Top N / Bottom N) with `TOP`, then with the ranking functions `ROW_NUMBER`, `RANK` and `DENSE_RANK`, including by group.
+
+
+      **Estimated time:** 45 minutes. **Prerequisites:** lab 3.6; chapters 18-21 (window functions), chapter 23 (subqueries), chapter 24 (CTEs).
+
+
+      ## Context
+
+
+      Ranking extends magnitude: once the measure is aggregated by dimension, you keep only the **top N** or the **bottom N**. General formula: **rank [dimension] by AGGREGATE([measure])**. There are two techniques. `TOP N … ORDER BY` is the simplest, but it only handles a global ranking and ignores ties. Window functions assign a rank to each row, which lets you rank **within groups** (`PARTITION BY`) and choose how to handle ties.
+
+
+      | Function | Tied values | Example ranks (scores 90, 80, 80, 70) |
+
+      | --- | --- | --- |
+
+      | `ROW_NUMBER()` | Different ranks, assigned arbitrarily | 1, 2, 3, 4 |
+
+      | `RANK()` | Same rank, then a \"gap\" | 1, 2, 2, 4 |
+
+      | `DENSE_RANK()` | Same rank, no gap | 1, 2, 2, 3 |
+
+
+      ![Le schéma en trois temps d'un classement par fonction de fenêtrage.](/bootcamp/figs/lab-027.png)
+
+
+      *The three-step pattern of a ranking with a window function.*
+
+
+      ## Guided steps
+
+
+      1. Top 5 products that bring in the most, with `TOP`:
+
+
+      \   ```sql
+
+      \   SELECT TOP 5
+
+      \       p.product_name,
+
+      \       SUM(f.sales_amount) AS total_ventes
+
+      \   FROM gold.fact_sales f
+
+      \   LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \   GROUP BY p.product_name
+
+      \   ORDER BY total_ventes DESC;
+
+      \   ```
+
+
+      2. For the \"Bottom 5\", you just reverse the sort (`ORDER BY total_ventes ASC`).
+
+
+      3. Same Top 5, this time with a window function. You cannot filter on a rank in the `WHERE` of the query that calculates it (the `WHERE` is evaluated before the window), hence the CTE:
+
+
+      \   ```sql
+
+      \   WITH ventes_produit AS (
+
+      \       SELECT
+
+      \           p.product_name,
+
+      \           SUM(f.sales_amount) AS total_ventes
+
+      \       FROM gold.fact_sales f
+
+      \       LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \       GROUP BY p.product_name
+
+      \   ), classement AS (
+
+      \       SELECT
+
+      \           product_name,
+
+      \           total_ventes,
+
+      \           RANK() OVER (ORDER BY total_ventes DESC) AS rang
+
+      \       FROM ventes_produit
+
+      \   )
+
+      \   SELECT *
+
+      \   FROM classement
+
+      \   WHERE rang <= 5
+
+      \   ORDER BY rang;
+
+      \   ```
+
+
+      4. Compare the two results. If there is a tie at 5th place, the `RANK` version returns more than 5 rows, whereas `TOP 5` arbitrarily drops one.
+
+
+      ## Your turn
+
+
+      1. The 5 subcategories that generate the most revenue (with `TOP`).
+
+      2. The 5 products with the lowest sales revenue (with `ROW_NUMBER`).
+
+      3. The 10 customers who brought in the most (display key, first name, last name, total, rank).
+
+      4. The 3 customers who placed the **fewest** distinct orders. Use `DENSE_RANK` and explain why the result can contain many more than 3 customers.
+
+      5. For **each category**, the product with the highest sales revenue (a single product per category).
+
+      6. For each country, the top 3 customers.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > Exercises 5 and 6 are \"by group\" rankings: add `PARTITION BY p.category` (or `c.country`) to the `OVER` clause. The rank then restarts at 1 in each group.
+
+
+      ## Checkpoint
+
+
+      - The first product of the Top 5 is the same with `TOP` and with `RANK`.
+
+      - Exercise 5 returns exactly **one row per category that has sales** (check the number with `COUNT(DISTINCT category)` on sales).
+
+      - Exercise 6 returns at most 3 rows per country with `ROW_NUMBER`.
+
+      - The revenue of the no. 1 customer equals the first row of \"revenue by customer\" in lab 3.6.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- Exercice 1 – Top 5 sous-catégories
+
+      SELECT TOP 5
+
+      \    p.subcategory,
+
+      \    SUM(f.sales_amount) AS total_ventes
+
+      FROM gold.fact_sales f
+
+      LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      GROUP BY p.subcategory
+
+      ORDER BY total_ventes DESC;
+
+      -- Exercice 2 – Bottom 5 produits
+
+      WITH ventes_produit AS (
+
+      \    SELECT p.product_name, SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    GROUP BY p.product_name
+
+      )
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT product_name, total_ventes,
+
+      \           ROW_NUMBER() OVER (ORDER BY total_ventes ASC) AS rang
+
+      \    FROM ventes_produit
+
+      ) t
+
+      WHERE rang <= 5
+
+      ORDER BY rang;
+
+      -- Exercice 3 – Top 10 clients
+
+      WITH ventes_client AS (
+
+      \    SELECT c.customer_key, c.first_name, c.last_name,
+
+      \           SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    GROUP BY c.customer_key, c.first_name, c.last_name
+
+      )
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT *, RANK() OVER (ORDER BY total_ventes DESC) AS rang
+
+      \    FROM ventes_client
+
+      ) t
+
+      WHERE rang <= 10
+
+      ORDER BY rang;
+
+      -- Exercice 4 – clients ayant le moins de commandes
+
+      WITH commandes_client AS (
+
+      \    SELECT c.customer_key, c.first_name, c.last_name,
+
+      \           COUNT(DISTINCT f.order_number) AS nb_commandes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    GROUP BY c.customer_key, c.first_name, c.last_name
+
+      )
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT *, DENSE_RANK() OVER (ORDER BY nb_commandes ASC) AS rang
+
+      \    FROM commandes_client
+
+      ) t
+
+      WHERE rang <= 3
+
+      ORDER BY rang, customer_key;
+
+      -- Beaucoup de clients n'ont qu'une seule commande : ils partagent tous
+
+      -- le rang 1, d'où un résultat bien plus long que 3 lignes.
+
+      -- Exercice 5 – meilleur produit de chaque catégorie
+
+      WITH ventes AS (
+
+      \    SELECT p.category, p.product_name,
+
+      \           SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_products p ON p.product_key = f.product_key
+
+      \    GROUP BY p.category, p.product_name
+
+      )
+
+      SELECT category, product_name, total_ventes
+
+      FROM (
+
+      \    SELECT *,
+
+      \           ROW_NUMBER() OVER (PARTITION BY category
+
+      \                              ORDER BY total_ventes DESC) AS rang
+
+      \    FROM ventes
+
+      ) t
+
+      WHERE rang = 1;
+
+      -- Exercice 6 – top 3 clients par pays
+
+      WITH ventes AS (
+
+      \    SELECT c.country, c.customer_key, c.first_name, c.last_name,
+
+      \           SUM(f.sales_amount) AS total_ventes
+
+      \    FROM gold.fact_sales f
+
+      \    LEFT JOIN gold.dim_customers c ON c.customer_key = f.customer_key
+
+      \    GROUP BY c.country, c.customer_key, c.first_name, c.last_name
+
+      )
+
+      SELECT *
+
+      FROM (
+
+      \    SELECT *,
+
+      \           ROW_NUMBER() OVER (PARTITION BY country
+
+      \                              ORDER BY total_ventes DESC) AS rang
+
+      \    FROM ventes
+
+      ) t
+
+      WHERE rang <= 3
+
+      ORDER BY country, rang;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Writing `WHERE RANK() OVER (…) <= 5` (not allowed: window functions are only permitted in `SELECT` and `ORDER BY`); forgetting `ORDER BY` with `TOP` (you get any N rows); using `ROW_NUMBER` when ties must be kept; forgetting `PARTITION BY` for a ranking by group.
+
+
+      ## Bonus challenge
+
+
+      Add `TOP 5 WITH TIES` to the query of step 1 and compare it with the `RANK` version: in which case do they return the same number of rows?"
   lessons/sbp3-l3-7/title:
-    h: a07a16d761
-    t: Lab 3.7 – Ranking analysis (TOP and window functions)
+    h: "a07a16d761"
+    t: "Lab 3.7 – Ranking analysis (TOP and window functions)"
   lessons/sbp3-s00/body:
-    h: 5f265ad0c1
-    t: 'Your data warehouse is built: the Gold layer exposes three clean views, `gold.dim_customers`, `gold.dim_products` and `gold.fact_sales`. In this project, you change hats: you are no longer the engineer who builds, you become the analyst who **queries**. Before answering complicated business questions, you need to get to know the data: which tables exist, which values the columns take, over which period sales are available, what the company''s headline figures are. That is the role of **exploratory data analysis** (EDA).
+    h: "5f265ad0c1"
+    t: "Your data warehouse is built: the Gold layer exposes three clean views, `gold.dim_customers`, `gold.dim_products` and `gold.fact_sales`. In this project, you change hats: you are no longer the engineer who builds, you become the analyst who **queries**. Before answering complicated business questions, you need to get to know the data: which tables exist, which values the columns take, over which period sales are available, what the company's headline figures are. That is the role of **exploratory data analysis** (EDA).
 
 
-      ![Place de l''EDA : on explore la couche Gold avant de passer à l''analytique avancée.](/bootcamp/figs/lab-020.png)
+      ![Place de l'EDA : on explore la couche Gold avant de passer à l'analytique avancée.](/bootcamp/figs/lab-020.png)
 
 
       *Where EDA fits: you explore the Gold layer before moving on to advanced analytics.*
@@ -91,13 +1704,13 @@ units:
 
       >
 
-      > The columns used below are those of the Gold views in the instructor''s project (for example `customer_number`, `birthdate`, `create_date` in customers; `product_name`, `category`, `subcategory`, `cost`, `product_line`, `start_date` in products). If your views use slightly different names, lab 3.2 will let you check them: then adapt the queries.'
+      > The columns used below are those of the Gold views in the instructor's project (for example `customer_number`, `birthdate`, `create_date` in customers; `product_name`, `category`, `subcategory`, `cost`, `product_line`, `start_date` in products). If your views use slightly different names, lab 3.2 will let you check them: then adapt the queries."
   lessons/sbp3-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sbp3-s08/body:
-    h: 175ee2669a
-    t: '| ✓ | Item | Lab |
+    h: "175ee2669a"
+    t: "| ✓ | Item | Lab |
 
       | --- | --- | --- |
 
@@ -115,28 +1728,214 @@ units:
 
       | ☐ | Top N / Bottom N with TOP and with window functions, including one ranking by group | 3.7 |
 
-      | ☐ | One `.sql` script per lab, each query preceded by a "business question" comment | all |'
+      | ☐ | One `.sql` script per lab, each query preceded by a \"business question\" comment | all |"
   lessons/sbp3-s08/title:
-    h: b4521eac5c
-    t: Project 2 completion checklist
+    h: "b4521eac5c"
+    t: "Project 2 completion checklist"
   lessons/sbp3-s09/body:
-    h: df3479e479
-    t: '- The `scripts/eda/` folder with your seven commented scripts, in the order of the steps.
+    h: "df3479e479"
+    t: "- The `scripts/eda/` folder with your seven commented scripts, in the order of the steps.
 
       - A screenshot of the KPI report (result of `SELECT * FROM gold.report_kpi`).
 
-      - A short "what I learned about the data" paragraph: period covered, countries present, dominant category, share of customers who have never ordered (with your own figures).
+      - A short \"what I learned about the data\" paragraph: period covered, countries present, dominant category, share of customers who have never ordered (with your own figures).
 
-      - A table that matches each EDA step with the SQL technique used (DISTINCT, MIN/MAX, UNION ALL, GROUP BY, RANK…), to show your command of the tools.'
+      - A table that matches each EDA step with the SQL technique used (DISTINCT, MIN/MAX, UNION ALL, GROUP BY, RANK…), to show your command of the tools."
   lessons/sbp3-s09/title:
-    h: '8070769891'
-    t: What you can put in your portfolio (project 2)
+    h: "8070769891"
+    t: "What you can put in your portfolio (project 2)"
   pdf_chapters/0:
-    h: eff7308bed
-    t: SQL Bootcamp — Project 2 – Exploratory data analysis (EDA)
+    h: "eff7308bed"
+    t: "SQL Bootcamp — Project 2 – Exploratory data analysis (EDA)"
+  quiz/questions/sbp3-q01/explanation:
+    h: "8a7ef0d4b6"
+    t: "The test: is the column numeric **and** does it make sense to sum or average it? Yes for `sales_amount` and `quantity`. `customer_key` is a number, but summing ids makes no sense. A birth date is not a measure (the computed age can become one), and `order_number` becomes a measure only through a `COUNT`."
+  quiz/questions/sbp3-q01/extra/right/0:
+    h: "2e2815c7ab"
+    t: "dimension"
+  quiz/questions/sbp3-q01/extra/right/1:
+    h: "19d1a47fd3"
+    t: "measure"
+  quiz/questions/sbp3-q01/options/0:
+    h: "8c889e8ab5"
+    t: "`sales_amount`"
+  quiz/questions/sbp3-q01/options/1:
+    h: "f2b555d997"
+    t: "`customer_key`"
+  quiz/questions/sbp3-q01/options/2:
+    h: "4e799a7d54"
+    t: "`country`"
+  quiz/questions/sbp3-q01/options/3:
+    h: "0679b67790"
+    t: "`quantity`"
+  quiz/questions/sbp3-q01/options/4:
+    h: "4c4c6c58d5"
+    t: "`birthdate`"
+  quiz/questions/sbp3-q01/options/5:
+    h: "156554a632"
+    t: "`order_number`"
+  quiz/questions/sbp3-q01/prompt:
+    h: "1f25c4684f"
+    t: "Classify each column of the Gold layer as a dimension or a measure."
+  quiz/questions/sbp3-q02/explanation:
+    h: "ee0e872003"
+    t: "The fact table has one row per product sold, not per order. `COUNT(order_number)` therefore counts rows; `COUNT(DISTINCT order_number)` counts orders. `COUNT` accepts any column type, and both forms ignore `NULL`s."
+  quiz/questions/sbp3-q02/options/0:
+    h: "02956f4991"
+    t: "Because `COUNT` does not work on a text column"
+  quiz/questions/sbp3-q02/options/1:
+    h: "67874eba05"
+    t: "Because an order can hold several rows (several products): without `DISTINCT`, you count sales rows"
+  quiz/questions/sbp3-q02/options/2:
+    h: "2f02722df2"
+    t: "Because `COUNT` without `DISTINCT` ignores `NULL`s"
+  quiz/questions/sbp3-q02/options/3:
+    h: "c563cce3d6"
+    t: "To make the query faster"
+  quiz/questions/sbp3-q02/prompt:
+    h: "796ef54b73"
+    t: "To count the orders in `gold.fact_sales`, why write `COUNT(DISTINCT order_number)` rather than `COUNT(order_number)`?"
+  quiz/questions/sbp3-q03/explanation:
+    h: "741fee119d"
+    t: "`INFORMATION_SCHEMA.COLUMNS` describes each column (`ORDINAL_POSITION`, `DATA_TYPE`, `IS_NULLABLE`…). `INFORMATION_SCHEMA.TABLES` gives only one row per table or view, with its schema and type. `sys.extended_properties` holds the descriptions added by hand."
+  quiz/questions/sbp3-q03/options/0:
+    h: "aed683a6c0"
+    t: "`INFORMATION_SCHEMA.TABLES`"
+  quiz/questions/sbp3-q03/options/1:
+    h: "08f60a0a84"
+    t: "`INFORMATION_SCHEMA.COLUMNS`"
+  quiz/questions/sbp3-q03/options/2:
+    h: "6d4f670ed0"
+    t: "`INFORMATION_SCHEMA.SCHEMATA`"
+  quiz/questions/sbp3-q03/options/3:
+    h: "bcabe810c3"
+    t: "`sys.extended_properties`"
+  quiz/questions/sbp3-q03/prompt:
+    h: "674f04b7e0"
+    t: "Which metadata view gives one row per column, with its position, its type and its nullability?"
+  quiz/questions/sbp3-q04/explanation:
+    h: "09f6ecf258"
+    t: "`_` is a one-character wildcard: `'%_key'` accepts any name ending with \"one character + key\". For a real underscore, escape it: `LIKE '%\\_key' ESCAPE '\\'` (or `'%[_]key'` in SQL Server). It is `%` that matches any sequence of characters."
+  quiz/questions/sbp3-q04/options/0:
+    h: "52bdae6c73"
+    t: "Because `%` matches only one character"
+  quiz/questions/sbp3-q04/options/1:
+    h: "d5ef807ac0"
+    t: "Because in `LIKE`, `_` means \"any character\": a column named `monkey` would also match"
+  quiz/questions/sbp3-q04/options/2:
+    h: "6a394876c0"
+    t: "Because `LIKE` is case-sensitive"
+  quiz/questions/sbp3-q04/options/3:
+    h: "86a524361e"
+    t: "It never returns too many columns"
+  quiz/questions/sbp3-q04/prompt:
+    h: "bc8846f783"
+    t: "You are looking for the Gold columns whose name ends with `_key`. Why can `WHERE COLUMN_NAME LIKE '%_key'` return too many columns?"
+  quiz/questions/sbp3-q05/explanation:
+    h: "1cddf12c28"
+    t: "Products are organized in three levels: the category, then the subcategory, then the product. Each level details the previous one: that is the granularity you reveal by combining these dimensions in a `SELECT DISTINCT … ORDER BY`."
+  quiz/questions/sbp3-q05/options/0:
+    h: "1058c06dbd"
+    t: "`product_name`"
+  quiz/questions/sbp3-q05/options/1:
+    h: "b177cd9fd1"
+    t: "`category`"
+  quiz/questions/sbp3-q05/options/2:
+    h: "974a4af2b3"
+    t: "`subcategory`"
+  quiz/questions/sbp3-q05/prompt:
+    h: "2d5c18a3ce"
+    t: "Order the levels of the product dimension from the most general to the most detailed."
+  quiz/questions/sbp3-q06/explanation:
+    h: "b5941bb2ec"
+    t: "Exploring a date means finding its two bounds with `MIN` and `MAX`, then measuring the gap with `DATEDIFF(unit, MIN(…), MAX(…))`. This reveals, for example, an incomplete year before you compare two years."
+  quiz/questions/sbp3-q06/prompt:
+    h: "6783890184"
+    t: "To find the bounds of the sales period, you write `SELECT \\_\\_\\_(order_date) AS first_order, \\_\\_\\_(order_date) AS last_order FROM gold.fact_sales;`."
+  quiz/questions/sbp3-q07/explanation:
+    h: "2a747f27fe"
+    t: "Stacked queries must have the same number of columns, with compatible types, and the result takes the names of the first one. `UNION ALL` keeps everything (`UNION` is the one that deduplicates). A global KPI is aggregated **without** `GROUP BY`: it is the most global figure possible."
+  quiz/questions/sbp3-q07/options/0:
+    h: "c3bf45143b"
+    t: "Each query must have the same number of columns, here two: the indicator's name and its value"
+  quiz/questions/sbp3-q07/options/1:
+    h: "f5b59c95dc"
+    t: "The column names of the result come from the first query"
+  quiz/questions/sbp3-q07/options/2:
+    h: "4239eb6752"
+    t: "`UNION ALL` removes duplicate rows between the indicators"
+  quiz/questions/sbp3-q07/options/3:
+    h: "6eea429163"
+    t: "Each query must have a `GROUP BY`"
+  quiz/questions/sbp3-q07/prompt:
+    h: "35a6745f81"
+    t: "The KPI report stacks several one-row queries with `UNION ALL`. Which statements are true?"
+  quiz/questions/sbp3-q08/explanation:
+    h: "7628b42658"
+    t: "Between two integers, SQL Server performs an integer division: 380 / 7 gives 54, the decimal part is dropped (not rounded). To keep the decimals, multiply by `1.0` or convert with `CAST(… AS DECIMAL(10,2))`."
+  quiz/questions/sbp3-q08/options/0:
+    h: "c626b63e3c"
+    t: "`54.29`"
+  quiz/questions/sbp3-q08/options/1:
+    h: "78dae0e384"
+    t: "`54`, because dividing two integers is truncated"
+  quiz/questions/sbp3-q08/options/2:
+    h: "4c76099084"
+    t: "`55`, because the result is rounded"
+  quiz/questions/sbp3-q08/options/3:
+    h: "eecd59ac79"
+    t: "A type error"
+  quiz/questions/sbp3-q08/prompt:
+    h: "8688f3b828"
+    t: "In SQL Server, `total_sales` and `total_orders` are two integers (for example 380 and 7). What does `SELECT total_sales / total_orders` return for the average basket?"
+  quiz/questions/sbp3-q09/explanation:
+    h: "b9069c496f"
+    t: "`ROW_NUMBER` gives all-different ranks, assigned arbitrarily between ties. `RANK` gives ties the same rank and then leaves a \"gap\". `DENSE_RANK` gives the same rank with no gap: that is why \"the bottom 3\" with `DENSE_RANK` can hold many more than 3 rows."
+  quiz/questions/sbp3-q09/extra/right/0:
+    h: "c4b37cf719"
+    t: "1, 2, 3, 4"
+  quiz/questions/sbp3-q09/extra/right/1:
+    h: "b9227b92b8"
+    t: "1, 2, 2, 4"
+  quiz/questions/sbp3-q09/extra/right/2:
+    h: "7955aa8894"
+    t: "1, 2, 2, 3"
+  quiz/questions/sbp3-q09/options/0:
+    h: "acb6b88681"
+    t: "`ROW_NUMBER()`"
+  quiz/questions/sbp3-q09/options/1:
+    h: "a7d21b525a"
+    t: "`RANK()`"
+  quiz/questions/sbp3-q09/options/2:
+    h: "547a1d40d9"
+    t: "`DENSE_RANK()`"
+  quiz/questions/sbp3-q09/prompt:
+    h: "8fa12fd623"
+    t: "On the scores 90, 80, 80, 70 sorted in descending order, which function gives which ranks?"
+  quiz/questions/sbp3-q10/explanation:
+    h: "5795debed7"
+    t: "This is a \"per group\" ranking: `PARTITION BY category` restarts the rank at 1 in each category. `TOP 1` and a `RANK` without partition only give a global ranking (one product in total). `MAX(product_name)` returns the last name alphabetically, not the best seller."
+  quiz/questions/sbp3-q10/options/0:
+    h: "910d568e71"
+    t: "`SELECT TOP 1 … ORDER BY total_sales DESC`"
+  quiz/questions/sbp3-q10/options/1:
+    h: "66d4304e92"
+    t: "`ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_sales DESC)` then keep rank 1"
+  quiz/questions/sbp3-q10/options/2:
+    h: "21d402cf7e"
+    t: "`RANK() OVER (ORDER BY total_sales DESC)` then keep rank 1"
+  quiz/questions/sbp3-q10/options/3:
+    h: "5cd4ac9218"
+    t: "`GROUP BY category` with `MAX(product_name)`"
+  quiz/questions/sbp3-q10/prompt:
+    h: "4e634dcb2c"
+    t: "You want the best-selling product **of each category**. Which technique fits?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: f7aac61bd1
-    t: 'Your data warehouse is built: the Gold layer exposes three clean views, gold.dim_customers, gold.dim_products and gold.fact_sales.'
+    h: "f7aac61bd1"
+    t: "Your data warehouse is built: the Gold layer exposes three clean views, gold.dim_customers, gold.dim_products and gold.fact_sales."
   title:
-    h: 0fcd0b253f
-    t: Project 2 – Exploratory data analysis (EDA)
+    h: "0fcd0b253f"
+    t: "Project 2 – Exploratory data analysis (EDA)"

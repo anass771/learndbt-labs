@@ -1111,5 +1111,207 @@ lessons:
       9. **Écris un index qui n'indexe que les clients allemands de** `Sales.Customers`**. Peut-il être cluster ?** Réponse : `CREATE NONCLUSTERED INDEX idx_Customers_Germany ON Sales.Customers (Country) WHERE Country = 'Germany';`. Non : un index filtré est forcément non cluster.
       10. **Un index affiche 22 % de fragmentation, un autre 45 %. Que fais-tu ?** Réponse : `ALTER INDEX … REORGANIZE` pour le premier (10 à 30 %), `ALTER INDEX … REBUILD` pour le second (plus de 30 %).
       11. **Pourquoi faut-il mettre à jour les statistiques après un gros chargement de données ?** Réponse : sinon le moteur continue de croire que la table est petite, choisit un plan d'exécution inadapté (par exemple sans le bon index) et la requête devient lente.
-quiz: null
+quiz:
+  id: "sb30-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb30-q01"
+      type: "single"
+      prompt: "Une table `Customers` sans aucun index (un heap) occupe quatre pages. Pourquoi la recherche du client 14 oblige-t-elle à lire les quatre pages ?"
+      options:
+        - "Parce que les pages d'un heap sont compressées et doivent toutes être décompressées."
+        - "Parce que les lignes sont rangées dans l'ordre d'arrivée, sans repère : SQL Server doit balayer toute la table (full table scan)."
+        - "Parce que le client 14 est forcément dans la dernière page."
+        - "Parce qu'un heap stocke chaque colonne dans une page différente."
+      answer:
+        - 1
+      explanation: "Dans un heap, rien n'indique où se trouve une ligne : SQL Server lit page après page jusqu'à la trouver. Dans l'exemple du cours, elle est dans la dernière page par hasard, pas par construction. Stocker par colonne, c'est le columnstore."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q02"
+      type: "single"
+      prompt: "Que contiennent les feuilles (leaf nodes) d'un index cluster ?"
+      options:
+        - "Les pages de données elles-mêmes, triées physiquement selon la clé"
+        - "Un RID (fichier:page:décalage) par ligne"
+        - "Un dictionnaire de codes compressés"
+        - "Les clés et un pointeur vers la racine"
+      answer:
+        - 0
+      explanation: "Dans un index cluster, la table *est* le niveau feuille : les pages de données triées. Le RID par ligne, c'est le niveau feuille d'un index non cluster sur un heap, qui ajoute donc un niveau à traverser."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q03"
+      type: "single"
+      prompt: "Pourquoi ne peut-on créer qu'un seul index cluster par table, mais plusieurs index non cluster ?"
+      options:
+        - "Parce que l'index cluster est plus volumineux et SQL Server limite l'espace."
+        - "Parce que l'index cluster trie physiquement les lignes, ce qui n'est possible que d'une façon ; les index non cluster ne contiennent que des pointeurs."
+        - "Parce que l'index cluster est toujours créé sur la clé primaire."
+        - "C'est faux : on peut créer autant d'index cluster qu'on veut."
+      answer:
+        - 1
+      explanation: "Les données ne peuvent être rangées physiquement que dans un seul ordre. Plusieurs listes de pointeurs peuvent en revanche viser les mêmes pages. La clé primaire est la candidate idéale, mais pas une obligation."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q04"
+      type: "single"
+      prompt: "Que crée exactement cette instruction ?
+
+
+        ```sql
+
+        CREATE INDEX idx_DBCustomers_LastName ON Sales.DBCustomers (LastName);
+
+        ```"
+      options:
+        - "Un index cluster, rowstore, unique"
+        - "Un index non cluster, rowstore, non unique"
+        - "Un index non cluster, columnstore, non unique"
+        - "Un index cluster, rowstore, non unique"
+      answer:
+        - 1
+      explanation: "Sans mot-clé, SQL Server prend les valeurs par défaut : `NONCLUSTERED`, rowstore (il n'existe pas de mot-clé « ROWSTORE », il faut écrire `COLUMNSTORE` pour l'autre mode) et doublons autorisés (pas de `UNIQUE`)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q05"
+      type: "ordering"
+      prompt: "Classe les structures de la plus rapide à la plus lente pour l'écriture (insertions, mises à jour)."
+      options:
+        - "Index cluster"
+        - "Heap"
+        - "Index non cluster"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "Le heap n'a aucune structure à maintenir ; l'index non cluster ajoute seulement des pointeurs ; l'index cluster doit garder les lignes triées et parfois réorganiser les pages. C'est l'inverse du classement en lecture."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q06"
+      type: "multiple"
+      prompt: "Un index est défini sur `(Country, Score)`. Quelles requêtes peuvent s'en servir pour une recherche ?"
+      options:
+        - "`WHERE Country = 'USA'`"
+        - "`WHERE Score > 500`"
+        - "`WHERE Country = 'USA' AND Score > 500`"
+        - "`WHERE Score > 500 AND Country = 'USA'`"
+      answer:
+        - 0
+        - 2
+        - 3
+      explanation: "Règle du préfixe gauche : la requête doit filtrer sur la colonne de tête, `Country`. L'ordre d'écriture des conditions reliées par `AND` ne compte pas pour l'optimiseur. `Score` seul ne peut pas en profiter : les scores ne sont triés qu'à l'intérieur de chaque pays."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q07"
+      type: "matching"
+      prompt: "Associe chaque usage au mode de stockage qui convient."
+      options:
+        - "Système OLTP de traitement des commandes"
+        - "Entrepôt de données et reporting BI"
+        - "Agrégations sur des millions de lignes en lisant peu de colonnes"
+        - "Accès rapide à des enregistrements complets"
+      answer:
+        - 0
+        - 1
+        - 1
+        - 0
+      extra:
+        right:
+          - "Rowstore"
+          - "Columnstore"
+      explanation: "Le rowstore range les lignes entières ensemble : idéal pour les transactions qui lisent ou écrivent des enregistrements complets. Le columnstore ne lit que les colonnes utiles, compressées : idéal pour l'analyse (OLAP), mais lent en écriture."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q08"
+      type: "single"
+      prompt: "Pourquoi cette instruction échoue-t-elle ?
+
+
+        ```sql
+
+        CREATE CLUSTERED COLUMNSTORE INDEX idx_DBCustomers_CS
+
+        ON Sales.DBCustomers (CustomerID);
+
+        ```"
+      options:
+        - "Parce qu'un columnstore cluster englobe toute la table et n'accepte pas de liste de colonnes."
+        - "Parce que `CustomerID` contient des doublons."
+        - "Parce qu'il faut écrire `ROWSTORE` avant `COLUMNSTORE`."
+        - "Parce qu'un columnstore ne peut porter que sur des colonnes de texte."
+      answer:
+        - 0
+      explanation: "Le columnstore cluster convertit toutes les colonnes : préciser des colonnes provoque une erreur. Il échouerait aussi si la table avait déjà un index cluster (un seul par table). `ROWSTORE` n'est pas un mot-clé."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q09"
+      type: "single"
+      prompt: "Pourquoi `CREATE UNIQUE INDEX idx_Products_Category ON Sales.Products (Category);` échoue-t-il, alors que le même index sur `Product` réussit ?"
+      options:
+        - "Parce qu'un index unique doit être cluster."
+        - "Parce que `Category` contient déjà des doublons (Accessories ×2, Clothing ×3), alors que les cinq noms de produits sont distincts."
+        - "Parce qu'un index unique ne peut porter que sur une colonne numérique."
+        - "Parce que `Sales.Products` a déjà un index unique."
+      answer:
+        - 1
+      explanation: "SQL Server ne peut pas garantir l'unicité de données qui ne sont pas uniques : la création est refusée. Sur `Product`, les noms sont tous différents ; ensuite, toute insertion d'un nom existant (par exemple `'Caps'`) est rejetée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q10"
+      type: "fill"
+      prompt: "Pour n'indexer que les clients américains, on ajoute une clause à la fin : `CREATE NONCLUSTERED INDEX idx_Customers_Country ON Sales.Customers (Country) \\_\\_\\_ Country = 'USA';`"
+      answer: []
+      extra:
+        blanks:
+          - - "WHERE"
+            - "where"
+      explanation: "Un index filtré se termine par un `WHERE`, comme un `SELECT`. Il est forcément non cluster : un index cluster réorganise toute la table et ne peut pas porter sur une partie des lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q11"
+      type: "matching"
+      prompt: "Associe chaque taux de fragmentation à l'action recommandée par le formateur."
+      options:
+        - "5 %"
+        - "22 %"
+        - "45 %"
+      answer:
+        - 0
+        - 1
+        - 2
+      extra:
+        right:
+          - "Aucune action"
+          - "`ALTER INDEX … REORGANIZE`"
+          - "`ALTER INDEX … REBUILD`"
+      explanation: "De 0 à 10 % tout va bien ; de 10 à 30 % on réorganise (opération légère qui rétablit l'ordre) ; au-delà de 30 % on reconstruit (plus lourd, mais élimine aussi les espaces vides)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb30-q12"
+      type: "single"
+      prompt: "Dans le rapport d'utilisation des index, pourquoi `sys.dm_db_index_usage_stats` est-elle rattachée par un `LEFT JOIN` plutôt qu'une jointure interne ?"
+      options:
+        - "Pour garder aussi les index jamais utilisés, qui n'ont pas de ligne dans la DMV et apparaissent avec des NULL."
+        - "Parce qu'une jointure interne est interdite sur les vues système."
+        - "Pour trier les index par nombre d'utilisations."
+        - "Pour éliminer les index en double."
+      answer:
+        - 0
+      explanation: "La DMV n'a de ligne que pour les index qui ont servi. Une jointure interne ferait disparaître justement ceux qu'on cherche : les index inutilisés, candidats à la suppression (après discussion avec l'équipe)."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

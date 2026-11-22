@@ -1,96 +1,1970 @@
 # Translation of sbp1 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sbp1
-from: fr
-to: en
+doc: "sbp1"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: a87c8280a2
-    t: 'Lab 1.1 – Understanding the project: project types, DWH, ETL and requirements'
+    h: "a87c8280a2"
+    t: "Lab 1.1 – Understanding the project: project types, DWH, ETL and requirements"
   intro/objectives/1:
-    h: 7754183fd7
-    t: Lab 1.2 – Choosing and drawing the architecture
+    h: "7754183fd7"
+    t: "Lab 1.2 – Choosing and drawing the architecture"
   intro/objectives/2:
-    h: f30aac6687
-    t: 'Lab 1.3 – Organizing the project: task plan, naming conventions, Git repository'
+    h: "f30aac6687"
+    t: "Lab 1.3 – Organizing the project: task plan, naming conventions, Git repository"
   intro/objectives/3:
-    h: ccd9961417
-    t: Lab 1.4 – Creating the DataWarehouse database and the schemas
+    h: "ccd9961417"
+    t: "Lab 1.4 – Creating the DataWarehouse database and the schemas"
   intro/objectives/4:
-    h: b792f3f3cb
-    t: 'Lab 1.5 – Bronze: analyzing the sources and creating the tables (DDL)'
+    h: "b792f3f3cb"
+    t: "Lab 1.5 – Bronze: analyzing the sources and creating the tables (DDL)"
   intro/objectives/5:
-    h: 6afd6b2d77
-    t: 'Lab 1.6 – Bronze: loading with BULK INSERT (truncate & insert) and checking'
+    h: "6afd6b2d77"
+    t: "Lab 1.6 – Bronze: loading with BULK INSERT (truncate & insert) and checking"
   intro/objectives/6:
-    h: e7ae86dcd2
-    t: 'Lab 1.7 – Bronze: the bronze.load_bronze stored procedure'
+    h: "e7ae86dcd2"
+    t: "Lab 1.7 – Bronze: the bronze.load_bronze stored procedure"
   intro/objectives/7:
-    h: e853f486c5
-    t: Lab 1.8 – Documenting the data flow
+    h: "e853f486c5"
+    t: "Lab 1.8 – Documenting the data flow"
   lessons/sbp1-l1-1/body:
-    h: 9e324d2a7a
-    t: "> [!OBJECTIVES|Objective]\n>\n> Be able to explain in your own words what a data warehouse is and what an ETL process is for, and translate the project brief into a list of verifiable requirements.\n\n**Estimated time:** 30 to 45 minutes. **Prerequisites:** no lab; SQL Server Express and SSMS installed (chapter 1 of the course). Reread the \"projects\" section of `cours/04_perf_projets.html`.\n\n## Context\n\nA \"portfolio\" SQL project can take three forms that follow on from each other naturally. The **data engineering project** (data warehouse) builds the infrastructure: it collects data from several systems, cleans it and organizes it. The **exploratory data analysis (EDA) project** then goes through this clean data to understand its structure, dimensions and measures. Finally, the **advanced analytics project** answers finer business questions (changes over time, running totals, segmentation, reports). This workbook starts with the first one, because the other two build on it.\n\nA **data warehouse** is a database dedicated to analysis, fed from the company's operational databases. The applications (here a CRM that manages customers and an ERP that manages logistics and the catalog) are designed to record transactions, not to produce reports: their data is scattered, encoded differently and sometimes dirty. The warehouse brings it together in one place, with a consistent, historizable and documented model, so that analysts can query a single \"source of truth\" instead of stitching Excel exports together by hand.\n\nThe mechanism that feeds the warehouse is called **ETL**: you **extract** the data from the sources, **transform** it (cleaning, standardization, integration of several sources), then **load** it into the target. In the architecture you are going to build, these three steps are spread across several layers: the Bronze layer mainly does extraction and raw loading, the Silver layer concentrates the transformations, and the Gold layer prepares the final model.\n\n![Le flux ETL du projet : deux systèmes sources, trois étapes, une cible unique.](/bootcamp/figs/lab-001.png)\n\n*The project's ETL flow: two source systems, three steps, a single target.*\n\n## Guided steps\n\n1. Open a text document (or a `docs/requirements.md` file that you will later put in your Git repository) and title it \"Project requirements\".\n\n2. Write the goal in one sentence, for example: \"Build a modern data warehouse with SQL Server that consolidates the company's sales data to enable analytical reporting and informed decision-making.\"\n\n3. List the **build requirements** (what the data team must deliver). For this project, keep at least:\n\n   - **Sources**: two systems, CRM and ERP, delivered as CSV files.\n   - **Quality**: clean and fix the quality problems before any analysis.\n   - **Integration**: merge the two sources into a single model that is easy to query.\n   - **Scope**: only the latest dataset matters; no historization (no management of the history of row versions).\n   - **Documentation**: describe the model for business users and analysts.\n\n4. Then list the **analysis requirements** (what users want to know): customer behavior, product performance, sales trends. These are what will later justify the Gold layer.\n\n5. For each requirement, add a \"How will I know it is done?\" column. Example: \"Integration\" → \"a single customer view contains both the gender (CRM/ERP) and the country (ERP)\".\n\n6. Answer the quiz below without looking at the solution, then correct yourself.\n\n## Your turn\n\n**Quiz (8 questions).** Answer in writing in one or two sentences.\n\n1. Give two reasons why reports are not built directly on the CRM database.\n2. True or false: a data warehouse replaces the operational databases.\n3. In what order do the three ETL steps take place, and which one usually requires the most work?\n4. What difference do you see between ETL and ELT? Which of these two approaches best describes an architecture where you first load the raw data into the database, then transform it in SQL?\n5. Why does the \"no historization\" requirement simplify the project? What technique would you have to use otherwise?\n6. Match each project type (data warehouse, EDA, advanced analytics) with a deliverable: a report on the monthly change in sales; a set of clean views in a star schema; a list of the available dimensions and measures with their bounds.\n7. Name three kinds of \"Transform\" that you often come across (hint: think of what chapter 12 on strings, chapter 15 on NULLs and chapter 16 on CASE do).\n8. Rephrase the \"Documentation\" requirement as two concrete deliverables.\n\n> [!NOTE|Hint]\n>\n> For question 4, ask yourself *where* the transformation runs: in an external tool before loading, or in the target database afterward.\n\n## Checkpoint\n\n- Your requirements document contains a one-sentence goal, at least 5 build requirements and 3 analysis requirements.\n- Each requirement has a verifiable \"done / not done\" criterion (no vague wording like \"quality data\").\n- You have at least 6 correct answers out of 8 in the quiz; otherwise, reread the context before moving on to the next lab.\n\n## Solution\n\n```text\n1. La base opérationnelle sert à enregistrer des transactions : de grosses requêtes\n   d'analyse la ralentiraient. Et elle ne contient qu'une partie de l'information\n   (le pays et la catégorie sont dans l'ERP), avec des codes propres à l'application.\n2. Faux. Le DWH est alimenté PAR les bases opérationnelles ; elles continuent\n   de faire tourner l'activité.\n3. Extract -> Transform -> Load. La transformation (nettoyage, intégration)\n   est presque toujours la plus longue.\n4. ETL : on transforme avant de charger dans la cible. ELT : on charge le brut\n   d'abord, puis on transforme DANS la base. L'architecture Bronze -> Silver -> Gold\n   en SQL suit plutôt la logique ELT, même si l'on parle couramment d'\"ETL\".\n5. On peut vider et recharger les tables à chaque exécution (full load) sans garder\n   les anciennes versions. Sinon, il faudrait des dimensions à variation lente\n   (SCD de type 2 : dates de validité, ligne \"courante\").\n6. Rapport mensuel -> analyse avancée ; schéma étoile -> data warehouse ;\n   liste dimensions/mesures -> EDA.\n7. Exemples : supprimer les espaces (TRIM), remplacer les NULL (ISNULL/COALESCE),\n   normaliser des codes ('M' -> 'Male' avec CASE), dédoublonner (ROW_NUMBER),\n   convertir des types (CAST d'un entier AAAAMMJJ en DATE).\n8. Un catalogue de données (description de chaque vue/colonne de la couche Gold)\n   et des schémas : architecture, flux de données, modèle en étoile.\n```\n\n> [!NOTE|Common mistakes]\n>\n> Starting to write SQL before setting the requirements: you then discover in the Gold layer that a column was missing in Bronze. Confusing \"cleaning\" with \"changing the meaning\": in Silver you fix formats, you do not invent business values. Forgetting the documentation requirement, which is often the one that makes the difference in a portfolio."
+    h: "9e324d2a7a"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Be able to explain in your own words what a data warehouse is and what an ETL process is for, and translate the project brief into a list of verifiable requirements.
+
+
+      **Estimated time:** 30 to 45 minutes. **Prerequisites:** no lab; SQL Server Express and SSMS installed (chapter 1 of the course). Reread the \"projects\" section of `cours/04_perf_projets.html`.
+
+
+      ## Context
+
+
+      A \"portfolio\" SQL project can take three forms that follow on from each other naturally. The **data engineering project** (data warehouse) builds the infrastructure: it collects data from several systems, cleans it and organizes it. The **exploratory data analysis (EDA) project** then goes through this clean data to understand its structure, dimensions and measures. Finally, the **advanced analytics project** answers finer business questions (changes over time, running totals, segmentation, reports). This workbook starts with the first one, because the other two build on it.
+
+
+      A **data warehouse** is a database dedicated to analysis, fed from the company's operational databases. The applications (here a CRM that manages customers and an ERP that manages logistics and the catalog) are designed to record transactions, not to produce reports: their data is scattered, encoded differently and sometimes dirty. The warehouse brings it together in one place, with a consistent, historizable and documented model, so that analysts can query a single \"source of truth\" instead of stitching Excel exports together by hand.
+
+
+      The mechanism that feeds the warehouse is called **ETL**: you **extract** the data from the sources, **transform** it (cleaning, standardization, integration of several sources), then **load** it into the target. In the architecture you are going to build, these three steps are spread across several layers: the Bronze layer mainly does extraction and raw loading, the Silver layer concentrates the transformations, and the Gold layer prepares the final model.
+
+
+      ![Le flux ETL du projet : deux systèmes sources, trois étapes, une cible unique.](/bootcamp/figs/lab-001.png)
+
+
+      *The project's ETL flow: two source systems, three steps, a single target.*
+
+
+      ## Guided steps
+
+
+      1. Open a text document (or a `docs/requirements.md` file that you will later put in your Git repository) and title it \"Project requirements\".
+
+
+      2. Write the goal in one sentence, for example: \"Build a modern data warehouse with SQL Server that consolidates the company's sales data to enable analytical reporting and informed decision-making.\"
+
+
+      3. List the **build requirements** (what the data team must deliver). For this project, keep at least:
+
+
+      \   - **Sources**: two systems, CRM and ERP, delivered as CSV files.
+
+      \   - **Quality**: clean and fix the quality problems before any analysis.
+
+      \   - **Integration**: merge the two sources into a single model that is easy to query.
+
+      \   - **Scope**: only the latest dataset matters; no historization (no management of the history of row versions).
+
+      \   - **Documentation**: describe the model for business users and analysts.
+
+
+      4. Then list the **analysis requirements** (what users want to know): customer behavior, product performance, sales trends. These are what will later justify the Gold layer.
+
+
+      5. For each requirement, add a \"How will I know it is done?\" column. Example: \"Integration\" → \"a single customer view contains both the gender (CRM/ERP) and the country (ERP)\".
+
+
+      6. Answer the quiz below without looking at the solution, then correct yourself.
+
+
+      ## Your turn
+
+
+      **Quiz (8 questions).** Answer in writing in one or two sentences.
+
+
+      1. Give two reasons why reports are not built directly on the CRM database.
+
+      2. True or false: a data warehouse replaces the operational databases.
+
+      3. In what order do the three ETL steps take place, and which one usually requires the most work?
+
+      4. What difference do you see between ETL and ELT? Which of these two approaches best describes an architecture where you first load the raw data into the database, then transform it in SQL?
+
+      5. Why does the \"no historization\" requirement simplify the project? What technique would you have to use otherwise?
+
+      6. Match each project type (data warehouse, EDA, advanced analytics) with a deliverable: a report on the monthly change in sales; a set of clean views in a star schema; a list of the available dimensions and measures with their bounds.
+
+      7. Name three kinds of \"Transform\" that you often come across (hint: think of what chapter 12 on strings, chapter 15 on NULLs and chapter 16 on CASE do).
+
+      8. Rephrase the \"Documentation\" requirement as two concrete deliverables.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For question 4, ask yourself *where* the transformation runs: in an external tool before loading, or in the target database afterward.
+
+
+      ## Checkpoint
+
+
+      - Your requirements document contains a one-sentence goal, at least 5 build requirements and 3 analysis requirements.
+
+      - Each requirement has a verifiable \"done / not done\" criterion (no vague wording like \"quality data\").
+
+      - You have at least 6 correct answers out of 8 in the quiz; otherwise, reread the context before moving on to the next lab.
+
+
+      ## Solution
+
+
+      ```text
+
+      1. La base opérationnelle sert à enregistrer des transactions : de grosses requêtes
+
+      \   d'analyse la ralentiraient. Et elle ne contient qu'une partie de l'information
+
+      \   (le pays et la catégorie sont dans l'ERP), avec des codes propres à l'application.
+
+      2. Faux. Le DWH est alimenté PAR les bases opérationnelles ; elles continuent
+
+      \   de faire tourner l'activité.
+
+      3. Extract -> Transform -> Load. La transformation (nettoyage, intégration)
+
+      \   est presque toujours la plus longue.
+
+      4. ETL : on transforme avant de charger dans la cible. ELT : on charge le brut
+
+      \   d'abord, puis on transforme DANS la base. L'architecture Bronze -> Silver -> Gold
+
+      \   en SQL suit plutôt la logique ELT, même si l'on parle couramment d'\"ETL\".
+
+      5. On peut vider et recharger les tables à chaque exécution (full load) sans garder
+
+      \   les anciennes versions. Sinon, il faudrait des dimensions à variation lente
+
+      \   (SCD de type 2 : dates de validité, ligne \"courante\").
+
+      6. Rapport mensuel -> analyse avancée ; schéma étoile -> data warehouse ;
+
+      \   liste dimensions/mesures -> EDA.
+
+      7. Exemples : supprimer les espaces (TRIM), remplacer les NULL (ISNULL/COALESCE),
+
+      \   normaliser des codes ('M' -> 'Male' avec CASE), dédoublonner (ROW_NUMBER),
+
+      \   convertir des types (CAST d'un entier AAAAMMJJ en DATE).
+
+      8. Un catalogue de données (description de chaque vue/colonne de la couche Gold)
+
+      \   et des schémas : architecture, flux de données, modèle en étoile.
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Starting to write SQL before setting the requirements: you then discover in the Gold layer that a column was missing in Bronze. Confusing \"cleaning\" with \"changing the meaning\": in Silver you fix formats, you do not invent business values. Forgetting the documentation requirement, which is often the one that makes the difference in a portfolio."
   lessons/sbp1-l1-1/title:
-    h: a87c8280a2
-    t: 'Lab 1.1 – Understanding the project: project types, DWH, ETL and requirements'
+    h: "a87c8280a2"
+    t: "Lab 1.1 – Understanding the project: project types, DWH, ETL and requirements"
   lessons/sbp1-l1-2/body:
-    h: 014d4c0f9d
-    t: "> [!OBJECTIVES|Objective]\n>\n> Compare the four main architecture approaches (Inmon, Kimball, Data Vault, Medallion), justify choosing Medallion for this project and produce your own architecture diagram with the Bronze, Silver and Gold layers.\n\n**Estimated time:** 45 minutes to 1 hour. **Prerequisites:** Lab 1.1. Concepts: views (chapter 25), tables and CTAS (chapter 26), stored procedures (chapter 28) – only to know which SQL object goes into which layer.\n\n## Context\n\nBefore creating a single table, you have to decide how the warehouse will be divided. Four families keep coming up. The **Inmon** approach starts from a highly normalized central warehouse (third normal form), then derives subject-oriented *data marts* from it: rigorous, but slow to build. The **Kimball** approach goes straight to star schemas (facts and dimensions) geared toward analysis needs: quick to deliver, at the risk of duplicating rules from one mart to another. **Data Vault** adds a very flexible layer made of *hubs* (business keys), *links* (relationships) and *satellites* (historized attributes): excellent for auditing and changing sources, but heavy for a modest-sized project. Finally, the **Medallion** architecture stacks three layers of increasing quality – Bronze, Silver, Gold – and combines very well with a Kimball-style star model as output.\n\nFor this project (two CSV sources, no historization, an audience of analysts), Medallion is the best compromise: each layer has a clear responsibility, you can reload one layer without touching the others, and you can always find the raw data in Bronze if a cleaning rule turned out to be wrong.\n\n![Architecture Medallion du projet : une base, trois schémas, une qualité croissante de gauche à droite. Les consommateurs (rapports, requêtes SQL, modèles) ne lisent que la couche Gold.](/bootcamp/figs/lab-002.png)\n\n*The project's Medallion architecture: one database, three schemas, increasing quality from left to right. Consumers (reports, SQL queries, models) only read the Gold layer.*\n\n## Guided steps\n\n1. Copy the comparison table below into your document and fill in the last column with your opinion for this project.\n\n   | Approach | Central idea | Strength | Limitation | Suitable here? |\n   | --- | --- | --- | --- | --- |\n   | Inmon | normalized central warehouse, then data marts | enterprise-wide consistency | slow, many tables | … |\n   | Kimball | star schemas directly | fast delivery | rules duplicated across marts | … |\n   | Data Vault | hubs, links, satellites | auditing, changing sources | complex to query | … |\n   | Medallion | Bronze / Silver / Gold layers | separate responsibilities, traceability | data stored several times | … |\n\n2. For each layer, define the following six characteristics: *definition*, *objective*, *type of SQL object* (table or view), *load method* (full load, incremental), *allowed transformations*, *target audience*. Use the diagram above as a starting point.\n\n3. Open a drawing tool (draw.io / diagrams.net, free, works in the browser or as an application). Create three areas: \"Sources\", \"Data Warehouse\", \"Consumption\".\n\n4. In \"Sources\", draw two icons (CRM, ERP) labeled \"CSV, folder\". In \"Data Warehouse\", three blocks Bronze, Silver, Gold, each with three lines: object type, loading, transformations. In \"Consumption\", three uses: BI reporting, ad hoc queries, machine learning.\n\n5. Link the blocks with arrows pointing from left to right. Export as PNG and save the `.drawio` source file: they will go into the `docs/` folder of the repository (Lab 1.3).\n\n## Your turn\n\n1. For each of the following operations, state the layer where it should take place: (a) removing the extra spaces around `cst_firstname`; (b) loading `LOC_A101.csv` without changing anything; (c) joining the CRM customers and the ERP countries into a single dimension; (d) converting `sls_order_dt` from integer to date; (e) creating a `customer_key` surrogate key; (f) replacing `'F'` with `'Female'` in the gender.\n2. Explain in two sentences why the Gold layer is made of **views** rather than tables in this project. Name one drawback of this choice.\n3. A colleague suggests \"skipping Bronze and cleaning directly during the import\". Give two arguments against it.\n4. Which approach would you choose if the company required keeping every change to a customer's address for 10 years, with traceability of the source? Justify your answer.\n\n> [!NOTE|Hint]\n>\n> A simple rule: Bronze = \"I copy\", Silver = \"I fix one table at a time\", Gold = \"I assemble for the business\".\n\n## Checkpoint\n\n- Your diagram shows the two sources, the three layers, the direction of the flow and the consumption area; no arrow goes from a source directly to Gold.\n- For each layer, the object type is indicated: tables for Bronze and Silver, views for Gold.\n- You can classify the six operations of exercise 1 without hesitation.\n\n## Solution\n\n```text\n1. (a) Silver   (b) Bronze   (c) Gold   (d) Silver   (e) Gold   (f) Silver\n   Remarque : la normalisation d'un code (f) reste en Silver car elle ne concerne\n   qu'une table ; l'intégration de deux sources (c) relève de Gold.\n2. Les vues ne stockent rien : elles sont toujours à jour par rapport à Silver,\n   sans étape de chargement supplémentaire, et le volume du projet est petit.\n   Inconvénient : chaque requête recalcule les jointures ; sur de gros volumes\n   on matérialiserait (tables Gold chargées par procédure, ou CTAS - chapitre 26).\n3. - Sans Bronze, impossible de retrouver la donnée d'origine si une règle de\n     nettoyage est fausse : il faut ré-extraire la source.\n   - Le débogage se complique : on ne sait plus si une anomalie vient de la source\n     ou de la transformation. Bronze sert aussi de point de reprise rapide.\n4. Data Vault (ou au minimum des dimensions SCD de type 2 en Gold) : l'historisation\n   et la traçabilité par source sont précisément ses points forts.\n```\n\n> [!NOTE|Common mistakes]\n>\n> Putting \"just a small\" transformation in Bronze (a `TRIM` for example): the layer loses its role as a faithful copy. Mixing layers in the same schema, which makes access rights and naming confusing. Drawing an overloaded diagram: it should be readable in ten seconds.\n\n## Bonus challenge\n\nAdd to your diagram a fourth vertical area \"Orchestration / logging\" that shows where the `bronze.load_bronze` and `silver.load_silver` procedures run, and what they write in the messages (durations, errors)."
+    h: "014d4c0f9d"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Compare the four main architecture approaches (Inmon, Kimball, Data Vault, Medallion), justify choosing Medallion for this project and produce your own architecture diagram with the Bronze, Silver and Gold layers.
+
+
+      **Estimated time:** 45 minutes to 1 hour. **Prerequisites:** Lab 1.1. Concepts: views (chapter 25), tables and CTAS (chapter 26), stored procedures (chapter 28) – only to know which SQL object goes into which layer.
+
+
+      ## Context
+
+
+      Before creating a single table, you have to decide how the warehouse will be divided. Four families keep coming up. The **Inmon** approach starts from a highly normalized central warehouse (third normal form), then derives subject-oriented *data marts* from it: rigorous, but slow to build. The **Kimball** approach goes straight to star schemas (facts and dimensions) geared toward analysis needs: quick to deliver, at the risk of duplicating rules from one mart to another. **Data Vault** adds a very flexible layer made of *hubs* (business keys), *links* (relationships) and *satellites* (historized attributes): excellent for auditing and changing sources, but heavy for a modest-sized project. Finally, the **Medallion** architecture stacks three layers of increasing quality – Bronze, Silver, Gold – and combines very well with a Kimball-style star model as output.
+
+
+      For this project (two CSV sources, no historization, an audience of analysts), Medallion is the best compromise: each layer has a clear responsibility, you can reload one layer without touching the others, and you can always find the raw data in Bronze if a cleaning rule turned out to be wrong.
+
+
+      ![Architecture Medallion du projet : une base, trois schémas, une qualité croissante de gauche à droite. Les consommateurs (rapports, requêtes SQL, modèles) ne lisent que la couche Gold.](/bootcamp/figs/lab-002.png)
+
+
+      *The project's Medallion architecture: one database, three schemas, increasing quality from left to right. Consumers (reports, SQL queries, models) only read the Gold layer.*
+
+
+      ## Guided steps
+
+
+      1. Copy the comparison table below into your document and fill in the last column with your opinion for this project.
+
+
+      \   | Approach | Central idea | Strength | Limitation | Suitable here? |
+
+      \   | --- | --- | --- | --- | --- |
+
+      \   | Inmon | normalized central warehouse, then data marts | enterprise-wide consistency | slow, many tables | … |
+
+      \   | Kimball | star schemas directly | fast delivery | rules duplicated across marts | … |
+
+      \   | Data Vault | hubs, links, satellites | auditing, changing sources | complex to query | … |
+
+      \   | Medallion | Bronze / Silver / Gold layers | separate responsibilities, traceability | data stored several times | … |
+
+
+      2. For each layer, define the following six characteristics: *definition*, *objective*, *type of SQL object* (table or view), *load method* (full load, incremental), *allowed transformations*, *target audience*. Use the diagram above as a starting point.
+
+
+      3. Open a drawing tool (draw.io / diagrams.net, free, works in the browser or as an application). Create three areas: \"Sources\", \"Data Warehouse\", \"Consumption\".
+
+
+      4. In \"Sources\", draw two icons (CRM, ERP) labeled \"CSV, folder\". In \"Data Warehouse\", three blocks Bronze, Silver, Gold, each with three lines: object type, loading, transformations. In \"Consumption\", three uses: BI reporting, ad hoc queries, machine learning.
+
+
+      5. Link the blocks with arrows pointing from left to right. Export as PNG and save the `.drawio` source file: they will go into the `docs/` folder of the repository (Lab 1.3).
+
+
+      ## Your turn
+
+
+      1. For each of the following operations, state the layer where it should take place: (a) removing the extra spaces around `cst_firstname`; (b) loading `LOC_A101.csv` without changing anything; (c) joining the CRM customers and the ERP countries into a single dimension; (d) converting `sls_order_dt` from integer to date; (e) creating a `customer_key` surrogate key; (f) replacing `'F'` with `'Female'` in the gender.
+
+      2. Explain in two sentences why the Gold layer is made of **views** rather than tables in this project. Name one drawback of this choice.
+
+      3. A colleague suggests \"skipping Bronze and cleaning directly during the import\". Give two arguments against it.
+
+      4. Which approach would you choose if the company required keeping every change to a customer's address for 10 years, with traceability of the source? Justify your answer.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > A simple rule: Bronze = \"I copy\", Silver = \"I fix one table at a time\", Gold = \"I assemble for the business\".
+
+
+      ## Checkpoint
+
+
+      - Your diagram shows the two sources, the three layers, the direction of the flow and the consumption area; no arrow goes from a source directly to Gold.
+
+      - For each layer, the object type is indicated: tables for Bronze and Silver, views for Gold.
+
+      - You can classify the six operations of exercise 1 without hesitation.
+
+
+      ## Solution
+
+
+      ```text
+
+      1. (a) Silver   (b) Bronze   (c) Gold   (d) Silver   (e) Gold   (f) Silver
+
+      \   Remarque : la normalisation d'un code (f) reste en Silver car elle ne concerne
+
+      \   qu'une table ; l'intégration de deux sources (c) relève de Gold.
+
+      2. Les vues ne stockent rien : elles sont toujours à jour par rapport à Silver,
+
+      \   sans étape de chargement supplémentaire, et le volume du projet est petit.
+
+      \   Inconvénient : chaque requête recalcule les jointures ; sur de gros volumes
+
+      \   on matérialiserait (tables Gold chargées par procédure, ou CTAS - chapitre 26).
+
+      3. - Sans Bronze, impossible de retrouver la donnée d'origine si une règle de
+
+      \     nettoyage est fausse : il faut ré-extraire la source.
+
+      \   - Le débogage se complique : on ne sait plus si une anomalie vient de la source
+
+      \     ou de la transformation. Bronze sert aussi de point de reprise rapide.
+
+      4. Data Vault (ou au minimum des dimensions SCD de type 2 en Gold) : l'historisation
+
+      \   et la traçabilité par source sont précisément ses points forts.
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Putting \"just a small\" transformation in Bronze (a `TRIM` for example): the layer loses its role as a faithful copy. Mixing layers in the same schema, which makes access rights and naming confusing. Drawing an overloaded diagram: it should be readable in ten seconds.
+
+
+      ## Bonus challenge
+
+
+      Add to your diagram a fourth vertical area \"Orchestration / logging\" that shows where the `bronze.load_bronze` and `silver.load_silver` procedures run, and what they write in the messages (durations, errors)."
   lessons/sbp1-l1-2/title:
-    h: 7754183fd7
-    t: Lab 1.2 – Choosing and drawing the architecture
+    h: "7754183fd7"
+    t: "Lab 1.2 – Choosing and drawing the architecture"
   lessons/sbp1-l1-3/body:
-    h: 04e7e0cd7a
-    t: "> [!OBJECTIVES|Objective]\n>\n> Set up everything that prevents chaos later: a task plan split into phases, naming rules written down in black and white, and a Git repository with a clear folder structure.\n\n**Estimated time:** 45 minutes. **Prerequisites:** Labs 1.1 and 1.2; a GitHub account (free) and Git installed, or failing that a simple local folder.\n\n## Context\n\nA data project rarely fails because of a query that is too difficult; it fails because you no longer know where you are, because a table is called `Customers` in one script and `cust` in another, or because the right script was overwritten. Professionals therefore split the work into **phases** (understand the requirements, design the architecture, prepare the project, build Bronze, Silver, Gold, document), then each phase into concrete tasks that you tick off.\n\n**Naming conventions** are the contract between you and the future readers of the code. Once set, they are no longer up for discussion: you apply them everywhere. The **Git repository** serves as a showcase (your portfolio) and as a safety net (version history).\n\n## Guided steps\n\n1. **Task plan.** In the tool of your choice (Notion, Trello, a spreadsheet or a simple file), create one list per phase and add at least the following tasks:\n\n   | Phase | Tasks |\n   | --- | --- |\n   | Requirements | analyze the brief; write the requirements (Lab 1.1) |\n   | Architecture | choose the approach; draw the architecture (Lab 1.2) |\n   | Preparation | naming; Git repository; database and schemas (Labs 1.3, 1.4) |\n   | Bronze | analyze the sources; DDL; loading; checks; procedure; data flow documentation (Labs 1.5 to 1.8) |\n   | Silver | explore quality; DDL; cleaning per table; procedure; checks |\n   | Gold | identify the business objects; dimensions; facts; star model; catalog |\n\n2. **Naming conventions.** Create a `docs/naming_conventions.md` file and write the following rules in it (they are used throughout the workbook):\n\n   | Element | Rule | Example |\n   | --- | --- | --- |\n   | General style | snake_case, lowercase, English words, no SQL reserved words | `order_date` |\n   | Bronze and Silver tables | `<système_source>_<entité>`, entity = original file name, without renaming it | `crm_cust_info`, `erp_loc_a101` |\n   | Gold objects | `<catégorie>_<entité>` with a business name; categories `dim_`, `fact_`, `report_` | `dim_customers`, `fact_sales` |\n   | Surrogate keys | `_key` suffix | `customer_key` |\n   | Technical columns | `dwh_` prefix | `dwh_create_date` |\n   | Load procedures | `load_<couche>` in the layer's schema | `bronze.load_bronze` |\n\n3. **Git repository.** On GitHub, create a public `sql-data-warehouse-project` repository with a `README.md` and an MIT license. Clone it to your computer (`git clone <url>`) or download it.\n\n4. **Folder structure.** Create the following folders (Git does not track empty folders: add a `.gitkeep` file in each one):\n\n   ```text\n   sql-data-warehouse-project/\n   ├── datasets/\n   │   ├── source_crm/        cust_info.csv, prd_info.csv, sales_details.csv\n   │   └── source_erp/        CUST_AZ12.csv, LOC_A101.csv, PX_CAT_G1V2.csv\n   ├── docs/                  exigences, architecture, flux, nommage, catalogue\n   ├── scripts/\n   │   ├── init_database.sql\n   │   ├── bronze/            ddl_bronze.sql, proc_load_bronze.sql\n   │   ├── silver/\n   │   └── gold/\n   ├── tests/                 requêtes de contrôle qualité\n   ├── README.md\n   └── LICENSE\n   ```\n\n5. Copy the 6 CSV files into `datasets/`, then make your first commit: `git add .`, `git commit -m \"Structure initiale du projet\"`, `git push`.\n\n6. In `README.md`, write three short sections: \"Project overview\", \"Architecture\" (you will add the image from Lab 1.2), \"Requirements\" (summary of Lab 1.1).\n\n## Your turn\n\n1. Give the correct name, according to your conventions, of: (a) the Bronze table that receives `PX_CAT_G1V2.csv`; (b) the equivalent Silver table; (c) the Gold view of the products; (d) a technical column that stores the load date; (e) the surrogate key of the product dimension.\n2. Spot what does not follow the conventions in this list and fix it: `bronze.CRM_Sales`, `silver.crm_cust_info`, `gold.Customers`, `gold.fact_sales.CustomerID`, `silver.erp_cust_az12.create_date` (column added by the DWH).\n3. Write (without running it yet, the database does not exist) a query on `INFORMATION_SCHEMA.TABLES` that lists the tables of the `bronze` and `silver` schemas whose name starts neither with `crm_` nor with `erp_`. Keep it in `tests/` and run it after Lab 1.5.\n4. Write a clear commit message for each of these actions: adding the database creation script; fixing a type mistake in a Bronze table.\n\n> [!NOTE|Hint]\n>\n> For exercise 3, `LIKE 'crm[_]%'`: in a `LIKE` pattern, the underscore is a wildcard (any single character), so you must put it in square brackets to treat it as a normal character (chapter 7).\n\n## Checkpoint\n\n- Your GitHub repository shows the folder structure above, the README and the license; the 6 CSVs are in the right subfolders.\n- `docs/naming_conventions.md` contains at least the six rules of the table.\n- Your task plan has at least six phases; the tasks of Labs 1.1 to 1.3 are ticked off.\n\n## Solution\n\n```text\n1. (a) bronze.erp_px_cat_g1v2   (b) silver.erp_px_cat_g1v2   (c) gold.dim_products\n   (d) dwh_create_date           (e) product_key\n2. bronze.CRM_Sales          -> bronze.crm_sales_details (minuscules, nom d'origine)\n   silver.crm_cust_info      -> correct\n   gold.Customers            -> gold.dim_customers (catégorie + minuscules)\n   gold.fact_sales.CustomerID-> customer_key (snake_case, suffixe _key)\n   ...create_date (technique)-> dwh_create_date\n```\n\n```sql run\n-- 3. Tables Bronze/Silver qui ne respectent pas le préfixe source\nSELECT TABLE_SCHEMA,\n       TABLE_NAME\nFROM INFORMATION_SCHEMA.TABLES\nWHERE TABLE_SCHEMA IN ('bronze', 'silver')\n  AND TABLE_TYPE = 'BASE TABLE'\n  AND TABLE_NAME NOT LIKE 'crm\"_\"%'\n  AND TABLE_NAME NOT LIKE 'erp\"_\"%'\n-- Résultat attendu une fois les tables créées : aucune ligne.\n```\n\n> [!NOTE|In SQL Server (course version)]\n>\n> ```sql\n> -- 3. Tables Bronze/Silver qui ne respectent pas le préfixe source\n> SELECT TABLE_SCHEMA,\n>        TABLE_NAME\n> FROM INFORMATION_SCHEMA.TABLES\n> WHERE TABLE_SCHEMA IN ('bronze', 'silver')\n>   AND TABLE_TYPE = 'BASE TABLE'\n>   AND TABLE_NAME NOT LIKE 'crm[_]%'\n>   AND TABLE_NAME NOT LIKE 'erp[_]%';\n> -- Résultat attendu une fois les tables créées : aucune ligne.\n> ```\n\n```text\n4. \"Ajout du script de création de la base DataWarehouse et des schémas\"\n   \"Bronze : correction du type de sls_order_dt dans crm_sales_details\"\n```\n\n> [!NOTE|Common mistakes]\n>\n> Renaming the entities as early as Bronze (for example `bronze.customers`): you lose the direct link with the source file. Changing conventions along the way: decide once, write it down, apply it. Pushing confidential data to GitHub: here the CSVs are provided for the exercise, but in a real project you do not version them."
+    h: "04e7e0cd7a"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Set up everything that prevents chaos later: a task plan split into phases, naming rules written down in black and white, and a Git repository with a clear folder structure.
+
+
+      **Estimated time:** 45 minutes. **Prerequisites:** Labs 1.1 and 1.2; a GitHub account (free) and Git installed, or failing that a simple local folder.
+
+
+      ## Context
+
+
+      A data project rarely fails because of a query that is too difficult; it fails because you no longer know where you are, because a table is called `Customers` in one script and `cust` in another, or because the right script was overwritten. Professionals therefore split the work into **phases** (understand the requirements, design the architecture, prepare the project, build Bronze, Silver, Gold, document), then each phase into concrete tasks that you tick off.
+
+
+      **Naming conventions** are the contract between you and the future readers of the code. Once set, they are no longer up for discussion: you apply them everywhere. The **Git repository** serves as a showcase (your portfolio) and as a safety net (version history).
+
+
+      ## Guided steps
+
+
+      1. **Task plan.** In the tool of your choice (Notion, Trello, a spreadsheet or a simple file), create one list per phase and add at least the following tasks:
+
+
+      \   | Phase | Tasks |
+
+      \   | --- | --- |
+
+      \   | Requirements | analyze the brief; write the requirements (Lab 1.1) |
+
+      \   | Architecture | choose the approach; draw the architecture (Lab 1.2) |
+
+      \   | Preparation | naming; Git repository; database and schemas (Labs 1.3, 1.4) |
+
+      \   | Bronze | analyze the sources; DDL; loading; checks; procedure; data flow documentation (Labs 1.5 to 1.8) |
+
+      \   | Silver | explore quality; DDL; cleaning per table; procedure; checks |
+
+      \   | Gold | identify the business objects; dimensions; facts; star model; catalog |
+
+
+      2. **Naming conventions.** Create a `docs/naming_conventions.md` file and write the following rules in it (they are used throughout the workbook):
+
+
+      \   | Element | Rule | Example |
+
+      \   | --- | --- | --- |
+
+      \   | General style | snake_case, lowercase, English words, no SQL reserved words | `order_date` |
+
+      \   | Bronze and Silver tables | `<système_source>_<entité>`, entity = original file name, without renaming it | `crm_cust_info`, `erp_loc_a101` |
+
+      \   | Gold objects | `<catégorie>_<entité>` with a business name; categories `dim_`, `fact_`, `report_` | `dim_customers`, `fact_sales` |
+
+      \   | Surrogate keys | `_key` suffix | `customer_key` |
+
+      \   | Technical columns | `dwh_` prefix | `dwh_create_date` |
+
+      \   | Load procedures | `load_<couche>` in the layer's schema | `bronze.load_bronze` |
+
+
+      3. **Git repository.** On GitHub, create a public `sql-data-warehouse-project` repository with a `README.md` and an MIT license. Clone it to your computer (`git clone <url>`) or download it.
+
+
+      4. **Folder structure.** Create the following folders (Git does not track empty folders: add a `.gitkeep` file in each one):
+
+
+      \   ```text
+
+      \   sql-data-warehouse-project/
+
+      \   ├── datasets/
+
+      \   │   ├── source_crm/        cust_info.csv, prd_info.csv, sales_details.csv
+
+      \   │   └── source_erp/        CUST_AZ12.csv, LOC_A101.csv, PX_CAT_G1V2.csv
+
+      \   ├── docs/                  exigences, architecture, flux, nommage, catalogue
+
+      \   ├── scripts/
+
+      \   │   ├── init_database.sql
+
+      \   │   ├── bronze/            ddl_bronze.sql, proc_load_bronze.sql
+
+      \   │   ├── silver/
+
+      \   │   └── gold/
+
+      \   ├── tests/                 requêtes de contrôle qualité
+
+      \   ├── README.md
+
+      \   └── LICENSE
+
+      \   ```
+
+
+      5. Copy the 6 CSV files into `datasets/`, then make your first commit: `git add .`, `git commit -m \"Structure initiale du projet\"`, `git push`.
+
+
+      6. In `README.md`, write three short sections: \"Project overview\", \"Architecture\" (you will add the image from Lab 1.2), \"Requirements\" (summary of Lab 1.1).
+
+
+      ## Your turn
+
+
+      1. Give the correct name, according to your conventions, of: (a) the Bronze table that receives `PX_CAT_G1V2.csv`; (b) the equivalent Silver table; (c) the Gold view of the products; (d) a technical column that stores the load date; (e) the surrogate key of the product dimension.
+
+      2. Spot what does not follow the conventions in this list and fix it: `bronze.CRM_Sales`, `silver.crm_cust_info`, `gold.Customers`, `gold.fact_sales.CustomerID`, `silver.erp_cust_az12.create_date` (column added by the DWH).
+
+      3. Write (without running it yet, the database does not exist) a query on `INFORMATION_SCHEMA.TABLES` that lists the tables of the `bronze` and `silver` schemas whose name starts neither with `crm_` nor with `erp_`. Keep it in `tests/` and run it after Lab 1.5.
+
+      4. Write a clear commit message for each of these actions: adding the database creation script; fixing a type mistake in a Bronze table.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 3, `LIKE 'crm[_]%'`: in a `LIKE` pattern, the underscore is a wildcard (any single character), so you must put it in square brackets to treat it as a normal character (chapter 7).
+
+
+      ## Checkpoint
+
+
+      - Your GitHub repository shows the folder structure above, the README and the license; the 6 CSVs are in the right subfolders.
+
+      - `docs/naming_conventions.md` contains at least the six rules of the table.
+
+      - Your task plan has at least six phases; the tasks of Labs 1.1 to 1.3 are ticked off.
+
+
+      ## Solution
+
+
+      ```text
+
+      1. (a) bronze.erp_px_cat_g1v2   (b) silver.erp_px_cat_g1v2   (c) gold.dim_products
+
+      \   (d) dwh_create_date           (e) product_key
+
+      2. bronze.CRM_Sales          -> bronze.crm_sales_details (minuscules, nom d'origine)
+
+      \   silver.crm_cust_info      -> correct
+
+      \   gold.Customers            -> gold.dim_customers (catégorie + minuscules)
+
+      \   gold.fact_sales.CustomerID-> customer_key (snake_case, suffixe _key)
+
+      \   ...create_date (technique)-> dwh_create_date
+
+      ```
+
+
+      ```sql run
+
+      -- 3. Tables Bronze/Silver qui ne respectent pas le préfixe source
+
+      SELECT TABLE_SCHEMA,
+
+      \       TABLE_NAME
+
+      FROM INFORMATION_SCHEMA.TABLES
+
+      WHERE TABLE_SCHEMA IN ('bronze', 'silver')
+
+      \  AND TABLE_TYPE = 'BASE TABLE'
+
+      \  AND TABLE_NAME NOT LIKE 'crm\"_\"%'
+
+      \  AND TABLE_NAME NOT LIKE 'erp\"_\"%'
+
+      -- Résultat attendu une fois les tables créées : aucune ligne.
+
+      ```
+
+
+      > [!NOTE|In SQL Server (course version)]
+
+      >
+
+      > ```sql
+
+      > -- 3. Tables Bronze/Silver qui ne respectent pas le préfixe source
+
+      > SELECT TABLE_SCHEMA,
+
+      >        TABLE_NAME
+
+      > FROM INFORMATION_SCHEMA.TABLES
+
+      > WHERE TABLE_SCHEMA IN ('bronze', 'silver')
+
+      >   AND TABLE_TYPE = 'BASE TABLE'
+
+      >   AND TABLE_NAME NOT LIKE 'crm[_]%'
+
+      >   AND TABLE_NAME NOT LIKE 'erp[_]%';
+
+      > -- Résultat attendu une fois les tables créées : aucune ligne.
+
+      > ```
+
+
+      ```text
+
+      4. \"Ajout du script de création de la base DataWarehouse et des schémas\"
+
+      \   \"Bronze : correction du type de sls_order_dt dans crm_sales_details\"
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Renaming the entities as early as Bronze (for example `bronze.customers`): you lose the direct link with the source file. Changing conventions along the way: decide once, write it down, apply it. Pushing confidential data to GitHub: here the CSVs are provided for the exercise, but in a real project you do not version them."
   lessons/sbp1-l1-3/title:
-    h: f30aac6687
-    t: 'Lab 1.3 – Organizing the project: task plan, naming conventions, Git repository'
+    h: "f30aac6687"
+    t: "Lab 1.3 – Organizing the project: task plan, naming conventions, Git repository"
   lessons/sbp1-l1-4/body:
-    h: 0c90931191
-    t: "> [!OBJECTIVES|Objective]\n>\n> Write a rerunnable `scripts/init_database.sql` script that (re)creates the `DataWarehouse` database and its three schemas `bronze`, `silver`, `gold`.\n\n**Estimated time:** 30 minutes. **Prerequisites:** Lab 1.3; SSMS connected to your local instance (for example `localhost\\SQLEXPRESS`). Concepts: DDL commands `CREATE` / `DROP` (introductory chapters on data definition), `WHERE` filters (chapter 7).\n\n## Context\n\nIn SQL Server, a **database** contains **schemas**, which themselves contain tables, views and procedures. A schema works like a folder: it groups objects of the same kind and lets you apply permissions to them all at once. By creating one schema per layer, you get meaningful full names, such as `bronze.crm_cust_info` or `gold.dim_customers`, and you can for example give analysts read access to `gold` only.\n\n![Hiérarchie des objets : une instance, une base, un schéma par couche.](/bootcamp/figs/lab-003.png)\n\n*Object hierarchy: one instance, one database, one schema per layer.*\n\n## Guided steps\n\n1. In SSMS, open a new query window (*New Query*) and save it right away as `scripts/init_database.sql` in your repository.\n\n2. Start with a comment header that says what the script does and warns about the danger:\n\n   ```sql\n   /* =============================================================\n      Script : init_database.sql\n      But    : créer la base DataWarehouse et les schémas\n               bronze, silver et gold.\n      ATTENTION : si la base existe déjà, elle est SUPPRIMÉE puis\n               recréée. Toutes ses données sont perdues.\n               Fais une sauvegarde avant de l'exécuter sur une base utile.\n      ============================================================= */\n   ```\n\n3. Type the body of the script. You switch to `master` (you cannot drop the database you are in), you drop the old version if it exists, then you recreate everything:\n\n   ```sql\n   USE master;\n   GO\n   -- Supprimer la base si elle existe déjà (en coupant les connexions ouvertes)\n   IF EXISTS (SELECT 1 FROM sys.databases WHERE name = 'DataWarehouse')\n   BEGIN\n       ALTER DATABASE DataWarehouse SET SINGLE_USER WITH ROLLBACK IMMEDIATE;\n       DROP DATABASE DataWarehouse;\n   END;\n   GO\n   -- Créer la base\n   CREATE DATABASE DataWarehouse;\n   GO\n   USE DataWarehouse;\n   GO\n   -- Un schéma par couche de l'architecture Medallion\n   CREATE SCHEMA bronze;\n   GO\n   CREATE SCHEMA silver;\n   GO\n   CREATE SCHEMA gold;\n   GO\n   ```\n\n4. Run the script (F5). In Object Explorer, right-click *Databases* → *Refresh*: the database appears. Expand *DataWarehouse* → *Security* → *Schemas* to see the three schemas.\n\n5. Run the script a second time: it must succeed without error. This is what is called an **idempotent** (rerunnable) script.\n\n6. Commit: \"Add the database and schemas creation script\".\n\n> [!TIP|Tip]\n>\n> `GO` is not a SQL statement: it is a batch separator understood by SSMS. `CREATE SCHEMA` must be the first statement of its batch, hence a `GO` before each one.\n\n## Your turn\n\n1. Write a query on the `sys.schemas` system view that displays only the `bronze`, `silver` and `gold` schemas with their `schema_id`.\n2. Rewrite the creation of the schemas so that it does not fail if the schema already exists, *without* dropping the database (useful if you want to add a schema later). Use `IF NOT EXISTS`.\n3. Create a `sandbox` schema, check that it is there with your (modified) query from exercise 1, then drop it.\n4. Write a query that displays the name of the current database and the server time (functions `DB_NAME()` and `GETDATE()`, chapter 14). You will use it in your scripts to check that you are in the right database.\n\n> [!NOTE|Hint]\n>\n> For exercise 2, `CREATE SCHEMA` cannot appear as is inside an `IF … BEGIN … END` block; pass it as a string to `EXEC('…')`, which runs it in its own batch.\n\n## Checkpoint\n\n- The query from exercise 1 returns exactly 3 rows.\n- The `init_database.sql` script runs twice in a row without error.\n- `SELECT DB_NAME();` run after `USE DataWarehouse;` returns `DataWarehouse`.\n\n## Solution\n\n```sql\n-- 1. Les trois schémas du projet\nSELECT name, schema_id\nFROM sys.schemas\nWHERE name IN ('bronze', 'silver', 'gold')\nORDER BY schema_id;\n```\n\n```sql\n-- 2. Création idempotente, sans toucher à la base\nUSE DataWarehouse;\nGO\nIF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'bronze')\n    EXEC('CREATE SCHEMA bronze');\nIF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'silver')\n    EXEC('CREATE SCHEMA silver');\nIF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold')\n    EXEC('CREATE SCHEMA gold');\nGO\n```\n\n```sql\n-- 3. Schéma de test\nCREATE SCHEMA sandbox;\nGO\nSELECT name FROM sys.schemas WHERE name = 'sandbox';   -- 1 ligne\nDROP SCHEMA sandbox;                                     -- le schéma doit être vide\nSELECT name FROM sys.schemas WHERE name = 'sandbox';   -- 0 ligne\n```\n\n```sql\n-- 4. Où suis-je ?\nSELECT DB_NAME()  AS base_courante,\n       GETDATE()  AS heure_serveur;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Running the script while the database is open in another tab: without `SET SINGLE_USER WITH ROLLBACK IMMEDIATE`, the `DROP` fails (\"database in use\"). Forgetting `USE DataWarehouse`: the schemas are then created in `master`. Running this script on a database that contains valuable work: it destroys everything without asking."
+    h: "0c90931191"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Write a rerunnable `scripts/init_database.sql` script that (re)creates the `DataWarehouse` database and its three schemas `bronze`, `silver`, `gold`.
+
+
+      **Estimated time:** 30 minutes. **Prerequisites:** Lab 1.3; SSMS connected to your local instance (for example `localhost\\SQLEXPRESS`). Concepts: DDL commands `CREATE` / `DROP` (introductory chapters on data definition), `WHERE` filters (chapter 7).
+
+
+      ## Context
+
+
+      In SQL Server, a **database** contains **schemas**, which themselves contain tables, views and procedures. A schema works like a folder: it groups objects of the same kind and lets you apply permissions to them all at once. By creating one schema per layer, you get meaningful full names, such as `bronze.crm_cust_info` or `gold.dim_customers`, and you can for example give analysts read access to `gold` only.
+
+
+      ![Hiérarchie des objets : une instance, une base, un schéma par couche.](/bootcamp/figs/lab-003.png)
+
+
+      *Object hierarchy: one instance, one database, one schema per layer.*
+
+
+      ## Guided steps
+
+
+      1. In SSMS, open a new query window (*New Query*) and save it right away as `scripts/init_database.sql` in your repository.
+
+
+      2. Start with a comment header that says what the script does and warns about the danger:
+
+
+      \   ```sql
+
+      \   /* =============================================================
+
+      \      Script : init_database.sql
+
+      \      But    : créer la base DataWarehouse et les schémas
+
+      \               bronze, silver et gold.
+
+      \      ATTENTION : si la base existe déjà, elle est SUPPRIMÉE puis
+
+      \               recréée. Toutes ses données sont perdues.
+
+      \               Fais une sauvegarde avant de l'exécuter sur une base utile.
+
+      \      ============================================================= */
+
+      \   ```
+
+
+      3. Type the body of the script. You switch to `master` (you cannot drop the database you are in), you drop the old version if it exists, then you recreate everything:
+
+
+      \   ```sql
+
+      \   USE master;
+
+      \   GO
+
+      \   -- Supprimer la base si elle existe déjà (en coupant les connexions ouvertes)
+
+      \   IF EXISTS (SELECT 1 FROM sys.databases WHERE name = 'DataWarehouse')
+
+      \   BEGIN
+
+      \       ALTER DATABASE DataWarehouse SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+
+      \       DROP DATABASE DataWarehouse;
+
+      \   END;
+
+      \   GO
+
+      \   -- Créer la base
+
+      \   CREATE DATABASE DataWarehouse;
+
+      \   GO
+
+      \   USE DataWarehouse;
+
+      \   GO
+
+      \   -- Un schéma par couche de l'architecture Medallion
+
+      \   CREATE SCHEMA bronze;
+
+      \   GO
+
+      \   CREATE SCHEMA silver;
+
+      \   GO
+
+      \   CREATE SCHEMA gold;
+
+      \   GO
+
+      \   ```
+
+
+      4. Run the script (F5). In Object Explorer, right-click *Databases* → *Refresh*: the database appears. Expand *DataWarehouse* → *Security* → *Schemas* to see the three schemas.
+
+
+      5. Run the script a second time: it must succeed without error. This is what is called an **idempotent** (rerunnable) script.
+
+
+      6. Commit: \"Add the database and schemas creation script\".
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `GO` is not a SQL statement: it is a batch separator understood by SSMS. `CREATE SCHEMA` must be the first statement of its batch, hence a `GO` before each one.
+
+
+      ## Your turn
+
+
+      1. Write a query on the `sys.schemas` system view that displays only the `bronze`, `silver` and `gold` schemas with their `schema_id`.
+
+      2. Rewrite the creation of the schemas so that it does not fail if the schema already exists, *without* dropping the database (useful if you want to add a schema later). Use `IF NOT EXISTS`.
+
+      3. Create a `sandbox` schema, check that it is there with your (modified) query from exercise 1, then drop it.
+
+      4. Write a query that displays the name of the current database and the server time (functions `DB_NAME()` and `GETDATE()`, chapter 14). You will use it in your scripts to check that you are in the right database.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 2, `CREATE SCHEMA` cannot appear as is inside an `IF … BEGIN … END` block; pass it as a string to `EXEC('…')`, which runs it in its own batch.
+
+
+      ## Checkpoint
+
+
+      - The query from exercise 1 returns exactly 3 rows.
+
+      - The `init_database.sql` script runs twice in a row without error.
+
+      - `SELECT DB_NAME();` run after `USE DataWarehouse;` returns `DataWarehouse`.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- 1. Les trois schémas du projet
+
+      SELECT name, schema_id
+
+      FROM sys.schemas
+
+      WHERE name IN ('bronze', 'silver', 'gold')
+
+      ORDER BY schema_id;
+
+      ```
+
+
+      ```sql
+
+      -- 2. Création idempotente, sans toucher à la base
+
+      USE DataWarehouse;
+
+      GO
+
+      IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'bronze')
+
+      \    EXEC('CREATE SCHEMA bronze');
+
+      IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'silver')
+
+      \    EXEC('CREATE SCHEMA silver');
+
+      IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold')
+
+      \    EXEC('CREATE SCHEMA gold');
+
+      GO
+
+      ```
+
+
+      ```sql
+
+      -- 3. Schéma de test
+
+      CREATE SCHEMA sandbox;
+
+      GO
+
+      SELECT name FROM sys.schemas WHERE name = 'sandbox';   -- 1 ligne
+
+      DROP SCHEMA sandbox;                                     -- le schéma doit être vide
+
+      SELECT name FROM sys.schemas WHERE name = 'sandbox';   -- 0 ligne
+
+      ```
+
+
+      ```sql
+
+      -- 4. Où suis-je ?
+
+      SELECT DB_NAME()  AS base_courante,
+
+      \       GETDATE()  AS heure_serveur;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Running the script while the database is open in another tab: without `SET SINGLE_USER WITH ROLLBACK IMMEDIATE`, the `DROP` fails (\"database in use\"). Forgetting `USE DataWarehouse`: the schemas are then created in `master`. Running this script on a database that contains valuable work: it destroys everything without asking."
   lessons/sbp1-l1-4/title:
-    h: ccd9961417
-    t: Lab 1.4 – Creating the DataWarehouse database and the schemas
+    h: "ccd9961417"
+    t: "Lab 1.4 – Creating the DataWarehouse database and the schemas"
   lessons/sbp1-l1-5/body:
-    h: 59c1c63867
-    t: "> [!OBJECTIVES|Objective]\n>\n> Inspect the six CSV files, deduce the structure of each Bronze table (columns, types) from them and write the `scripts/bronze/ddl_bronze.sql` script.\n\n**Estimated time:** 1 hour. **Prerequisites:** Lab 1.4. Concepts: data types (`INT`, `NVARCHAR`, `DATE`, `DATETIME`) and `CREATE TABLE` / `DROP TABLE` (introductory chapters on data definition).\n\n## Context\n\nBefore coding, a data engineer \"interviews\" the source: who produces it, how often, what volume, in what format, with which keys? Here everything is simplified – complete CSV files delivered in a folder –, but the reflex stays the same: open each file, spot the header row, the separator, the likely type of each column and the columns that will serve as keys to link the tables together.\n\nIn Bronze, the rule is **fidelity**: you keep exactly the column names of the source and types that accept the data as it arrives. A date stored as an integer `20121229` remains an `INT` in Bronze; Silver will convert it. If you choose a type that is too strict (a `DATE` for a column that sometimes contains `0`), the load will fail.\n\n![Les six tables Bronze et les liens probables entre elles (en pointillés : les clés ERP ne sont pas au même format que celles du CRM, à vérifier puis à harmoniser en Silver).](/bootcamp/figs/lab-004.png)\n\n*The six Bronze tables and the likely links between them (dotted: the ERP keys are not in the same format as the CRM ones, to be checked and then harmonized in Silver).*\n\n## Guided steps\n\n1. Open each CSV file with a text editor (Notepad, VS Code) rather than with Excel, which reformats dates and numbers. For each one, note in a table: separator (comma), presence of a header row (yes), column names, likely type, key column(s).\n\n2. Along the way, spot a few peculiarities without fixing them: the dates in `sales_details.csv` are 8-digit integers; the ERP customer IDs do not look exactly like the CRM `cst_key`; `prd_key` contains more information than the `ID` of the categories table. All of this will be handled in Silver.\n\n3. Create the `scripts/bronze/ddl_bronze.sql` file with a comment header (purpose of the script, warning: it drops and recreates the Bronze tables).\n\n4. Write the first table following this model. The `OBJECT_ID(…, 'U')` test returns an ID if a user table (`U`) with that name exists, `NULL` otherwise:\n\n   ```sql\n   USE DataWarehouse;\n   GO\n   IF OBJECT_ID('bronze.crm_cust_info', 'U') IS NOT NULL\n       DROP TABLE bronze.crm_cust_info;\n   GO\n   CREATE TABLE bronze.crm_cust_info (\n       cst_id              INT,\n       cst_key             NVARCHAR(50),\n       cst_firstname       NVARCHAR(50),\n       cst_lastname        NVARCHAR(50),\n       cst_marital_status  NVARCHAR(50),\n       cst_gndr            NVARCHAR(50),\n       cst_create_date     DATE\n   );\n   GO\n   ```\n\n5. Run this block, then check the table in Object Explorer (*Tables* → *Refresh*): `bronze.crm_cust_info` with 7 columns.\n\n6. Write the other five tables (exercises below) in the same file, one after the other, each preceded by its conditional `DROP`.\n\n## Your turn\n\n1. Write the DDL of `bronze.crm_prd_info` (7 columns). The cost is an integer; the start and end dates contain a date and a time.\n2. Write the DDL of `bronze.crm_sales_details` (9 columns). Respect the fidelity rule for the three date columns.\n3. Write the DDL of the three ERP tables: `bronze.erp_cust_az12` (3 columns), `bronze.erp_loc_a101` (2 columns), `bronze.erp_px_cat_g1v2` (4 columns). The column names are in uppercase in the files: keep them in lowercase to follow your conventions (SQL Server is not case-sensitive for names by default).\n4. Write a query on `INFORMATION_SCHEMA.COLUMNS` that displays, for the `bronze` schema, the name of each table and its number of columns.\n5. Run the naming check query written in Lab 1.3 (exercise 3).\n\n> [!NOTE|Hint]\n>\n> For exercise 4, group by `TABLE_NAME` and count with `COUNT(*)` (chapter on aggregates).\n\n## Checkpoint\n\n- The `ddl_bronze.sql` script runs twice in a row without error.\n- The query from exercise 4 returns 6 rows with these column counts: `crm_cust_info` 7, `crm_prd_info` 7, `crm_sales_details` 9, `erp_cust_az12` 3, `erp_loc_a101` 2, `erp_px_cat_g1v2` 4.\n- The naming query from Lab 1.3 returns no rows.\n\n## Solution\n\n```sql\n-- 1. Produits (CRM)\nIF OBJECT_ID('bronze.crm_prd_info', 'U') IS NOT NULL\n    DROP TABLE bronze.crm_prd_info;\nGO\nCREATE TABLE bronze.crm_prd_info (\n    prd_id        INT,\n    prd_key       NVARCHAR(50),\n    prd_nm        NVARCHAR(50),\n    prd_cost      INT,\n    prd_line      NVARCHAR(50),\n    prd_start_dt  DATETIME,\n    prd_end_dt    DATETIME\n);\nGO\n-- 2. Ventes (CRM) : les dates restent des entiers AAAAMMJJ en Bronze\nIF OBJECT_ID('bronze.crm_sales_details', 'U') IS NOT NULL\n    DROP TABLE bronze.crm_sales_details;\nGO\nCREATE TABLE bronze.crm_sales_details (\n    sls_ord_num   NVARCHAR(50),\n    sls_prd_key   NVARCHAR(50),\n    sls_cust_id   INT,\n    sls_order_dt  INT,\n    sls_ship_dt   INT,\n    sls_due_dt    INT,\n    sls_sales     INT,\n    sls_quantity  INT,\n    sls_price     INT\n);\nGO\n-- 3. Tables ERP\nIF OBJECT_ID('bronze.erp_cust_az12', 'U') IS NOT NULL\n    DROP TABLE bronze.erp_cust_az12;\nGO\nCREATE TABLE bronze.erp_cust_az12 (\n    cid    NVARCHAR(50),\n    bdate  DATE,\n    gen    NVARCHAR(50)\n);\nGO\nIF OBJECT_ID('bronze.erp_loc_a101', 'U') IS NOT NULL\n    DROP TABLE bronze.erp_loc_a101;\nGO\nCREATE TABLE bronze.erp_loc_a101 (\n    cid    NVARCHAR(50),\n    cntry  NVARCHAR(50)\n);\nGO\nIF OBJECT_ID('bronze.erp_px_cat_g1v2', 'U') IS NOT NULL\n    DROP TABLE bronze.erp_px_cat_g1v2;\nGO\nCREATE TABLE bronze.erp_px_cat_g1v2 (\n    id           NVARCHAR(50),\n    cat          NVARCHAR(50),\n    subcat       NVARCHAR(50),\n    maintenance  NVARCHAR(50)\n);\nGO\n```\n\n```sql run\n-- 4. Nombre de colonnes par table Bronze\nSELECT TABLE_NAME,\n       COUNT(*) AS nb_colonnes\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'bronze'\nGROUP BY TABLE_NAME\nORDER BY TABLE_NAME\n```\n\n> [!NOTE|Common mistakes]\n>\n> Declaring `sls_order_dt` as `DATE`: the load fails, because the source contains integers (and sometimes invalid values). `NVARCHAR`s that are too short (for example `NVARCHAR(10)`): a single value that is too long is enough to make the whole `BULK INSERT` fail (truncation error). Forgetting the schema in the name (`CREATE TABLE crm_cust_info`): the table lands in `dbo`. Adding `PRIMARY KEY` constraints in Bronze: if the source contains duplicates or empty keys (you will check this in Silver), the load crashes.\n\n## Bonus challenge\n\nAdd to each Bronze table a technical column `dwh_load_date DATETIME2 DEFAULT GETDATE()`. What happens during the load in Lab 1.6? (Hint: `BULK INSERT` maps the fields of the file to the columns of the table by position; one extra column at the end of the table causes a problem. You would need a format file or an intermediate view.) Draw a conclusion about why these technical columns are reserved for Silver."
+    h: "59c1c63867"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Inspect the six CSV files, deduce the structure of each Bronze table (columns, types) from them and write the `scripts/bronze/ddl_bronze.sql` script.
+
+
+      **Estimated time:** 1 hour. **Prerequisites:** Lab 1.4. Concepts: data types (`INT`, `NVARCHAR`, `DATE`, `DATETIME`) and `CREATE TABLE` / `DROP TABLE` (introductory chapters on data definition).
+
+
+      ## Context
+
+
+      Before coding, a data engineer \"interviews\" the source: who produces it, how often, what volume, in what format, with which keys? Here everything is simplified – complete CSV files delivered in a folder –, but the reflex stays the same: open each file, spot the header row, the separator, the likely type of each column and the columns that will serve as keys to link the tables together.
+
+
+      In Bronze, the rule is **fidelity**: you keep exactly the column names of the source and types that accept the data as it arrives. A date stored as an integer `20121229` remains an `INT` in Bronze; Silver will convert it. If you choose a type that is too strict (a `DATE` for a column that sometimes contains `0`), the load will fail.
+
+
+      ![Les six tables Bronze et les liens probables entre elles (en pointillés : les clés ERP ne sont pas au même format que celles du CRM, à vérifier puis à harmoniser en Silver).](/bootcamp/figs/lab-004.png)
+
+
+      *The six Bronze tables and the likely links between them (dotted: the ERP keys are not in the same format as the CRM ones, to be checked and then harmonized in Silver).*
+
+
+      ## Guided steps
+
+
+      1. Open each CSV file with a text editor (Notepad, VS Code) rather than with Excel, which reformats dates and numbers. For each one, note in a table: separator (comma), presence of a header row (yes), column names, likely type, key column(s).
+
+
+      2. Along the way, spot a few peculiarities without fixing them: the dates in `sales_details.csv` are 8-digit integers; the ERP customer IDs do not look exactly like the CRM `cst_key`; `prd_key` contains more information than the `ID` of the categories table. All of this will be handled in Silver.
+
+
+      3. Create the `scripts/bronze/ddl_bronze.sql` file with a comment header (purpose of the script, warning: it drops and recreates the Bronze tables).
+
+
+      4. Write the first table following this model. The `OBJECT_ID(…, 'U')` test returns an ID if a user table (`U`) with that name exists, `NULL` otherwise:
+
+
+      \   ```sql
+
+      \   USE DataWarehouse;
+
+      \   GO
+
+      \   IF OBJECT_ID('bronze.crm_cust_info', 'U') IS NOT NULL
+
+      \       DROP TABLE bronze.crm_cust_info;
+
+      \   GO
+
+      \   CREATE TABLE bronze.crm_cust_info (
+
+      \       cst_id              INT,
+
+      \       cst_key             NVARCHAR(50),
+
+      \       cst_firstname       NVARCHAR(50),
+
+      \       cst_lastname        NVARCHAR(50),
+
+      \       cst_marital_status  NVARCHAR(50),
+
+      \       cst_gndr            NVARCHAR(50),
+
+      \       cst_create_date     DATE
+
+      \   );
+
+      \   GO
+
+      \   ```
+
+
+      5. Run this block, then check the table in Object Explorer (*Tables* → *Refresh*): `bronze.crm_cust_info` with 7 columns.
+
+
+      6. Write the other five tables (exercises below) in the same file, one after the other, each preceded by its conditional `DROP`.
+
+
+      ## Your turn
+
+
+      1. Write the DDL of `bronze.crm_prd_info` (7 columns). The cost is an integer; the start and end dates contain a date and a time.
+
+      2. Write the DDL of `bronze.crm_sales_details` (9 columns). Respect the fidelity rule for the three date columns.
+
+      3. Write the DDL of the three ERP tables: `bronze.erp_cust_az12` (3 columns), `bronze.erp_loc_a101` (2 columns), `bronze.erp_px_cat_g1v2` (4 columns). The column names are in uppercase in the files: keep them in lowercase to follow your conventions (SQL Server is not case-sensitive for names by default).
+
+      4. Write a query on `INFORMATION_SCHEMA.COLUMNS` that displays, for the `bronze` schema, the name of each table and its number of columns.
+
+      5. Run the naming check query written in Lab 1.3 (exercise 3).
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 4, group by `TABLE_NAME` and count with `COUNT(*)` (chapter on aggregates).
+
+
+      ## Checkpoint
+
+
+      - The `ddl_bronze.sql` script runs twice in a row without error.
+
+      - The query from exercise 4 returns 6 rows with these column counts: `crm_cust_info` 7, `crm_prd_info` 7, `crm_sales_details` 9, `erp_cust_az12` 3, `erp_loc_a101` 2, `erp_px_cat_g1v2` 4.
+
+      - The naming query from Lab 1.3 returns no rows.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- 1. Produits (CRM)
+
+      IF OBJECT_ID('bronze.crm_prd_info', 'U') IS NOT NULL
+
+      \    DROP TABLE bronze.crm_prd_info;
+
+      GO
+
+      CREATE TABLE bronze.crm_prd_info (
+
+      \    prd_id        INT,
+
+      \    prd_key       NVARCHAR(50),
+
+      \    prd_nm        NVARCHAR(50),
+
+      \    prd_cost      INT,
+
+      \    prd_line      NVARCHAR(50),
+
+      \    prd_start_dt  DATETIME,
+
+      \    prd_end_dt    DATETIME
+
+      );
+
+      GO
+
+      -- 2. Ventes (CRM) : les dates restent des entiers AAAAMMJJ en Bronze
+
+      IF OBJECT_ID('bronze.crm_sales_details', 'U') IS NOT NULL
+
+      \    DROP TABLE bronze.crm_sales_details;
+
+      GO
+
+      CREATE TABLE bronze.crm_sales_details (
+
+      \    sls_ord_num   NVARCHAR(50),
+
+      \    sls_prd_key   NVARCHAR(50),
+
+      \    sls_cust_id   INT,
+
+      \    sls_order_dt  INT,
+
+      \    sls_ship_dt   INT,
+
+      \    sls_due_dt    INT,
+
+      \    sls_sales     INT,
+
+      \    sls_quantity  INT,
+
+      \    sls_price     INT
+
+      );
+
+      GO
+
+      -- 3. Tables ERP
+
+      IF OBJECT_ID('bronze.erp_cust_az12', 'U') IS NOT NULL
+
+      \    DROP TABLE bronze.erp_cust_az12;
+
+      GO
+
+      CREATE TABLE bronze.erp_cust_az12 (
+
+      \    cid    NVARCHAR(50),
+
+      \    bdate  DATE,
+
+      \    gen    NVARCHAR(50)
+
+      );
+
+      GO
+
+      IF OBJECT_ID('bronze.erp_loc_a101', 'U') IS NOT NULL
+
+      \    DROP TABLE bronze.erp_loc_a101;
+
+      GO
+
+      CREATE TABLE bronze.erp_loc_a101 (
+
+      \    cid    NVARCHAR(50),
+
+      \    cntry  NVARCHAR(50)
+
+      );
+
+      GO
+
+      IF OBJECT_ID('bronze.erp_px_cat_g1v2', 'U') IS NOT NULL
+
+      \    DROP TABLE bronze.erp_px_cat_g1v2;
+
+      GO
+
+      CREATE TABLE bronze.erp_px_cat_g1v2 (
+
+      \    id           NVARCHAR(50),
+
+      \    cat          NVARCHAR(50),
+
+      \    subcat       NVARCHAR(50),
+
+      \    maintenance  NVARCHAR(50)
+
+      );
+
+      GO
+
+      ```
+
+
+      ```sql run
+
+      -- 4. Nombre de colonnes par table Bronze
+
+      SELECT TABLE_NAME,
+
+      \       COUNT(*) AS nb_colonnes
+
+      FROM INFORMATION_SCHEMA.COLUMNS
+
+      WHERE TABLE_SCHEMA = 'bronze'
+
+      GROUP BY TABLE_NAME
+
+      ORDER BY TABLE_NAME
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Declaring `sls_order_dt` as `DATE`: the load fails, because the source contains integers (and sometimes invalid values). `NVARCHAR`s that are too short (for example `NVARCHAR(10)`): a single value that is too long is enough to make the whole `BULK INSERT` fail (truncation error). Forgetting the schema in the name (`CREATE TABLE crm_cust_info`): the table lands in `dbo`. Adding `PRIMARY KEY` constraints in Bronze: if the source contains duplicates or empty keys (you will check this in Silver), the load crashes.
+
+
+      ## Bonus challenge
+
+
+      Add to each Bronze table a technical column `dwh_load_date DATETIME2 DEFAULT GETDATE()`. What happens during the load in Lab 1.6? (Hint: `BULK INSERT` maps the fields of the file to the columns of the table by position; one extra column at the end of the table causes a problem. You would need a format file or an intermediate view.) Draw a conclusion about why these technical columns are reserved for Silver."
   lessons/sbp1-l1-5/title:
-    h: b792f3f3cb
-    t: 'Lab 1.5 – Bronze: analyzing the sources and creating the tables (DDL)'
+    h: "b792f3f3cb"
+    t: "Lab 1.5 – Bronze: analyzing the sources and creating the tables (DDL)"
   lessons/sbp1-l1-6/body:
-    h: bfb6cb61c5
-    t: "> [!OBJECTIVES|Objective]\n>\n> Load the six CSV files into the Bronze tables in \"empty then insert\" mode, then check that each table really contains all the rows, in the right columns.\n\n**Estimated time:** 45 minutes to 1 hour. **Prerequisites:** Lab 1.5. Concepts: `INSERT` / `TRUNCATE` (data manipulation), `COUNT` aggregates, `UNION ALL` (chapter 10), handling NULLs (chapter 15).\n\n## Context\n\nThe Bronze layer is fully reloaded on each run: this is a **full load**. The simplest method is to **empty** the table with `TRUNCATE TABLE`, then **insert** the content of the file into it. If you forgot the first step, each run would add one more copy of the same data.\n\nTo insert an entire file in one go, SQL Server offers `BULK INSERT`. Unlike a row-by-row `INSERT`, it reads the file as a block and writes it very quickly. Important point: it is the **SQL Server service** that reads the file, not SSMS. The path must therefore be accessible from the server machine (here, your own computer) and the service account must have the right to read the folder.\n\n![Le cycle « truncate & insert » appliqué à chaque table Bronze.](/bootcamp/figs/lab-005.png)\n\n*The \"truncate & insert\" cycle applied to each Bronze table.*\n\n## Guided steps\n\n1. Create a working file `scripts/bronze/load_bronze_test.sql` (you will turn it into a procedure in Lab 1.7).\n\n2. Load the first table with this model (adapt the path to your folder):\n\n   ```sql\n   USE DataWarehouse;\n   GO\n   TRUNCATE TABLE bronze.crm_cust_info;\n   BULK INSERT bronze.crm_cust_info\n   FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'\n   WITH (\n       FIRSTROW        = 2,      -- la ligne 1 contient les noms de colonnes\n       FIELDTERMINATOR = ',',    -- séparateur de champs du fichier\n       TABLOCK                   -- verrouille la table : chargement plus rapide\n   );\n   ```\n\n3. Check the result in two steps. First the volume, then what the data looks like:\n\n   ```sql\n   SELECT COUNT(*) AS nb_lignes FROM bronze.crm_cust_info;\n   SELECT TOP 20 * FROM bronze.crm_cust_info;\n   ```\n\n4. Compare `nb_lignes` with the number of lines in the file minus one (the header). In VS Code, the number of the last line is shown at the bottom right; in PowerShell: `(Get-Content .\\cust_info.csv | Measure-Object - Line).Lines`.\n\n5. In the preview, check that each value is in the right column: the first names in `cst_firstname`, the dates in `cst_create_date`, and so on. If everything is shifted by one column, the separator or the number of columns is wrong.\n\n6. Rerun steps 2 and 3: the number of rows must stay the same. This proves that the `TRUNCATE` is doing its job.\n\n> [!TIP|Tip]\n>\n> If you get \"Cannot bulk load because the file could not be opened. Operating system error code 5 (Access is denied)\", the SQL Server service account does not have the right to read the folder. Simple solution: put the files in a folder accessible to all local users (for example `C:\\sql\\…`), or give read permission to the service account (visible in *SQL Server Configuration Manager*).\n\n## Your turn\n\n1. Write the load (truncate + bulk insert) of the other two CRM tables: `crm_prd_info` and `crm_sales_details`.\n2. Write the load of the three ERP tables from the `source_erp` folder.\n3. Write **a single query** that returns the number of rows of each of the six Bronze tables, with two columns: `table_name` and `nb_lignes`.\n4. Write a query that counts, for `bronze.crm_sales_details`, the number of `NULL` values in each of the columns `sls_ord_num`, `sls_prd_key`, `sls_cust_id` and `sls_price`. A very large number of NULLs in a column that should be filled in often betrays a column shift.\n5. Check that the sales dates were indeed loaded as 8-digit integers: count the rows where `sls_order_dt` does not have exactly 8 digits. Do not fix anything: note the result, it will be useful in Silver.\n\n> [!NOTE|Hint]\n>\n> For exercise 3, stack six small `SELECT 'nom', COUNT(*) FROM …` queries with `UNION ALL`. For exercise 4, `SUM(CASE WHEN col IS NULL THEN 1 ELSE 0 END)` (chapters 15 and 16). For exercise 5, `LEN(CAST(sls_order_dt AS VARCHAR(20)))` (chapter 12).\n\n## Checkpoint\n\n- The query from exercise 3 returns 6 rows, all with a strictly positive number, equal for each table to the number of lines in the file minus the header.\n- After a second complete run of the script, the six numbers are strictly identical.\n- In exercise 4, the key columns (`sls_ord_num`, `sls_prd_key`, `sls_cust_id`) do not have masses of NULLs; if they do, review the separator and the column order of the DDL.\n- Exercise 5 gives a number (possibly non-zero) that you note in your quality log: this is normal in Bronze.\n\n## Solution\n\n```sql\n-- 1. Tables CRM\nTRUNCATE TABLE bronze.crm_prd_info;\nBULK INSERT bronze.crm_prd_info\nFROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\prd_info.csv'\nWITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\nTRUNCATE TABLE bronze.crm_sales_details;\nBULK INSERT bronze.crm_sales_details\nFROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\sales_details.csv'\nWITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n-- 2. Tables ERP\nTRUNCATE TABLE bronze.erp_cust_az12;\nBULK INSERT bronze.erp_cust_az12\nFROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\CUST_AZ12.csv'\nWITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\nTRUNCATE TABLE bronze.erp_loc_a101;\nBULK INSERT bronze.erp_loc_a101\nFROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\LOC_A101.csv'\nWITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\nTRUNCATE TABLE bronze.erp_px_cat_g1v2;\nBULK INSERT bronze.erp_px_cat_g1v2\nFROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\PX_CAT_G1V2.csv'\nWITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n```\n\n```sql\n-- 3. Volumes des six tables\nSELECT 'crm_cust_info'     AS table_name, COUNT(*) AS nb_lignes FROM bronze.crm_cust_info\nUNION ALL\nSELECT 'crm_prd_info',      COUNT(*) FROM bronze.crm_prd_info\nUNION ALL\nSELECT 'crm_sales_details', COUNT(*) FROM bronze.crm_sales_details\nUNION ALL\nSELECT 'erp_cust_az12',     COUNT(*) FROM bronze.erp_cust_az12\nUNION ALL\nSELECT 'erp_loc_a101',      COUNT(*) FROM bronze.erp_loc_a101\nUNION ALL\nSELECT 'erp_px_cat_g1v2',   COUNT(*) FROM bronze.erp_px_cat_g1v2;\n```\n\n```sql\n-- 4. NULL par colonne dans les ventes\nSELECT\n    SUM(CASE WHEN sls_ord_num IS NULL THEN 1 ELSE 0 END) AS null_ord_num,\n    SUM(CASE WHEN sls_prd_key IS NULL THEN 1 ELSE 0 END) AS null_prd_key,\n    SUM(CASE WHEN sls_cust_id IS NULL THEN 1 ELSE 0 END) AS null_cust_id,\n    SUM(CASE WHEN sls_price   IS NULL THEN 1 ELSE 0 END) AS null_price\nFROM bronze.crm_sales_details;\n```\n\n```sql\n-- 5. Dates de commande qui ne sont pas au format AAAAMMJJ\nSELECT COUNT(*) AS nb_dates_suspectes\nFROM bronze.crm_sales_details\nWHERE sls_order_dt IS NULL\n   OR LEN(CAST(sls_order_dt AS VARCHAR(20))) <> 8;\n```\n\n> [!NOTE|Common mistakes]\n>\n> Forgetting `FIRSTROW = 2`: the header row is read as data and causes a conversion error (\"cst_id\" is not an integer). Forgetting the `TRUNCATE`: the volumes double with each run. Opening and then saving the CSV in Excel before loading: Excel can change the separator (semicolon in a French configuration) and the date format. Using a relative path or a network drive mapped only for your user: the SQL Server service does not see it.\n\n## Bonus challenge\n\nAdd the `MAXERRORS = 0` and `ERRORFILE = 'C:\\sql\\dwh_project\\logs\\cust_info_err.log'` options to the load of `crm_cust_info`. Deliberately cause an error (copy the CSV, add a row with text in `cst_id`, load the copy) and observe what SQL Server writes in the error file."
+    h: "bfb6cb61c5"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Load the six CSV files into the Bronze tables in \"empty then insert\" mode, then check that each table really contains all the rows, in the right columns.
+
+
+      **Estimated time:** 45 minutes to 1 hour. **Prerequisites:** Lab 1.5. Concepts: `INSERT` / `TRUNCATE` (data manipulation), `COUNT` aggregates, `UNION ALL` (chapter 10), handling NULLs (chapter 15).
+
+
+      ## Context
+
+
+      The Bronze layer is fully reloaded on each run: this is a **full load**. The simplest method is to **empty** the table with `TRUNCATE TABLE`, then **insert** the content of the file into it. If you forgot the first step, each run would add one more copy of the same data.
+
+
+      To insert an entire file in one go, SQL Server offers `BULK INSERT`. Unlike a row-by-row `INSERT`, it reads the file as a block and writes it very quickly. Important point: it is the **SQL Server service** that reads the file, not SSMS. The path must therefore be accessible from the server machine (here, your own computer) and the service account must have the right to read the folder.
+
+
+      ![Le cycle « truncate & insert » appliqué à chaque table Bronze.](/bootcamp/figs/lab-005.png)
+
+
+      *The \"truncate & insert\" cycle applied to each Bronze table.*
+
+
+      ## Guided steps
+
+
+      1. Create a working file `scripts/bronze/load_bronze_test.sql` (you will turn it into a procedure in Lab 1.7).
+
+
+      2. Load the first table with this model (adapt the path to your folder):
+
+
+      \   ```sql
+
+      \   USE DataWarehouse;
+
+      \   GO
+
+      \   TRUNCATE TABLE bronze.crm_cust_info;
+
+      \   BULK INSERT bronze.crm_cust_info
+
+      \   FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'
+
+      \   WITH (
+
+      \       FIRSTROW        = 2,      -- la ligne 1 contient les noms de colonnes
+
+      \       FIELDTERMINATOR = ',',    -- séparateur de champs du fichier
+
+      \       TABLOCK                   -- verrouille la table : chargement plus rapide
+
+      \   );
+
+      \   ```
+
+
+      3. Check the result in two steps. First the volume, then what the data looks like:
+
+
+      \   ```sql
+
+      \   SELECT COUNT(*) AS nb_lignes FROM bronze.crm_cust_info;
+
+      \   SELECT TOP 20 * FROM bronze.crm_cust_info;
+
+      \   ```
+
+
+      4. Compare `nb_lignes` with the number of lines in the file minus one (the header). In VS Code, the number of the last line is shown at the bottom right; in PowerShell: `(Get-Content .\\cust_info.csv | Measure-Object - Line).Lines`.
+
+
+      5. In the preview, check that each value is in the right column: the first names in `cst_firstname`, the dates in `cst_create_date`, and so on. If everything is shifted by one column, the separator or the number of columns is wrong.
+
+
+      6. Rerun steps 2 and 3: the number of rows must stay the same. This proves that the `TRUNCATE` is doing its job.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > If you get \"Cannot bulk load because the file could not be opened. Operating system error code 5 (Access is denied)\", the SQL Server service account does not have the right to read the folder. Simple solution: put the files in a folder accessible to all local users (for example `C:\\sql\\…`), or give read permission to the service account (visible in *SQL Server Configuration Manager*).
+
+
+      ## Your turn
+
+
+      1. Write the load (truncate + bulk insert) of the other two CRM tables: `crm_prd_info` and `crm_sales_details`.
+
+      2. Write the load of the three ERP tables from the `source_erp` folder.
+
+      3. Write **a single query** that returns the number of rows of each of the six Bronze tables, with two columns: `table_name` and `nb_lignes`.
+
+      4. Write a query that counts, for `bronze.crm_sales_details`, the number of `NULL` values in each of the columns `sls_ord_num`, `sls_prd_key`, `sls_cust_id` and `sls_price`. A very large number of NULLs in a column that should be filled in often betrays a column shift.
+
+      5. Check that the sales dates were indeed loaded as 8-digit integers: count the rows where `sls_order_dt` does not have exactly 8 digits. Do not fix anything: note the result, it will be useful in Silver.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 3, stack six small `SELECT 'nom', COUNT(*) FROM …` queries with `UNION ALL`. For exercise 4, `SUM(CASE WHEN col IS NULL THEN 1 ELSE 0 END)` (chapters 15 and 16). For exercise 5, `LEN(CAST(sls_order_dt AS VARCHAR(20)))` (chapter 12).
+
+
+      ## Checkpoint
+
+
+      - The query from exercise 3 returns 6 rows, all with a strictly positive number, equal for each table to the number of lines in the file minus the header.
+
+      - After a second complete run of the script, the six numbers are strictly identical.
+
+      - In exercise 4, the key columns (`sls_ord_num`, `sls_prd_key`, `sls_cust_id`) do not have masses of NULLs; if they do, review the separator and the column order of the DDL.
+
+      - Exercise 5 gives a number (possibly non-zero) that you note in your quality log: this is normal in Bronze.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- 1. Tables CRM
+
+      TRUNCATE TABLE bronze.crm_prd_info;
+
+      BULK INSERT bronze.crm_prd_info
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\prd_info.csv'
+
+      WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      TRUNCATE TABLE bronze.crm_sales_details;
+
+      BULK INSERT bronze.crm_sales_details
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\sales_details.csv'
+
+      WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      -- 2. Tables ERP
+
+      TRUNCATE TABLE bronze.erp_cust_az12;
+
+      BULK INSERT bronze.erp_cust_az12
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\CUST_AZ12.csv'
+
+      WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      TRUNCATE TABLE bronze.erp_loc_a101;
+
+      BULK INSERT bronze.erp_loc_a101
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\LOC_A101.csv'
+
+      WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      TRUNCATE TABLE bronze.erp_px_cat_g1v2;
+
+      BULK INSERT bronze.erp_px_cat_g1v2
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\PX_CAT_G1V2.csv'
+
+      WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      ```
+
+
+      ```sql
+
+      -- 3. Volumes des six tables
+
+      SELECT 'crm_cust_info'     AS table_name, COUNT(*) AS nb_lignes FROM bronze.crm_cust_info
+
+      UNION ALL
+
+      SELECT 'crm_prd_info',      COUNT(*) FROM bronze.crm_prd_info
+
+      UNION ALL
+
+      SELECT 'crm_sales_details', COUNT(*) FROM bronze.crm_sales_details
+
+      UNION ALL
+
+      SELECT 'erp_cust_az12',     COUNT(*) FROM bronze.erp_cust_az12
+
+      UNION ALL
+
+      SELECT 'erp_loc_a101',      COUNT(*) FROM bronze.erp_loc_a101
+
+      UNION ALL
+
+      SELECT 'erp_px_cat_g1v2',   COUNT(*) FROM bronze.erp_px_cat_g1v2;
+
+      ```
+
+
+      ```sql
+
+      -- 4. NULL par colonne dans les ventes
+
+      SELECT
+
+      \    SUM(CASE WHEN sls_ord_num IS NULL THEN 1 ELSE 0 END) AS null_ord_num,
+
+      \    SUM(CASE WHEN sls_prd_key IS NULL THEN 1 ELSE 0 END) AS null_prd_key,
+
+      \    SUM(CASE WHEN sls_cust_id IS NULL THEN 1 ELSE 0 END) AS null_cust_id,
+
+      \    SUM(CASE WHEN sls_price   IS NULL THEN 1 ELSE 0 END) AS null_price
+
+      FROM bronze.crm_sales_details;
+
+      ```
+
+
+      ```sql
+
+      -- 5. Dates de commande qui ne sont pas au format AAAAMMJJ
+
+      SELECT COUNT(*) AS nb_dates_suspectes
+
+      FROM bronze.crm_sales_details
+
+      WHERE sls_order_dt IS NULL
+
+      \   OR LEN(CAST(sls_order_dt AS VARCHAR(20))) <> 8;
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Forgetting `FIRSTROW = 2`: the header row is read as data and causes a conversion error (\"cst_id\" is not an integer). Forgetting the `TRUNCATE`: the volumes double with each run. Opening and then saving the CSV in Excel before loading: Excel can change the separator (semicolon in a French configuration) and the date format. Using a relative path or a network drive mapped only for your user: the SQL Server service does not see it.
+
+
+      ## Bonus challenge
+
+
+      Add the `MAXERRORS = 0` and `ERRORFILE = 'C:\\sql\\dwh_project\\logs\\cust_info_err.log'` options to the load of `crm_cust_info`. Deliberately cause an error (copy the CSV, add a row with text in `cst_id`, load the copy) and observe what SQL Server writes in the error file."
   lessons/sbp1-l1-6/title:
-    h: 6afd6b2d77
-    t: 'Lab 1.6 – Bronze: loading with BULK INSERT (truncate & insert) and checking'
+    h: "6afd6b2d77"
+    t: "Lab 1.6 – Bronze: loading with BULK INSERT (truncate & insert) and checking"
   lessons/sbp1-l1-7/body:
-    h: ccd76cdb32
-    t: "> [!OBJECTIVES|Objective]\n>\n> Group the six loads into a `bronze.load_bronze` stored procedure that displays its progress (`PRINT`), measures the duration of each step and of the whole batch, and catches errors with `TRY… CATCH`.\n\n**Estimated time:** 1 hour. **Prerequisites:** Lab 1.6. Concepts: stored procedures, variables and `TRY…CATCH` (chapter 28), date functions `GETDATE` and `DATEDIFF` (chapter 14), `CAST` conversion (chapter 12).\n\n## Context\n\nA script that you have to open and run by hand is not a pipeline. By wrapping it in a **stored procedure**, you get a named process, saved in the database, that you trigger with a single command (`EXEC bronze.load_bronze;`) and that you can later schedule (for example with SQL Server Agent on an edition that offers it).\n\nThree additions then turn the procedure into a professional tool. The `PRINT` **messages** show which table is being processed, which lets you locate a problem. The **durations** reveal slow steps and serve as a baseline for spotting drift. The **TRY…CATCH** block prevents an error from stopping everything without explanation: it displays the message, the number and the state of the error.\n\n![Structure de la procédure : un bloc TRY qui enchaîne les deux sections, un bloc CATCH qui explique l'échec, des mesures de durée par table et pour le lot.](/bootcamp/figs/lab-006.png)\n\n*Structure of the procedure: a TRY block that chains the two sections, a CATCH block that explains the failure, duration measurements per table and for the batch.*\n\n## Guided steps\n\n1. Create the `scripts/bronze/proc_load_bronze.sql` file, with a header: purpose of the procedure, no parameters, example call.\n\n2. Type the skeleton below. It contains only the first table: you will complete the other five in the exercises. `CREATE OR ALTER` lets you rerun the script after each change.\n\n   ```sql\n   USE DataWarehouse;\n   GO\n   CREATE OR ALTER PROCEDURE bronze.load_bronze\n   AS\n   BEGIN\n       DECLARE @start_time  DATETIME,\n               @end_time    DATETIME,\n               @batch_start DATETIME,\n               @batch_end   DATETIME;\n       BEGIN TRY\n           SET @batch_start = GETDATE();\n           PRINT '==============================================';\n           PRINT 'Chargement de la couche Bronze';\n           PRINT '==============================================';\n           PRINT '----------------------------------------------';\n           PRINT 'Section CRM';\n           PRINT '----------------------------------------------';\n           -- Table 1 : clients CRM\n           SET @start_time = GETDATE();\n           PRINT '>> Vidage : bronze.crm_cust_info';\n           TRUNCATE TABLE bronze.crm_cust_info;\n           PRINT '>> Insertion : bronze.crm_cust_info';\n           BULK INSERT bronze.crm_cust_info\n           FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'\n           WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n           SET @end_time = GETDATE();\n           PRINT '>> Durée : '\n                 + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20))\n                 + ' s';\n           -- (tables suivantes : exercices)\n           SET @batch_end = GETDATE();\n           PRINT '==============================================';\n           PRINT 'Couche Bronze chargée.';\n           PRINT 'Durée totale : '\n                 + CAST(DATEDIFF(SECOND, @batch_start, @batch_end) AS NVARCHAR(20))\n                 + ' s';\n           PRINT '==============================================';\n       END TRY\n       BEGIN CATCH\n           PRINT '==============================================';\n           PRINT 'ERREUR pendant le chargement de la couche Bronze';\n           PRINT 'Message : ' + ERROR_MESSAGE();\n           PRINT 'Numéro  : ' + CAST(ERROR_NUMBER() AS NVARCHAR(20));\n           PRINT 'État    : ' + CAST(ERROR_STATE()  AS NVARCHAR(20));\n           PRINT '==============================================';\n       END CATCH\n   END;\n   GO\n   ```\n\n3. Run the script to create the procedure: the output only says \"Commands completed successfully\". The procedure appears under *DataWarehouse* → *Programmability* → *Stored Procedures*.\n\n4. Run it: `EXEC bronze.load_bronze;` and open the *Messages* tab to read the progress.\n\n5. Complete the procedure (exercises 1 and 2), rerun the creation script and then the call, and commit.\n\n> [!TIP|Tip]\n>\n> `DATEDIFF(SECOND, …)` often returns 0 for small files. For a finer measurement, use `DATEDIFF(MILLISECOND, …)` or `DATETIME2` variables with `SYSDATETIME()`.\n\n## Your turn\n\n1. In the CRM section, add the load of `crm_prd_info` and `crm_sales_details`, each with its messages and duration, following the model of table 1.\n2. Add an \"ERP section\" with its three tables.\n3. Test the `CATCH`: temporarily rename `LOC_A101.csv` to `LOC_A101_x.csv`, run the procedure and read the messages. Which table was loaded, which one was not? Put the original name back.\n4. After each `BULK INSERT`, also display the number of rows loaded using the `@@ROWCOUNT` function. Careful: it must be read *immediately* after the statement, before any other `SET`.\n5. Write a short test script that runs the procedure and then runs the volumes query from Lab 1.6 (exercise 3). Store it in `tests/test_bronze.sql`.\n\n> [!NOTE|Hint]\n>\n> For exercise 4, declare `@rows INT`, then write `SET @rows = @@ROWCOUNT;` on the line that follows the `BULK INSERT`; then place the `SET @end_time`.\n\n## Checkpoint\n\n- The *Messages* tab displays, in order: the header, the CRM section with 3 tables, the ERP section with 3 tables, each followed by its duration (and its number of rows after exercise 4), then the total duration.\n- The volumes obtained after `EXEC bronze.load_bronze;` are identical to those of Lab 1.6.\n- During the error test (exercise 3), there is no raw red error window: the message comes from your `CATCH` block, the CRM tables and `erp_cust_az12` are loaded, `erp_loc_a101` is empty (it was emptied just before the error) and `erp_px_cat_g1v2` was not processed.\n\n## Solution\n\n```sql\nCREATE OR ALTER PROCEDURE bronze.load_bronze\nAS\nBEGIN\n    DECLARE @start_time  DATETIME,\n            @end_time    DATETIME,\n            @batch_start DATETIME,\n            @batch_end   DATETIME,\n            @rows        INT;\n    BEGIN TRY\n        SET @batch_start = GETDATE();\n        PRINT '==============================================';\n        PRINT 'Chargement de la couche Bronze';\n        PRINT '==============================================';\n        ------------------------------------------------------------\n        PRINT 'Section CRM';\n        ------------------------------------------------------------\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.crm_cust_info';\n        TRUNCATE TABLE bronze.crm_cust_info;\n        BULK INSERT bronze.crm_cust_info\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.crm_prd_info';\n        TRUNCATE TABLE bronze.crm_prd_info;\n        BULK INSERT bronze.crm_prd_info\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\prd_info.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.crm_sales_details';\n        TRUNCATE TABLE bronze.crm_sales_details;\n        BULK INSERT bronze.crm_sales_details\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\sales_details.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        ------------------------------------------------------------\n        PRINT 'Section ERP';\n        ------------------------------------------------------------\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.erp_cust_az12';\n        TRUNCATE TABLE bronze.erp_cust_az12;\n        BULK INSERT bronze.erp_cust_az12\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\CUST_AZ12.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.erp_loc_a101';\n        TRUNCATE TABLE bronze.erp_loc_a101;\n        BULK INSERT bronze.erp_loc_a101\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\LOC_A101.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        SET @start_time = GETDATE();\n        PRINT '>> bronze.erp_px_cat_g1v2';\n        TRUNCATE TABLE bronze.erp_px_cat_g1v2;\n        BULK INSERT bronze.erp_px_cat_g1v2\n        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\PX_CAT_G1V2.csv'\n        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);\n        SET @rows = @@ROWCOUNT;\n        SET @end_time = GETDATE();\n        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '\n              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';\n        SET @batch_end = GETDATE();\n        PRINT '==============================================';\n        PRINT 'Couche Bronze chargée. Durée totale : '\n              + CAST(DATEDIFF(SECOND, @batch_start, @batch_end) AS NVARCHAR(20)) + ' s';\n        PRINT '==============================================';\n    END TRY\n    BEGIN CATCH\n        PRINT '==============================================';\n        PRINT 'ERREUR pendant le chargement de la couche Bronze';\n        PRINT 'Message : ' + ERROR_MESSAGE();\n        PRINT 'Numéro  : ' + CAST(ERROR_NUMBER() AS NVARCHAR(20));\n        PRINT 'État    : ' + CAST(ERROR_STATE()  AS NVARCHAR(20));\n        PRINT '==============================================';\n    END CATCH\nEND;\nGO\n```\n\n```sql\n-- 5. tests/test_bronze.sql\nUSE DataWarehouse;\nGO\nEXEC bronze.load_bronze;\nGO\nSELECT 'crm_cust_info'     AS table_name, COUNT(*) AS nb_lignes FROM bronze.crm_cust_info\nUNION ALL SELECT 'crm_prd_info',      COUNT(*) FROM bronze.crm_prd_info\nUNION ALL SELECT 'crm_sales_details', COUNT(*) FROM bronze.crm_sales_details\nUNION ALL SELECT 'erp_cust_az12',     COUNT(*) FROM bronze.erp_cust_az12\nUNION ALL SELECT 'erp_loc_a101',      COUNT(*) FROM bronze.erp_loc_a101\nUNION ALL SELECT 'erp_px_cat_g1v2',   COUNT(*) FROM bronze.erp_px_cat_g1v2;\n-- Attendu : 6 lignes, aucune à 0, mêmes valeurs qu'au Lab 1.6.\n```\n\nAnswer to exercise 3: the three CRM tables and `erp_cust_az12` are loaded; `erp_loc_a101` was emptied and then the insert failed; the `CATCH` took over, so `erp_px_cat_g1v2` was not processed (it keeps the content of the previous load) and the total duration is not displayed.\n\n> [!NOTE|Common mistakes]\n>\n> Concatenating a number with a string without `CAST`: SQL Server tries to convert the text into a number and fails. Reading `@@ROWCOUNT` after a `SET`: it is then 1 (the row affected by the `SET`), not the number of rows loaded. Writing `CREATE PROCEDURE` instead of `CREATE OR ALTER`: the second run fails because the procedure already exists. Believing that the `CATCH` \"repairs\" things: it only explains; a table can remain empty after an error.\n\n## Bonus challenge\n\n`BULK INSERT` does not accept a variable for the file path. Add a `@base_path NVARCHAR(200) = 'C:\\sql\\dwh_project\\datasets\\'` parameter to the procedure and build each statement in dynamic SQL: `DECLARE @sql NVARCHAR(MAX) = N'BULK INSERT … FROM ''' + @base_path + N'source_crm\\cust_info.csv'' WITH (…)'`, then `EXEC sp_executesql @sql;`. You will then be able to move the folder without modifying the procedure. Go further: write each run (table, rows, duration, status) to a `bronze.load_log` log table instead of simple `PRINT`s."
+    h: "ccd76cdb32"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Group the six loads into a `bronze.load_bronze` stored procedure that displays its progress (`PRINT`), measures the duration of each step and of the whole batch, and catches errors with `TRY… CATCH`.
+
+
+      **Estimated time:** 1 hour. **Prerequisites:** Lab 1.6. Concepts: stored procedures, variables and `TRY…CATCH` (chapter 28), date functions `GETDATE` and `DATEDIFF` (chapter 14), `CAST` conversion (chapter 12).
+
+
+      ## Context
+
+
+      A script that you have to open and run by hand is not a pipeline. By wrapping it in a **stored procedure**, you get a named process, saved in the database, that you trigger with a single command (`EXEC bronze.load_bronze;`) and that you can later schedule (for example with SQL Server Agent on an edition that offers it).
+
+
+      Three additions then turn the procedure into a professional tool. The `PRINT` **messages** show which table is being processed, which lets you locate a problem. The **durations** reveal slow steps and serve as a baseline for spotting drift. The **TRY…CATCH** block prevents an error from stopping everything without explanation: it displays the message, the number and the state of the error.
+
+
+      ![Structure de la procédure : un bloc TRY qui enchaîne les deux sections, un bloc CATCH qui explique l'échec, des mesures de durée par table et pour le lot.](/bootcamp/figs/lab-006.png)
+
+
+      *Structure of the procedure: a TRY block that chains the two sections, a CATCH block that explains the failure, duration measurements per table and for the batch.*
+
+
+      ## Guided steps
+
+
+      1. Create the `scripts/bronze/proc_load_bronze.sql` file, with a header: purpose of the procedure, no parameters, example call.
+
+
+      2. Type the skeleton below. It contains only the first table: you will complete the other five in the exercises. `CREATE OR ALTER` lets you rerun the script after each change.
+
+
+      \   ```sql
+
+      \   USE DataWarehouse;
+
+      \   GO
+
+      \   CREATE OR ALTER PROCEDURE bronze.load_bronze
+
+      \   AS
+
+      \   BEGIN
+
+      \       DECLARE @start_time  DATETIME,
+
+      \               @end_time    DATETIME,
+
+      \               @batch_start DATETIME,
+
+      \               @batch_end   DATETIME;
+
+      \       BEGIN TRY
+
+      \           SET @batch_start = GETDATE();
+
+      \           PRINT '==============================================';
+
+      \           PRINT 'Chargement de la couche Bronze';
+
+      \           PRINT '==============================================';
+
+      \           PRINT '----------------------------------------------';
+
+      \           PRINT 'Section CRM';
+
+      \           PRINT '----------------------------------------------';
+
+      \           -- Table 1 : clients CRM
+
+      \           SET @start_time = GETDATE();
+
+      \           PRINT '>> Vidage : bronze.crm_cust_info';
+
+      \           TRUNCATE TABLE bronze.crm_cust_info;
+
+      \           PRINT '>> Insertion : bronze.crm_cust_info';
+
+      \           BULK INSERT bronze.crm_cust_info
+
+      \           FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'
+
+      \           WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \           SET @end_time = GETDATE();
+
+      \           PRINT '>> Durée : '
+
+      \                 + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20))
+
+      \                 + ' s';
+
+      \           -- (tables suivantes : exercices)
+
+      \           SET @batch_end = GETDATE();
+
+      \           PRINT '==============================================';
+
+      \           PRINT 'Couche Bronze chargée.';
+
+      \           PRINT 'Durée totale : '
+
+      \                 + CAST(DATEDIFF(SECOND, @batch_start, @batch_end) AS NVARCHAR(20))
+
+      \                 + ' s';
+
+      \           PRINT '==============================================';
+
+      \       END TRY
+
+      \       BEGIN CATCH
+
+      \           PRINT '==============================================';
+
+      \           PRINT 'ERREUR pendant le chargement de la couche Bronze';
+
+      \           PRINT 'Message : ' + ERROR_MESSAGE();
+
+      \           PRINT 'Numéro  : ' + CAST(ERROR_NUMBER() AS NVARCHAR(20));
+
+      \           PRINT 'État    : ' + CAST(ERROR_STATE()  AS NVARCHAR(20));
+
+      \           PRINT '==============================================';
+
+      \       END CATCH
+
+      \   END;
+
+      \   GO
+
+      \   ```
+
+
+      3. Run the script to create the procedure: the output only says \"Commands completed successfully\". The procedure appears under *DataWarehouse* → *Programmability* → *Stored Procedures*.
+
+
+      4. Run it: `EXEC bronze.load_bronze;` and open the *Messages* tab to read the progress.
+
+
+      5. Complete the procedure (exercises 1 and 2), rerun the creation script and then the call, and commit.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > `DATEDIFF(SECOND, …)` often returns 0 for small files. For a finer measurement, use `DATEDIFF(MILLISECOND, …)` or `DATETIME2` variables with `SYSDATETIME()`.
+
+
+      ## Your turn
+
+
+      1. In the CRM section, add the load of `crm_prd_info` and `crm_sales_details`, each with its messages and duration, following the model of table 1.
+
+      2. Add an \"ERP section\" with its three tables.
+
+      3. Test the `CATCH`: temporarily rename `LOC_A101.csv` to `LOC_A101_x.csv`, run the procedure and read the messages. Which table was loaded, which one was not? Put the original name back.
+
+      4. After each `BULK INSERT`, also display the number of rows loaded using the `@@ROWCOUNT` function. Careful: it must be read *immediately* after the statement, before any other `SET`.
+
+      5. Write a short test script that runs the procedure and then runs the volumes query from Lab 1.6 (exercise 3). Store it in `tests/test_bronze.sql`.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > For exercise 4, declare `@rows INT`, then write `SET @rows = @@ROWCOUNT;` on the line that follows the `BULK INSERT`; then place the `SET @end_time`.
+
+
+      ## Checkpoint
+
+
+      - The *Messages* tab displays, in order: the header, the CRM section with 3 tables, the ERP section with 3 tables, each followed by its duration (and its number of rows after exercise 4), then the total duration.
+
+      - The volumes obtained after `EXEC bronze.load_bronze;` are identical to those of Lab 1.6.
+
+      - During the error test (exercise 3), there is no raw red error window: the message comes from your `CATCH` block, the CRM tables and `erp_cust_az12` are loaded, `erp_loc_a101` is empty (it was emptied just before the error) and `erp_px_cat_g1v2` was not processed.
+
+
+      ## Solution
+
+
+      ```sql
+
+      CREATE OR ALTER PROCEDURE bronze.load_bronze
+
+      AS
+
+      BEGIN
+
+      \    DECLARE @start_time  DATETIME,
+
+      \            @end_time    DATETIME,
+
+      \            @batch_start DATETIME,
+
+      \            @batch_end   DATETIME,
+
+      \            @rows        INT;
+
+      \    BEGIN TRY
+
+      \        SET @batch_start = GETDATE();
+
+      \        PRINT '==============================================';
+
+      \        PRINT 'Chargement de la couche Bronze';
+
+      \        PRINT '==============================================';
+
+      \        ------------------------------------------------------------
+
+      \        PRINT 'Section CRM';
+
+      \        ------------------------------------------------------------
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.crm_cust_info';
+
+      \        TRUNCATE TABLE bronze.crm_cust_info;
+
+      \        BULK INSERT bronze.crm_cust_info
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.crm_prd_info';
+
+      \        TRUNCATE TABLE bronze.crm_prd_info;
+
+      \        BULK INSERT bronze.crm_prd_info
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\prd_info.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.crm_sales_details';
+
+      \        TRUNCATE TABLE bronze.crm_sales_details;
+
+      \        BULK INSERT bronze.crm_sales_details
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\sales_details.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        ------------------------------------------------------------
+
+      \        PRINT 'Section ERP';
+
+      \        ------------------------------------------------------------
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.erp_cust_az12';
+
+      \        TRUNCATE TABLE bronze.erp_cust_az12;
+
+      \        BULK INSERT bronze.erp_cust_az12
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\CUST_AZ12.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.erp_loc_a101';
+
+      \        TRUNCATE TABLE bronze.erp_loc_a101;
+
+      \        BULK INSERT bronze.erp_loc_a101
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\LOC_A101.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        SET @start_time = GETDATE();
+
+      \        PRINT '>> bronze.erp_px_cat_g1v2';
+
+      \        TRUNCATE TABLE bronze.erp_px_cat_g1v2;
+
+      \        BULK INSERT bronze.erp_px_cat_g1v2
+
+      \        FROM 'C:\\sql\\dwh_project\\datasets\\source_erp\\PX_CAT_G1V2.csv'
+
+      \        WITH (FIRSTROW = 2, FIELDTERMINATOR = ',', TABLOCK);
+
+      \        SET @rows = @@ROWCOUNT;
+
+      \        SET @end_time = GETDATE();
+
+      \        PRINT '   ' + CAST(@rows AS NVARCHAR(20)) + ' lignes en '
+
+      \              + CAST(DATEDIFF(SECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' s';
+
+      \        SET @batch_end = GETDATE();
+
+      \        PRINT '==============================================';
+
+      \        PRINT 'Couche Bronze chargée. Durée totale : '
+
+      \              + CAST(DATEDIFF(SECOND, @batch_start, @batch_end) AS NVARCHAR(20)) + ' s';
+
+      \        PRINT '==============================================';
+
+      \    END TRY
+
+      \    BEGIN CATCH
+
+      \        PRINT '==============================================';
+
+      \        PRINT 'ERREUR pendant le chargement de la couche Bronze';
+
+      \        PRINT 'Message : ' + ERROR_MESSAGE();
+
+      \        PRINT 'Numéro  : ' + CAST(ERROR_NUMBER() AS NVARCHAR(20));
+
+      \        PRINT 'État    : ' + CAST(ERROR_STATE()  AS NVARCHAR(20));
+
+      \        PRINT '==============================================';
+
+      \    END CATCH
+
+      END;
+
+      GO
+
+      ```
+
+
+      ```sql
+
+      -- 5. tests/test_bronze.sql
+
+      USE DataWarehouse;
+
+      GO
+
+      EXEC bronze.load_bronze;
+
+      GO
+
+      SELECT 'crm_cust_info'     AS table_name, COUNT(*) AS nb_lignes FROM bronze.crm_cust_info
+
+      UNION ALL SELECT 'crm_prd_info',      COUNT(*) FROM bronze.crm_prd_info
+
+      UNION ALL SELECT 'crm_sales_details', COUNT(*) FROM bronze.crm_sales_details
+
+      UNION ALL SELECT 'erp_cust_az12',     COUNT(*) FROM bronze.erp_cust_az12
+
+      UNION ALL SELECT 'erp_loc_a101',      COUNT(*) FROM bronze.erp_loc_a101
+
+      UNION ALL SELECT 'erp_px_cat_g1v2',   COUNT(*) FROM bronze.erp_px_cat_g1v2;
+
+      -- Attendu : 6 lignes, aucune à 0, mêmes valeurs qu'au Lab 1.6.
+
+      ```
+
+
+      Answer to exercise 3: the three CRM tables and `erp_cust_az12` are loaded; `erp_loc_a101` was emptied and then the insert failed; the `CATCH` took over, so `erp_px_cat_g1v2` was not processed (it keeps the content of the previous load) and the total duration is not displayed.
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Concatenating a number with a string without `CAST`: SQL Server tries to convert the text into a number and fails. Reading `@@ROWCOUNT` after a `SET`: it is then 1 (the row affected by the `SET`), not the number of rows loaded. Writing `CREATE PROCEDURE` instead of `CREATE OR ALTER`: the second run fails because the procedure already exists. Believing that the `CATCH` \"repairs\" things: it only explains; a table can remain empty after an error.
+
+
+      ## Bonus challenge
+
+
+      `BULK INSERT` does not accept a variable for the file path. Add a `@base_path NVARCHAR(200) = 'C:\\sql\\dwh_project\\datasets\\'` parameter to the procedure and build each statement in dynamic SQL: `DECLARE @sql NVARCHAR(MAX) = N'BULK INSERT … FROM ''' + @base_path + N'source_crm\\cust_info.csv'' WITH (…)'`, then `EXEC sp_executesql @sql;`. You will then be able to move the folder without modifying the procedure. Go further: write each run (table, rows, duration, status) to a `bronze.load_log` log table instead of simple `PRINT`s."
   lessons/sbp1-l1-7/title:
-    h: e7ae86dcd2
-    t: 'Lab 1.7 – Bronze: the bronze.load_bronze stored procedure'
+    h: "e7ae86dcd2"
+    t: "Lab 1.7 – Bronze: the bronze.load_bronze stored procedure"
   lessons/sbp1-l1-8/body:
-    h: 6728cb185f
-    t: "> [!OBJECTIVES|Objective]\n>\n> Produce a data flow diagram (*data lineage*) that shows where each Bronze table comes from, then enrich the database itself with descriptions that can be queried in SQL.\n\n**Estimated time:** 45 minutes. **Prerequisites:** Labs 1.2 to 1.7. Concepts: joins (chapters 8-9), system views, filters (chapter 7).\n\n## Context\n\nThe architecture diagram from Lab 1.2 answers the question \"how is the system divided?\". The **data flow diagram** answers another question: \"where does this table come from, and where does it go?\". When an analyst finds a strange number in `gold.fact_sales`, this diagram lets them trace back to `silver.crm_sales_details`, then to the `sales_details.csv` file. You build it layer by layer: today the Sources column and the Bronze column, later Silver and Gold.\n\nDocumentation is only useful if it stays up to date. In addition to the diagram, you will therefore store short descriptions directly in SQL Server using **extended properties**: they travel with the database and are displayed in SSMS.\n\n![Flux de données à la fin de cette partie : chaque fichier source alimente exactement une table Bronze. Les colonnes Silver et Gold, en pointillés, seront complétées dans la partie suivante.](/bootcamp/figs/lab-007.png)\n\n*Data flow at the end of this part: each source file feeds exactly one Bronze table. The Silver and Gold columns, dotted, will be completed in the next part.*\n\n## Guided steps\n\n1. In draw.io, create a new diagram `docs/data_flow.drawio`. Draw four columns: Sources, Bronze, Silver, Gold.\n\n2. In \"Sources\", two groups (CRM, ERP) with the exact file names. In \"Bronze\", the six tables with their full names. Link each file to its table with an arrow.\n\n3. Leave the Silver and Gold columns empty but present: you will complete them in part B. Export as PNG (`docs/data_flow.png`).\n\n4. Create a second, more \"business\" document, `docs/data_integration.drawio`: one box per Bronze table, grouped by theme (customers, products, sales) and linked by the columns that let you join them (see the diagram in Lab 1.5). On each link, write \"to be harmonized in Silver\" when the key formats differ.\n\n5. Now add a description to a table directly in the database:\n\n   ```sql\n   USE DataWarehouse;\n   GO\n   EXEC sys.sp_addextendedproperty\n        @name       = N'MS_Description',\n        @value      = N'Copie brute de cust_info.csv (CRM). Rechargée par bronze.load_bronze (truncate\n   & insert).',\n        @level0type = N'SCHEMA', @level0name = N'bronze',\n        @level1type = N'TABLE',  @level1name = N'crm_cust_info';\n   ```\n\n   In SSMS, right-click the table → *Properties* → *Extended Properties*: the description appears.\n\n6. Add the two images to the README and commit: \"Documentation: data flow and Bronze integration\".\n\n## Your turn\n\n1. Add an `MS_Description` property to the other five Bronze tables, stating the original file and the source system.\n2. Write a query that lists all the tables of the `bronze` schema with their description (and `NULL` if a table does not have one yet). Use `sys.tables`, `sys.schemas` and `sys.extended_properties`.\n3. Write an \"inventory\" query that lists all the objects you created in the database (tables and procedures) with their schema, their type and their creation date (`sys.objects`, columns `type_desc` and `create_date`).\n4. In `docs/data_flow.md`, write a four-column *lineage* table: source file, system, Bronze table, load procedure.\n\n> [!NOTE|Hint]\n>\n> In `sys.extended_properties`, `major_id` corresponds to the table's `object_id` and `minor_id = 0` refers to the table itself (a non-zero value would refer to a column). Use a `LEFT JOIN` to keep the tables without a description (chapter 8).\n\n## Checkpoint\n\n- The query from exercise 2 returns 6 rows and no description is `NULL`.\n- The inventory from exercise 3 contains at least 6 rows of type `USER_TABLE` in `bronze` and 1 `SQL_STORED_PROCEDURE` row (`load_bronze`).\n- The `docs/` folder of your repository contains: requirements, architecture, naming, data flow, integration.\n\n## Solution\n\n```sql\n-- 1. Descriptions des autres tables (exemple pour deux tables, même modèle pour les autres)\nEXEC sys.sp_addextendedproperty\n     @name = N'MS_Description',\n     @value = N'Copie brute de sales_details.csv (CRM). Dates au format entier AAAAMMJJ.',\n     @level0type = N'SCHEMA', @level0name = N'bronze',\n     @level1type = N'TABLE',  @level1name = N'crm_sales_details';\nEXEC sys.sp_addextendedproperty\n     @name = N'MS_Description',\n     @value = N'Copie brute de LOC_A101.csv (ERP) : pays de chaque client.',\n     @level0type = N'SCHEMA', @level0name = N'bronze',\n     @level1type = N'TABLE',  @level1name = N'erp_loc_a101';\n-- Pour modifier une description existante : sys.sp_updateextendedproperty (mêmes paramètres).\n```\n\n```sql\n-- 2. Tables Bronze et leur description\nSELECT s.name   AS schema_name,\n       t.name   AS table_name,\n       CAST(ep.value AS NVARCHAR(400)) AS description\nFROM sys.tables AS t\nJOIN sys.schemas AS s\n     ON s.schema_id = t.schema_id\nLEFT JOIN sys.extended_properties AS ep\n     ON  ep.major_id = t.object_id\n     AND ep.minor_id = 0\n     AND ep.name     = 'MS_Description'\nWHERE s.name = 'bronze'\nORDER BY t.name;\n```\n\n```sql\n-- 3. Inventaire des objets du projet\nSELECT s.name       AS schema_name,\n       o.name       AS object_name,\n       o.type_desc,\n       o.create_date\nFROM sys.objects AS o\nJOIN sys.schemas AS s\n     ON s.schema_id = o.schema_id\nWHERE s.name IN ('bronze', 'silver', 'gold')\n  AND o.type IN ('U', 'P', 'V')        -- tables, procédures, vues\nORDER BY s.name, o.type_desc, o.name;\n```\n\n```text\n4. | Fichier source     | Système | Table Bronze              | Chargement          |\n   |--------------------|---------|---------------------------|---------------------|\n   | cust_info.csv      | CRM     | bronze.crm_cust_info      | bronze.load_bronze  |\n   | prd_info.csv       | CRM     | bronze.crm_prd_info       | bronze.load_bronze  |\n   | sales_details.csv  | CRM     | bronze.crm_sales_details  | bronze.load_bronze  |\n   | CUST_AZ12.csv      | ERP     | bronze.erp_cust_az12      | bronze.load_bronze  |\n   | LOC_A101.csv       | ERP     | bronze.erp_loc_a101       | bronze.load_bronze  |\n   | PX_CAT_G1V2.csv    | ERP     | bronze.erp_px_cat_g1v2    | bronze.load_bronze  |\n```\n\n> [!NOTE|Common mistakes]\n>\n> Rerunning `sp_addextendedproperty` on a table that already has a description: \"property already exists\" error; use `sp_updateextendedproperty`. Forgetting that `DROP TABLE` (in `ddl_bronze.sql`) also erases the descriptions: store them in a `scripts/bronze/doc_bronze.sql` script to rerun after the DDL. Drawing a flow that no longer matches the code: update the diagram in the same commit as the SQL change.\n\n## Bonus challenge\n\nAdd descriptions at the **column** level (parameters `@level2type = N'COLUMN'`, `@level2name = N'sls_order_dt'`) for the tricky Bronze columns, then adapt the query from exercise 2 to also display the column descriptions (join on `sys.columns` with `minor_id = column_id`)."
+    h: "6728cb185f"
+    t: "> [!OBJECTIVES|Objective]
+
+      >
+
+      > Produce a data flow diagram (*data lineage*) that shows where each Bronze table comes from, then enrich the database itself with descriptions that can be queried in SQL.
+
+
+      **Estimated time:** 45 minutes. **Prerequisites:** Labs 1.2 to 1.7. Concepts: joins (chapters 8-9), system views, filters (chapter 7).
+
+
+      ## Context
+
+
+      The architecture diagram from Lab 1.2 answers the question \"how is the system divided?\". The **data flow diagram** answers another question: \"where does this table come from, and where does it go?\". When an analyst finds a strange number in `gold.fact_sales`, this diagram lets them trace back to `silver.crm_sales_details`, then to the `sales_details.csv` file. You build it layer by layer: today the Sources column and the Bronze column, later Silver and Gold.
+
+
+      Documentation is only useful if it stays up to date. In addition to the diagram, you will therefore store short descriptions directly in SQL Server using **extended properties**: they travel with the database and are displayed in SSMS.
+
+
+      ![Flux de données à la fin de cette partie : chaque fichier source alimente exactement une table Bronze. Les colonnes Silver et Gold, en pointillés, seront complétées dans la partie suivante.](/bootcamp/figs/lab-007.png)
+
+
+      *Data flow at the end of this part: each source file feeds exactly one Bronze table. The Silver and Gold columns, dotted, will be completed in the next part.*
+
+
+      ## Guided steps
+
+
+      1. In draw.io, create a new diagram `docs/data_flow.drawio`. Draw four columns: Sources, Bronze, Silver, Gold.
+
+
+      2. In \"Sources\", two groups (CRM, ERP) with the exact file names. In \"Bronze\", the six tables with their full names. Link each file to its table with an arrow.
+
+
+      3. Leave the Silver and Gold columns empty but present: you will complete them in part B. Export as PNG (`docs/data_flow.png`).
+
+
+      4. Create a second, more \"business\" document, `docs/data_integration.drawio`: one box per Bronze table, grouped by theme (customers, products, sales) and linked by the columns that let you join them (see the diagram in Lab 1.5). On each link, write \"to be harmonized in Silver\" when the key formats differ.
+
+
+      5. Now add a description to a table directly in the database:
+
+
+      \   ```sql
+
+      \   USE DataWarehouse;
+
+      \   GO
+
+      \   EXEC sys.sp_addextendedproperty
+
+      \        @name       = N'MS_Description',
+
+      \        @value      = N'Copie brute de cust_info.csv (CRM). Rechargée par bronze.load_bronze (truncate
+
+      \   & insert).',
+
+      \        @level0type = N'SCHEMA', @level0name = N'bronze',
+
+      \        @level1type = N'TABLE',  @level1name = N'crm_cust_info';
+
+      \   ```
+
+
+      \   In SSMS, right-click the table → *Properties* → *Extended Properties*: the description appears.
+
+
+      6. Add the two images to the README and commit: \"Documentation: data flow and Bronze integration\".
+
+
+      ## Your turn
+
+
+      1. Add an `MS_Description` property to the other five Bronze tables, stating the original file and the source system.
+
+      2. Write a query that lists all the tables of the `bronze` schema with their description (and `NULL` if a table does not have one yet). Use `sys.tables`, `sys.schemas` and `sys.extended_properties`.
+
+      3. Write an \"inventory\" query that lists all the objects you created in the database (tables and procedures) with their schema, their type and their creation date (`sys.objects`, columns `type_desc` and `create_date`).
+
+      4. In `docs/data_flow.md`, write a four-column *lineage* table: source file, system, Bronze table, load procedure.
+
+
+      > [!NOTE|Hint]
+
+      >
+
+      > In `sys.extended_properties`, `major_id` corresponds to the table's `object_id` and `minor_id = 0` refers to the table itself (a non-zero value would refer to a column). Use a `LEFT JOIN` to keep the tables without a description (chapter 8).
+
+
+      ## Checkpoint
+
+
+      - The query from exercise 2 returns 6 rows and no description is `NULL`.
+
+      - The inventory from exercise 3 contains at least 6 rows of type `USER_TABLE` in `bronze` and 1 `SQL_STORED_PROCEDURE` row (`load_bronze`).
+
+      - The `docs/` folder of your repository contains: requirements, architecture, naming, data flow, integration.
+
+
+      ## Solution
+
+
+      ```sql
+
+      -- 1. Descriptions des autres tables (exemple pour deux tables, même modèle pour les autres)
+
+      EXEC sys.sp_addextendedproperty
+
+      \     @name = N'MS_Description',
+
+      \     @value = N'Copie brute de sales_details.csv (CRM). Dates au format entier AAAAMMJJ.',
+
+      \     @level0type = N'SCHEMA', @level0name = N'bronze',
+
+      \     @level1type = N'TABLE',  @level1name = N'crm_sales_details';
+
+      EXEC sys.sp_addextendedproperty
+
+      \     @name = N'MS_Description',
+
+      \     @value = N'Copie brute de LOC_A101.csv (ERP) : pays de chaque client.',
+
+      \     @level0type = N'SCHEMA', @level0name = N'bronze',
+
+      \     @level1type = N'TABLE',  @level1name = N'erp_loc_a101';
+
+      -- Pour modifier une description existante : sys.sp_updateextendedproperty (mêmes paramètres).
+
+      ```
+
+
+      ```sql
+
+      -- 2. Tables Bronze et leur description
+
+      SELECT s.name   AS schema_name,
+
+      \       t.name   AS table_name,
+
+      \       CAST(ep.value AS NVARCHAR(400)) AS description
+
+      FROM sys.tables AS t
+
+      JOIN sys.schemas AS s
+
+      \     ON s.schema_id = t.schema_id
+
+      LEFT JOIN sys.extended_properties AS ep
+
+      \     ON  ep.major_id = t.object_id
+
+      \     AND ep.minor_id = 0
+
+      \     AND ep.name     = 'MS_Description'
+
+      WHERE s.name = 'bronze'
+
+      ORDER BY t.name;
+
+      ```
+
+
+      ```sql
+
+      -- 3. Inventaire des objets du projet
+
+      SELECT s.name       AS schema_name,
+
+      \       o.name       AS object_name,
+
+      \       o.type_desc,
+
+      \       o.create_date
+
+      FROM sys.objects AS o
+
+      JOIN sys.schemas AS s
+
+      \     ON s.schema_id = o.schema_id
+
+      WHERE s.name IN ('bronze', 'silver', 'gold')
+
+      \  AND o.type IN ('U', 'P', 'V')        -- tables, procédures, vues
+
+      ORDER BY s.name, o.type_desc, o.name;
+
+      ```
+
+
+      ```text
+
+      4. | Fichier source     | Système | Table Bronze              | Chargement          |
+
+      \   |--------------------|---------|---------------------------|---------------------|
+
+      \   | cust_info.csv      | CRM     | bronze.crm_cust_info      | bronze.load_bronze  |
+
+      \   | prd_info.csv       | CRM     | bronze.crm_prd_info       | bronze.load_bronze  |
+
+      \   | sales_details.csv  | CRM     | bronze.crm_sales_details  | bronze.load_bronze  |
+
+      \   | CUST_AZ12.csv      | ERP     | bronze.erp_cust_az12      | bronze.load_bronze  |
+
+      \   | LOC_A101.csv       | ERP     | bronze.erp_loc_a101       | bronze.load_bronze  |
+
+      \   | PX_CAT_G1V2.csv    | ERP     | bronze.erp_px_cat_g1v2    | bronze.load_bronze  |
+
+      ```
+
+
+      > [!NOTE|Common mistakes]
+
+      >
+
+      > Rerunning `sp_addextendedproperty` on a table that already has a description: \"property already exists\" error; use `sp_updateextendedproperty`. Forgetting that `DROP TABLE` (in `ddl_bronze.sql`) also erases the descriptions: store them in a `scripts/bronze/doc_bronze.sql` script to rerun after the DDL. Drawing a flow that no longer matches the code: update the diagram in the same commit as the SQL change.
+
+
+      ## Bonus challenge
+
+
+      Add descriptions at the **column** level (parameters `@level2type = N'COLUMN'`, `@level2name = N'sls_order_dt'`) for the tricky Bronze columns, then adapt the query from exercise 2 to also display the column descriptions (join on `sys.columns` with `minor_id = column_id`)."
   lessons/sbp1-l1-8/title:
-    h: e853f486c5
-    t: Lab 1.8 – Documenting the data flow
+    h: "e853f486c5"
+    t: "Lab 1.8 – Documenting the data flow"
   lessons/sbp1-s00/body:
-    h: 8d4d8f8946
-    t: 'This first part of the Data Warehouse project takes you from a blank page to a working Bronze layer: you understand what is being asked of you, you choose an architecture, you organize your work, then you create the database, the schemas, the raw tables and the loading procedure. The Silver and Gold layers will come next. Plan for about one day of work in total, over several sessions.
+    h: "8d4d8f8946"
+    t: "This first part of the Data Warehouse project takes you from a blank page to a working Bronze layer: you understand what is being asked of you, you choose an architecture, you organize your work, then you create the database, the schemas, the raw tables and the loading procedure. The Silver and Gold layers will come next. Plan for about one day of work in total, over several sessions.
 
 
       > [!NOTE|Before you start]
 
       >
 
-      > Get the 6 CSV files from the "Project Resources" lesson of the course (they are not provided with this workbook). Store them on your disk in a project folder, for example `C:\sql\dwh_project\datasets\`, with two subfolders: `source_crm` (`cust_info.csv`, `prd_info.csv`, `sales_details.csv`) and `source_erp` (`CUST_AZ12.csv`, `LOC_A101.csv`, `PX_CAT_G1V2.csv`). All the paths in this workbook assume this layout: adapt them if you choose another folder.'
+      > Get the 6 CSV files from the \"Project Resources\" lesson of the course (they are not provided with this workbook). Store them on your disk in a project folder, for example `C:\\sql\\dwh_project\\datasets\\`, with two subfolders: `source_crm` (`cust_info.csv`, `prd_info.csv`, `sales_details.csv`) and `source_erp` (`CUST_AZ12.csv`, `LOC_A101.csv`, `PX_CAT_G1V2.csv`). All the paths in this workbook assume this layout: adapt them if you choose another folder."
   lessons/sbp1-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sbp1-s09/body:
-    h: fb8f153529
-    t: '| Done | Item checked | Where to check it |
+    h: "fb8f153529"
+    t: "| Done | Item checked | Where to check it |
 
       | --- | --- | --- |
 
@@ -114,13 +1988,13 @@ units:
 
       | ☐ | Data flow and integration model documented, descriptions in the database | `docs/`, `sys.extended_properties` |
 
-      | ☐ | Quality log started (suspicious dates, keys to harmonize) to prepare Silver | personal notes |'
+      | ☐ | Quality log started (suspicious dates, keys to harmonize) to prepare Silver | personal notes |"
   lessons/sbp1-s09/title:
-    h: 21f847da5a
-    t: Part A completion checklist
+    h: "21f847da5a"
+    t: "Part A completion checklist"
   lessons/sbp1-s10/body:
-    h: 18353e6d8c
-    t: '- A clear **README**: project goal, architecture diagram, requirements, instructions for rerunning the scripts in order (`init_database.sql`, `ddl_bronze.sql`, `proc_load_bronze.sql`, then `EXEC bronze.load_bronze;`).
+    h: "18353e6d8c"
+    t: "- A clear **README**: project goal, architecture diagram, requirements, instructions for rerunning the scripts in order (`init_database.sql`, `ddl_bronze.sql`, `proc_load_bronze.sql`, then `EXEC bronze.load_bronze;`).
 
       - The architecture, data flow and integration **diagrams** (PNG + draw.io source files).
 
@@ -128,16 +2002,218 @@ units:
 
       - A **screenshot of the Messages tab** from a successful run of `bronze.load_bronze`, showing the durations and volumes: concrete proof that the pipeline works.
 
-      - A short "Technical choices" paragraph: why Medallion, why faithful types in Bronze, why truncate & insert. Recruiters are as interested in your reasons as in your code.'
+      - A short \"Technical choices\" paragraph: why Medallion, why faithful types in Bronze, why truncate & insert. Recruiters are as interested in your reasons as in your code."
   lessons/sbp1-s10/title:
-    h: 694fb74357
-    t: What you can put in your portfolio
+    h: "694fb74357"
+    t: "What you can put in your portfolio"
   pdf_chapters/0:
-    h: 42d0f8bf12
-    t: 'SQL Bootcamp — Project 1 – Data Warehouse (part A): preparation and Bronze layer'
+    h: "42d0f8bf12"
+    t: "SQL Bootcamp — Project 1 – Data Warehouse (part A): preparation and Bronze layer"
+  quiz/questions/sbp1-q01/explanation:
+    h: "132ffaf478"
+    t: "ETL reads in order: you **extract** from the sources (CRM, ERP), **transform** (cleaning, standardization, integration), then **load** into the target. The transformation is almost always the longest step. In a SQL Medallion architecture you load the raw data first and transform it inside the database: that is closer to ELT, but the logical order of the three verbs stays the same."
+  quiz/questions/sbp1-q01/options/0:
+    h: "f41dd9b1c2"
+    t: "Load: load into the target"
+  quiz/questions/sbp1-q01/options/1:
+    h: "f80b0f40e1"
+    t: "Extract: extract from the sources"
+  quiz/questions/sbp1-q01/options/2:
+    h: "4db1938a79"
+    t: "Transform: clean, standardize, integrate"
+  quiz/questions/sbp1-q01/prompt:
+    h: "7d7c629792"
+    t: "Put the three steps of the process that feeds the data warehouse in order."
+  quiz/questions/sbp1-q02/explanation:
+    h: "8a06a6ef86"
+    t: "The DWH is fed **by** the operational databases: they record the transactions, the warehouse serves analysis. Having no historization only changes how you load (full load), not the role of the sources. And a warehouse is precisely meant to gather **several** sources."
+  quiz/questions/sbp1-q02/options/0:
+    h: "f9d29975d9"
+    t: "True: once the warehouse is built, the CRM and the ERP can be switched off"
+  quiz/questions/sbp1-q02/options/1:
+    h: "e219c0f67a"
+    t: "False: the warehouse is fed by the operational databases, which keep running the business"
+  quiz/questions/sbp1-q02/options/2:
+    h: "a8b9807010"
+    t: "True, but only if the data is not historized"
+  quiz/questions/sbp1-q02/options/3:
+    h: "dfe3987be6"
+    t: "False, because a warehouse can hold only one source"
+  quiz/questions/sbp1-q02/prompt:
+    h: "7d82d09c08"
+    t: "True or false: a data warehouse replaces the company's operational databases (CRM, ERP)."
+  quiz/questions/sbp1-q03/explanation:
+    h: "5272b03560"
+    t: "The simple rule of lab 1.2: Bronze = \"I copy\", Silver = \"I fix one table at a time\" (TRIM, type conversion, code standardization), Gold = \"I assemble for the business\" (integrating several sources, surrogate keys)."
+  quiz/questions/sbp1-q03/extra/right/0:
+    h: "af3102527f"
+    t: "Bronze"
+  quiz/questions/sbp1-q03/extra/right/1:
+    h: "8697f43205"
+    t: "Silver"
+  quiz/questions/sbp1-q03/extra/right/2:
+    h: "c57604db58"
+    t: "Gold"
+  quiz/questions/sbp1-q03/options/0:
+    h: "64b06cf729"
+    t: "Load `LOC_A101.csv` without changing anything"
+  quiz/questions/sbp1-q03/options/1:
+    h: "0c403c1761"
+    t: "Remove the spaces around `cst_firstname`"
+  quiz/questions/sbp1-q03/options/2:
+    h: "bcd23491c3"
+    t: "Join the CRM customers and the ERP countries into a single dimension"
+  quiz/questions/sbp1-q03/options/3:
+    h: "1993dff77a"
+    t: "Convert `sls_order_dt` from integer to date"
+  quiz/questions/sbp1-q03/options/4:
+    h: "ae533af628"
+    t: "Create the surrogate key `customer_key`"
+  quiz/questions/sbp1-q03/prompt:
+    h: "483ea7a3d5"
+    t: "In which layer of the Medallion architecture does each operation take place?"
+  quiz/questions/sbp1-q04/explanation:
+    h: "055dd54c2b"
+    t: "A view rereads Silver on every query: no extra loading, always up to date. The drawback is the opposite of the first option: every query recomputes the joins, so on large volumes you would materialize (Gold tables or CTAS). A view keeps no history."
+  quiz/questions/sbp1-q04/options/0:
+    h: "df41375293"
+    t: "Because a view is always faster than a table"
+  quiz/questions/sbp1-q04/options/1:
+    h: "e546023b87"
+    t: "Because a view stores nothing: it is always up to date with Silver, with no loading step, and the volume is small"
+  quiz/questions/sbp1-q04/options/2:
+    h: "213769e488"
+    t: "Because SQL Server forbids tables in a `gold` schema"
+  quiz/questions/sbp1-q04/options/3:
+    h: "bf98e08653"
+    t: "Because views keep the history of row versions"
+  quiz/questions/sbp1-q04/prompt:
+    h: "a52c28ea05"
+    t: "Why is the Gold layer of this project made of **views** rather than tables?"
+  quiz/questions/sbp1-q05/explanation:
+    h: "9ae34a5416"
+    t: "Bronze and Silver tables: `<source_system>_<entity>`, lowercase snake_case, keeping the file's original name without renaming it. Upper case breaks the general style; `dim_` is reserved for Gold objects; `categories` loses the direct link to the source file."
+  quiz/questions/sbp1-q05/options/0:
+    h: "fc23c1ae9e"
+    t: "`bronze.erp_px_cat_g1v2`"
+  quiz/questions/sbp1-q05/options/1:
+    h: "4226546b78"
+    t: "`bronze.ERP_PX_CAT_G1V2`"
+  quiz/questions/sbp1-q05/options/2:
+    h: "4314b6265d"
+    t: "`bronze.dim_categories`"
+  quiz/questions/sbp1-q05/options/3:
+    h: "94bdf9fdf2"
+    t: "`bronze.categories`"
+  quiz/questions/sbp1-q05/prompt:
+    h: "5a75439c0c"
+    t: "According to the project's naming conventions, what is the correct name of the Bronze table that receives the ERP file `PX_CAT_G1V2.csv`?"
+  quiz/questions/sbp1-q06/explanation:
+    h: "cbe02fc354"
+    t: "Fidelity rule: in Bronze you keep a type that accepts the data as it arrives. A `DATE` (or `DATETIME`) would make the load fail because of the `0` values and malformed integers. Converting to a real date is Silver's job."
+  quiz/questions/sbp1-q06/options/0:
+    h: "966ff2a323"
+    t: "`DATE`, so orders can be sorted right in Bronze"
+  quiz/questions/sbp1-q06/options/1:
+    h: "a2b3efe055"
+    t: "`DATETIME`, to keep some margin"
+  quiz/questions/sbp1-q06/options/2:
+    h: "09e4b83261"
+    t: "`INT`, because Bronze stays faithful to the source and Silver will convert it"
+  quiz/questions/sbp1-q06/options/3:
+    h: "d7abd31433"
+    t: "`NVARCHAR(8)`, to avoid any conversion later"
+  quiz/questions/sbp1-q06/prompt:
+    h: "49eb8689d9"
+    t: "In `sales_details.csv`, dates arrive as integers like `20121229`, and a few values are `0`. Which type should `sls_order_dt` get in `bronze.crm_sales_details`?"
+  quiz/questions/sbp1-q07/explanation:
+    h: "46a9244d23"
+    t: "A full load follows the \"empty, then insert\" cycle: without `TRUNCATE`, volumes double. Without `FIRSTROW = 2`, the header value \"cst_id\" cannot be converted to an integer. `TABLOCK` only locks the table during the load to make it faster. And the **SQL Server service** reads the file, not SSMS."
+  quiz/questions/sbp1-q07/options/0:
+    h: "98f4a8e3d9"
+    t: "`FIRSTROW = 2` is missing: the header row is read as data and causes a conversion error"
+  quiz/questions/sbp1-q07/options/1:
+    h: "78d0b7e7ef"
+    t: "A `TRUNCATE TABLE` is missing before it: without it, each run appends one more copy of the data"
+  quiz/questions/sbp1-q07/options/2:
+    h: "d435f6d682"
+    t: "`TABLOCK` prevents any second run"
+  quiz/questions/sbp1-q07/options/3:
+    h: "39fefe5cf5"
+    t: "SSMS reads the file, so the path must exist on the machine where SSMS is open"
+  quiz/questions/sbp1-q07/prompt:
+    h: "78c9ded9a8"
+    t: "Your Bronze load script contains only this, and you run it twice in a row. Which statements are true?
+
+
+      ```sql
+
+      BULK INSERT bronze.crm_cust_info
+
+      FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'
+
+      WITH (FIELDTERMINATOR = ',', TABLOCK);
+
+      ```"
+  quiz/questions/sbp1-q08/explanation:
+    h: "adf9162167"
+    t: "`@@ROWCOUNT` always describes the **last** statement executed. Here it is `SET @end_time`, which affects 1 row. You must read `@@ROWCOUNT` right after the `BULK INSERT`, before any other `SET`."
+  quiz/questions/sbp1-q08/options/0:
+    h: "b614cda192"
+    t: "The number of rows loaded by the `BULK INSERT`"
+  quiz/questions/sbp1-q08/options/1:
+    h: "72997d2daf"
+    t: "1, the row affected by the `SET @end_time`"
+  quiz/questions/sbp1-q08/options/2:
+    h: "6721a5ba0c"
+    t: "0, because `@@ROWCOUNT` does not work with `BULK INSERT`"
+  quiz/questions/sbp1-q08/options/3:
+    h: "34ca4aafa5"
+    t: "`NULL`, because `@rows` has no default value"
+  quiz/questions/sbp1-q08/prompt:
+    h: "d2880af289"
+    t: "In the procedure `bronze.load_bronze`, what does `@rows` hold after these lines?
+
+
+      ```sql
+
+      BULK INSERT bronze.crm_prd_info FROM '…' WITH (FIRSTROW = 2, FIELDTERMINATOR = ',');
+
+      SET @end_time = GETDATE();
+
+      SET @rows = @@ROWCOUNT;
+
+      ```"
+  quiz/questions/sbp1-q09/explanation:
+    h: "456664a072"
+    t: "The `CATCH` catches the error and prints the message, but it undoes nothing (there is no transaction). `erp_loc_a101` was emptied just before the failed insert; as soon as the error happens, execution jumps to the `CATCH`, so the last table is not processed and keeps the content of the previous load."
+  quiz/questions/sbp1-q09/options/0:
+    h: "302d8ee07e"
+    t: "No table is loaded: the `CATCH` undoes everything that was done"
+  quiz/questions/sbp1-q09/options/1:
+    h: "4f9c94b443"
+    t: "All tables are loaded except `erp_loc_a101`, which keeps its old content"
+  quiz/questions/sbp1-q09/options/2:
+    h: "8330717f18"
+    t: "The CRM tables and `erp_cust_az12` are loaded, `erp_loc_a101` is empty, `erp_px_cat_g1v2` was not processed"
+  quiz/questions/sbp1-q09/options/3:
+    h: "9d6102e833"
+    t: "The procedure stops with a raw red error, without the `CATCH` message"
+  quiz/questions/sbp1-q09/prompt:
+    h: "00a5aa46ba"
+    t: "The procedure loads, in this order, the three CRM tables, then `erp_cust_az12`, `erp_loc_a101` and `erp_px_cat_g1v2`, each time with `TRUNCATE` then `BULK INSERT`, all inside a `TRY…CATCH` block. The file `LOC_A101.csv` has been renamed. What is the state of the tables after `EXEC bronze.load_bronze;`?"
+  quiz/questions/sbp1-q10/explanation:
+    h: "943c42dd31"
+    t: "`IF NOT EXISTS (…)` tests that the schema is absent before creating it; `CREATE SCHEMA` goes through `EXEC('…')` because it must be the first statement of its batch. A script that gives the same result on every run, without error, is **idempotent** (rerunnable)."
+  quiz/questions/sbp1-q10/prompt:
+    h: "fd2fc85993"
+    t: "To keep `init_database.sql` rerunnable without dropping the database, you create each schema only if it is missing: `IF \\_\\_\\_ EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold') EXEC('CREATE SCHEMA gold');`. A script that can run twice in a row without error is called \\_\\_\\_."
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 629453c76b
-    t: 'This first part of the Data Warehouse project takes you from a blank page to a working Bronze layer: you understand what is being asked, you choose an architecture, you organize your work, then you create the database, the schemas and the Bronze tables before loading them.'
+    h: "629453c76b"
+    t: "This first part of the Data Warehouse project takes you from a blank page to a working Bronze layer: you understand what is being asked, you choose an architecture, you organize your work, then you create the database, the schemas and the Bronze tables before loading them."
   title:
-    h: 0f3ce8a881
-    t: 'Project 1 – Data Warehouse (part A): preparation and Bronze layer'
+    h: "0f3ce8a881"
+    t: "Project 1 – Data Warehouse (part A): preparation and Bronze layer"

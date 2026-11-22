@@ -1150,5 +1150,185 @@ lessons:
       - Les **scripts SQL commentés**, avec en-tête d'avertissement et noms conformes aux conventions.
       - Une **capture de l'onglet Messages** d'une exécution réussie de `bronze.load_bronze`, qui montre les durées et les volumes : c'est une preuve concrète que le pipeline fonctionne.
       - Un court paragraphe « Choix techniques » : pourquoi Medallion, pourquoi des types fidèles en Bronze, pourquoi truncate & insert. Les recruteurs s'intéressent autant à tes raisons qu'à ton code.
-quiz: null
+quiz:
+  id: "sbp1-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sbp1-q01"
+      type: "ordering"
+      prompt: "Remets dans l'ordre les trois étapes du processus qui alimente l'entrepôt de données."
+      options:
+        - "Load : charger dans la cible"
+        - "Extract : extraire des sources"
+        - "Transform : nettoyer, normaliser, intégrer"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "ETL se lit dans l'ordre : on **extrait** des sources (CRM, ERP), on **transforme** (nettoyage, normalisation, intégration), puis on **charge** dans la cible. La transformation est presque toujours l'étape la plus longue. Dans l'architecture Medallion en SQL, on charge d'abord le brut puis on transforme dans la base : c'est plutôt de l'ELT, mais l'ordre logique des trois verbes reste le même."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q02"
+      type: "single"
+      prompt: "Vrai ou faux : un data warehouse remplace les bases opérationnelles (CRM, ERP) de l'entreprise."
+      options:
+        - "Vrai : une fois l'entrepôt construit, on peut éteindre le CRM et l'ERP"
+        - "Faux : l'entrepôt est alimenté par les bases opérationnelles, qui continuent de faire tourner l'activité"
+        - "Vrai, mais seulement si on n'historise pas les données"
+        - "Faux, car un entrepôt ne peut contenir qu'une seule source"
+      answer:
+        - 1
+      explanation: "Le DWH est alimenté **par** les bases opérationnelles : elles enregistrent les transactions, l'entrepôt sert à l'analyse. L'absence d'historisation change seulement la façon de charger (full load), pas le rôle des sources. Et un entrepôt sert justement à rassembler **plusieurs** sources."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q03"
+      type: "matching"
+      prompt: "Dans quelle couche de l'architecture Medallion a lieu chaque opération ?"
+      options:
+        - "Charger `LOC_A101.csv` sans rien modifier"
+        - "Supprimer les espaces autour de `cst_firstname`"
+        - "Joindre les clients CRM et les pays ERP dans une seule dimension"
+        - "Convertir `sls_order_dt` d'entier en date"
+        - "Créer la clé de substitution `customer_key`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 1
+        - 2
+      extra:
+        right:
+          - "Bronze"
+          - "Silver"
+          - "Gold"
+      explanation: "Règle simple du lab 1.2 : Bronze = « je copie », Silver = « je corrige une table à la fois » (TRIM, conversion de type, normalisation de codes), Gold = « j'assemble pour le métier » (intégration de plusieurs sources, clés de substitution)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q04"
+      type: "single"
+      prompt: "Pourquoi la couche Gold de ce projet est-elle faite de **vues** plutôt que de tables ?"
+      options:
+        - "Parce qu'une vue est toujours plus rapide qu'une table"
+        - "Parce qu'une vue ne stocke rien : elle est toujours à jour par rapport à Silver, sans étape de chargement, et le volume est petit"
+        - "Parce que SQL Server interdit les tables dans un schéma `gold`"
+        - "Parce que les vues gardent l'historique des versions des lignes"
+      answer:
+        - 1
+      explanation: "Une vue relit Silver à chaque requête : pas de chargement supplémentaire, toujours à jour. L'inconvénient est inverse de ce que dit la première option : chaque requête recalcule les jointures, donc sur de gros volumes on matérialiserait (tables Gold ou CTAS). Une vue ne garde aucun historique."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q05"
+      type: "single"
+      prompt: "Selon les conventions de nommage du projet, quel est le nom correct de la table Bronze qui reçoit le fichier `PX_CAT_G1V2.csv` de l'ERP ?"
+      options:
+        - "`bronze.erp_px_cat_g1v2`"
+        - "`bronze.ERP_PX_CAT_G1V2`"
+        - "`bronze.dim_categories`"
+        - "`bronze.categories`"
+      answer:
+        - 0
+      explanation: "Tables Bronze et Silver : `<système_source>_<entité>`, en snake_case minuscule, avec le nom d'origine du fichier, sans le renommer. Les majuscules violent le style général ; `dim_` est réservé aux objets Gold ; `categories` perd le lien direct avec le fichier source."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q06"
+      type: "single"
+      prompt: "Dans `sales_details.csv`, les dates arrivent sous forme d'entiers comme `20121229`, et quelques valeurs valent `0`. Quel type donner à `sls_order_dt` dans `bronze.crm_sales_details` ?"
+      options:
+        - "`DATE`, pour pouvoir trier les commandes dès Bronze"
+        - "`DATETIME`, pour garder une marge"
+        - "`INT`, car Bronze reste fidèle à la source et c'est Silver qui convertira"
+        - "`NVARCHAR(8)`, pour éviter toute conversion plus tard"
+      answer:
+        - 2
+      explanation: "Règle de fidélité : en Bronze on garde un type qui accepte la donnée telle qu'elle arrive. Un `DATE` (ou `DATETIME`) ferait échouer le chargement à cause des valeurs `0` et des entiers mal formés. La conversion en vraie date est le travail de Silver."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q07"
+      type: "multiple"
+      prompt: "Ton script de chargement Bronze contient seulement ceci, et tu l'exécutes deux fois de suite. Quelles affirmations sont vraies ?
+
+
+        ```sql
+
+        BULK INSERT bronze.crm_cust_info
+
+        FROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'
+
+        WITH (FIELDTERMINATOR = ',', TABLOCK);
+
+        ```"
+      options:
+        - "Il manque `FIRSTROW = 2` : la ligne d'en-tête est lue comme une donnée et provoque une erreur de conversion"
+        - "Il manque un `TRUNCATE TABLE` avant : sans lui, chaque exécution ajoute une copie de plus des données"
+        - "`TABLOCK` empêche toute seconde exécution"
+        - "C'est SSMS qui lit le fichier, donc le chemin doit exister sur le poste où SSMS est ouvert"
+      answer:
+        - 0
+        - 1
+      explanation: "Le full load suit le cycle « vider puis insérer » : sans `TRUNCATE`, les volumes doublent. Sans `FIRSTROW = 2`, la valeur « cst_id » de l'en-tête ne se convertit pas en entier. `TABLOCK` verrouille seulement la table pendant le chargement pour aller plus vite. Et c'est le **service SQL Server** qui lit le fichier, pas SSMS."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q08"
+      type: "single"
+      prompt: "Dans la procédure `bronze.load_bronze`, que contient `@rows` après ces lignes ?
+
+
+        ```sql
+
+        BULK INSERT bronze.crm_prd_info FROM '…' WITH (FIRSTROW = 2, FIELDTERMINATOR = ',');
+
+        SET @end_time = GETDATE();
+
+        SET @rows = @@ROWCOUNT;
+
+        ```"
+      options:
+        - "Le nombre de lignes chargées par le `BULK INSERT`"
+        - "1, la ligne affectée par le `SET @end_time`"
+        - "0, car `@@ROWCOUNT` ne fonctionne pas avec `BULK INSERT`"
+        - "`NULL`, car `@rows` n'a pas de valeur par défaut"
+      answer:
+        - 1
+      explanation: "`@@ROWCOUNT` décrit toujours la **dernière** instruction exécutée. Ici c'est le `SET @end_time`, qui affecte 1 ligne. Il faut lire `@@ROWCOUNT` immédiatement après le `BULK INSERT`, avant tout autre `SET`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q09"
+      type: "single"
+      prompt: "La procédure charge, dans cet ordre, les trois tables CRM, puis `erp_cust_az12`, `erp_loc_a101` et `erp_px_cat_g1v2`, chaque fois par `TRUNCATE` puis `BULK INSERT`, le tout dans un bloc `TRY…CATCH`. Le fichier `LOC_A101.csv` a été renommé. Quel est l'état des tables après `EXEC bronze.load_bronze;` ?"
+      options:
+        - "Aucune table n'est chargée : le `CATCH` annule tout ce qui a été fait"
+        - "Toutes les tables sont chargées sauf `erp_loc_a101`, qui garde son ancien contenu"
+        - "Les tables CRM et `erp_cust_az12` sont chargées, `erp_loc_a101` est vide, `erp_px_cat_g1v2` n'a pas été traitée"
+        - "La procédure s'arrête avec une erreur rouge brute, sans message du `CATCH`"
+      answer:
+        - 2
+      explanation: "Le `CATCH` intercepte l'erreur et affiche le message, mais il n'annule rien (il n'y a pas de transaction). `erp_loc_a101` a été vidée juste avant l'insertion qui a échoué ; dès l'erreur, l'exécution saute au `CATCH`, donc la dernière table n'est pas traitée et garde le contenu du chargement précédent."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sbp1-q10"
+      type: "fill"
+      prompt: "Pour que `init_database.sql` reste rejouable sans supprimer la base, tu crées chaque schéma seulement s'il manque : `IF \\_\\_\\_ EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold') EXEC('CREATE SCHEMA gold');`. Un script que l'on peut exécuter deux fois de suite sans erreur est dit \\_\\_\\_."
+      answer: []
+      extra:
+        blanks:
+          - - "NOT"
+            - "not"
+          - - "idempotent"
+            - "idempotente"
+            - "rejouable"
+            - "rerunnable"
+      explanation: "`IF NOT EXISTS (…)` teste l'absence du schéma avant de le créer ; `CREATE SCHEMA` passe par `EXEC('…')` car il doit être la première instruction de son lot. Un script qui produit le même résultat à chaque exécution, sans erreur, est **idempotent** (rejouable)."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

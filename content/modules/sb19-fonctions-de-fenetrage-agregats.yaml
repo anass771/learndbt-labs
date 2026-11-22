@@ -869,5 +869,190 @@ lessons:
       8. **Sur la série 20, 10, 30, 5, 70, 40 (janvier à juillet), calcule le total cumulé et le total glissant sur trois lignes.** Réponse : cumulé 20, 30, 60, 65, 135, 175 ; glissant 20, 30, 60, 45, 105, 115.
       9. **Pourquoi** `SUM(Sales) OVER (ORDER BY OrderDate)` **produit-il un cumul alors qu'on n'a écrit aucun cadre ?** Réponse : avec un `ORDER BY` et sans cadre explicite, SQL Server applique le cadre par défaut `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, de la première ligne à la ligne courante.
       10. **Écris la moyenne glissante des ventes par produit sur la commande courante et les deux précédentes. Que vaut-elle pour la commande 9 (produit 101) ?** Réponse : `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`. Pour la commande 9 : (20 + 90 + 20) / 3 = 130 / 3, soit 43 en entier.
-quiz: null
+quiz:
+  id: "sb19-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb19-q01"
+      type: "single"
+      prompt: "Dans `Sales.Customers` (5 clients ; le score d'Anna et le nom de famille de Mary sont NULL), que valent `COUNT(*) OVER ()`, `COUNT(Score) OVER ()` et `COUNT(LastName) OVER ()` ?"
+      options:
+        - "5, 5 et 5"
+        - "5, 4 et 4"
+        - "4, 4 et 4"
+        - "5, 4 et 5"
+      answer:
+        - 1
+      explanation: "`COUNT(*)` compte les lignes, quelles que soient leurs valeurs : 5. `COUNT(colonne)` ignore les NULL : 4 scores et 4 noms de famille. Comparer ces chiffres révèle le nombre de NULL sans parcourir les données."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q02"
+      type: "multiple"
+      prompt: "Quelles affirmations sur les agrégats de fenêtrage sont vraies ?"
+      options:
+        - "`COUNT(1)` compte autant de lignes que `COUNT(*)`."
+        - "`COUNT(Score)` ignore les lignes où `Score` est NULL."
+        - "`SUM(*)` additionne toutes les colonnes numériques de la ligne."
+        - "`COUNT(Product)` compte les valeurs distinctes de `Product`."
+        - "`SUM(Sales) OVER ()` est valide : toutes les clauses de `OVER` sont facultatives."
+      answer:
+        - 0
+        - 1
+        - 4
+      explanation: "Le `1` est une constante jamais NULL, d'où le même résultat que `*` ; `COUNT(colonne)` ignore les NULL ; `OVER ()` vide est valide. `SUM(*)` n'existe pas (l'étoile est réservée à `COUNT`), et `COUNT` ne dédoublonne pas : trois « Caps » font trois lignes."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q03"
+      type: "single"
+      prompt: "Dans `Sales.OrdersArchive`, la commande 6 apparaît trois fois. Que vaut `COUNT(*) OVER (PARTITION BY OrderID)` sur ses lignes ?"
+      options:
+        - "1, 2 et 3"
+        - "3 sur chacune des trois lignes"
+        - "1 sur chacune, car `OrderID` est la clé primaire"
+        - "10, le nombre total de lignes"
+      answer:
+        - 1
+      explanation: "La partition `OrderID = 6` contient trois lignes ; le compte est recopié sur chacune : 3. Toute valeur supérieure à 1 signale un doublon. 1, 2, 3 serait le résultat d'un `ROW_NUMBER` ; et aucune contrainte n'empêche ici les doublons."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q04"
+      type: "single"
+      prompt: "Dans SQL Server, `Sales / SUM(Sales) OVER () * 100` renvoie 0 sur toutes les lignes. Pourquoi ?"
+      options:
+        - "Parce que `SUM` ignore les NULL"
+        - "Parce que `Sales` est un entier : la division de deux entiers est entière (10 / 380 donne 0)"
+        - "Parce que `OVER ()` vide renvoie 0"
+        - "Parce qu'il faut multiplier par 100 avant de diviser"
+      answer:
+        - 1
+      explanation: "La division entière tronque le résultat : toutes les parts, inférieures à 1, deviennent 0. On convertit un opérande avec `CAST(Sales AS FLOAT)`, puis on arrondit avec `ROUND(…, 2)`. `OVER ()` renvoie bien 380, et changer l'ordre des opérations n'est pas la correction enseignée."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q05"
+      type: "single"
+      prompt: "Le produit 104 a deux ventes, 25 et 50, dans une colonne `INT`. Que renvoie `AVG(Sales) OVER (PARTITION BY ProductID)` pour ce produit dans SQL Server ?"
+      options:
+        - "37,5"
+        - "37"
+        - "38"
+        - "75"
+      answer:
+        - 1
+      explanation: "Dans SQL Server, la moyenne d'une colonne `INT` est un `INT` : 75 / 2 = 37,5 est tronqué en 37 (pas arrondi à 38). Pour 37,5, écris `AVG(CAST(Sales AS FLOAT))`. 75 est la somme."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q06"
+      type: "single"
+      prompt: "Pour le produit Gloves, les ventes sont 30, 70 et NULL, et pour le métier un NULL signifie « aucune vente ». Quelle expression donne la bonne moyenne, et combien vaut-elle ?"
+      options:
+        - "`AVG(Sales) OVER (PARTITION BY Product)` : 50"
+        - "`AVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)` : environ 33"
+        - "`COALESCE(AVG(Sales), 0) OVER (PARTITION BY Product)` : 50"
+        - "`AVG(Sales) OVER (PARTITION BY Product)` : environ 33"
+      answer:
+        - 1
+      explanation: "Il faut traiter le NULL **avant** d'agréger : `COALESCE(Sales, 0)` le transforme en 0, puis la moyenne porte sur 3 lignes : 100 / 3 ≈ 33. `AVG(Sales)` écarte le NULL du numérateur et du dénominateur et donne 50, juste mathématiquement mais faux pour le métier."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q07"
+      type: "single"
+      prompt: "Sur ces mêmes ventes Gloves (30, 70, NULL), que renvoie `MIN(Sales) OVER (PARTITION BY Product)` ?"
+      options:
+        - "NULL"
+        - "0"
+        - "30"
+        - "70"
+      answer:
+        - 2
+      explanation: "`MIN` ignore les NULL : le NULL n'est pas considéré comme la plus petite valeur, le minimum est 30. On obtiendrait 0 seulement avec `MIN(COALESCE(Sales, 0))`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q08"
+      type: "fill"
+      prompt: "Complète le total cumulé écrit avec un cadre explicite :
+
+
+        `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN \\_\\_\\_ PRECEDING AND CURRENT ROW)`"
+      answer: []
+      extra:
+        blanks:
+          - - "UNBOUNDED"
+            - "unbounded"
+      explanation: "Un total cumulé agrège tout depuis la première ligne jusqu'à la ligne courante : la borne basse `UNBOUNDED PRECEDING` reste ancrée sur la première ligne et le cadre ne fait que grandir. Avec un nombre (`2 PRECEDING`), on obtiendrait un total glissant."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q09"
+      type: "single"
+      prompt: "Sur la série janvier 20, février 10, mars 30, avril 5, juin 70, juillet 40, que vaut le total glissant `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` pour avril ?"
+      options:
+        - "65"
+        - "45"
+        - "35"
+        - "60"
+      answer:
+        - 1
+      explanation: "Le cadre contient au plus trois lignes : février, mars et avril (janvier sort), soit 10 + 30 + 5 = 45. 65 est le total cumulé d'avril (de janvier à avril), qui n'abandonne jamais les anciennes valeurs."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q10"
+      type: "matching"
+      prompt: "Associe chaque définition de fenêtre au cas d'usage qu'elle produit."
+      options:
+        - "`SUM(Sales) OVER ()`"
+        - "`SUM(Sales) OVER (PARTITION BY Product)`"
+        - "`SUM(Sales) OVER (ORDER BY Month)`"
+        - "`SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "total global"
+          - "total par groupe"
+          - "total cumulé"
+          - "total glissant"
+      explanation: "Le même agrégat répond à quatre questions selon la fenêtre : vide = toute la table ; `PARTITION BY` = une valeur par catégorie ; `ORDER BY` seul = cumul (cadre par défaut du début à la ligne courante) ; cadre fixe = fenêtre glissante."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q11"
+      type: "single"
+      prompt: "Pourquoi ne peut-on pas écrire `WHERE Sales > AVG(Sales) OVER ()` pour garder les commandes au-dessus de la moyenne ?"
+      options:
+        - "Parce que `AVG` ne fonctionne pas avec `OVER ()` vide"
+        - "Parce que le `WHERE` est évalué avant les fonctions de fenêtrage ; il faut calculer la moyenne dans une sous-requête puis filtrer à l'extérieur"
+        - "Parce qu'il faut écrire `HAVING Sales > AVG(Sales)`"
+        - "Parce qu'on ne peut pas comparer un entier à une moyenne décimale"
+      answer:
+        - 1
+      explanation: "Au moment du `WHERE`, la fenêtre n'a pas encore été calculée. La sous-requête calcule `AVG(Sales) OVER () AS Avg_Sales`, et la requête externe filtre `WHERE Sales > Avg_Sales` (commandes 4, 6, 8 et 10). `HAVING` sert à filtrer des groupes, il n'y en a pas ici."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb19-q12"
+      type: "single"
+      prompt: "Avec `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate)`, que vaut la moyenne mobile sur la **dernière** commande d'un produit ?"
+      options:
+        - "La vente de cette commande seule"
+        - "La moyenne de cette commande et de la précédente"
+        - "La moyenne de toutes les commandes du produit, comme `AVG(Sales) OVER (PARTITION BY ProductID)`"
+        - "La moyenne de toutes les commandes de la table"
+      answer:
+        - 2
+      explanation: "Le cadre par défaut va du début de la partition à la ligne courante : sur la dernière ligne, il contient toutes les commandes du produit, d'où la même valeur que la moyenne par produit (35 pour le 101). Il ne déborde jamais sur les autres produits."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

@@ -822,5 +822,294 @@ lessons:
       8. **Dans quel cas** `OPTION (HASH JOIN)` **est-il pertinent ?** Réponse : quand le plan montre des boucles imbriquées entre une grosse table et une petite ; la petite est hachée en mémoire et la grosse lue une seule fois. Sur de petites tables, c'est inutile.
       9. **Corrige ces colonnes :** `Score VARCHAR(255)`**,** `BirthDate VARCHAR(255)`**,** `LastName TEXT`**.** Réponse : `Score INT`, `BirthDate DATE`, `LastName VARCHAR(50) NOT NULL`.
       10. **Pourquoi trop d'index nuisent-ils à la performance ?** Réponse : chaque index est mis à jour à chaque `INSERT`, `UPDATE`, `DELETE`, occupe de l'espace et complique le choix de l'optimiseur.
-quiz: null
+quiz:
+  id: "sb33-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb33-q01"
+      type: "single"
+      prompt: "Tu as réécrit une requête lisible en une variante plus « optimisée ». Les deux renvoient le même résultat et leurs plans d'exécution réels sont identiques. Laquelle gardes-tu ?"
+      options:
+        - "La variante optimisée, puisqu'elle suit les bonnes pratiques"
+        - "La plus simple à lire et à comprendre"
+        - "La plus longue, car elle donne plus d'indications à l'optimiseur"
+        - "Les deux, en alternance selon la charge du serveur"
+      answer:
+        - 1
+      explanation: "La règle d'or du chapitre : un conseil de performance ne vaut que si le plan d'exécution montre un gain. À plans identiques, aucune raison d'accepter le surcoût de complexité : la lisibilité l'emporte. Suivre une « bonne pratique » sans gain mesuré, c'est l'appliquer à l'aveugle."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q02"
+      type: "multiple"
+      prompt: "Des index existent sur `LastName` et sur `OrderDate`. Quels filtres permettent à SQL Server d'utiliser ces index (prédicats SARGable) ? (plusieurs réponses)"
+      options:
+        - "`WHERE LastName LIKE 'Gold%'`"
+        - "`WHERE LastName LIKE '%old%'`"
+        - "`WHERE SUBSTRING(LastName, 1, 1) = 'G'`"
+        - "`WHERE OrderDate BETWEEN '2025-01-01' AND '2025-12-31'`"
+        - "`WHERE YEAR(OrderDate) = 2025`"
+      answer:
+        - 0
+        - 3
+      explanation: "Un index est trié sur les valeurs brutes de la colonne. `LIKE 'Gold%'` (joker en fin) et l'intervalle de dates comparent la colonne telle quelle : le moteur peut entrer dans l'arbre et s'arrêter. Une fonction sur la colonne (`SUBSTRING`, `YEAR`) oblige à la calculer pour chaque ligne, et un joker en tête (`'%old%'`) empêche de savoir par où entrer dans l'index."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q03"
+      type: "fill"
+      prompt: "`CreationTime` est de type `DATETIME`. Complète la forme sûre qui remplace `YEAR(CreationTime) = 2025` sans fonction sur la colonne :
+
+
+        ```sql
+
+        WHERE CreationTime >= '2025-01-01'
+
+        \  AND CreationTime \\_\\_\\_ '2026-01-01'
+
+        ```"
+      answer: []
+      extra:
+        blanks:
+          - - "<"
+      explanation: "Sur une colonne avec heures, `BETWEEN '2025-01-01' AND '2025-12-31'` exclurait tout ce qui se passe le 31 décembre après minuit. La forme sûre est `>=` le 1er janvier et `<` strictement le 1er janvier suivant : toute l'année est couverte, et la colonne reste intacte, donc l'index utilisable. `<=` inclurait à tort le 1er janvier 2026 à minuit."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q04"
+      type: "ordering"
+      prompt: "Classe ces jointures de la plus rapide à la plus lente."
+      options:
+        - "`FULL OUTER JOIN`"
+        - "`INNER JOIN`"
+        - "`LEFT JOIN`"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "Plus une jointure conserve de lignes, plus elle coûte. `INNER JOIN` ne garde que les correspondances ; `LEFT JOIN` conserve en plus les lignes sans correspondance d'un côté (complétées par des `NULL`) ; `FULL OUTER JOIN` les conserve des deux côtés. Ce classement ne permet pas de remplacer un `LEFT JOIN` par un `INNER JOIN` quand le besoin exige les lignes sans correspondance."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q05"
+      type: "single"
+      prompt: "Dans `SalesDB` (5 clients, 5 commandes livrées : deux pour Jossef, deux pour Kevin, une pour Mary), combien de lignes renvoie chacune de ces requêtes ?
+
+
+        ```sql
+
+        -- A
+
+        SELECT c.FirstName, o.OrderID
+
+        FROM Sales.Customers AS c
+
+        LEFT JOIN Sales.Orders AS o
+
+        \    ON c.CustomerID = o.CustomerID
+
+        \   AND o.OrderStatus = 'Delivered';
+
+        -- B
+
+        SELECT c.FirstName, o.OrderID
+
+        FROM Sales.Customers AS c
+
+        LEFT JOIN Sales.Orders AS o
+
+        \    ON c.CustomerID = o.CustomerID
+
+        WHERE o.OrderStatus = 'Delivered';
+
+        ```"
+      options:
+        - "A : 5, B : 5"
+        - "A : 7, B : 5"
+        - "A : 7, B : 7"
+        - "A : 11, B : 5"
+      answer:
+        - 1
+      explanation: "Avec un `LEFT JOIN`, l'emplacement du filtre change le résultat. Dans `ON`, il ne sert qu'à l'appariement : les 5 commandes livrées plus Mark et Anna, sans commande livrée, gardés avec un `OrderID` à `NULL`, soit 7 lignes. Dans `WHERE`, le filtre s'applique après la jointure et élimine ces lignes à `NULL` : 5 lignes. Les deux écritures ne sont équivalentes qu'avec un `INNER JOIN`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q06"
+      type: "single"
+      prompt: "Pourquoi cette façon de compter les commandes de chaque client est-elle la pire des trois solutions du cours ?
+
+
+        ```sql
+
+        SELECT c.CustomerID, c.FirstName,
+
+        \       (SELECT COUNT(o.OrderID)
+
+        \        FROM Sales.Orders AS o
+
+        \        WHERE o.CustomerID = c.CustomerID) AS OrderCount
+
+        FROM Sales.Customers AS c;
+
+        ```"
+      options:
+        - "Parce qu'elle renvoie un résultat faux"
+        - "Parce que la sous-requête corrélée est réévaluée pour chaque client, comme une boucle, au lieu d'une agrégation unique"
+        - "Parce que `COUNT` ne peut pas être utilisé dans une sous-requête"
+        - "Parce qu'elle oblige SQL Server à créer un index temporaire"
+      answer:
+        - 1
+      explanation: "La sous-requête dépend de `c.CustomerID` : elle est relancée pour chaque client, l'un après l'autre. Joindre puis grouper, ou pré-agréger dans une sous-requête puis joindre, fait le calcul en une passe. Le résultat n'est pas faux, il diffère seulement un peu : cette version garde Anna avec 0 commande, puisqu'elle part de tous les clients sans jointure interne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q07"
+      type: "single"
+      prompt: "`Sales.Orders` et `Sales.OrdersArchive` ont 10 lignes chacune, avec les clients 1 à 4. Combien de lignes renvoie chaque requête ?
+
+
+        ```sql
+
+        -- A
+
+        SELECT CustomerID FROM Sales.Orders
+
+        UNION
+
+        SELECT CustomerID FROM Sales.OrdersArchive;
+
+        -- B
+
+        SELECT CustomerID FROM Sales.Orders
+
+        UNION ALL
+
+        SELECT CustomerID FROM Sales.OrdersArchive;
+
+        ```"
+      options:
+        - "A : 20, B : 4"
+        - "A : 4, B : 20"
+        - "A : 4, B : 4"
+        - "A : 10, B : 20"
+      answer:
+        - 1
+      explanation: "`UNION` empile et élimine les doublons : il ne reste que les clients 1, 2, 3 et 4. `UNION ALL` se contente d'empiler les 10 + 10 lignes, sans aucune comparaison, ce qui le rend toujours plus rapide. D'où le conseil 15 : `UNION ALL` dès que les doublons sont acceptables."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q08"
+      type: "single"
+      prompt: "Un client est relié à une commande s'il en est l'acheteur ou le vendeur. Quelle réécriture le formateur recommande-t-il pour cette jointure ?
+
+
+        ```sql
+
+        SELECT o.OrderID, c.FirstName
+
+        FROM Sales.Customers AS c
+
+        INNER JOIN Sales.Orders AS o
+
+        \    ON c.CustomerID = o.CustomerID
+
+        \    OR c.CustomerID = o.SalesPersonID;
+
+        ```"
+      options:
+        - "Remplacer `OR` par `AND`"
+        - "Deux requêtes jointes chacune sur une seule clé, réunies par `UNION`"
+        - "Un `FULL OUTER JOIN` sur `CustomerID`"
+        - "Une sous-requête corrélée pour chaque clé"
+      answer:
+        - 1
+      explanation: "Un `OR` dans une condition de jointure empêche souvent l'usage des index et pousse vers des boucles imbriquées. Deux jointures simples, chacune sur une clé (donc chacune capable d'utiliser son index), fusionnées par `UNION`, donnent généralement un meilleur plan et le même résultat. Remplacer `OR` par `AND` changerait le sens : il faudrait être à la fois acheteur et vendeur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q09"
+      type: "single"
+      prompt: "Pour afficher les commandes des seuls clients américains sur de grosses tables, pourquoi le formateur obtient-il souvent de meilleurs résultats avec `EXISTS` qu'avec une jointure ?"
+      options:
+        - "`EXISTS` lit toutes les colonnes de la sous-requête, ce qui aide l'optimiseur"
+        - "`EXISTS` s'arrête à la première ligne trouvée et ne peut pas multiplier les lignes de la table principale"
+        - "`EXISTS` crée automatiquement un index sur `Country`"
+        - "Une jointure ne peut pas filtrer sur une colonne de l'autre table"
+      answer:
+        - 1
+      explanation: "`EXISTS` vérifie seulement qu'au moins une ligne existe et s'arrête dès qu'il la trouve ; la jointure doit produire toutes les correspondances et peut dupliquer des lignes s'il y en a plusieurs. La liste de colonnes d'`EXISTS` n'est jamais lue, d'où le `SELECT 1` traditionnel. Sur des volumes moyens, JOIN et EXISTS se valent : on compare les plans et, à égalité, on garde la jointure."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q10"
+      type: "single"
+      prompt: "Combien de fois cette requête lit-elle la table `Sales.Employees`, et par quoi le formateur la remplace-t-il ?
+
+
+        ```sql
+
+        SELECT EmployeeID, FirstName, 'Above Average' AS Status
+
+        FROM Sales.Employees
+
+        WHERE Salary > (SELECT AVG(Salary) FROM Sales.Employees)
+
+        UNION ALL
+
+        SELECT EmployeeID, FirstName, 'Below Average' AS Status
+
+        FROM Sales.Employees
+
+        WHERE Salary < (SELECT AVG(Salary) FROM Sales.Employees)
+
+        ```"
+      options:
+        - "Deux fois ; par un `UNION` au lieu de `UNION ALL`"
+        - "Quatre fois ; par une seule lecture avec `CASE` et `AVG(Salary) OVER ()`"
+        - "Quatre fois ; par une sous-requête corrélée"
+        - "Une fois ; elle est déjà optimale"
+      answer:
+        - 1
+      explanation: "Deux requêtes principales et deux sous-requêtes : quatre lectures, et deux calculs identiques de la moyenne. Avec `AVG(Salary) OVER ()`, la moyenne de toute la table est placée sur chaque ligne en une seule lecture, et `CASE` attribue l'étiquette. C'est le conseil 20 : supprimer la logique redondante (CTE ou fonction de fenêtrage)."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q11"
+      type: "matching"
+      prompt: "Associe chaque colonne mal définie de `CustomersInfo_Bad` à sa version corrigée."
+      options:
+        - "`Score VARCHAR(255)`"
+        - "`BirthDate VARCHAR(255)`"
+        - "`LastName TEXT`"
+        - "`CustomerID INT`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 3
+      extra:
+        right:
+          - "`INT`"
+          - "`DATE`"
+          - "`VARCHAR(50) NOT NULL`"
+          - "`INT PRIMARY KEY CLUSTERED`"
+      explanation: "Un score ne contient que des nombres (`INT`), une date de naissance est une date (`DATE`) : types précis plutôt que `VARCHAR` (conseil 21). `TEXT` est ancien et déprécié, on passe à une longueur réaliste et on interdit les `NULL` pour un nom obligatoire (conseils 21 à 23). Enfin chaque table reçoit une clé primaire clusterisée (conseil 24). `Score` reste nullable : un nouveau client peut ne pas en avoir."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb33-q12"
+      type: "single"
+      prompt: "Tu as créé `Sales.SalesSummary` avec `SELECT … INTO` pour que le rapport mensuel s'affiche instantanément. Que faut-il prévoir pour qu'elle reste juste ?"
+      options:
+        - "Rien : elle se met à jour toute seule à chaque nouvelle commande"
+        - "Un index columnstore sur `Sales.SalesSummary`"
+        - "La recalculer régulièrement, par exemple par une tâche planifiée"
+        - "Ajouter `OPTION (HASH JOIN)` à la requête du rapport"
+      answer:
+        - 2
+      explanation: "Une table pré-agrégée est une photographie prise au moment du `SELECT … INTO` : les nouvelles commandes n'y apparaissent pas. Il faut la recalculer régulièrement (tâche planifiée, procédure qui la vide et la remplit), sinon le rapport affiche des chiffres périmés. Ce n'est pas une vue, qui, elle, relance sa requête à chaque lecture."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

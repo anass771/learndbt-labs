@@ -1,47 +1,47 @@
 # Translation of sb32 (fr → en), made with scripts/i18n/content.py — edit with `apply`, not by hand.
-doc: sb32
-from: fr
-to: en
+doc: "sb32"
+from: "fr"
+to: "en"
 units:
   intro/objectives/0:
-    h: e2719eaea6
-    t: 32.1 What is a partition?
+    h: "e2719eaea6"
+    t: "32.1 What is a partition?"
   intro/objectives/1:
-    h: 40f1316461
-    t: 32.2 Why partition?
+    h: "40f1316461"
+    t: "32.2 Why partition?"
   intro/objectives/2:
-    h: 137fc8c00a
-    t: '32.3 Overview: four layers to set up'
+    h: "137fc8c00a"
+    t: "32.3 Overview: four layers to set up"
   intro/objectives/3:
-    h: f16af8d06e
-    t: '32.4 Step 1: the partition function'
+    h: "f16af8d06e"
+    t: "32.4 Step 1: the partition function"
   intro/objectives/4:
-    h: f6d743d129
-    t: '32.5 Step 2: filegroups'
+    h: "f6d743d129"
+    t: "32.5 Step 2: filegroups"
   intro/objectives/5:
-    h: 2e077e3267
-    t: '32.6 Step 3: the data files'
+    h: "2e077e3267"
+    t: "32.6 Step 3: the data files"
   intro/objectives/6:
-    h: 3ba496fbe7
-    t: '32.7 Step 4: the partition scheme'
+    h: "3ba496fbe7"
+    t: "32.7 Step 4: the partition scheme"
   intro/objectives/7:
-    h: 5f099c502d
-    t: 32.8 Creating the partitioned table and testing inserts
+    h: "5f099c502d"
+    t: "32.8 Creating the partitioned table and testing inserts"
   lessons/sb32-s00/body:
-    h: f881d9c3a0
-    t: 'After indexes, here is a second major optimization technique, designed for truly large tables: **partitioning**. The chapter first explains the principle and its benefits, then builds, step by step in `SalesDB`, a table partitioned by year, before measuring the gain in the execution plan.'
+    h: "f881d9c3a0"
+    t: "After indexes, here is a second major optimization technique, designed for truly large tables: **partitioning**. The chapter first explains the principle and its benefits, then builds, step by step in `SalesDB`, a table partitioned by year, before measuring the gain in the execution plan."
   lessons/sb32-s00/title:
-    h: de0d964326
-    t: Overview
+    h: "de0d964326"
+    t: "Overview"
   lessons/sb32-s01/body:
-    h: 15b8863db2
-    t: 'Partitioning means **splitting a large table into smaller pieces**, called partitions, while still seeing and querying it as **a single logical table**. The distinction is essential: you do not replace one table with three tables (`Orders_2023`, `Orders_2024`…). For the user, nothing changes: one table name, the same queries. It is behind the scenes, in storage, that the rows are distributed across several partitions.'
+    h: "15b8863db2"
+    t: "Partitioning means **splitting a large table into smaller pieces**, called partitions, while still seeing and querying it as **a single logical table**. The distinction is essential: you do not replace one table with three tables (`Orders_2023`, `Orders_2024`…). For the user, nothing changes: one table name, the same queries. It is behind the scenes, in storage, that the rows are distributed across several partitions."
   lessons/sb32-s01/title:
-    h: e2719eaea6
-    t: 32.1 What is a partition?
+    h: "e2719eaea6"
+    t: "32.1 What is a partition?"
   lessons/sb32-s02/body:
-    h: 796cd2a475
-    t: '## The problem with very large tables
+    h: "796cd2a475"
+    t: "## The problem with very large tables
 
 
       Take a table that grows year after year until it reaches hundreds of millions of rows. Everything becomes slow:
@@ -58,7 +58,7 @@ units:
       ## Observing how the table is used
 
 
-      To partition intelligently, you need to look at how transactions actually behave. A table that grows over time contains old data and recent data, and they are not used in the same way at all: the 2023 rows are hardly read anymore, the 2024 rows a little (a few reads, an occasional write), while the current year''s rows receive most of the activity, for both reads and writes. So you keep scanning a huge table when, in the end, you are mostly working on its recent part.
+      To partition intelligently, you need to look at how transactions actually behave. A table that grows over time contains old data and recent data, and they are not used in the same way at all: the 2023 rows are hardly read anymore, the 2024 rows a little (a few reads, an occasional write), while the current year's rows receive most of the activity, for both reads and writes. So you keep scanning a huge table when, in the end, you are mostly working on its recent part.
 
 
       Hence the idea: split the table by a date, typically **one partition per year**. You get, for example, three partitions (2023, 2024, 2025), which remain a single table for the user.
@@ -83,13 +83,13 @@ units:
       ![Avec le partitionnement, chaque partition a son propre index, plus petit et plus facile à maintenir.](/bootcamp/figs/adv-083.png)
 
 
-      *With partitioning, each partition has its own index, smaller and easier to maintain.*'
+      *With partitioning, each partition has its own index, smaller and easier to maintain.*"
   lessons/sb32-s02/title:
-    h: 40f1316461
-    t: 32.2 Why partition?
+    h: "40f1316461"
+    t: "32.2 Why partition?"
   lessons/sb32-s03/body:
-    h: 27cc46bcb1
-    t: 'Creating a partitioned table in SQL Server requires preparing several layers, from the most logical to the most physical. It looks intimidating at first, but each layer has a simple role:
+    h: "27cc46bcb1"
+    t: "Creating a partitioned table in SQL Server requires preparing several layers, from the most logical to the most physical. It looks intimidating at first, but each layer has a simple role:
 
 
       | Step | Object | Role | Nature |
@@ -111,19 +111,117 @@ units:
       ![Les couches du partitionnement : fonction (bornes et partitions), schéma (mappage), groupes de fichiers, fichiers de données.](/bootcamp/figs/adv-084.png)
 
 
-      *The layers of partitioning: function (boundaries and partitions), scheme (mapping), filegroups, data files.*'
+      *The layers of partitioning: function (boundaries and partitions), scheme (mapping), filegroups, data files.*"
   lessons/sb32-s03/title:
-    h: 137fc8c00a
-    t: '32.3 Overview: four layers to set up'
+    h: "137fc8c00a"
+    t: "32.3 Overview: four layers to set up"
   lessons/sb32-s04/body:
-    h: 014a1d8e59
-    t: "## The principle: a key and boundaries\n\nThe partition function contains the **splitting logic**. It relies on a **partition key**, that is, a column: most often a date (such as the order date), since tables grow over time, but you can also split by region, by country, and so on. SQL Server offers one type of function, the **RANGE** function (by ranges of values), which is what we focus on here.\n\nTo get one partition per year, you define **boundary values** (*boundaries*). You could use the first day of each year; here we choose the last: 31/12/2023, 31/12/2024 and 31/12/2025. The partitions are formed **between** these boundaries:\n\n- partition 1: everything before the first boundary, i.e. 2023 and earlier years;\n- partition 2: between the first and second boundaries, i.e. 2024;\n- partition 3: between the second and third boundaries, i.e. 2025;\n- partition 4: beyond the last boundary, i.e. 2026 and later years.\n\n> [!IDEA|Key takeaway]\n>\n> *n* boundaries always produce *n* + 1 partitions. Here, 3 boundaries give 4 partitions.\n\n## LEFT or RIGHT: who owns the boundary?\n\nOne tricky question remains: does a row whose value is **exactly equal** to a boundary, for example an order dated 31/12/2023, go into the left partition or the right one? That is the role of the `LEFT` or `RIGHT` keyword:\n\n- `RANGE LEFT`: the boundary belongs to the **left** partition. 31/12/2023 goes into partition 1, which therefore contains the whole of 2023, last day included. This is the consistent choice with boundaries placed on the last day of the year.\n- `RANGE RIGHT`: the boundary belongs to the **right** partition. 31/12/2023 would go into partition 2, with 2024, which would be inconsistent here. (With `RIGHT`, you would rather choose the first day of each year as the boundary.)\n\n![Avec RANGE LEFT, chaque borne ferme la partition de gauche ; avec RANGE RIGHT, elle ouvre la partition de droite.](/bootcamp/figs/adv-085.png)\n\n*With `RANGE LEFT`, each boundary closes the left partition; with `RANGE RIGHT`, it opens the right partition.*\n\n## The syntax\n\n```sql\nUSE SalesDB;\nCREATE PARTITION FUNCTION PartitionByYear (DATE)\nAS RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31');\n```\n\nIn order, you find: the function name (`PartitionByYear`), the data type of the key (`DATE`), the function type (`RANGE`) and the side (`LEFT`), then the list of boundaries after `FOR VALUES`. At this stage, the function is not attached to any table: it is simply a rule stored in the database.\n\n## Checking the metadata\n\nLike any object, the function is described in a system view, `sys.partition_functions`, which lists all the partition functions of the database:\n\n```sql\nSELECT\n    name,\n    function_id,\n    type,\n    type_desc,\n    boundary_value_on_right\nFROM sys.partition_functions;\n```\n\n| name | function_id | type | type_desc | boundary_value_on_right |\n| --- | --- | --- | --- | --- |\n| PartitionByYear | (identifier assigned by the system) | R | RANGE | 0 |\n\nThe `boundary_value_on_right` column is 0 for a `LEFT` function (it would be 1 for `RIGHT`).\n\n> [!TIP|Tip]\n>\n> Check this view before creating a new function: there may already be one in the project that does the job."
+    h: "014a1d8e59"
+    t: "## The principle: a key and boundaries
+
+
+      The partition function contains the **splitting logic**. It relies on a **partition key**, that is, a column: most often a date (such as the order date), since tables grow over time, but you can also split by region, by country, and so on. SQL Server offers one type of function, the **RANGE** function (by ranges of values), which is what we focus on here.
+
+
+      To get one partition per year, you define **boundary values** (*boundaries*). You could use the first day of each year; here we choose the last: 31/12/2023, 31/12/2024 and 31/12/2025. The partitions are formed **between** these boundaries:
+
+
+      - partition 1: everything before the first boundary, i.e. 2023 and earlier years;
+
+      - partition 2: between the first and second boundaries, i.e. 2024;
+
+      - partition 3: between the second and third boundaries, i.e. 2025;
+
+      - partition 4: beyond the last boundary, i.e. 2026 and later years.
+
+
+      > [!IDEA|Key takeaway]
+
+      >
+
+      > *n* boundaries always produce *n* + 1 partitions. Here, 3 boundaries give 4 partitions.
+
+
+      ## LEFT or RIGHT: who owns the boundary?
+
+
+      One tricky question remains: does a row whose value is **exactly equal** to a boundary, for example an order dated 31/12/2023, go into the left partition or the right one? That is the role of the `LEFT` or `RIGHT` keyword:
+
+
+      - `RANGE LEFT`: the boundary belongs to the **left** partition. 31/12/2023 goes into partition 1, which therefore contains the whole of 2023, last day included. This is the consistent choice with boundaries placed on the last day of the year.
+
+      - `RANGE RIGHT`: the boundary belongs to the **right** partition. 31/12/2023 would go into partition 2, with 2024, which would be inconsistent here. (With `RIGHT`, you would rather choose the first day of each year as the boundary.)
+
+
+      ![Avec RANGE LEFT, chaque borne ferme la partition de gauche ; avec RANGE RIGHT, elle ouvre la partition de droite.](/bootcamp/figs/adv-085.png)
+
+
+      *With `RANGE LEFT`, each boundary closes the left partition; with `RANGE RIGHT`, it opens the right partition.*
+
+
+      ## The syntax
+
+
+      ```sql
+
+      USE SalesDB;
+
+      CREATE PARTITION FUNCTION PartitionByYear (DATE)
+
+      AS RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31');
+
+      ```
+
+
+      In order, you find: the function name (`PartitionByYear`), the data type of the key (`DATE`), the function type (`RANGE`) and the side (`LEFT`), then the list of boundaries after `FOR VALUES`. At this stage, the function is not attached to any table: it is simply a rule stored in the database.
+
+
+      ## Checking the metadata
+
+
+      Like any object, the function is described in a system view, `sys.partition_functions`, which lists all the partition functions of the database:
+
+
+      ```sql
+
+      SELECT
+
+      \    name,
+
+      \    function_id,
+
+      \    type,
+
+      \    type_desc,
+
+      \    boundary_value_on_right
+
+      FROM sys.partition_functions;
+
+      ```
+
+
+      | name | function_id | type | type_desc | boundary_value_on_right |
+
+      | --- | --- | --- | --- | --- |
+
+      | PartitionByYear | (identifier assigned by the system) | R | RANGE | 0 |
+
+
+      The `boundary_value_on_right` column is 0 for a `LEFT` function (it would be 1 for `RIGHT`).
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Check this view before creating a new function: there may already be one in the project that does the job."
   lessons/sb32-s04/title:
-    h: f16af8d06e
-    t: '32.4 Step 1: the partition function'
+    h: "f16af8d06e"
+    t: "32.4 Step 1: the partition function"
   lessons/sb32-s05/body:
-    h: 1c4487d4d5
-    t: 'A **filegroup** is a logical container that groups one or more data files. You can think of it as a folder: you create the folders first, and you put the files in them later. This layer gives flexibility in the physical organization of the partitions. The usual practice is to create **one filegroup per partition**, so four here:
+    h: "1c4487d4d5"
+    t: "A **filegroup** is a logical container that groups one or more data files. You can think of it as a folder: you create the folders first, and you put the files in them later. This layer gives flexibility in the physical organization of the partitions. The usual practice is to create **one filegroup per partition**, so four here:
 
 
       ```sql
@@ -161,12 +259,12 @@ units:
 
       FROM sys.filegroups
 
-      WHERE type = ''FG'';
+      WHERE type = 'FG';
 
       ```
 
 
-      The `type = ''FG''` filter keeps only "regular" filegroups. The result has five rows (useful columns only):
+      The `type = 'FG'` filter keeps only \"regular\" filegroups. The result has five rows (useful columns only):
 
 
       | name | type_desc | is_default |
@@ -184,31 +282,345 @@ units:
       | FG_2026 | ROWS_FILEGROUP | 0 |
 
 
-      Besides our four groups, `PRIMARY` appears: the group created automatically with every database, which by default contains all its data files; it is the only one marked as the default group. This query is also the way to spot possible duplicates or naming errors.'
+      Besides our four groups, `PRIMARY` appears: the group created automatically with every database, which by default contains all its data files; it is the only one marked as the default group. This query is also the way to spot possible duplicates or naming errors."
   lessons/sb32-s05/title:
-    h: f6d743d129
-    t: '32.5 Step 2: filegroups'
+    h: "f6d743d129"
+    t: "32.5 Step 2: filegroups"
   lessons/sb32-s06/body:
-    h: c9f0fa1254
-    t: "So far, everything has been logical: a rule, empty containers. Now you need to create the **physical files** that will actually receive the rows. Each filegroup can contain one or more files. A database has one **primary** data file (extension `.mdf`); additional files are **secondary** files, with the `.ndf` extension, and this is the format used for partitions.\n\nThe syntax again uses `ALTER DATABASE`, this time with `ADD FILE`, and requires three pieces of information:\n\n1. `NAME`: the **logical name** of the file, the one SQL Server uses internally (it is not the file name on disk);\n2. `FILENAME`: the **full path** of the physical file, including name and extension;\n3. `TO FILEGROUP`: the filegroup to put it in. Be careful to choose the right one.\n\n```sql\nALTER DATABASE SalesDB ADD FILE\n(\n    NAME = P_2023, -- nom logique\n    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2023.ndf'\n) TO FILEGROUP FG_2023;\nALTER DATABASE SalesDB ADD FILE\n(\n    NAME = P_2024,\n    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2024.ndf'\n) TO FILEGROUP FG_2024;\nALTER DATABASE SalesDB ADD FILE\n(\n    NAME = P_2025,\n    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2025.ndf'\n) TO FILEGROUP FG_2025;\nALTER DATABASE SalesDB ADD FILE\n(\n    NAME = P_2026,\n    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2026.ndf'\n) TO FILEGROUP FG_2026;\n```\n\nThe path used is the default data folder of the instructor's instance (SQL Server 2022 Express, hence `MSSQL16.SQLEXPRESS`). If you open this folder in Windows Explorer, you see all the database files: `SalesDB.mdf`, its log, those of AdventureWorks, and so on. This path depends on the version and edition installed.\n\n> [!TIP|Tip]\n>\n> To find the data folder of your own instance, query the database: `SELECT physical_name FROM sys.database_files;`. In a real project, the location of partition files is decided with the database administrators.\n\nHere, the mapping is one file per group. The instructor advises against multiplying files: one per year, or even one for several years, is more than enough; there is no need to go down to one partition per day.\n\n## Checking\n\n```sql\nSELECT\n    fg.name          AS FilegroupName,\n    mf.name          AS LogicalFileName,\n    mf.physical_name AS PhysicalFilePath,\n    mf.size / 128    AS SizeInMB\nFROM sys.filegroups fg\nJOIN sys.master_files mf\n    ON fg.data_space_id = mf.data_space_id\nWHERE mf.database_id = DB_ID('SalesDB');\n```\n\nThe `sys.master_files` view lists the files of all the databases of the instance; the join with the filegroups and the filter on `SalesDB` give, for each data file, its group, its logical name, its full path and its size (the `size` column counts 8 KB pages, hence the division by 128 to get MB). You get five rows: the main database file in `PRIMARY`, then `P_2023` to `P_2026` attached to `FG_2023` to `FG_2026` respectively. The exact sizes depend on the installation. This query also lets you track the growth of each file over time: if one becomes too large, you can consider spreading it across several files."
+    h: "c9f0fa1254"
+    t: "So far, everything has been logical: a rule, empty containers. Now you need to create the **physical files** that will actually receive the rows. Each filegroup can contain one or more files. A database has one **primary** data file (extension `.mdf`); additional files are **secondary** files, with the `.ndf` extension, and this is the format used for partitions.
+
+
+      The syntax again uses `ALTER DATABASE`, this time with `ADD FILE`, and requires three pieces of information:
+
+
+      1. `NAME`: the **logical name** of the file, the one SQL Server uses internally (it is not the file name on disk);
+
+      2. `FILENAME`: the **full path** of the physical file, including name and extension;
+
+      3. `TO FILEGROUP`: the filegroup to put it in. Be careful to choose the right one.
+
+
+      ```sql
+
+      ALTER DATABASE SalesDB ADD FILE
+
+      (
+
+      \    NAME = P_2023, -- nom logique
+
+      \    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2023.ndf'
+
+      ) TO FILEGROUP FG_2023;
+
+      ALTER DATABASE SalesDB ADD FILE
+
+      (
+
+      \    NAME = P_2024,
+
+      \    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2024.ndf'
+
+      ) TO FILEGROUP FG_2024;
+
+      ALTER DATABASE SalesDB ADD FILE
+
+      (
+
+      \    NAME = P_2025,
+
+      \    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2025.ndf'
+
+      ) TO FILEGROUP FG_2025;
+
+      ALTER DATABASE SalesDB ADD FILE
+
+      (
+
+      \    NAME = P_2026,
+
+      \    FILENAME = 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA\\P_2026.ndf'
+
+      ) TO FILEGROUP FG_2026;
+
+      ```
+
+
+      The path used is the default data folder of the instructor's instance (SQL Server 2022 Express, hence `MSSQL16.SQLEXPRESS`). If you open this folder in Windows Explorer, you see all the database files: `SalesDB.mdf`, its log, those of AdventureWorks, and so on. This path depends on the version and edition installed.
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > To find the data folder of your own instance, query the database: `SELECT physical_name FROM sys.database_files;`. In a real project, the location of partition files is decided with the database administrators.
+
+
+      Here, the mapping is one file per group. The instructor advises against multiplying files: one per year, or even one for several years, is more than enough; there is no need to go down to one partition per day.
+
+
+      ## Checking
+
+
+      ```sql
+
+      SELECT
+
+      \    fg.name          AS FilegroupName,
+
+      \    mf.name          AS LogicalFileName,
+
+      \    mf.physical_name AS PhysicalFilePath,
+
+      \    mf.size / 128    AS SizeInMB
+
+      FROM sys.filegroups fg
+
+      JOIN sys.master_files mf
+
+      \    ON fg.data_space_id = mf.data_space_id
+
+      WHERE mf.database_id = DB_ID('SalesDB');
+
+      ```
+
+
+      The `sys.master_files` view lists the files of all the databases of the instance; the join with the filegroups and the filter on `SalesDB` give, for each data file, its group, its logical name, its full path and its size (the `size` column counts 8 KB pages, hence the division by 128 to get MB). You get five rows: the main database file in `PRIMARY`, then `P_2023` to `P_2026` attached to `FG_2023` to `FG_2026` respectively. The exact sizes depend on the installation. This query also lets you track the growth of each file over time: if one becomes too large, you can consider spreading it across several files."
   lessons/sb32-s06/title:
-    h: 2e077e3267
-    t: '32.6 Step 3: the data files'
+    h: "2e077e3267"
+    t: "32.6 Step 3: the data files"
   lessons/sb32-s07/body:
-    h: 852c0586aa
-    t: "On one side, the function knows how to split the data into four partitions; on the other, four filegroups and their files are waiting. The link is missing: **which partition goes into which filegroup?** That is the role of the **partition scheme**, which maps partition 1 to `FG_2023`, partition 2 to `FG_2024`, and so on. Every partition must receive a group, otherwise SQL Server returns an error.\n\n```sql\nCREATE PARTITION SCHEME SchemePartitionByYear\nAS PARTITION PartitionByYear\nTO (FG_2023, FG_2024, FG_2025, FG_2026);\n```\n\nAfter the scheme name, `AS PARTITION` names the function to use, and `TO (…)` lists the filegroups **in partition order**: the first group receives partition 1, the second partition 2, and so on.\n\n## Two pitfalls\n\n- **The number of groups.** It is easy to forget that 3 boundaries give 4 partitions. If you provide only three filegroups, the creation fails with a message explaining that the partition function generates more partitions than there are filegroups. Always plan for \"boundaries + 1\" groups.\n- **The order of the groups.** SQL Server does not check that the names match the years: it follows the order given. If you put `FG_2023` in last position, the 2023 data will go into `FG_2024`, the 2024 data into `FG_2025`… Everything will be shifted without a single error message.\n\n> [!WARNING|Warning]\n>\n> The order of the `TO (…)` list is decisive and is not checked by SQL Server. Reread it carefully and check the result in the metadata.\n\n## Checking\n\n```sql\nSELECT\n    ps.name           AS PartitionSchemeName,\n    pf.name           AS PartitionFunctionName,\n    ds.destination_id AS PartitionNumber,\n    fg.name           AS FilegroupName\nFROM sys.partition_schemes ps\nJOIN sys.partition_functions pf\n    ON ps.function_id = pf.function_id\nJOIN sys.destination_data_spaces ds\n    ON ps.data_space_id = ds.partition_scheme_id\nJOIN sys.filegroups fg\n    ON ds.data_space_id = fg.data_space_id;\n```\n\nYou start from the partition schemes view, join the associated function, then `sys.destination_data_spaces`, which gives the destination storage space for each partition number, and finally the corresponding filegroup:\n\n| PartitionSchemeName | PartitionFunctionName | PartitionNumber | FilegroupName |\n| --- | --- | --- | --- |\n| SchemePartitionByYear | PartitionByYear | 1 | FG_2023 |\n| SchemePartitionByYear | PartitionByYear | 2 | FG_2024 |\n| SchemePartitionByYear | PartitionByYear | 3 | FG_2025 |\n| SchemePartitionByYear | PartitionByYear | 4 | FG_2026 |\n\nIf the mapping looks like this, the whole infrastructure is ready. You could also join the data files for a complete view."
+    h: "852c0586aa"
+    t: "On one side, the function knows how to split the data into four partitions; on the other, four filegroups and their files are waiting. The link is missing: **which partition goes into which filegroup?** That is the role of the **partition scheme**, which maps partition 1 to `FG_2023`, partition 2 to `FG_2024`, and so on. Every partition must receive a group, otherwise SQL Server returns an error.
+
+
+      ```sql
+
+      CREATE PARTITION SCHEME SchemePartitionByYear
+
+      AS PARTITION PartitionByYear
+
+      TO (FG_2023, FG_2024, FG_2025, FG_2026);
+
+      ```
+
+
+      After the scheme name, `AS PARTITION` names the function to use, and `TO (…)` lists the filegroups **in partition order**: the first group receives partition 1, the second partition 2, and so on.
+
+
+      ## Two pitfalls
+
+
+      - **The number of groups.** It is easy to forget that 3 boundaries give 4 partitions. If you provide only three filegroups, the creation fails with a message explaining that the partition function generates more partitions than there are filegroups. Always plan for \"boundaries + 1\" groups.
+
+      - **The order of the groups.** SQL Server does not check that the names match the years: it follows the order given. If you put `FG_2023` in last position, the 2023 data will go into `FG_2024`, the 2024 data into `FG_2025`… Everything will be shifted without a single error message.
+
+
+      > [!WARNING|Warning]
+
+      >
+
+      > The order of the `TO (…)` list is decisive and is not checked by SQL Server. Reread it carefully and check the result in the metadata.
+
+
+      ## Checking
+
+
+      ```sql
+
+      SELECT
+
+      \    ps.name           AS PartitionSchemeName,
+
+      \    pf.name           AS PartitionFunctionName,
+
+      \    ds.destination_id AS PartitionNumber,
+
+      \    fg.name           AS FilegroupName
+
+      FROM sys.partition_schemes ps
+
+      JOIN sys.partition_functions pf
+
+      \    ON ps.function_id = pf.function_id
+
+      JOIN sys.destination_data_spaces ds
+
+      \    ON ps.data_space_id = ds.partition_scheme_id
+
+      JOIN sys.filegroups fg
+
+      \    ON ds.data_space_id = fg.data_space_id;
+
+      ```
+
+
+      You start from the partition schemes view, join the associated function, then `sys.destination_data_spaces`, which gives the destination storage space for each partition number, and finally the corresponding filegroup:
+
+
+      | PartitionSchemeName | PartitionFunctionName | PartitionNumber | FilegroupName |
+
+      | --- | --- | --- | --- |
+
+      | SchemePartitionByYear | PartitionByYear | 1 | FG_2023 |
+
+      | SchemePartitionByYear | PartitionByYear | 2 | FG_2024 |
+
+      | SchemePartitionByYear | PartitionByYear | 3 | FG_2025 |
+
+      | SchemePartitionByYear | PartitionByYear | 4 | FG_2026 |
+
+
+      If the mapping looks like this, the whole infrastructure is ready. You could also join the data files for a complete view."
   lessons/sb32-s07/title:
-    h: 3ba496fbe7
-    t: '32.7 Step 4: the partition scheme'
+    h: "3ba496fbe7"
+    t: "32.7 Step 4: the partition scheme"
   lessons/sb32-s08/body:
-    h: d4eb70ef08
-    t: "The layers are ready but unused: the logic exists, the files are empty. Now you create a table, declared normally, with one difference: the final `ON` clause.\n\n```sql\nCREATE TABLE Sales.Orders_Partitioned\n(\n    OrderID   INT,\n    OrderDate DATE,\n    Sales     INT\n) ON SchemePartitionByYear (OrderDate);\n```\n\nAfter `ON`, you only give the **name of the partition scheme**: everything else follows from it, since the scheme knows the function and the filegroups, which in turn know their files. In parentheses, you specify the **partitioning column**. It must match the logic of the function, which works on dates: choosing `OrderID` or `Sales` would make no sense; `OrderDate` is the right one.\n\n## Inserts and row-by-row checks\n\nTo find out which partition and which filegroup each row lands in, you prepare a check query:\n\n```sql\nSELECT\n    p.partition_number AS PartitionNumber,\n    f.name             AS PartitionFilegroup,\n    p.rows             AS NumberOfRows\nFROM sys.partitions p\nJOIN sys.destination_data_spaces dds\n    ON p.partition_number = dds.destination_id\nJOIN sys.filegroups f\n    ON dds.data_space_id = f.data_space_id\nWHERE OBJECT_NAME(p.object_id) = 'Orders_Partitioned';\n```\n\nThe `sys.partitions` view gives the number of rows in each partition of the table; the joins add the corresponding filegroup.\n\n**First row**, an order from mid-May 2023:\n\n```sql\nINSERT INTO Sales.Orders_Partitioned VALUES (1, '2023-05-15', 100);\n```\n\n| PartitionNumber | PartitionFilegroup | NumberOfRows |\n| --- | --- | --- |\n| 1 | FG_2023 | 1 |\n| 2 | FG_2024 | 0 |\n| 3 | FG_2025 | 0 |\n| 4 | FG_2026 | 0 |\n\nThe row is indeed stored in partition 1, group `FG_2023`.\n\nYou continue with a 2024 date, then deliberately test a **boundary** (31/12/2025) and finally the first day of 2026:\n\n```sql\nINSERT INTO Sales.Orders_Partitioned VALUES (2, '2024-07-20', 50);\nINSERT INTO Sales.Orders_Partitioned VALUES (3, '2025-12-31', 20);\nINSERT INTO Sales.Orders_Partitioned VALUES (4, '2026-01-01', 100);\n```\n\n| Inserted row | Reasoning | Partition / group |\n| --- | --- | --- |\n| (2, 2024-07-20) | Between the boundaries 2023-12-31 and 2024-12-31 | 2 / FG_2024 |\n| (3, 2025-12-31) | Equal to the boundary 2025-12-31; with `LEFT`, the boundary belongs to the left partition | 3 / FG_2025 |\n| (4, 2026-01-01) | Beyond the last boundary | 4 / FG_2026 |\n\nAfter the four inserts, the check query returns:\n\n| PartitionNumber | PartitionFilegroup | NumberOfRows |\n| --- | --- | --- |\n| 1 | FG_2023 | 1 |\n| 2 | FG_2024 | 1 |\n| 3 | FG_2025 | 1 |\n| 4 | FG_2026 | 1 |\n\n> [!TIP|Tip]\n>\n> Always test values that sit exactly on the boundaries. That is where LEFT/RIGHT logic errors hide, and one test row per boundary is enough to confirm that the splitting behaves as expected.\n\nFor the instructor, this part has something enjoyable about it: usually the database hides everything behind layers of abstraction and you do not know where the tables are stored; here, you decide yourself where the files go and how the data is distributed.\n\n## Finding the objects in SSMS\n\nWithout writing a query, you can also expand, in Object Explorer, the `SalesDB` database and then the **Storage** folder: there you find the *Partition Schemes* and *Partition Functions* subfolders with the objects you created. It is a quick way in, complementary to the system views."
+    h: "d4eb70ef08"
+    t: "The layers are ready but unused: the logic exists, the files are empty. Now you create a table, declared normally, with one difference: the final `ON` clause.
+
+
+      ```sql
+
+      CREATE TABLE Sales.Orders_Partitioned
+
+      (
+
+      \    OrderID   INT,
+
+      \    OrderDate DATE,
+
+      \    Sales     INT
+
+      ) ON SchemePartitionByYear (OrderDate);
+
+      ```
+
+
+      After `ON`, you only give the **name of the partition scheme**: everything else follows from it, since the scheme knows the function and the filegroups, which in turn know their files. In parentheses, you specify the **partitioning column**. It must match the logic of the function, which works on dates: choosing `OrderID` or `Sales` would make no sense; `OrderDate` is the right one.
+
+
+      ## Inserts and row-by-row checks
+
+
+      To find out which partition and which filegroup each row lands in, you prepare a check query:
+
+
+      ```sql
+
+      SELECT
+
+      \    p.partition_number AS PartitionNumber,
+
+      \    f.name             AS PartitionFilegroup,
+
+      \    p.rows             AS NumberOfRows
+
+      FROM sys.partitions p
+
+      JOIN sys.destination_data_spaces dds
+
+      \    ON p.partition_number = dds.destination_id
+
+      JOIN sys.filegroups f
+
+      \    ON dds.data_space_id = f.data_space_id
+
+      WHERE OBJECT_NAME(p.object_id) = 'Orders_Partitioned';
+
+      ```
+
+
+      The `sys.partitions` view gives the number of rows in each partition of the table; the joins add the corresponding filegroup.
+
+
+      **First row**, an order from mid-May 2023:
+
+
+      ```sql
+
+      INSERT INTO Sales.Orders_Partitioned VALUES (1, '2023-05-15', 100);
+
+      ```
+
+
+      | PartitionNumber | PartitionFilegroup | NumberOfRows |
+
+      | --- | --- | --- |
+
+      | 1 | FG_2023 | 1 |
+
+      | 2 | FG_2024 | 0 |
+
+      | 3 | FG_2025 | 0 |
+
+      | 4 | FG_2026 | 0 |
+
+
+      The row is indeed stored in partition 1, group `FG_2023`.
+
+
+      You continue with a 2024 date, then deliberately test a **boundary** (31/12/2025) and finally the first day of 2026:
+
+
+      ```sql
+
+      INSERT INTO Sales.Orders_Partitioned VALUES (2, '2024-07-20', 50);
+
+      INSERT INTO Sales.Orders_Partitioned VALUES (3, '2025-12-31', 20);
+
+      INSERT INTO Sales.Orders_Partitioned VALUES (4, '2026-01-01', 100);
+
+      ```
+
+
+      | Inserted row | Reasoning | Partition / group |
+
+      | --- | --- | --- |
+
+      | (2, 2024-07-20) | Between the boundaries 2023-12-31 and 2024-12-31 | 2 / FG_2024 |
+
+      | (3, 2025-12-31) | Equal to the boundary 2025-12-31; with `LEFT`, the boundary belongs to the left partition | 3 / FG_2025 |
+
+      | (4, 2026-01-01) | Beyond the last boundary | 4 / FG_2026 |
+
+
+      After the four inserts, the check query returns:
+
+
+      | PartitionNumber | PartitionFilegroup | NumberOfRows |
+
+      | --- | --- | --- |
+
+      | 1 | FG_2023 | 1 |
+
+      | 2 | FG_2024 | 1 |
+
+      | 3 | FG_2025 | 1 |
+
+      | 4 | FG_2026 | 1 |
+
+
+      > [!TIP|Tip]
+
+      >
+
+      > Always test values that sit exactly on the boundaries. That is where LEFT/RIGHT logic errors hide, and one test row per boundary is enough to confirm that the splitting behaves as expected.
+
+
+      For the instructor, this part has something enjoyable about it: usually the database hides everything behind layers of abstraction and you do not know where the tables are stored; here, you decide yourself where the files go and how the data is distributed.
+
+
+      ## Finding the objects in SSMS
+
+
+      Without writing a query, you can also expand, in Object Explorer, the `SalesDB` database and then the **Storage** folder: there you find the *Partition Schemes* and *Partition Functions* subfolders with the objects you created. It is a quick way in, complementary to the system views."
   lessons/sb32-s08/title:
-    h: 5f099c502d
-    t: 32.8 Creating the partitioned table and testing inserts
+    h: "5f099c502d"
+    t: "32.8 Creating the partitioned table and testing inserts"
   lessons/sb32-s09/body:
-    h: 1b408fd2db
-    t: 'Let''s recap how everything fits together, by following the 31/12/2025 row:
+    h: "1b408fd2db"
+    t: "Let's recap how everything fits together, by following the 31/12/2025 row:
 
 
       1. The **table** is attached to the partition scheme `SchemePartitionByYear`, on the `OrderDate` column.
@@ -220,16 +632,16 @@ units:
       4. This group contains only one **file**, `P_2025.ndf`: that is where the row is physically written.
 
 
-      ![Le chemin d''une ligne : la fonction choisit la partition, le schéma le groupe de fichiers, le groupe le fichier.](/bootcamp/figs/adv-086.png)
+      ![Le chemin d'une ligne : la fonction choisit la partition, le schéma le groupe de fichiers, le groupe le fichier.](/bootcamp/figs/adv-086.png)
 
 
-      *The path of a row: the function chooses the partition, the scheme the filegroup, the group the file.*'
+      *The path of a row: the function chooses the partition, the scheme the filegroup, the group the file.*"
   lessons/sb32-s09/title:
-    h: b9e8adf956
-    t: 32.9 The path of a row through the layers
+    h: "b9e8adf956"
+    t: "32.9 The path of a row through the layers"
   lessons/sb32-s10/body:
-    h: a284288f50
-    t: 'It remains to prove that partitioning speeds up queries. For comparison, you create a copy of the table **without** partitioning: a `SELECT … INTO` copies the structure and the data, but not the partitioning.
+    h: "a284288f50"
+    t: "It remains to prove that partitioning speeds up queries. For comparison, you create a copy of the table **without** partitioning: a `SELECT … INTO` copies the structure and the data, but not the partitioning.
 
 
       ```sql
@@ -254,7 +666,7 @@ units:
 
       FROM Sales.Orders_Partitioned
 
-      WHERE OrderDate = ''2026-01-01'';
+      WHERE OrderDate = '2026-01-01';
 
       -- Table non partitionnée
 
@@ -262,7 +674,7 @@ units:
 
       FROM Sales.Orders_NoPartition
 
-      WHERE OrderDate = ''2026-01-01'';
+      WHERE OrderDate = '2026-01-01';
 
       ```
 
@@ -284,13 +696,13 @@ units:
 
       FROM Sales.Orders_Partitioned
 
-      WHERE OrderDate IN (''2026-01-01'', ''2025-12-31'');
+      WHERE OrderDate IN ('2026-01-01', '2025-12-31');
 
       SELECT *
 
       FROM Sales.Orders_NoPartition
 
-      WHERE OrderDate IN (''2026-01-01'', ''2025-12-31'');
+      WHERE OrderDate IN ('2026-01-01', '2025-12-31');
 
       ```
 
@@ -313,13 +725,13 @@ units:
       | Sales.Orders_Partitioned | 2 | 2 (2025 and 2026) |
 
 
-      With four rows, the difference is trivial. But on a table of several hundred million rows spread over many years, reading only one or two partitions instead of the whole table massively reduces reads and the resources consumed: the setup effort pays off handsomely. The principle of splitting data also goes beyond SQL Server: you find it in many data platforms and tools.'
+      With four rows, the difference is trivial. But on a table of several hundred million rows spread over many years, reading only one or two partitions instead of the whole table massively reduces reads and the resources consumed: the setup effort pays off handsomely. The principle of splitting data also goes beyond SQL Server: you find it in many data platforms and tools."
   lessons/sb32-s10/title:
-    h: 75ac84be40
-    t: 32.10 Measuring the gain in the execution plan
+    h: "75ac84be40"
+    t: "32.10 Measuring the gain in the execution plan"
   lessons/sb32-s11/body:
-    h: d263db989d
-    t: 'Partitioning does not replace indexing: the two work together. For the same table, you can:
+    h: "d263db989d"
+    t: "Partitioning does not replace indexing: the two work together. For the same table, you can:
 
 
       - simply **index** it: a rowstore index (B-tree) or a columnstore index, stored in one piece;
@@ -352,38 +764,290 @@ units:
 
       - With `LEFT`, a value equal to the boundary goes into the left partition; always test the boundaries and check with `sys.partitions`.
 
-      - In the plan, *Number of Rows Read* and *Actual Partition Count* show that only the relevant partitions are read.'
+      - In the plan, *Number of Rows Read* and *Actual Partition Count* show that only the relevant partitions are read."
   lessons/sb32-s11/title:
-    h: ef9ac79f52
-    t: 32.11 Partitioning and indexing, together
+    h: "ef9ac79f52"
+    t: "32.11 Partitioning and indexing, together"
   lessons/sb32-s12/body:
-    h: cdad8d50de
-    t: '1. **Does a table partitioned into four partitions appear as four tables in the database?** No: it remains a single logical table, queried under a single name; the splitting happens in storage.
+    h: "cdad8d50de"
+    t: "1. **Does a table partitioned into four partitions appear as four tables in the database?** No: it remains a single logical table, queried under a single name; the splitting happens in storage.
 
       2. **Why is a very large index not enough to make a very large table perform well?** Because every `INSERT`/`UPDATE`/`DELETE` has to maintain this huge B-tree, which makes writes slow; with partitions, only the small index of the relevant partition is modified.
 
-      3. **How many partitions does** `RANGE LEFT FOR VALUES (''2023-12-31'', ''2024-12-31'', ''2025-12-31'')` **create? How many filegroups are needed in the scheme?** Four partitions, so four filegroups.
+      3. **How many partitions does** `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')` **create? How many filegroups are needed in the scheme?** Four partitions, so four filegroups.
 
       4. **With this** `LEFT` **function, which partition does an order dated 2024-12-31 go into? And with the same function as** `RIGHT` **?** With `LEFT`: partition 2 (the boundary belongs to the left partition, the 2024 one). With `RIGHT`: partition 3.
 
       5. **What is the difference between a filegroup and a data file?** The filegroup is a logical container (like a folder); the data file (`.ndf`) is the physical file on disk that actually stores the rows.
 
-      6. **What happens if you write** `TO (FG_2024, FG_2025, FG_2026, FG_2023)` **in the scheme?** No error: SQL Server follows the order given, and each year''s data will be stored in the wrong filegroup (2023 in FG_2024, and so on).
+      6. **What happens if you write** `TO (FG_2024, FG_2025, FG_2026, FG_2023)` **in the scheme?** No error: SQL Server follows the order given, and each year's data will be stored in the wrong filegroup (2023 in FG_2024, and so on).
 
       7. **Write the creation of a table** `Sales.Orders_Partitioned` **(OrderID, OrderDate, Sales) attached to the scheme** `SchemePartitionByYear`**.** `CREATE TABLE Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT) ON SchemePartitionByYear (OrderDate);`
 
       8. **Which system view gives you the number of rows in each partition of a table?** `sys.partitions` (columns `partition_number` and `rows`), joined with `sys.destination_data_spaces` and `sys.filegroups` to get the filegroup.
 
-      9. **In the execution plan of** `SELECT * FROM Sales.Orders_Partitioned WHERE OrderDate IN (''2026-01-01'', ''2025-12-31'')`**, how many rows are read and how many partitions? And on the non-partitioned copy?** Partitioned table: 2 rows read, 2 partitions. Non-partitioned copy: 4 rows read, the whole table.'
+      9. **In the execution plan of** `SELECT * FROM Sales.Orders_Partitioned WHERE OrderDate IN ('2026-01-01', '2025-12-31')`**, how many rows are read and how many partitions? And on the non-partitioned copy?** Partitioned table: 2 rows read, 2 partitions. Non-partitioned copy: 4 rows read, the whole table."
   lessons/sb32-s12/title:
-    h: 1021cffb99
-    t: 32.12 Check yourself
+    h: "1021cffb99"
+    t: "32.12 Check yourself"
   pdf_chapters/0:
-    h: ee077e0f22
-    t: SQL Bootcamp — 32. Partitions
+    h: "ee077e0f22"
+    t: "SQL Bootcamp — 32. Partitions"
+  quiz/questions/sb32-q01/explanation:
+    h: "66444413ee"
+    t: "Partitioning means splitting a large table into pieces in storage, while keeping a single logical table: one name, the same queries. Replacing the table with several tables per year is precisely what partitioning avoids. The engine, not the user, chooses which partitions to read."
+  quiz/questions/sb32-q01/options/0:
+    h: "ccaeb3f6ef"
+    t: "As four tables, `Orders_2023` to `Orders_2026`, to be queried separately"
+  quiz/questions/sb32-q01/options/1:
+    h: "253f9fe072"
+    t: "As a single logical table, under one name, with the same queries as before"
+  quiz/questions/sb32-q01/options/2:
+    h: "77a15b78e1"
+    t: "As a view that does a `UNION ALL` of four tables"
+  quiz/questions/sb32-q01/options/3:
+    h: "21ff734712"
+    t: "They must give the partition number in every `SELECT`"
+  quiz/questions/sb32-q01/prompt:
+    h: "3d442b6d62"
+    t: "The table `Sales.Orders_Partitioned` is split into four partitions, one per year. How does the user see and query it?"
+  quiz/questions/sb32-q02/explanation:
+    h: "e9d8e021e0"
+    t: "The three benefits of the lesson: read only the useful partitions, process partitions in parallel, and smaller indexes (an insert in 2025 touches only the 2025 index). The filter is still needed: it is precisely the `WHERE` on the partition key that lets the engine eliminate useless partitions."
+  quiz/questions/sb32-q02/options/0:
+    h: "2a7e78ea5e"
+    t: "A query on 2025 reads only the 2025 partition (partition elimination)"
+  quiz/questions/sb32-q02/options/1:
+    h: "f80d749646"
+    t: "Partitions can be processed in parallel, for reading as well as writing"
+  quiz/questions/sb32-q02/options/2:
+    h: "3f01e1702a"
+    t: "Queries no longer need a `WHERE` to filter dates"
+  quiz/questions/sb32-q02/options/3:
+    h: "96bfb8d17e"
+    t: "Each partition has its own index, smaller and easier to maintain"
+  quiz/questions/sb32-q02/prompt:
+    h: "43cf19b89b"
+    t: "What are the benefits of partitioning a very large table by year? (several answers)"
+  quiz/questions/sb32-q03/explanation:
+    h: "e352450136"
+    t: "*n* boundaries always give *n* + 1 partitions: before the first boundary, between each pair of boundaries, and after the last. Each partition must receive a filegroup: with only three filegroups, `CREATE PARTITION SCHEME` fails, because the function generates more partitions than there are filegroups."
+  quiz/questions/sb32-q03/options/0:
+    h: "2102aafc96"
+    t: "3 partitions, 3 filegroups"
+  quiz/questions/sb32-q03/options/1:
+    h: "ce760c9bc3"
+    t: "4 partitions, 3 filegroups"
+  quiz/questions/sb32-q03/options/2:
+    h: "455f21e631"
+    t: "4 partitions, 4 filegroups"
+  quiz/questions/sb32-q03/options/3:
+    h: "eb6a971a4c"
+    t: "3 partitions, 4 filegroups"
+  quiz/questions/sb32-q03/prompt:
+    h: "1ea360e377"
+    t: "How many partitions does this function create, and how many filegroups must be listed in the partition scheme?
+
+
+      ```sql
+
+      CREATE PARTITION FUNCTION PartitionByYear (DATE)
+
+      AS RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31');
+
+      ```"
+  quiz/questions/sb32-q04/explanation:
+    h: "b7caa9ff79"
+    t: "The value is exactly equal to the second boundary. With `LEFT`, the boundary belongs to the left partition, partition 2, the one for 2024: the year is complete, last day included. Partition 3 would be the answer with `RANGE RIGHT`, where the boundary opens the right partition."
+  quiz/questions/sb32-q04/options/0:
+    h: "e5975fcb71"
+    t: "Partition 1"
+  quiz/questions/sb32-q04/options/1:
+    h: "0154963bd4"
+    t: "Partition 2"
+  quiz/questions/sb32-q04/options/2:
+    h: "548541379d"
+    t: "Partition 3"
+  quiz/questions/sb32-q04/options/3:
+    h: "12caadd4a7"
+    t: "Partition 4"
+  quiz/questions/sb32-q04/prompt:
+    h: "85ad64fae4"
+    t: "With the function `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, which partition does an order of `2024-12-31` go to?"
+  quiz/questions/sb32-q05/explanation:
+    h: "c3dcf646ae"
+    t: "With `RIGHT`, the boundary belongs to the right partition: 2023-12-31 joins partition 2, the one for 2024. That is inconsistent with boundaries placed on the last day of the year; with `RIGHT`, you would rather pick the first day of each year as boundary. Hence the advice: always test the values that sit on the boundaries."
+  quiz/questions/sb32-q05/options/0:
+    h: "8ba4ddc6f8"
+    t: "Partition 1, with the rest of 2023: no problem"
+  quiz/questions/sb32-q05/options/1:
+    h: "d886b4136b"
+    t: "Partition 2: the last day of 2023 ends up with the year 2024"
+  quiz/questions/sb32-q05/options/2:
+    h: "06d9243830"
+    t: "Partition 4: values equal to a boundary always go to the last partition"
+  quiz/questions/sb32-q05/options/3:
+    h: "cc946c1778"
+    t: "Nowhere: SQL Server rejects the insert"
+  quiz/questions/sb32-q05/prompt:
+    h: "1aa7bef41a"
+    t: "You keep the same boundaries (`'2023-12-31'`, `'2024-12-31'`, `'2025-12-31'`) but write `RANGE RIGHT`. Which partition does an order of `2023-12-31` go to, and why is that a problem?"
+  quiz/questions/sb32-q06/explanation:
+    h: "139d5e8964"
+    t: "You go from the most logical to the most physical: 1. the partition function (the splitting rule), 2. the filegroups (the containers), 3. the `.ndf` files stored in those groups, 4. the partition scheme, which links each partition of the function to a filegroup; finally the table, attached to the scheme. The scheme cannot come before the filegroups: it names them in its `TO (…)` list."
+  quiz/questions/sb32-q06/options/0:
+    h: "6313b5f5c8"
+    t: "`CREATE PARTITION SCHEME … AS PARTITION … TO (…)`"
+  quiz/questions/sb32-q06/options/1:
+    h: "9c9b253e39"
+    t: "`CREATE PARTITION FUNCTION … AS RANGE LEFT FOR VALUES (…)`"
+  quiz/questions/sb32-q06/options/2:
+    h: "9e07d4d8ac"
+    t: "`CREATE TABLE … ON SchemePartitionByYear (OrderDate)`"
+  quiz/questions/sb32-q06/options/3:
+    h: "82fb15dbd7"
+    t: "`ALTER DATABASE … ADD FILEGROUP …`"
+  quiz/questions/sb32-q06/options/4:
+    h: "c8f32a5295"
+    t: "`ALTER DATABASE … ADD FILE (…) TO FILEGROUP …`"
+  quiz/questions/sb32-q06/prompt:
+    h: "5f1768e172"
+    t: "Put in order the steps to create a partitioned table in SQL Server."
+  quiz/questions/sb32-q07/explanation:
+    h: "4bdcc1ae71"
+    t: "The function holds the logic (key, boundaries, `LEFT`/`RIGHT`); the filegroup is a logical container; the `.ndf` file is the physical file, attached to a group by `TO FILEGROUP`; the scheme links the partitions of the function to the groups. The classic trap is to confuse the filegroup (logical) with the file (physical)."
+  quiz/questions/sb32-q07/extra/right/0:
+    h: "113a9e1f1d"
+    t: "Defines which row goes to which partition (the boundaries)"
+  quiz/questions/sb32-q07/extra/right/1:
+    h: "5c846d042f"
+    t: "Logical container, like a folder"
+  quiz/questions/sb32-q07/extra/right/2:
+    h: "d7c8b20b63"
+    t: "Actually stores the rows on disk"
+  quiz/questions/sb32-q07/extra/right/3:
+    h: "e4b3ca7096"
+    t: "Maps each partition to a filegroup"
+  quiz/questions/sb32-q07/options/0:
+    h: "8b0bd6cb19"
+    t: "Partition function"
+  quiz/questions/sb32-q07/options/1:
+    h: "eda0e7e518"
+    t: "Filegroup"
+  quiz/questions/sb32-q07/options/2:
+    h: "e96aa5bf31"
+    t: "`.ndf` data file"
+  quiz/questions/sb32-q07/options/3:
+    h: "5db58362e0"
+    t: "Partition scheme"
+  quiz/questions/sb32-q07/prompt:
+    h: "a3ab622373"
+    t: "Match each layer of partitioning with its role."
+  quiz/questions/sb32-q08/explanation:
+    h: "b1988e53c5"
+    t: "SQL Server does not read the names: it follows the order of the `TO (…)` list. The first group receives partition 1 (2023), the second partition 2, and so on. Everything is shifted without any message; you must reread the list and check the mapping in the metadata."
+  quiz/questions/sb32-q08/options/0:
+    h: "bb0b05e4ac"
+    t: "SQL Server returns an error, because the names do not match the years"
+  quiz/questions/sb32-q08/options/1:
+    h: "35311d7f82"
+    t: "SQL Server puts the groups back in alphabetical order"
+  quiz/questions/sb32-q08/options/2:
+    h: "00da749f44"
+    t: "No error: the 2023 rows will go to `FG_2024`, the 2024 rows to `FG_2025`, and so on"
+  quiz/questions/sb32-q08/options/3:
+    h: "b2f888f04d"
+    t: "Only the 2023 rows will be misplaced"
+  quiz/questions/sb32-q08/prompt:
+    h: "69da4e4da1"
+    t: "What happens with this partition scheme, for the four-partition function `PartitionByYear`?
+
+
+      ```sql
+
+      CREATE PARTITION SCHEME SchemePartitionByYear
+
+      AS PARTITION PartitionByYear
+
+      TO (FG_2024, FG_2025, FG_2026, FG_2023);
+
+      ```"
+  quiz/questions/sb32-q09/explanation:
+    h: "fec553418e"
+    t: "After `ON`, you give only the name of the partition scheme (it knows the function and the filegroups), then in parentheses the partitioning column. It must match the function, which works on dates: `OrderDate`, not `OrderID` or `Sales`."
+  quiz/questions/sb32-q09/prompt:
+    h: "6f96e2558d"
+    t: "Fill in to attach the table to the partition scheme, on the date column:
+
+
+      ```sql
+
+      CREATE TABLE Sales.Orders_Partitioned
+
+      (
+
+      \    OrderID   INT,
+
+      \    OrderDate DATE,
+
+      \    Sales     INT
+
+      ) \\_\\_\\_ SchemePartitionByYear (\\_\\_\\_);
+
+      ```"
+  quiz/questions/sb32-q10/explanation:
+    h: "d173f80932"
+    t: "The two dates fall in partitions 3 (2025, the boundary goes left) and 4 (2026): the engine reads only these two partitions, that is 2 rows, which *Actual Partition Count* confirms. The non-partitioned copy, with no index, is read entirely by a Table Scan: 4 rows. Even without an index, partitioning reduces reads."
+  quiz/questions/sb32-q10/options/0:
+    h: "6cc851f87b"
+    t: "4 rows read in both cases, since there is no index"
+  quiz/questions/sb32-q10/options/1:
+    h: "dbb6518ece"
+    t: "Partitioned table: 2 rows read in 2 partitions; copy: 4 rows read (the whole table)"
+  quiz/questions/sb32-q10/options/2:
+    h: "e6cf17a835"
+    t: "Partitioned table: 1 row read in 1 partition; copy: 2 rows read"
+  quiz/questions/sb32-q10/options/3:
+    h: "30ee10b567"
+    t: "Partitioned table: 4 rows read in 4 partitions; copy: 2 rows read"
+  quiz/questions/sb32-q10/prompt:
+    h: "c05bb8a7b4"
+    t: "`Sales.Orders_Partitioned` contains four rows, one per partition; `Sales.Orders_NoPartition` is its copy without partitioning. In the plan of this query on each of the two tables, what does *Number of Rows Read* show?
+
+
+      ```sql
+
+      SELECT *
+
+      FROM Sales.Orders_Partitioned
+
+      WHERE OrderDate IN ('2026-01-01', '2025-12-31');
+
+      ```"
+  quiz/questions/sb32-q11/explanation:
+    h: "50c8f9e8f1"
+    t: "`sys.partitions` gives, for each partition of a table, its number (`partition_number`) and its row count (`rows`); you join it to `sys.destination_data_spaces` and `sys.filegroups` to show the filegroup. `sys.partition_functions` only describes the rule (type, `boundary_value_on_right`), without any data row, and `sys.master_files` lists the files."
+  quiz/questions/sb32-q11/options/0:
+    h: "17daa855ed"
+    t: "`sys.partition_functions`"
+  quiz/questions/sb32-q11/options/1:
+    h: "a66dec99bf"
+    t: "`sys.partitions`"
+  quiz/questions/sb32-q11/options/2:
+    h: "10bf50d407"
+    t: "`sys.filegroups`"
+  quiz/questions/sb32-q11/options/3:
+    h: "c08c356f58"
+    t: "`sys.master_files`"
+  quiz/questions/sb32-q11/prompt:
+    h: "0b9c3fc887"
+    t: "After a few test `INSERT`s, which system view do you query to know the number of rows in each partition of `Orders_Partitioned`?"
+  quiz/title:
+    h: "cbe5cbf592"
+    t: "Check yourself"
   summary:
-    h: 3b66111285
-    t: 'After indexes, here is a second major optimization technique, designed for truly large tables: partitioning.'
+    h: "3b66111285"
+    t: "After indexes, here is a second major optimization technique, designed for truly large tables: partitioning."
   title:
-    h: c1167a566a
-    t: Partitions
+    h: "c1167a566a"
+    t: "Partitions"

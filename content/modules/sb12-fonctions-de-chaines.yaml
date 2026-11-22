@@ -668,5 +668,211 @@ lessons:
       8. **Que renvoie** `SUBSTRING('Martin', 3, 2)` **?** Réponse : `'rt'` (départ sur le 3e caractère, r, puis 2 caractères).
       9. **Pourquoi écrire** `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` **plutôt que** `SUBSTRING(first_name, 2, 4)` **?** Réponse : `TRIM` évite que l'espace de début soit pris pour le premier caractère, et `LEN` donne une longueur toujours suffisante, alors que 4 tronque les prénoms plus longs (Martin devient « arti »).
       10. **Écris une expression qui renvoie les trois premières lettres du prénom, nettoyé, en majuscules.** Réponse : `UPPER(LEFT(TRIM(first_name), 3))` ; pour John : `'JOH'`.
-quiz: null
+quiz:
+  id: "sb12-quiz"
+  title: "Vérifie tes acquis"
+  pass_score: 70
+  questions:
+    - id: "sb12-q01"
+      type: "matching"
+      prompt: "Range chaque fonction de chaînes dans son groupe."
+      options:
+        - "`CONCAT`"
+        - "`LEN`"
+        - "`SUBSTRING`"
+        - "`REPLACE`"
+        - "`RIGHT`"
+        - "`TRIM`"
+      answer:
+        - 0
+        - 1
+        - 2
+        - 0
+        - 2
+        - 0
+      extra:
+        right:
+          - "manipulation"
+          - "calcul"
+          - "extraction"
+      explanation: "`CONCAT`, `TRIM` et `REPLACE` modifient ou combinent la valeur (manipulation). `LEN` est seule dans le groupe calcul : elle renvoie un nombre. `LEFT`, `RIGHT` et `SUBSTRING` extraient une partie de la valeur."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q02"
+      type: "single"
+      prompt: "Que renvoie cette requête pour Maria (pays : Germany) ?
+
+
+        ```sql
+
+        SELECT CONCAT(first_name, country) AS name_country
+
+        FROM customers
+
+        ```"
+      options:
+        - "`Maria Germany`"
+        - "`MariaGermany`"
+        - "`Maria-Germany`"
+        - "Une erreur : il faut un séparateur"
+      answer:
+        - 1
+      explanation: "`CONCAT` colle les valeurs bout à bout, sans rien ajouter. Pour obtenir `Maria Germany`, il faut passer un séparateur comme argument supplémentaire : `CONCAT(first_name, ' ', country)`. L'absence de séparateur ne provoque aucune erreur, seulement un résultat peu lisible."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q03"
+      type: "single"
+      prompt: "Dans `Sales.Customers`, Mary n'a pas de nom (`LastName` est NULL). Que renvoie `CONCAT(FirstName, ' ', LastName)` pour elle ?"
+      options:
+        - "NULL"
+        - "`'Mary '` (Mary suivie d'une espace)"
+        - "`'Mary NULL'`"
+        - "Une erreur de conversion"
+      answer:
+        - 1
+      explanation: "`CONCAT` traite une valeur NULL comme une chaîne vide : on obtient le prénom et le séparateur. C'est l'opérateur `+` de SQL Server qui, lui, rendrait tout le résultat NULL."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q04"
+      type: "single"
+      prompt: "Que renvoie `UPPER(LOWER(' John'))` ?"
+      options:
+        - "`' john'`"
+        - "`' JOHN'`"
+        - "`'JOHN'`"
+        - "`' John'`"
+      answer:
+        - 1
+      explanation: "`LOWER` s'applique d'abord (`' john'`), puis `UPPER` écrase son effet : seule la fonction extérieure compte pour la casse. Aucune des deux ne supprime l'espace de début : il faudrait `TRIM` pour obtenir `'JOHN'`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q05"
+      type: "single"
+      prompt: "Que fait ce filtre ?
+
+
+        ```sql
+
+        SELECT first_name
+
+        FROM customers
+
+        WHERE first_name != TRIM(first_name)
+
+        ```"
+      options:
+        - "Il supprime les espaces de tous les prénoms."
+        - "Il liste les prénoms qui ont des espaces au début ou à la fin."
+        - "Il liste les prénoms qui contiennent une espace au milieu."
+        - "Il ne renvoie jamais aucune ligne."
+      answer:
+        - 1
+      explanation: "Un prénom propre est identique à sa version nettoyée ; seul un prénom avec des espaces en début ou en fin diffère de `TRIM(first_name)`. Le filtre ne modifie rien, il détecte. Et `TRIM` ne touche pas les espaces au milieu d'une chaîne."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q06"
+      type: "fill"
+      prompt: "Pour transformer `'123-456-7890'` en `'1234567890'`, on écrit `REPLACE('123-456-7890', '-', \\_\\_\\_)`."
+      answer: []
+      extra:
+        blanks:
+          - - "''"
+            - "\"\""
+      explanation: "Pour supprimer un caractère, on le remplace par une chaîne vide : deux apostrophes collées `''`, sans rien entre elles, pas même une espace. Avec `' '`, chaque tiret deviendrait une espace."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q07"
+      type: "single"
+      prompt: "Que renvoie `REPLACE('a.txt.backup.txt', '.txt', '.csv')` ?"
+      options:
+        - "`'a.csv.backup.txt'`"
+        - "`'a.txt.backup.csv'`"
+        - "`'a.csv.backup.csv'`"
+        - "`'a.txt.backup.txt'`"
+      answer:
+        - 2
+      explanation: "`REPLACE` remplace **toutes** les occurrences trouvées, où qu'elles soient dans la chaîne, pas seulement la première ni seulement la dernière : les deux `.txt` deviennent `.csv`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q08"
+      type: "multiple"
+      prompt: "Lesquelles de ces expressions valent 10 ?"
+      options:
+        - "`LEN('2026-01-23')`"
+        - "`LEN('Maria')`"
+        - "`LEN('1234567890')`"
+        - "`LEN(REPLACE('2026-01-23', '-', ''))`"
+        - "`LEN(CONCAT('Maria', 'Peter'))`"
+      answer:
+        - 0
+        - 2
+        - 4
+      explanation: "`LEN` compte tous les caractères, séparateurs compris : la date fait 8 chiffres + 2 tirets = 10, le numéro 10 chiffres, et `'MariaPeter'` 10 lettres. Sans ses tirets, la date ne compte plus que 8 caractères, et `'Maria'` en compte 5."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q09"
+      type: "single"
+      prompt: "Que renvoient `LEFT('Georg', 3)` et `RIGHT('Georg', 3)` ?"
+      options:
+        - "`'Geo'` et `'org'`"
+        - "`'Geo'` et `'gro'`"
+        - "`'org'` et `'Geo'`"
+        - "`'Ge'` et `'rg'`"
+      answer:
+        - 0
+      explanation: "`LEFT` prend les n premiers caractères, `RIGHT` les n derniers, et les deux gardent l'ordre normal de lecture : `RIGHT` ne renverse pas la chaîne, d'où `'org'` et non `'gro'`."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q10"
+      type: "single"
+      prompt: "Que renvoie `SUBSTRING('Maria', 3, 2)` ?"
+      options:
+        - "`'ar'`"
+        - "`'ri'`"
+        - "`'ria'`"
+        - "`'ia'`"
+      answer:
+        - 1
+      explanation: "Le premier caractère porte le numéro 1 : la position 3 est le r. On prend 2 caractères à partir de là : r et i. `'ar'` serait le résultat d'un départ en position 2."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q11"
+      type: "single"
+      prompt: "Pourquoi écrire `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` plutôt que `SUBSTRING(first_name, 2, 4)` pour retirer le premier caractère ?"
+      options:
+        - "Parce que `SUBSTRING` exige une fonction comme troisième argument."
+        - "Parce que `TRIM` évite de retirer une espace au lieu de la première lettre, et `LEN` donne une longueur toujours suffisante."
+        - "Parce que demander plus de caractères qu'il n'en reste provoque une erreur."
+        - "Parce que `LEN` renvoie exactement le nombre de caractères restants après la position 2."
+      answer:
+        - 1
+      explanation: "Une longueur fixe de 4 tronque les prénoms plus longs (Martin devient `arti`), et sans `TRIM` l'espace initiale est prise pour le premier caractère. `LEN(first_name)` est un majorant : c'est un peu plus que nécessaire, mais demander trop de caractères ne déclenche aucune erreur, SQL renvoie simplement tout ce qui reste."
+      skills:
+        - "sql"
+      objectives: []
+    - id: "sb12-q12"
+      type: "ordering"
+      prompt: "Pour obtenir `'JOH'` à partir de `' John'`, l'expression `UPPER(LEFT(TRIM(first_name), 3))` applique trois traitements. Remets-les dans l'ordre d'exécution."
+      options:
+        - "passer en majuscules (`UPPER`)"
+        - "supprimer les espaces (`TRIM`)"
+        - "garder les trois premiers caractères (`LEFT`)"
+      answer:
+        - 1
+        - 2
+        - 0
+      explanation: "La fonction la plus intérieure s'exécute en premier : `TRIM` donne `'John'`, `LEFT(…, 3)` donne `'Joh'`, puis `UPPER` donne `'JOH'`. Nettoyer avant d'extraire évite que l'espace compte parmi les trois caractères."
+      skills:
+        - "sql"
+      objectives: []
 labs: []

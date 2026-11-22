@@ -17,8 +17,8 @@ export interface SqlExercise {
 }
 export interface SqlGroup { id: string; lesson: string; title: string; concept: string; syntax?: string; label?: string }
 
-/** Chapter 4 of the dbt book (sql.yaml) and the SQL Bootcamp (sql-bootcamp.yaml), as one list. */
-const FILES = ['sql.yaml', 'sql-bootcamp.yaml'];
+/** Chapter 4 of the dbt book (sql.yaml) and the SQL Bootcamp (sql-bootcamp.yaml, and the labs of sql-bootcamp-labs.yaml), as one list. */
+const FILES = ['sql.yaml', 'sql-bootcamp.yaml', 'sql-bootcamp-labs.yaml'];
 let cache: { key: string; data: { groups: SqlGroup[]; exercises: SqlExercise[] } } | null = null;
 export function sqlPractice() {
   const files = FILES.map((f) => path.join(config.contentDir, 'practice', f)).filter((f) => fs.existsSync(f));

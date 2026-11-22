@@ -48,6 +48,7 @@ def docs():
     d['_cheats'] = ('en', lambda: load('practice/cheatsheets.yaml'), None)
     d['_sql'] = ('en', lambda: load('practice/sql.yaml'), None)
     d['_sqlbc'] = ('fr', lambda: load('practice/sql-bootcamp.yaml'), None) if os.path.exists(os.path.join(C, 'practice/sql-bootcamp.yaml')) else None
+    d['_sqlbl'] = ('fr', lambda: load('practice/sql-bootcamp-labs.yaml'), None) if os.path.exists(os.path.join(C, 'practice/sql-bootcamp-labs.yaml')) else None
     return {k: v for k, v in d.items() if v}
 
 
@@ -103,7 +104,7 @@ def units(doc, data):
                 if has(t, 'where'): add(f"traps/{t['id']}/where")
         if doc == '_cheats':
             for s in data['sheets']: add(f"sheets/{s['id']}/title"); add(f"sheets/{s['id']}/body", 'md')
-        if doc in ('_sql', '_sqlbc'):
+        if doc in ('_sql', '_sqlbc', '_sqlbl'):
             for g in data['groups']:
                 for k in ('title', 'concept'):
                     if has(g, k): add(f"groups/{g['id']}/{k}")

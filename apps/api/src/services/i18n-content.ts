@@ -39,6 +39,7 @@ function source(doc: string): unknown {
     case '_cheats': return read(content('practice', 'cheatsheets.yaml'));
     case '_sql': return read(content('practice', 'sql.yaml'));
     case '_sqlbc': return read(content('practice', 'sql-bootcamp.yaml'));
+    case '_sqlbl': return read(content('practice', 'sql-bootcamp-labs.yaml'));
     default: {
       const f = fs.readdirSync(content('modules')).find((x) => x === `${doc}.yaml` || (/^sb\d+$/.test(doc) && x.startsWith(`${doc}-`)));
       return f ? read(content('modules', f)) : null;

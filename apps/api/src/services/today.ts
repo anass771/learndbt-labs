@@ -21,7 +21,8 @@ export function todayView(db: Db, uid: number, session: { started_at: string; we
   const mission = missionOfTheDay(db, uid, states, minutesToday, lang);
 
   // The book's four conditions to book the exam (Chapter 0).
-  const quizzes = states.filter((s) => s.quiz);
+  // dbt chapters only: the SQL Bootcamp quizzes (modules sb…) prepare the course, not the dbt exam.
+  const quizzes = states.filter((s) => s.quiz && !/^sb/.test(s.id));
   const quiz80 = quizzes.filter((s) => (s.quiz?.best ?? 0) >= 80).length;
   const capstone = db.get(
     `SELECT l.data, s.step_state FROM labs l LEFT JOIN lab_sessions s ON s.lab_id = l.id AND s.user_id = ? WHERE l.is_capstone = 1 LIMIT 1`, uid);

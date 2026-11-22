@@ -1,0 +1,178 @@
+module: sb11
+quiz:
+  questions:
+    - id: sb11-q01
+      type: single
+      prompt:
+        fr: "La table `customers` contient 5 lignes. Combien de lignes renvoie cette requête ?\n\n```sql\nSELECT LOWER(first_name) AS low_name\nFROM customers\n```"
+        en: "The `customers` table has 5 rows. How many rows does this query return?\n\n```sql\nSELECT LOWER(first_name) AS low_name\nFROM customers\n```"
+      options:
+        fr: ["1", "5", "0", "Cela dépend de la longueur des prénoms"]
+        en: ["1", "5", "0", "It depends on the length of the first names"]
+      answer: [1]
+      explanation:
+        fr: "`LOWER` est une fonction mono-ligne : elle est exécutée séparément pour chaque ligne et rend une valeur par ligne. Le nombre de lignes ne change pas : 5 lignes entrent, 5 lignes sortent. Une seule ligne, ce serait le comportement d'une fonction multi-lignes comme `SUM`."
+        en: "`LOWER` is a single-row function: it runs separately on each row and returns one value per row. The number of rows does not change: 5 rows go in, 5 rows come out. A single row would be the behavior of a multi-row function such as `SUM`."
+    - id: sb11-q02
+      type: single
+      prompt:
+        fr: "Combien de lignes renvoie cette requête sur la même table de 5 clients ?\n\n```sql\nSELECT SUM(score) AS total_score\nFROM customers\n```"
+        en: "How many rows does this query return on the same table of 5 customers?\n\n```sql\nSELECT SUM(score) AS total_score\nFROM customers\n```"
+      options:
+        fr: ["5", "1", "2500", "0, car il manque un GROUP BY"]
+        en: ["5", "1", "2500", "0, because a GROUP BY is missing"]
+      answer: [1]
+      explanation:
+        fr: "`SUM` est une fonction multi-lignes : elle résume un ensemble de lignes en une seule valeur. Sans `GROUP BY`, toute la table forme un seul ensemble, donc une seule ligne sort (avec la valeur 2500). Attention à ne pas confondre le nombre de lignes (1) et la valeur calculée (2500)."
+        en: "`SUM` is a multi-row function: it summarizes a set of rows into a single value. Without `GROUP BY`, the whole table is one set, so a single row comes out (with the value 2500). Do not confuse the number of rows (1) with the computed value (2500)."
+    - id: sb11-q03
+      type: matching
+      prompt:
+        fr: "Associe chaque fonction à sa famille."
+        en: "Match each function with its family."
+      options:
+        fr: ["`LOWER`", "`SUM`", "`ROUND`", "`COUNT`", "`LEFT`", "`AVG`"]
+        en: ["`LOWER`", "`SUM`", "`ROUND`", "`COUNT`", "`LEFT`", "`AVG`"]
+      right:
+        fr: ["mono-ligne", "multi-lignes"]
+        en: ["single-row", "multi-row"]
+      answer: [0, 1, 0, 1, 0, 1]
+      explanation:
+        fr: "`LOWER` et `LEFT` (chaînes) et `ROUND` (nombres) traitent une valeur à la fois : ce sont des fonctions mono-ligne. `SUM`, `COUNT` et `AVG` résument plusieurs lignes en une valeur : ce sont des fonctions d'agrégation, donc multi-lignes."
+        en: "`LOWER` and `LEFT` (strings) and `ROUND` (numbers) work on one value at a time: they are single-row functions. `SUM`, `COUNT` and `AVG` summarize several rows into one value: they are aggregate functions, so multi-row."
+    - id: sb11-q04
+      type: single
+      prompt:
+        fr: "Que renvoie cette expression ?\n\n```sql\nSELECT LOWER(LEFT('Maria', 2))\n```"
+        en: "What does this expression return?\n\n```sql\nSELECT LOWER(LEFT('Maria', 2))\n```"
+      options:
+        fr: ["`'Ma'`", "`'ma'`", "`'maria'`", "`'ia'`"]
+        en: ["`'Ma'`", "`'ma'`", "`'maria'`", "`'ia'`"]
+      answer: [1]
+      explanation:
+        fr: "La fonction la plus intérieure s'exécute en premier : `LEFT('Maria', 2)` donne `'Ma'`, puis `LOWER` passe ce résultat en minuscules : `'ma'`. `'Ma'` est seulement la valeur intermédiaire, et `'ia'` serait le résultat de `RIGHT`."
+        en: "The innermost function runs first: `LEFT('Maria', 2)` gives `'Ma'`, then `LOWER` turns this result into lowercase: `'ma'`. `'Ma'` is only the intermediate value, and `'ia'` would be the result of `RIGHT`."
+    - id: sb11-q05
+      type: ordering
+      prompt:
+        fr: "Dans l'expression `LENGTH(UPPER(LEFT('Maria', 3)))`, remets les fonctions dans l'ordre où SQL les exécute."
+        en: "In the expression `LENGTH(UPPER(LEFT('Maria', 3)))`, put the functions in the order in which SQL runs them."
+      options:
+        fr: ["`LENGTH`", "`LEFT`", "`UPPER`"]
+        en: ["`LENGTH`", "`LEFT`", "`UPPER`"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "On lit une expression imbriquée du centre vers les bords : `LEFT` d'abord (`'Mar'`), puis `UPPER` (`'MAR'`), et enfin `LENGTH`, la plus extérieure, qui renvoie 3. L'ordre d'exécution est l'inverse de l'ordre d'écriture."
+        en: "You read a nested expression from the center outwards: `LEFT` first (`'Mar'`), then `UPPER` (`'MAR'`), and finally `LENGTH`, the outermost one, which returns 3. The order of execution is the reverse of the order of writing."
+    - id: sb11-q06
+      type: multiple
+      prompt:
+        fr: "Lesquelles de ces affirmations sur les fonctions sont vraies ?"
+        en: "Which of these statements about functions are true?"
+      options:
+        fr: ["Une fonction reçoit une ou plusieurs valeurs d'entrée et renvoie une valeur de sortie.", "Une fonction mono-ligne réduit le nombre de lignes du résultat.", "La sortie d'une fonction peut servir d'entrée à une autre fonction.", "Il faut connaître le code interne d'une fonction pour l'utiliser.", "`SUM` appliquée à 30, 10, 20 et 40 renvoie une seule valeur, 100."]
+        en: ["A function takes one or more input values and returns an output value.", "A single-row function reduces the number of rows in the result.", "The output of a function can be used as the input of another function.", "You need to know a function's internal code to use it.", "`SUM` applied to 30, 10, 20 and 40 returns a single value, 100."]
+      answer: [0, 2, 4]
+      explanation:
+        fr: "Une fonction est un bloc de code intégré : on connaît son nom, ce qu'elle attend et ce qu'elle rend, sans savoir comment elle est programmée. Imbriquer, c'est justement utiliser la sortie de l'une comme entrée de l'autre. `SUM` résume quatre lignes en une valeur (100). En revanche, une fonction mono-ligne ne change pas le nombre de lignes : c'est le propre des fonctions multi-lignes de le réduire."
+        en: "A function is a built-in block of code: you know its name, what it expects and what it returns, without knowing how it is programmed. Nesting means precisely using the output of one as the input of another. `SUM` summarizes four rows into one value (100). However, a single-row function does not change the number of rows: reducing it is what multi-row functions do."
+    - id: sb11-q07
+      type: fill
+      prompt:
+        fr: "L'expression `LENGTH(UPPER('sql'))` renvoie \\_\\_\\_."
+        en: "The expression `LENGTH(UPPER('sql'))` returns \\_\\_\\_."
+      blanks: [["3"]]
+      explanation:
+        fr: "`UPPER('sql')` donne `'SQL'`, puis `LENGTH` compte ses caractères : 3. Changer la casse ne change pas le nombre de caractères."
+        en: "`UPPER('sql')` gives `'SQL'`, then `LENGTH` counts its characters: 3. Changing the case does not change the number of characters."
+    - id: sb11-q08
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête échoue-t-elle ?\n\n```sql\nSELECT LENGTH(LOWER(LEFT(first_name, 2))\nFROM customers\n```"
+        en: "Why does this query fail?\n\n```sql\nSELECT LENGTH(LOWER(LEFT(first_name, 2))\nFROM customers\n```"
+      options:
+        fr: ["On ne peut pas imbriquer plus de deux fonctions.", "Il manque une parenthèse fermante.", "`LEFT` doit être écrite à l'extérieur de `LOWER`.", "`LENGTH` ne peut pas recevoir le résultat d'une autre fonction."]
+        en: ["You cannot nest more than two functions.", "A closing parenthesis is missing.", "`LEFT` must be written outside `LOWER`.", "`LENGTH` cannot take the result of another function."]
+      answer: [1]
+      explanation:
+        fr: "On compte trois parenthèses ouvrantes et seulement deux fermantes : il en manque une à la fin (`…, 2)))`). On peut imbriquer autant de fonctions qu'on veut, dans l'ordre qu'on veut, tant que les parenthèses sont équilibrées."
+        en: "There are three opening parentheses and only two closing ones: one is missing at the end (`…, 2)))`). You can nest as many functions as you want, in any order, as long as the parentheses are balanced."
+    - id: sb11-q09
+      type: single
+      prompt:
+        fr: "Une équipe veut d'abord nettoyer les prénoms (espaces, casse), puis calculer le score moyen par pays. Quelles familles de fonctions utilise-t-elle, et dans quel ordre ?"
+        en: "A team first wants to clean the first names (spaces, case), then compute the average score per country. Which families of functions does it use, and in which order?"
+      options:
+        fr: ["Multi-lignes pour nettoyer, puis mono-ligne pour analyser", "Mono-ligne pour préparer, puis multi-lignes pour agréger", "Uniquement des fonctions multi-lignes", "Uniquement des fonctions de fenêtre"]
+        en: ["Multi-row to clean, then single-row to analyze", "Single-row to prepare, then multi-row to aggregate", "Only multi-row functions", "Only window functions"]
+      answer: [1]
+      explanation:
+        fr: "Les fonctions mono-ligne (chaînes, nombres, dates, NULL) préparent les données : `TRIM`, `LOWER`… Les fonctions multi-lignes analysent ensuite les données préparées : `AVG` par pays. Le premier groupe alimente le second, pas l'inverse."
+        en: "Single-row functions (strings, numbers, dates, NULL) prepare the data: `TRIM`, `LOWER`… Multi-row functions then analyze the prepared data: `AVG` per country. The first group feeds the second, not the other way round."
+labs:
+  groups:
+    - id: sb11-s02-lab
+      lesson: sb11-s02
+      title: {fr: "Mono-ligne ou multi-lignes", en: "Single-row or multi-row"}
+      concept:
+        fr: "Une fonction mono-ligne rend une valeur par ligne et ne change pas le nombre de lignes ; une fonction multi-lignes résume un ensemble de lignes en une seule valeur."
+        en: "A single-row function returns one value per row and does not change the number of rows; a multi-row function summarizes a set of rows into a single value."
+      syntax: "SELECT LOWER(colonne) FROM table   -- une valeur par ligne\nSELECT SUM(colonne) FROM table     -- une seule valeur"
+    - id: sb11-s03-lab
+      lesson: sb11-s03
+      title: {fr: "Imbriquer des fonctions", en: "Nesting functions"}
+      concept:
+        fr: "On place un appel de fonction à l'intérieur d'un autre : la fonction la plus intérieure s'exécute en premier et sa sortie devient l'entrée de la suivante."
+        en: "You place a function call inside another one: the innermost function runs first and its output becomes the input of the next one."
+      syntax: "SELECT FONCTION2(FONCTION1(colonne)) AS resultat\nFROM table"
+  exercises:
+    - id: sb11-s02-x1
+      group: sb11-s02-lab
+      title: {fr: "Le pays en minuscules", en: "The country in lowercase"}
+      prompt:
+        fr: "Affiche, pour chaque client, son prénom et son pays écrit en minuscules (une ligne par client)."
+        en: "Display, for each customer, their first name and their country written in lowercase (one row per customer)."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name, LOWER(country) AS low_country\nFROM customers"
+      ordered: false
+      names: false
+    - id: sb11-s02-x2
+      group: sb11-s02-lab
+      title: {fr: "Le score total", en: "The total score"}
+      prompt:
+        fr: "Calcule la somme des scores de tous les clients : le résultat ne doit contenir qu'une seule ligne et une seule colonne."
+        en: "Compute the sum of the scores of all customers: the result must contain a single row and a single column."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT SUM(score) AS total_score\nFROM customers"
+      ordered: false
+      names: false
+    - id: sb11-s03-x1
+      group: sb11-s03-lab
+      title: {fr: "Trois lettres en majuscules", en: "Three letters in uppercase"}
+      prompt:
+        fr: "Affiche le prénom de chaque client et, à côté, ses trois premiers caractères écrits en majuscules (par exemple `MAR` pour Maria)."
+        en: "Display the first name of each customer and, next to it, its first three characters written in uppercase (for example `MAR` for Maria)."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name, UPPER(LEFT(first_name, 3)) AS code\nFROM customers"
+      ordered: false
+      names: false
+    - id: sb11-s03-x2
+      group: sb11-s03-lab
+      title: {fr: "Un code pays-prénom", en: "A country-name code"}
+      prompt:
+        fr: "Construis pour chaque client une seule colonne de la forme `GE-Maria` : les deux premiers caractères du pays en majuscules, un tiret, puis le prénom."
+        en: "Build for each customer a single column of the form `GE-Maria`: the first two characters of the country in uppercase, a hyphen, then the first name."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT CONCAT(UPPER(LEFT(country, 2)), '-', first_name) AS customer_code\nFROM customers"
+      ordered: false
+      names: false
+    - id: sb11-s03-x3
+      group: sb11-s03-lab
+      title: {fr: "Le prénom le plus long", en: "The longest first name"}
+      prompt:
+        fr: "Combien de caractères compte le prénom le plus long ? Imbrique une fonction mono-ligne dans une fonction multi-lignes : le résultat est une seule valeur."
+        en: "How many characters does the longest first name have? Nest a single-row function inside a multi-row function: the result is a single value."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT MAX(LENGTH(first_name)) AS max_length\nFROM customers"
+      ordered: false
+      names: false

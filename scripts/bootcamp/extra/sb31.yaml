@@ -1,0 +1,327 @@
+module: sb31
+quiz:
+  questions:
+    - id: sb31-q01
+      type: single
+      prompt:
+        fr: "Dans SSMS, tu affiches le plan graphique d'une requête qui lit une table. Dans quel sens le lis-tu, et où se trouve l'opérateur qui lit la table ?"
+        en: "In SSMS, you display the graphical plan of a query that reads a table. In which direction do you read it, and where is the operator that reads the table?"
+      options:
+        fr:
+          - "De gauche à droite ; la lecture de la table est tout à gauche, le `SELECT` tout à droite"
+          - "De droite à gauche ; la lecture de la table est tout à droite, le `SELECT` tout à gauche"
+          - "De bas en haut ; la lecture de la table est en bas, le `SELECT` en haut"
+          - "Dans n'importe quel sens : seuls les pourcentages de coût comptent"
+        en:
+          - "Left to right; reading the table is on the far left, the `SELECT` on the far right"
+          - "Right to left; reading the table is on the far right, the `SELECT` on the far left"
+          - "Bottom to top; reading the table is at the bottom, the `SELECT` at the top"
+          - "In any direction: only the cost percentages matter"
+      answer: [1]
+      explanation:
+        fr: "Un plan se lit de droite à gauche (et de haut en bas quand il y a plusieurs branches) : l'opérateur le plus à droite, en général un scan ou un seek, est la première chose que fait le moteur, et le `SELECT` final est tout à gauche. Le sens « naturel » de lecture, de gauche à droite, est justement le piège : on commencerait par la fin."
+        en: "A plan is read from right to left (and top to bottom when there are several branches): the rightmost operator, usually a scan or a seek, is the first thing the engine does, and the final `SELECT` is on the far left. The \"natural\" reading direction, left to right, is precisely the trap: you would start at the end."
+    - id: sb31-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque bouton de SSMS au moment où le plan est obtenu."
+        en: "Match each SSMS button with the moment the plan is obtained."
+      options:
+        fr: ["Display Estimated Execution Plan", "Include Actual Execution Plan", "Include Live Query Statistics"]
+        en: ["Display Estimated Execution Plan", "Include Actual Execution Plan", "Include Live Query Statistics"]
+      right:
+        fr: ["Avant l'exécution, sans lancer la requête", "Après l'exécution, avec les nombres de lignes réels", "Pendant l'exécution, avec les lignes qui circulent en direct"]
+        en: ["Before execution, without running the query", "After execution, with the actual row counts", "During execution, with the rows flowing live"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Le plan estimé est une prévision calculée sans exécuter la requête ; le plan réel est celui effectivement utilisé, il apparaît dans un onglet *Execution plan* après l'exécution ; les statistiques en direct animent le plan pendant l'exécution. Un fort écart entre estimé et réel (par exemple sur le nombre de lignes) signale souvent des statistiques périmées."
+        en: "The estimated plan is a forecast computed without running the query; the actual plan is the one really used, shown in an *Execution plan* tab after execution; live statistics animate the plan during execution. A large gap between estimated and actual (for example in the number of rows) often signals stale statistics."
+    - id: sb31-q03
+      type: single
+      prompt:
+        fr: "`FactResellerSales` a un index clustered, `FactResellerSales_HP` est un heap avec les mêmes données. Pourquoi ces deux requêtes coûtent-elles à peu près la même chose ?\n\n```sql\nSELECT * FROM FactResellerSales;\nSELECT * FROM FactResellerSales_HP;\n```"
+        en: "`FactResellerSales` has a clustered index, `FactResellerSales_HP` is a heap with the same data. Why do these two queries cost about the same?\n\n```sql\nSELECT * FROM FactResellerSales;\nSELECT * FROM FactResellerSales_HP;\n```"
+      options:
+        fr:
+          - "Parce que SQL Server ignore les index clustered pour les `SELECT *`"
+          - "Parce que la requête demande toutes les lignes : le moteur doit tout lire dans les deux cas (Table Scan ou Clustered Index Scan complet)"
+          - "Parce que le plan du heap est mis en cache et réutilisé pour la table indexée"
+          - "Parce que l'index clustered n'a pas encore de statistiques"
+        en:
+          - "Because SQL Server ignores clustered indexes for `SELECT *`"
+          - "Because the query asks for every row: the engine must read everything in both cases (Table Scan or full Clustered Index Scan)"
+          - "Because the plan of the heap is cached and reused for the indexed table"
+          - "Because the clustered index has no statistics yet"
+      answer: [1]
+      explanation:
+        fr: "Sans filtre ni tri, il faut tout lire, quelle que soit l'organisation de la table : le heap donne un Table Scan, la table indexée un Clustered Index Scan qui lit aussi toutes les lignes, avec des coûts CPU et I/O presque identiques. L'index n'est pas ignoré (il apparaît bien dans le plan), il n'a simplement rien à apporter ici."
+        en: "With no filter and no sort, everything must be read, whatever the organization of the table: the heap gives a Table Scan, the indexed table a Clustered Index Scan that also reads every row, with almost identical CPU and I/O costs. The index is not ignored (it does appear in the plan), it simply has nothing to offer here."
+    - id: sb31-q04
+      type: single
+      prompt:
+        fr: "On ajoute `ORDER BY SalesOrderNumber` (la clé de l'index clustered) aux deux requêtes précédentes. Quel opérateur apparaît dans le plan du heap, mais pas dans celui de la table indexée ?"
+        en: "You add `ORDER BY SalesOrderNumber` (the key of the clustered index) to the two previous queries. Which operator appears in the plan of the heap, but not in the plan of the indexed table?"
+      options:
+        fr: ["Key Lookup", "Index Seek", "Sort", "Hash Match"]
+        en: ["Key Lookup", "Index Seek", "Sort", "Hash Match"]
+      answer: [2]
+      explanation:
+        fr: "Sur le heap, les lignes sont en vrac : il faut un opérateur Sort, coûteux, après le Table Scan. Dans un index clustered, les lignes sont déjà rangées dans l'ordre de la clé, le moteur les lit dans l'ordre et le Sort disparaît : un `ORDER BY` sur la clé est « gratuit ». Il n'y a pas d'Index Seek, car aucun filtre ne permet de cibler des lignes."
+        en: "On the heap, the rows are unordered: an expensive Sort operator is needed after the Table Scan. In a clustered index, the rows are already stored in key order, the engine reads them in order and the Sort disappears: an `ORDER BY` on the key is \"free\". There is no Index Seek, because no filter lets the engine target rows."
+    - id: sb31-q05
+      type: ordering
+      prompt:
+        fr: "Classe ces trois façons de lire une table, de la plus lente à la plus efficace."
+        en: "Rank these three ways of reading a table, from the slowest to the most efficient."
+      options:
+        fr: ["Index Seek", "Table Scan", "Index Scan"]
+        en: ["Index Seek", "Table Scan", "Index Scan"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "Le Table Scan lit toutes les lignes d'un heap ; l'Index Scan parcourt un index, en entier ou sur une plage ; l'Index Seek descend directement dans le B-tree jusqu'aux lignes voulues. Un Index Scan n'est pas forcément meilleur qu'un Table Scan sur toute la table : seules les propriétés (*Number of Rows Read*) disent combien de lignes ont été lues."
+        en: "The Table Scan reads every row of a heap; the Index Scan goes through an index, entirely or over a range; the Index Seek goes straight down the B-tree to the wanted rows. An Index Scan over the whole table is not necessarily better than a Table Scan: only the properties (*Number of Rows Read*) tell how many rows were read."
+    - id: sb31-q06
+      type: single
+      prompt:
+        fr: "Après `CREATE NONCLUSTERED INDEX idx_FactReseller_CTA ON FactResellerSales (CarrierTrackingNumber);`, le plan de cette requête montre un Index Seek, un Key Lookup et un Nested Loops. Quelle réécriture fait disparaître le Key Lookup ?\n\n```sql\nSELECT *\nFROM FactResellerSales\nWHERE CarrierTrackingNumber = '4911-403C-98';\n```"
+        en: "After `CREATE NONCLUSTERED INDEX idx_FactReseller_CTA ON FactResellerSales (CarrierTrackingNumber);`, the plan of this query shows an Index Seek, a Key Lookup and a Nested Loops. Which rewrite makes the Key Lookup disappear?\n\n```sql\nSELECT *\nFROM FactResellerSales\nWHERE CarrierTrackingNumber = '4911-403C-98';\n```"
+      options:
+        fr:
+          - "Ajouter `ORDER BY SalesOrderNumber`"
+          - "Remplacer `SELECT *` par `SELECT CarrierTrackingNumber`"
+          - "Ajouter `OPTION (HASH JOIN)`"
+          - "Remplacer `=` par `LIKE '4911%'`"
+        en:
+          - "Add `ORDER BY SalesOrderNumber`"
+          - "Replace `SELECT *` with `SELECT CarrierTrackingNumber`"
+          - "Add `OPTION (HASH JOIN)`"
+          - "Replace `=` with `LIKE '4911%'`"
+      answer: [1]
+      explanation:
+        fr: "L'index non-clustered ne contient que `CarrierTrackingNumber` (et un pointeur) : avec `SELECT *`, le Key Lookup va chercher les autres colonnes dans l'index clustered pour chaque ligne trouvée. Si la requête ne demande que la colonne indexée, l'index la couvre entièrement et le plan se réduit à Index Seek + SELECT. Un hint de jointure ne change rien : le Nested Loops ne fait que réunir le seek et le lookup."
+        en: "The non-clustered index contains only `CarrierTrackingNumber` (and a pointer): with `SELECT *`, the Key Lookup fetches the other columns from the clustered index for each row found. If the query asks only for the indexed column, the index fully covers it and the plan shrinks to Index Seek + SELECT. A join hint changes nothing: the Nested Loops only combines the seek and the lookup."
+    - id: sb31-q07
+      type: matching
+      prompt:
+        fr: "Associe chaque jointure physique à la situation à laquelle elle est adaptée."
+        en: "Match each physical join with the situation it suits."
+      options:
+        fr: ["Nested Loops", "Merge Join", "Hash Join / Hash Match"]
+        en: ["Nested Loops", "Merge Join", "Hash Join / Hash Match"]
+      right:
+        fr: ["Petits volumes, ou une petite entrée face à un index", "Deux entrées déjà triées sur la clé de jointure", "Gros volumes non triés"]
+        en: ["Small volumes, or a small input facing an index", "Two inputs already sorted on the join key", "Large unsorted volumes"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Nested Loops cherche, pour chaque ligne d'une entrée, les correspondances dans l'autre : parfait pour quelques lignes. Merge Join parcourt en parallèle deux listes déjà triées, comme dans la requête analytique où la dimension sort triée de son index clustered. Hash Match construit une table de hachage sur une entrée puis la sonde avec l'autre : adapté aux gros volumes non triés. Ces jointures décrivent *comment* rapprocher les lignes, pas *quelles* lignes garder (INNER, LEFT…)."
+        en: "Nested Loops looks, for each row of one input, for the matches in the other: perfect for a few rows. Merge Join walks through two already sorted lists in parallel, as in the analytical query where the dimension comes out of its clustered index already sorted. Hash Match builds a hash table on one input and probes it with the other: suited to large unsorted volumes. These joins describe *how* rows are matched, not *which* rows are kept (INNER, LEFT…)."
+    - id: sb31-q08
+      type: single
+      prompt:
+        fr: "Pour la même requête filtrée, le plan du heap contient deux opérateurs (Table Scan, SELECT) et celui de la table indexée quatre (Index Seek, Key Lookup, Nested Loops, SELECT). Que peux-tu en conclure ?"
+        en: "For the same filtered query, the plan of the heap has two operators (Table Scan, SELECT) and the plan of the indexed table four (Index Seek, Key Lookup, Nested Loops, SELECT). What can you conclude?"
+      options:
+        fr:
+          - "Le plan du heap est plus rapide, puisqu'il a moins d'étapes"
+          - "Rien sur le nombre de boîtes : il faut comparer les coûts et les lignes lues, et ici la version indexée lit 12 lignes au lieu d'environ 60 000"
+          - "Les deux plans coûtent la même chose, car ils renvoient les mêmes 12 lignes"
+          - "Le Key Lookup prouve que l'index n'est pas utilisé"
+        en:
+          - "The heap plan is faster, since it has fewer steps"
+          - "Nothing from the number of boxes: you must compare costs and rows read, and here the indexed version reads 12 rows instead of about 60,000"
+          - "Both plans cost the same, since they return the same 12 rows"
+          - "The Key Lookup proves that the index is not used"
+      answer: [1]
+      explanation:
+        fr: "Un plan court n'est pas forcément un plan rapide. Le Table Scan lit toute la table pour garder 12 lignes ; l'Index Seek en lit 12, et le Key Lookup ne porte que sur ces 12 lignes. En additionnant les coûts, la version indexée est de loin la moins chère. Le Key Lookup montre au contraire que l'index est utilisé : il complète les colonnes absentes de l'index."
+        en: "A short plan is not necessarily a fast plan. The Table Scan reads the whole table to keep 12 rows; the Index Seek reads 12, and the Key Lookup only works on those 12 rows. Adding up the costs, the indexed version is by far the cheapest. The Key Lookup shows, on the contrary, that the index is used: it fills in the columns missing from the index."
+    - id: sb31-q09
+      type: fill
+      prompt:
+        fr: "Complète pour forcer une jointure par hachage sur toute la requête (hint de requête) :\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n\\_\\_\\_ (HASH JOIN);\n```"
+        en: "Fill in to force a hash join on the whole query (query hint):\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n\\_\\_\\_ (HASH JOIN);\n```"
+      blanks: [["OPTION", "option"]]
+      explanation:
+        fr: "Un hint de requête se place à la toute fin, dans une clause `OPTION (…)` : `OPTION (HASH JOIN)`, `OPTION (MERGE JOIN)` ou `OPTION (LOOP JOIN)`. Le résultat ne change pas, seule la technique de jointure change. `WITH (…)`, lui, s'écrit après le nom d'une table : c'est un hint de table."
+        en: "A query hint goes at the very end, in an `OPTION (…)` clause: `OPTION (HASH JOIN)`, `OPTION (MERGE JOIN)` or `OPTION (LOOP JOIN)`. The result does not change, only the join technique does. `WITH (…)` is written after a table name: that is a table hint."
+    - id: sb31-q10
+      type: single
+      prompt:
+        fr: "Que se passe-t-il quand on lance cette requête ?\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c WITH (FORCESEEK)\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nOPTION (HASH JOIN);\n```"
+        en: "What happens when you run this query?\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c WITH (FORCESEEK)\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nOPTION (HASH JOIN);\n```"
+      options:
+        fr:
+          - "SQL Server applique le hint qu'il juge le plus utile et ignore l'autre"
+          - "La requête s'exécute avec un Hash Match et un Index Seek sur `Customers`"
+          - "La requête échoue : SQL Server ne peut pas produire de plan qui respecte les deux contraintes"
+          - "La requête s'exécute, mais renvoie moins de lignes"
+        en:
+          - "SQL Server applies the hint it finds most useful and ignores the other"
+          - "The query runs with a Hash Match and an Index Seek on `Customers`"
+          - "The query fails: SQL Server cannot produce a plan that respects both constraints"
+          - "The query runs, but returns fewer rows"
+      answer: [2]
+      explanation:
+        fr: "Les hints sont des ordres, pas des suggestions. Une jointure par hachage lit son entrée en bloc, alors qu'un seek suppose d'aller chercher les lignes une par une à partir des valeurs de l'autre table (ce que permettent les boucles imbriquées) : la combinaison est impossible et la requête échoue. Une fois le `OPTION (HASH JOIN)` retiré, elle passe avec un Nested Loops et un Index Seek sur `Customers`."
+        en: "Hints are orders, not suggestions. A hash join reads its input in bulk, whereas a seek means fetching rows one by one from the values of the other table (which nested loops allow): the combination is impossible and the query fails. Once `OPTION (HASH JOIN)` is removed, it runs with a Nested Loops and an Index Seek on `Customers`."
+    - id: sb31-q11
+      type: multiple
+      prompt:
+        fr: "Pourquoi la sur-indexation dégrade-t-elle les performances ? (plusieurs réponses)"
+        en: "Why does over-indexing hurt performance? (several answers)"
+      options:
+        fr:
+          - "Chaque `INSERT`, `UPDATE` ou `DELETE` doit mettre à jour tous les index de la table"
+          - "Les requêtes `SELECT` peuvent renvoyer des résultats faux"
+          - "L'optimiseur met plus de temps à construire le plan et risque de choisir un mauvais index"
+          - "SQL Server refuse de créer plus de deux index par table"
+        en:
+          - "Every `INSERT`, `UPDATE` or `DELETE` must update all the indexes of the table"
+          - "`SELECT` queries may return wrong results"
+          - "The optimizer takes longer to build the plan and risks choosing a bad index"
+          - "SQL Server refuses to create more than two indexes per table"
+      answer: [0, 2]
+      explanation:
+        fr: "Les deux raisons de la règle d'or « éviter la sur-indexation » : les écritures ralentissent, car tous les index doivent être maintenus, et l'éventail des plans possibles s'élargit, ce qui allonge la planification et augmente le risque d'un mauvais choix. Un index ne rend jamais un résultat faux : il change la façon de lire, pas ce qui est lu."
+        en: "The two reasons behind the golden rule \"avoid over-indexing\": writes slow down, since every index must be maintained, and the range of possible plans widens, which lengthens planning and raises the risk of a bad choice. An index never makes a result wrong: it changes how data is read, not what is read."
+    - id: sb31-q12
+      type: single
+      prompt:
+        fr: "Ton projet est un data warehouse (OLAP) : de très grosses tables de faits en schéma en étoile, agrégées sans cesse par des rapports. Quelle stratégie initiale d'indexation correspond à la phase 1 du formateur ?"
+        en: "Your project is a data warehouse (OLAP): very large fact tables in a star schema, constantly aggregated by reports. Which initial indexing strategy matches the instructor's phase 1?"
+      options:
+        fr:
+          - "Optimiser l'écriture : ne créer aucun index en dehors des clés primaires"
+          - "Optimiser la lecture : passer en columnstore les grandes tables de faits fréquemment utilisées"
+          - "Créer un index non-clustered sur chaque colonne de chaque table"
+          - "Forcer `OPTION (LOOP JOIN)` dans tous les rapports"
+        en:
+          - "Optimize writing: create no index apart from the primary keys"
+          - "Optimize reading: switch the large, frequently used fact tables to columnstore"
+          - "Create a non-clustered index on every column of every table"
+          - "Force `OPTION (LOOP JOIN)` in every report"
+      answer: [1]
+      explanation:
+        fr: "Dans un système OLAP, le point faible est le plus souvent la lecture : les rapports agrègent de gros volumes. L'index idéal est le columnstore, d'où la règle « toutes les grandes tables de faits fréquemment utilisées passent en columnstore ». Optimiser l'écriture avec un index clustered sur la clé primaire et peu d'autres index, c'est la stratégie typique d'un système OLTP."
+        en: "In an OLAP system, the weak point is most often reading: reports aggregate large volumes. The ideal index is the columnstore, hence the rule \"all large, frequently used fact tables switch to columnstore\". Optimizing writes with a clustered index on the primary key and few other indexes is the typical strategy of an OLTP system."
+labs:
+  groups:
+    - id: sb31-s02-lab
+      lesson: sb31-s02
+      title: {fr: "Une copie en heap", en: "A heap copy"}
+      concept:
+        fr: "Pour comparer deux plans, on crée une copie d'une table, mêmes colonnes et mêmes lignes, mais sans clé primaire ni index. Dans SQL Server, c'est `SELECT … INTO` ; dans DuckDB, `CREATE TABLE … AS SELECT`."
+        en: "To compare two plans, you create a copy of a table, same columns and same rows, but with no primary key and no index. In SQL Server it is `SELECT … INTO`; in DuckDB, `CREATE TABLE … AS SELECT`."
+      syntax: "CREATE TABLE copie AS\nSELECT *\nFROM table_source;"
+    - id: sb31-s06-lab
+      lesson: sb31-s06
+      title: {fr: "Index non-clustered et requête couvrante", en: "Non-clustered index and covering query"}
+      concept:
+        fr: "Un index sur la colonne filtrée permet un Index Seek. Si la requête ne demande que des colonnes présentes dans l'index, il la couvre et le Key Lookup disparaît."
+        en: "An index on the filtered column allows an Index Seek. If the query asks only for columns present in the index, the index covers it and the Key Lookup disappears."
+      syntax: "CREATE INDEX nom_index ON table (colonne);\nSELECT colonne\nFROM table\nWHERE colonne = valeur;"
+    - id: sb31-s07-lab
+      lesson: sb31-s07
+      title: {fr: "Une requête analytique", en: "An analytical query"}
+      concept:
+        fr: "La requête typique de reporting joint la table de faits à une dimension et agrège : c'est elle que l'on cherche à accélérer, par exemple avec un columnstore."
+        en: "The typical reporting query joins the fact table to a dimension and aggregates: it is the one you try to speed up, for example with a columnstore."
+    - id: sb31-s09-lab
+      lesson: sb31-s09
+      title: {fr: "Les hints ne changent pas le résultat", en: "Hints do not change the result"}
+      concept:
+        fr: "Un hint (`OPTION (HASH JOIN)`, `WITH (FORCESEEK)`, `WITH (INDEX(…))`) impose la façon d'exécuter la requête, jamais son résultat. DuckDB n'a pas de hints : tu écris la requête sans eux, et le résultat est celui qu'obtiendrait la version avec hint."
+        en: "A hint (`OPTION (HASH JOIN)`, `WITH (FORCESEEK)`, `WITH (INDEX(…))`) dictates how the query is executed, never its result. DuckDB has no hints: you write the query without them, and the result is the one the hinted version would get."
+    - id: sb31-s14-lab
+      lesson: sb31-s14
+      title: {fr: "Fragmentation : réorganiser ou reconstruire", en: "Fragmentation: reorganize or rebuild"}
+      concept:
+        fr: "De 0 à 10 % de fragmentation, rien à faire ; de 10 à 30 %, `REORGANIZE` ; au-delà de 30 %, `REBUILD`."
+        en: "From 0 to 10% fragmentation, nothing to do; from 10 to 30%, `REORGANIZE`; above 30%, `REBUILD`."
+  exercises:
+    - id: sb31-s02-x1
+      group: sb31-s02-lab
+      title: {fr: "Créer le miroir de Sales.Orders", en: "Creating the mirror of Sales.Orders"}
+      prompt:
+        fr: "Crée une copie sans index de `Sales.Orders`, nommée `Sales.Orders_HP` (toutes les colonnes, toutes les lignes). Affiche ensuite `OrderID`, `OrderStatus` et `Sales` de cette copie, triés par `OrderID`."
+        en: "Create a copy of `Sales.Orders` with no index, named `Sales.Orders_HP` (all columns, all rows). Then show `OrderID`, `OrderStatus` and `Sales` of this copy, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders`. Dans DuckDB : `CREATE TABLE … AS SELECT`."
+        en: "Tables: `Sales.Orders`. In DuckDB: `CREATE TABLE … AS SELECT`."
+      solution: "CREATE TABLE Sales.Orders_HP AS\nSELECT *\nFROM Sales.Orders;\nSELECT OrderID, OrderStatus, Sales\nFROM Sales.Orders_HP\nORDER BY OrderID"
+      check: "SELECT OrderID, OrderStatus, Sales FROM Sales.Orders_HP ORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sb31-s06-x1
+      group: sb31-s06-lab
+      title: {fr: "Indexer le statut de commande", en: "Indexing the order status"}
+      prompt:
+        fr: "Crée un index `idx_Orders_OrderStatus` sur la colonne `OrderStatus` de `Sales.Orders`, puis affiche `OrderID`, `OrderStatus` et `Sales` des commandes au statut `'Shipped'`, triées par `OrderID`."
+        en: "Create an index `idx_Orders_OrderStatus` on the `OrderStatus` column of `Sales.Orders`, then show `OrderID`, `OrderStatus` and `Sales` of the orders with status `'Shipped'`, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders`."
+        en: "Tables: `Sales.Orders`."
+      solution: "CREATE INDEX idx_Orders_OrderStatus ON Sales.Orders (OrderStatus);\nSELECT OrderID, OrderStatus, Sales\nFROM Sales.Orders\nWHERE OrderStatus = 'Shipped'\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sb31-s06-x2
+      group: sb31-s06-lab
+      title: {fr: "Une requête couverte par l'index", en: "A query covered by the index"}
+      prompt:
+        fr: "Crée un index `idx_Orders_CustomerID` sur `Sales.Orders (CustomerID)`. Écris ensuite une requête que cet index couvre entièrement : elle ne renvoie que la colonne `CustomerID`, pour les commandes du client 2 (une ligne par commande)."
+        en: "Create an index `idx_Orders_CustomerID` on `Sales.Orders (CustomerID)`. Then write a query that this index fully covers: it returns only the `CustomerID` column, for the orders of customer 2 (one row per order)."
+      hint:
+        fr: "Tables : `Sales.Orders`."
+        en: "Tables: `Sales.Orders`."
+      solution: "CREATE INDEX idx_Orders_CustomerID ON Sales.Orders (CustomerID);\nSELECT CustomerID\nFROM Sales.Orders\nWHERE CustomerID = 2"
+      ordered: false
+      names: false
+    - id: sb31-s07-x1
+      group: sb31-s07-lab
+      title: {fr: "Total des ventes par produit", en: "Total sales per product"}
+      prompt:
+        fr: "Sur le modèle de la requête analytique du cours, joins `Sales.Orders` à `Sales.Products` et calcule le total des ventes par produit. Colonnes : `ProductName` (le nom du produit) et `TotalSales` (la somme de `Sales`), du total le plus élevé au plus faible."
+        en: "Following the analytical query of the lesson, join `Sales.Orders` to `Sales.Products` and compute the total sales per product. Columns: `ProductName` (the product name) and `TotalSales` (the sum of `Sales`), from the highest total to the lowest."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`."
+      solution: "SELECT p.Product AS ProductName,\n       SUM(o.Sales) AS TotalSales\nFROM Sales.Orders o\nJOIN Sales.Products p\n    ON p.ProductID = o.ProductID\nGROUP BY p.Product\nORDER BY TotalSales DESC"
+      ordered: true
+      names: true
+    - id: sb31-s07-x2
+      group: sb31-s07-lab
+      title: {fr: "Une petite table de faits en columnstore", en: "A small fact table in columnstore"}
+      prompt:
+        fr: "Dans SQL Server, on ferait de la copie une table columnstore ; DuckDB stocke déjà ses tables par colonnes. Crée la table `Sales.OrdersByCategory` qui contient, pour chaque catégorie de produit, `Category`, `OrderCount` (le nombre de commandes) et `TotalSales` (la somme des ventes), puis affiche-la triée par `Category`."
+        en: "In SQL Server, you would turn the copy into a columnstore table; DuckDB already stores its tables by column. Create the table `Sales.OrdersByCategory` that holds, for each product category, `Category`, `OrderCount` (the number of orders) and `TotalSales` (the sum of sales), then show it sorted by `Category`."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`."
+      solution: "CREATE TABLE Sales.OrdersByCategory AS\nSELECT p.Category,\n       COUNT(o.OrderID) AS OrderCount,\n       SUM(o.Sales) AS TotalSales\nFROM Sales.Orders o\nJOIN Sales.Products p\n    ON p.ProductID = o.ProductID\nGROUP BY p.Category;\nSELECT Category, OrderCount, TotalSales\nFROM Sales.OrdersByCategory\nORDER BY Category"
+      check: "SELECT Category, OrderCount, TotalSales FROM Sales.OrdersByCategory ORDER BY Category"
+      ordered: true
+      names: true
+    - id: sb31-s09-x1
+      group: sb31-s09-lab
+      title: {fr: "Le résultat d'une requête avec hint", en: "The result of a hinted query"}
+      prompt:
+        fr: "Dans SQL Server, la requête du cours joint `Sales.Customers` et `Sales.Orders` avec `OPTION (HASH JOIN)`. Écris-la sans le hint : `OrderID` et `FirstName` de chaque commande avec le prénom de son client, triées par `OrderID`."
+        en: "In SQL Server, the lesson query joins `Sales.Customers` and `Sales.Orders` with `OPTION (HASH JOIN)`. Write it without the hint: `OrderID` and `FirstName` of each order with the first name of its customer, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `Sales.Orders`."
+        en: "Tables: `Sales.Customers`, `Sales.Orders`."
+      solution: "SELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nORDER BY o.OrderID"
+      ordered: true
+      names: false
+    - id: sb31-s14-x1
+      group: sb31-s14-lab
+      title: {fr: "Quelle action pour chaque index ?", en: "Which action for each index?"}
+      prompt:
+        fr: "À partir des valeurs `(VALUES ('idx_a', 4), ('idx_b', 12), ('idx_c', 27), ('idx_d', 62)) AS t(index_name, fragmentation)`, affiche `index_name`, `fragmentation` et une colonne `action` qui vaut `'NONE'` jusqu'à 10 %, `'REORGANIZE'` entre 10 et 30 %, et `'REBUILD'` au-delà de 30 %. Trie par `index_name`."
+        en: "From the values `(VALUES ('idx_a', 4), ('idx_b', 12), ('idx_c', 27), ('idx_d', 62)) AS t(index_name, fragmentation)`, show `index_name`, `fragmentation` and an `action` column that is `'NONE'` up to 10%, `'REORGANIZE'` between 10 and 30%, and `'REBUILD'` above 30%. Sort by `index_name`."
+      hint:
+        fr: "Tables : aucune, les valeurs sont données (`VALUES`). Utilise `CASE WHEN`."
+        en: "Tables: none, the values are given (`VALUES`). Use `CASE WHEN`."
+      solution: "SELECT index_name,\n       fragmentation,\n       CASE\n           WHEN fragmentation > 30 THEN 'REBUILD'\n           WHEN fragmentation > 10 THEN 'REORGANIZE'\n           ELSE 'NONE'\n       END AS action\nFROM (VALUES ('idx_a', 4), ('idx_b', 12), ('idx_c', 27), ('idx_d', 62)) AS t(index_name, fragmentation)\nORDER BY index_name"
+      ordered: true
+      names: true

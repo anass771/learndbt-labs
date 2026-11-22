@@ -1,0 +1,353 @@
+module: sb26
+quiz:
+  questions:
+    - id: sb26-q01
+      type: single
+      prompt:
+        fr: "Quelle est la différence essentielle entre la méthode CREATE/INSERT et le CTAS ?"
+        en: "What is the key difference between the CREATE/INSERT method and CTAS?"
+      options:
+        fr:
+          - "CREATE/INSERT se fait en deux étapes à partir de rien ; le CTAS crée la table en une étape à partir du résultat d'une requête sur une table existante."
+          - "CREATE/INSERT crée une table temporaire ; le CTAS crée une table permanente."
+          - "Le CTAS ne stocke aucune donnée, il enregistre seulement la requête."
+          - "CREATE/INSERT déduit les types de colonnes du résultat ; le CTAS oblige à les déclarer."
+        en:
+          - "CREATE/INSERT works in two steps, from nothing; CTAS creates the table in one step from the result of a query on an existing table."
+          - "CREATE/INSERT creates a temporary table; CTAS creates a permanent table."
+          - "CTAS stores no data, it only saves the query."
+          - "CREATE/INSERT infers the column types from the result; CTAS forces you to declare them."
+      answer: [0]
+      explanation:
+        fr: "CREATE/INSERT définit d'abord la structure (table vide) puis la remplit ; le CTAS exécute une requête et la table prend la structure et le contenu de son résultat, ce qui suppose une table existante à interroger. Les deux produisent des tables permanentes, et c'est le CTAS (pas CREATE/INSERT) qui déduit les types du résultat."
+        en: "CREATE/INSERT first defines the structure (an empty table) and then fills it; CTAS runs a query and the table takes the structure and content of its result, which requires an existing table to query. Both produce permanent tables, and it is CTAS (not CREATE/INSERT) that infers the types from the result."
+    - id: sb26-q02
+      type: single
+      prompt:
+        fr: "Dans SQL Server, où place-t-on la clause `INTO` pour écrire un CTAS ?"
+        en: "In SQL Server, where do you put the `INTO` clause to write a CTAS?"
+      options:
+        fr:
+          - "Avant le `SELECT` : `INTO Nouvelle SELECT … FROM …`"
+          - "Entre la liste du `SELECT` et le `FROM` : `SELECT … INTO Nouvelle FROM …`"
+          - "Après le `WHERE` : `SELECT … FROM … WHERE … INTO Nouvelle`"
+          - "On écrit `CREATE TABLE Nouvelle AS (SELECT …)`, SQL Server n'a pas de `INTO`."
+        en:
+          - "Before the `SELECT`: `INTO NewTable SELECT … FROM …`"
+          - "Between the `SELECT` list and the `FROM`: `SELECT … INTO NewTable FROM …`"
+          - "After the `WHERE`: `SELECT … FROM … WHERE … INTO NewTable`"
+          - "You write `CREATE TABLE NewTable AS (SELECT …)`, SQL Server has no `INTO`."
+      answer: [1]
+      explanation:
+        fr: "SQL Server n'accepte pas `CREATE TABLE … AS` : on glisse `INTO NouvelleTable` juste après la liste des colonnes, avant le `FROM`. La forme `CREATE TABLE … AS (SELECT …)` est celle de MySQL, PostgreSQL et Oracle."
+        en: "SQL Server does not accept `CREATE TABLE … AS`: you slip `INTO NewTable` right after the column list, before the `FROM`. The `CREATE TABLE … AS (SELECT …)` form is the one of MySQL, PostgreSQL and Oracle."
+    - id: sb26-q03
+      type: matching
+      prompt:
+        fr: "Associe chaque caractéristique à l'objet qu'elle décrit."
+        en: "Match each characteristic with the object it describes."
+      options:
+        fr:
+          - "La requête est exécutée à chaque interrogation"
+          - "La requête est exécutée une seule fois, à la création"
+          - "Les données sont toujours à jour"
+          - "Il faut relancer la création pour rafraîchir les données"
+          - "Aucune donnée stockée sur disque"
+        en:
+          - "The query runs every time it is queried"
+          - "The query runs only once, at creation"
+          - "The data is always up to date"
+          - "You must rerun the creation to refresh the data"
+          - "No data stored on disk"
+      right:
+        fr: ["Vue", "Table CTAS"]
+        en: ["View", "CTAS table"]
+      answer: [0, 1, 0, 1, 0]
+      explanation:
+        fr: "La vue n'enregistre que le texte de la requête : elle la réexécute à chaque lecture, ne stocke rien et reste toujours fraîche. La table CTAS exécute la requête une fois, stocke le résultat sur disque (lecture rapide) mais reste figée jusqu'à ce qu'on la supprime et la recrée."
+        en: "The view only saves the text of the query: it reruns it at every read, stores nothing and stays always fresh. The CTAS table runs the query once, stores the result on disk (fast reads) but stays frozen until you drop and recreate it."
+    - id: sb26-q04
+      type: single
+      prompt:
+        fr: "Une vue `V` et une table CTAS `T` contiennent la même logique : `SELECT COUNT(*) AS Nb FROM Sales.Orders`. Toutes deux ont été créées hier, quand la table avait 10 commandes. Ce matin, 3 commandes ont été ajoutées. Que renvoient `SELECT Nb FROM V` et `SELECT Nb FROM T` ?"
+        en: "A view `V` and a CTAS table `T` hold the same logic: `SELECT COUNT(*) AS Nb FROM Sales.Orders`. Both were created yesterday, when the table had 10 orders. This morning, 3 orders were added. What do `SELECT Nb FROM V` and `SELECT Nb FROM T` return?"
+      options:
+        fr: ["V : 13, T : 13", "V : 13, T : 10", "V : 10, T : 13", "V : 10, T : 10"]
+        en: ["V: 13, T: 13", "V: 13, T: 10", "V: 10, T: 13", "V: 10, T: 10"]
+      answer: [1]
+      explanation:
+        fr: "La vue réexécute sa requête à chaque lecture et voit donc les 13 commandes. La table CTAS contient la « photo » prise à sa création (10) : elle ne sera à jour qu'après avoir été supprimée et recréée."
+        en: "The view reruns its query at every read and therefore sees the 13 orders. The CTAS table holds the \"photo\" taken at its creation (10): it will only be up to date after being dropped and recreated."
+    - id: sb26-q05
+      type: single
+      prompt:
+        fr: "On exécute deux fois de suite ce script dans SQL Server. Que se passe-t-il la deuxième fois ?\n\n```sql\nSELECT DATENAME(month, OrderDate) AS OrderMonth,\n       COUNT(OrderID) AS TotalOrders\nINTO Sales.MonthlyOrders\nFROM Sales.Orders\nGROUP BY DATENAME(month, OrderDate);\n```"
+        en: "You run this script twice in a row in SQL Server. What happens the second time?\n\n```sql\nSELECT DATENAME(month, OrderDate) AS OrderMonth,\n       COUNT(OrderID) AS TotalOrders\nINTO Sales.MonthlyOrders\nFROM Sales.Orders\nGROUP BY DATENAME(month, OrderDate);\n```"
+      options:
+        fr:
+          - "La table est remplacée par une version recalculée."
+          - "Les 3 lignes sont ajoutées à la suite : la table en contient 6."
+          - "Une erreur : un objet nommé `MonthlyOrders` existe déjà."
+          - "Rien : SQL Server voit que les données n'ont pas changé."
+        en:
+          - "The table is replaced with a recalculated version."
+          - "The 3 rows are appended: the table now holds 6."
+          - "An error: an object named `MonthlyOrders` already exists."
+          - "Nothing: SQL Server sees that the data has not changed."
+      answer: [2]
+      explanation:
+        fr: "`SELECT … INTO` ne sait que créer une table, jamais la remplacer ni la compléter. Pour rafraîchir, il faut d'abord la supprimer (`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE …` ou `DROP TABLE IF EXISTS`), puis relancer le CTAS."
+        en: "`SELECT … INTO` can only create a table, never replace or extend it. To refresh, you must first drop it (`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL DROP TABLE …` or `DROP TABLE IF EXISTS`), then rerun the CTAS."
+    - id: sb26-q06
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les étapes du script de rafraîchissement d'une table CTAS dans SQL Server."
+        en: "Put the steps of the refresh script of a CTAS table in SQL Server in order."
+      options:
+        fr:
+          - "`GO` termine le bloc T-SQL"
+          - "`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL` teste si la table existe"
+          - "`SELECT … INTO Sales.MonthlyOrders FROM …` recrée la table"
+          - "`DROP TABLE Sales.MonthlyOrders` supprime l'ancienne version"
+        en:
+          - "`GO` ends the T-SQL block"
+          - "`IF OBJECT_ID('Sales.MonthlyOrders', 'U') IS NOT NULL` tests whether the table exists"
+          - "`SELECT … INTO Sales.MonthlyOrders FROM …` recreates the table"
+          - "`DROP TABLE Sales.MonthlyOrders` drops the old version"
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "On teste l'existence de la table, on la supprime si elle existe, on ferme le bloc avec `GO`, puis le CTAS habituel la recrée avec des données recalculées. Le script peut ainsi être relancé autant de fois qu'on veut."
+        en: "You test whether the table exists, drop it if it does, close the block with `GO`, then the usual CTAS recreates it with recalculated data. The script can then be rerun as many times as you like."
+    - id: sb26-q07
+      type: multiple
+      prompt:
+        fr: "Quels sont les trois cas d'usage du CTAS présentés dans le chapitre ?"
+        en: "Which are the three CTAS use cases presented in the chapter?"
+      options:
+        fr:
+          - "Remplacer une vue trop lente pour améliorer les performances"
+          - "Figer un instantané (snapshot) des données pour analyser un problème de qualité"
+          - "Garantir que les utilisateurs voient toujours les données les plus fraîches"
+          - "Construire des data marts physiques à la place de data marts virtuels"
+          - "Supprimer automatiquement un résultat intermédiaire à la fin de la session"
+        en:
+          - "Replacing a view that is too slow to improve performance"
+          - "Freezing a snapshot of the data to analyze a data quality problem"
+          - "Guaranteeing that users always see the freshest data"
+          - "Building physical data marts instead of virtual data marts"
+          - "Automatically dropping an intermediate result at the end of the session"
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Performance (une logique lourde calculée une seule fois, la nuit), snapshot (une copie qui ne bouge plus pendant l'enquête) et data marts physiques. La fraîcheur est au contraire le point faible du CTAS (c'est la force de la vue), et le nettoyage en fin de session est l'avantage de la table temporaire."
+        en: "Performance (heavy logic computed only once, at night), snapshot (a copy that no longer moves during the investigation) and physical data marts. Freshness is on the contrary the weak point of CTAS (it is the strength of the view), and the cleanup at the end of the session is the advantage of the temporary table."
+    - id: sb26-q08
+      type: single
+      prompt:
+        fr: "Une vue de data mart met 30 minutes à s'exécuter et tous les analystes l'interrogent chaque matin. Que recommande le formateur ?"
+        en: "A data mart view takes 30 minutes to run and every analyst queries it each morning. What does the instructor recommend?"
+      options:
+        fr:
+          - "Remplacer immédiatement toutes les vues du projet par des tables CTAS."
+          - "Essayer d'abord d'optimiser la requête ; sinon, la remplacer par une table CTAS recalculée par exemple la nuit."
+          - "Remplacer la vue par une table temporaire que chaque analyste crée en arrivant."
+          - "Garder la vue : c'est la seule façon d'avoir des données à jour."
+        en:
+          - "Immediately replace every view of the project with CTAS tables."
+          - "First try to optimize the query; if that is not possible, replace it with a CTAS table recalculated, for example, at night."
+          - "Replace the view with a temporary table that each analyst creates on arrival."
+          - "Keep the view: it is the only way to have up-to-date data."
+      answer: [1]
+      explanation:
+        fr: "On paie les 30 minutes une seule fois (la nuit) et les analystes lisent une table prête. Mais on commence toujours par des vues et on ne convertit en CTAS, au cas par cas, que ce qui est trop lent. Une table temporaire ferait payer les 30 minutes à chaque session."
+        en: "You pay the 30 minutes only once (at night) and the analysts read a ready-made table. But you always start with views and only convert to CTAS, case by case, what is too slow. A temporary table would make each session pay the 30 minutes."
+    - id: sb26-q09
+      type: fill
+      prompt:
+        fr: "Dans SQL Server, pour créer une table temporaire, on ajoute un \\_\\_\\_ devant le nom de la table : `SELECT * INTO \\_\\_\\_Orders FROM Sales.Orders;`"
+        en: "In SQL Server, to create a temporary table, you add a \\_\\_\\_ in front of the table name: `SELECT * INTO \\_\\_\\_Orders FROM Sales.Orders;`"
+      blanks: [["#", "dièse", "diese", "hash"], ["#"]]
+      explanation:
+        fr: "Le dièse `#` indique au moteur qu'il s'agit d'une table temporaire : elle est rangée dans la base système `tempdb` et supprimée à la fin de la session. Dans MySQL ou PostgreSQL, on écrit `CREATE TEMPORARY TABLE … AS`."
+        en: "The hash sign `#` tells the engine it is a temporary table: it is stored in the system database `tempdb` and dropped at the end of the session. In MySQL or PostgreSQL, you write `CREATE TEMPORARY TABLE … AS`."
+    - id: sb26-q10
+      type: single
+      prompt:
+        fr: "On exécute :\n\n```sql\nSELECT * INTO #Orders FROM Sales.Orders;\nDELETE FROM #Orders WHERE OrderStatus = 'Delivered';\nSELECT * INTO Sales.OrdersTest FROM #Orders;\n```\n\nOn ferme SSMS puis on se reconnecte. Que reste-t-il ?"
+        en: "You run:\n\n```sql\nSELECT * INTO #Orders FROM Sales.Orders;\nDELETE FROM #Orders WHERE OrderStatus = 'Delivered';\nSELECT * INTO Sales.OrdersTest FROM #Orders;\n```\n\nYou close SSMS and reconnect. What is left?"
+      options:
+        fr:
+          - "`#Orders` (5 lignes) et `Sales.OrdersTest` (5 lignes)"
+          - "Seulement `Sales.OrdersTest`, avec 5 lignes ; `Sales.Orders` a toujours 10 lignes"
+          - "Seulement `Sales.OrdersTest`, vide, car `#Orders` a disparu"
+          - "Rien : `Sales.Orders` n'a plus que 5 lignes et les deux nouvelles tables ont disparu"
+        en:
+          - "`#Orders` (5 rows) and `Sales.OrdersTest` (5 rows)"
+          - "Only `Sales.OrdersTest`, with 5 rows; `Sales.Orders` still has 10 rows"
+          - "Only `Sales.OrdersTest`, empty, because `#Orders` is gone"
+          - "Nothing: `Sales.Orders` only has 5 rows left and both new tables are gone"
+      answer: [1]
+      explanation:
+        fr: "`#Orders` est supprimée automatiquement à la fin de la session. `Sales.OrdersTest` est une table permanente : elle a reçu une copie des 5 commandes Shipped et reste là. Le `DELETE` ne portait que sur la copie : `Sales.Orders` n'a pas été touchée."
+        en: "`#Orders` is dropped automatically at the end of the session. `Sales.OrdersTest` is a permanent table: it received a copy of the 5 Shipped orders and stays there. The `DELETE` only touched the copy: `Sales.Orders` was not modified."
+    - id: sb26-q11
+      type: single
+      prompt:
+        fr: "Dans un processus ETL, quel est l'avantage décisif d'une table temporaire pour le résultat intermédiaire ?"
+        en: "In an ETL process, what is the decisive advantage of a temporary table for the intermediate result?"
+      options:
+        fr:
+          - "Elle est plus rapide à lire qu'une table permanente."
+          - "Elle reste disponible pour déboguer après le chargement."
+          - "Elle est nettoyée automatiquement à la fin de la session, sans prévoir de suppression."
+          - "Elle se met à jour automatiquement quand la source change."
+        en:
+          - "It is faster to read than a permanent table."
+          - "It stays available for debugging after the load."
+          - "It is cleaned up automatically at the end of the session, without planning a drop."
+          - "It updates automatically when the source changes."
+      answer: [2]
+      explanation:
+        fr: "Le seul avantage décisif est le nettoyage automatique. C'est justement pour cela que le formateur lui préfère souvent une table normale : une fois la session finie, la copie transformée a disparu et on ne peut plus s'en servir pour déboguer."
+        en: "The only decisive advantage is the automatic cleanup. That is precisely why the instructor often prefers a normal table: once the session is over, the transformed copy is gone and can no longer be used for debugging."
+    - id: sb26-q12
+      type: multiple
+      prompt:
+        fr: "Que se passe-t-il lorsqu'un analyste lance `SELECT … INTO #Table` ?"
+        en: "What happens when an analyst runs `SELECT … INTO #Table`?"
+      options:
+        fr:
+          - "Le moteur exécute d'abord la requête."
+          - "Les métadonnées de la nouvelle table sont enregistrées dans le catalogue système."
+          - "La table est créée dans `tempdb`, le stockage temporaire."
+          - "La table est créée dans le schéma `Sales` de `SalesDB`."
+          - "La table est supprimée dès la fin de l'exécution de la requête."
+        en:
+          - "The engine first runs the query."
+          - "The metadata of the new table is saved in the system catalog."
+          - "The table is created in `tempdb`, the temporary storage."
+          - "The table is created in the `Sales` schema of `SalesDB`."
+          - "The table is dropped as soon as the query has finished running."
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Exécution, enregistrement dans le catalogue, création dans `tempdb` ; l'analyste peut ensuite l'interroger autant qu'il veut pendant la session. Elle n'est supprimée qu'à la fin de la session (c'est la CTE qui disparaît à la fin de la requête), et elle ne vit pas dans `SalesDB`."
+        en: "Execution, registration in the catalog, creation in `tempdb`; the analyst can then query it as often as needed during the session. It is only dropped at the end of the session (it is the CTE that disappears at the end of the query), and it does not live in `SalesDB`."
+labs:
+  groups:
+    - id: sb26-s03-lab
+      lesson: sb26-s03
+      title: {fr: "CTAS ou vue : la fraîcheur des données", en: "CTAS or view: data freshness"}
+      concept:
+        fr: "Une vue réexécute sa requête à chaque lecture : elle est toujours à jour. Une table CTAS stocke le résultat une fois pour toutes : elle reste figée tant qu'on ne la recrée pas."
+        en: "A view reruns its query at every read: it is always up to date. A CTAS table stores the result once and for all: it stays frozen until you recreate it."
+      syntax: "CREATE VIEW nom_vue AS SELECT ...;\nCREATE TABLE nom_table AS SELECT ...;"
+    - id: sb26-s04-lab
+      lesson: sb26-s04
+      title: {fr: "CREATE/INSERT et CTAS", en: "CREATE/INSERT and CTAS"}
+      concept:
+        fr: "CREATE/INSERT : on définit la structure, puis on insère les lignes. CTAS : la table prend la structure et le contenu du résultat d'une requête. Dans le navigateur (DuckDB), le CTAS s'écrit `CREATE TABLE … AS SELECT …`, comme dans MySQL ou PostgreSQL."
+        en: "CREATE/INSERT: you define the structure, then insert the rows. CTAS: the table takes the structure and content of a query result. In the browser (DuckDB), CTAS is written `CREATE TABLE … AS SELECT …`, as in MySQL or PostgreSQL."
+      syntax: "CREATE TABLE nom (col1 INT, col2 VARCHAR(50));\nINSERT INTO nom VALUES (...);\n\nCREATE TABLE nom AS\nSELECT ...\nFROM ...;"
+    - id: sb26-s06-lab
+      lesson: sb26-s06
+      title: {fr: "Créer et rafraîchir une table CTAS", en: "Creating and refreshing a CTAS table"}
+      concept:
+        fr: "Un CTAS échoue si la table existe déjà : pour rafraîchir, on la supprime d'abord (`DROP TABLE IF EXISTS`), puis on la recrée."
+        en: "A CTAS fails if the table already exists: to refresh it, you drop it first (`DROP TABLE IF EXISTS`), then recreate it."
+      syntax: "DROP TABLE IF EXISTS Sales.NomTable;\nCREATE TABLE Sales.NomTable AS\nSELECT ...\nFROM ...\nGROUP BY ...;"
+    - id: sb26-s07-lab
+      lesson: sb26-s07
+      title: {fr: "Figer un snapshot", en: "Freezing a snapshot"}
+      concept:
+        fr: "Un CTAS `SELECT *` crée une copie figée de la table : la table d'origine peut continuer d'évoluer, le snapshot ne bouge plus."
+        en: "A `SELECT *` CTAS creates a frozen copy of the table: the original table can keep changing, the snapshot no longer moves."
+    - id: sb26-s11-lab
+      lesson: sb26-s11
+      title: {fr: "Travailler sur une copie temporaire", en: "Working on a temporary copy"}
+      concept:
+        fr: "Une table temporaire sert de bac à sable pendant la session. Dans DuckDB, elle s'écrit `CREATE TEMPORARY TABLE … AS SELECT …` (le `#` de SQL Server n'existe pas). Pour garder le résultat, on le recopie dans une table permanente."
+        en: "A temporary table serves as a sandbox during the session. In DuckDB, it is written `CREATE TEMPORARY TABLE … AS SELECT …` (SQL Server's `#` does not exist). To keep the result, you copy it into a permanent table."
+      syntax: "CREATE TEMPORARY TABLE nom_temp AS\nSELECT * FROM ...;\n-- transformations sur nom_temp\nCREATE TABLE Sales.NomFinal AS\nSELECT * FROM nom_temp;"
+    - id: sb26-s13-lab
+      lesson: sb26-s13
+      title: {fr: "Un mini-ETL avec une table temporaire", en: "A mini-ETL with a temporary table"}
+      concept:
+        fr: "Extraire dans une table temporaire, transformer la copie (doublons, filtres), puis charger la version finale dans une table permanente."
+        en: "Extract into a temporary table, transform the copy (duplicates, filters), then load the final version into a permanent table."
+  exercises:
+    - id: sb26-s03-x1
+      group: sb26-s03-lab
+      title: {fr: "La vue voit le nouveau client, pas la table CTAS", en: "The view sees the new customer, the CTAS table does not"}
+      prompt:
+        fr: "Crée la vue `Sales.V_CustomerCount` et la table CTAS `Sales.T_CustomerCount`, toutes deux avec la même requête : le nombre de clients de `Sales.Customers` dans une colonne `NbCustomers`. Ajoute ensuite le client `(6, 'Lena', 'Weber', 'Germany', 400)`. La vérification lira les deux objets."
+        en: "Create the view `Sales.V_CustomerCount` and the CTAS table `Sales.T_CustomerCount`, both with the same query: the number of customers of `Sales.Customers` in a column `NbCustomers`. Then add the customer `(6, 'Lena', 'Weber', 'Germany', 400)`. The check will read both objects."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "CREATE VIEW Sales.V_CustomerCount AS\nSELECT COUNT(*) AS NbCustomers\nFROM Sales.Customers;\nCREATE TABLE Sales.T_CustomerCount AS\nSELECT COUNT(*) AS NbCustomers\nFROM Sales.Customers;\nINSERT INTO Sales.Customers VALUES (6, 'Lena', 'Weber', 'Germany', 400);"
+      check: "SELECT v.NbCustomers AS ViewCount, t.NbCustomers AS TableCount FROM Sales.V_CustomerCount AS v CROSS JOIN Sales.T_CustomerCount AS t"
+      ordered: false
+      names: false
+    - id: sb26-s04-x1
+      group: sb26-s04-lab
+      title: {fr: "Créer puis remplir une table", en: "Create a table, then fill it"}
+      prompt:
+        fr: "Avec la méthode CREATE/INSERT, crée la table `Persons` avec les colonnes `ID` (entier) et `Name` (texte de 50 caractères au plus), puis insère les deux personnes `(1, 'Frank')` et `(2, 'Mary')`."
+        en: "With the CREATE/INSERT method, create the table `Persons` with the columns `ID` (integer) and `Name` (text of at most 50 characters), then insert the two persons `(1, 'Frank')` and `(2, 'Mary')`."
+      hint: {fr: "Tables : aucune, la table part de rien.", en: "Tables: none, the table starts from nothing."}
+      solution: "CREATE TABLE Persons (\n    ID   INT,\n    Name VARCHAR(50)\n);\nINSERT INTO Persons VALUES (1, 'Frank'), (2, 'Mary');"
+      check: "SELECT ID, Name FROM Persons ORDER BY ID"
+      ordered: false
+      names: false
+    - id: sb26-s04-x2
+      group: sb26-s04-lab
+      title: {fr: "Une table des produits par catégorie", en: "A table of products per category"}
+      prompt:
+        fr: "Avec un CTAS, crée la table `Sales.CategoryStats` qui contient, pour chaque catégorie de `Sales.Products`, la colonne `Category`, le nombre de produits `NbProducts` et le prix moyen `AvgPrice`."
+        en: "With a CTAS, create the table `Sales.CategoryStats` that holds, for each category of `Sales.Products`, the column `Category`, the number of products `NbProducts` and the average price `AvgPrice`."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "CREATE TABLE Sales.CategoryStats AS\nSELECT\n    Category,\n    COUNT(*)   AS NbProducts,\n    AVG(Price) AS AvgPrice\nFROM Sales.Products\nGROUP BY Category;"
+      check: "SELECT Category, NbProducts, AvgPrice FROM Sales.CategoryStats ORDER BY Category"
+      ordered: false
+      names: true
+    - id: sb26-s06-x1
+      group: sb26-s06-lab
+      title: {fr: "Un script de rafraîchissement relançable", en: "A refresh script you can rerun"}
+      prompt:
+        fr: "Écris un script que l'on peut relancer chaque nuit : il supprime la table `Sales.CustomerSales` si elle existe, puis la recrée par CTAS avec, pour chaque client ayant commandé, `CustomerID`, le nombre de commandes `TotalOrders` et le total des ventes `TotalSales` (table `Sales.Orders`)."
+        en: "Write a script that can be rerun every night: it drops the table `Sales.CustomerSales` if it exists, then recreates it with a CTAS holding, for each customer who ordered, `CustomerID`, the number of orders `TotalOrders` and the total sales `TotalSales` (table `Sales.Orders`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "DROP TABLE IF EXISTS Sales.CustomerSales;\nCREATE TABLE Sales.CustomerSales AS\nSELECT\n    CustomerID,\n    COUNT(OrderID) AS TotalOrders,\n    SUM(Sales)     AS TotalSales\nFROM Sales.Orders\nGROUP BY CustomerID;"
+      check: "SELECT CustomerID, TotalOrders, TotalSales FROM Sales.CustomerSales ORDER BY CustomerID"
+      ordered: false
+      names: true
+    - id: sb26-s07-x1
+      group: sb26-s07-lab
+      title: {fr: "Le snapshot ne bouge pas", en: "The snapshot does not move"}
+      prompt:
+        fr: "Fige une copie complète de `Sales.Orders` dans `Sales.Orders_Snapshot`. Ensuite, simule la vie de la table : passe à 0 les ventes (`Sales`) de la commande 4 dans `Sales.Orders`. La vérification comparera la commande 4 dans les deux tables."
+        en: "Freeze a full copy of `Sales.Orders` in `Sales.Orders_Snapshot`. Then simulate the life of the table: set the sales (`Sales`) of order 4 to 0 in `Sales.Orders`. The check will compare order 4 in both tables."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "CREATE TABLE Sales.Orders_Snapshot AS\nSELECT *\nFROM Sales.Orders;\nUPDATE Sales.Orders\nSET Sales = 0\nWHERE OrderID = 4;"
+      check: "SELECT s.OrderID, s.Sales AS SnapshotSales, o.Sales AS CurrentSales FROM Sales.Orders_Snapshot AS s JOIN Sales.Orders AS o ON o.OrderID = s.OrderID WHERE s.OrderID = 4"
+      ordered: false
+      names: false
+    - id: sb26-s11-x1
+      group: sb26-s11-lab
+      title: {fr: "Bac à sable puis sauvegarde", en: "Sandbox, then save"}
+      prompt:
+        fr: "Copie `Sales.Orders` dans une table temporaire `OrdersTemp`, supprimes-y les commandes au statut `'Delivered'`, puis sauvegarde le résultat dans la table permanente `Sales.OrdersTest`. La vérification lit `Sales.OrdersTest`."
+        en: "Copy `Sales.Orders` into a temporary table `OrdersTemp`, delete the orders with status `'Delivered'` from it, then save the result in the permanent table `Sales.OrdersTest`. The check reads `Sales.OrdersTest`."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `CREATE TEMPORARY TABLE … AS`.", en: "Tables: `Sales.Orders`. In DuckDB: `CREATE TEMPORARY TABLE … AS`."}
+      solution: "CREATE TEMPORARY TABLE OrdersTemp AS\nSELECT *\nFROM Sales.Orders;\nDELETE FROM OrdersTemp\nWHERE OrderStatus = 'Delivered';\nCREATE TABLE Sales.OrdersTest AS\nSELECT *\nFROM OrdersTemp;"
+      check: "SELECT OrderID, OrderStatus, Sales FROM Sales.OrdersTest ORDER BY OrderID"
+      ordered: false
+      names: false
+    - id: sb26-s13-x1
+      group: sb26-s13-lab
+      title: {fr: "Dédoublonner l'archive avant chargement", en: "Deduplicate the archive before loading"}
+      prompt:
+        fr: "`Sales.OrdersArchive` contient plusieurs versions de certaines commandes. Extrais-la dans une table temporaire `ArchiveTemp`, transforme la copie pour ne garder, pour chaque `OrderID`, que la version la plus récente (plus grand `CreationTime`), puis charge le résultat dans la table permanente `Sales.OrdersArchiveClean`. La vérification lit `OrderID`, `OrderStatus` et `CreationTime` de cette table."
+        en: "`Sales.OrdersArchive` holds several versions of some orders. Extract it into a temporary table `ArchiveTemp`, transform the copy to keep, for each `OrderID`, only the most recent version (largest `CreationTime`), then load the result into the permanent table `Sales.OrdersArchiveClean`. The check reads `OrderID`, `OrderStatus` and `CreationTime` of that table."
+      hint: {fr: "Tables : `Sales.OrdersArchive`. `ROW_NUMBER() OVER (PARTITION BY … ORDER BY … DESC)` aide à repérer la dernière version.", en: "Tables: `Sales.OrdersArchive`. `ROW_NUMBER() OVER (PARTITION BY … ORDER BY … DESC)` helps find the latest version."}
+      solution: "CREATE TEMPORARY TABLE ArchiveTemp AS\nSELECT *\nFROM Sales.OrdersArchive;\nCREATE TABLE Sales.OrdersArchiveClean AS\nSELECT *\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime DESC) AS rn\n    FROM ArchiveTemp\n) AS t\nWHERE rn = 1;"
+      check: "SELECT OrderID, OrderStatus, CreationTime FROM Sales.OrdersArchiveClean ORDER BY OrderID"
+      ordered: false
+      names: false

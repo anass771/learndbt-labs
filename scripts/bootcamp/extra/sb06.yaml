@@ -1,0 +1,225 @@
+module: sb06
+quiz:
+  questions:
+    - id: sb06-q01
+      type: single
+      prompt: {fr: "Quelle est la différence entre `INSERT` et `UPDATE` ?", en: "What is the difference between `INSERT` and `UPDATE`?"}
+      options:
+        fr: ["`INSERT` ajoute des lignes entièrement nouvelles ; `UPDATE` modifie des valeurs dans des lignes qui existent déjà", "`INSERT` modifie la structure de la table ; `UPDATE` modifie son contenu", "`INSERT` ajoute une ligne à la fois ; `UPDATE` en ajoute plusieurs", "Aucune : `UPDATE` est un `INSERT` qui remplace les doublons"]
+        en: ["`INSERT` adds entirely new rows; `UPDATE` changes values in rows that already exist", "`INSERT` changes the structure of the table; `UPDATE` changes its content", "`INSERT` adds one row at a time; `UPDATE` adds several", "None: `UPDATE` is an `INSERT` that replaces duplicates"]
+      answer: [0]
+      explanation:
+        fr: "`INSERT` crée de nouvelles lignes ; `UPDATE` change des valeurs dans des lignes déjà présentes, sans en ajouter ni en retirer : le nombre de lignes ne bouge pas. Aucun des deux ne touche à la structure (c'est le rôle du DDL), et `INSERT` peut ajouter plusieurs lignes en une seule commande."
+        en: "`INSERT` creates new rows; `UPDATE` changes values in rows that are already there, without adding or removing any: the number of rows does not change. Neither of them touches the structure (that is the job of DDL), and `INSERT` can add several rows in a single command."
+    - id: sb06-q02
+      type: single
+      prompt:
+        fr: "Sur la table `customers` d'origine (Maria 350, John 900, Georg 750, Martin 500, Peter 0), quel message renvoie cette commande ?\n\n```sql\nUPDATE customers\nSET country = 'France'\nWHERE score > 400\n```"
+        en: "On the original `customers` table (Maria 350, John 900, Georg 750, Martin 500, Peter 0), which message does this command return?\n\n```sql\nUPDATE customers\nSET country = 'France'\nWHERE score > 400\n```"
+      options:
+        fr: ["« 3 rows affected »", "« 5 rows affected »", "« 2 rows affected »", "La liste des clients modifiés, avec leur nouveau pays"]
+        en: ["'3 rows affected'", "'5 rows affected'", "'2 rows affected'", "The list of changed customers, with their new country"]
+      answer: [0]
+      explanation:
+        fr: "SQL filtre d'abord avec le `WHERE` : John (900), Georg (750) et Martin (500) dépassent 400, donc 3 lignes sont modifiées. Une commande DML n'affiche pas de données : elle renvoie seulement le nombre de lignes touchées. « 5 rows affected » serait le message d'un `UPDATE` sans `WHERE`."
+        en: "SQL filters first with the `WHERE`: John (900), Georg (750) and Martin (500) are above 400, so 3 rows are changed. A DML command does not display data: it only returns the number of rows touched. '5 rows affected' would be the message of an `UPDATE` without `WHERE`."
+    - id: sb06-q03
+      type: single
+      prompt:
+        fr: "Que se passe-t-il avec cette commande ?\n\n```sql\nINSERT INTO customers (id, first_name, country, score)\nVALUES (8, 'USA', 'Max', NULL)\n```"
+        en: "What happens with this command?\n\n```sql\nINSERT INTO customers (id, first_name, country, score)\nVALUES (8, 'USA', 'Max', NULL)\n```"
+      options:
+        fr: ["La ligne est insérée : on obtient un client nommé « USA » qui habite le pays « Max »", "La base détecte l'inversion et renvoie une erreur", "La base remet automatiquement les valeurs dans le bon ordre", "La ligne est refusée parce que le score vaut `NULL`"]
+        en: ["The row is inserted: you get a customer named 'USA' who lives in the country 'Max'", "The database detects the swap and returns an error", "The database automatically puts the values back in the right order", "The row is rejected because the score is `NULL`"]
+      answer: [0]
+      explanation:
+        fr: "`first_name` et `country` sont toutes deux du texte : les types sont respectés, donc la base insère « à l'aveugle ». Elle contrôle les types et les contraintes, jamais le sens des données. `score` accepte `NULL`, ce n'est donc pas une cause de refus."
+        en: "`first_name` and `country` are both text: the types are respected, so the database inserts 'blindly'. It checks types and constraints, never the meaning of the data. `score` accepts `NULL`, so it is not a reason for rejection."
+    - id: sb06-q04
+      type: multiple
+      prompt:
+        fr: "La table `customers` a 4 colonnes (`id`, `first_name`, `country`, `score`) et `id` est la clé primaire. Quelles commandes sont **rejetées** ?"
+        en: "The `customers` table has 4 columns (`id`, `first_name`, `country`, `score`) and `id` is the primary key. Which commands are **rejected**?"
+      options:
+        fr: ["`INSERT INTO customers (first_name) VALUES ('Tom')`", "`INSERT INTO customers (id, first_name) VALUES (11, 'Tom')`", "`INSERT INTO customers VALUES (12, 'Lina', 'France')`", "`INSERT INTO customers (id, first_name, country, score) VALUES ('Max', 9, 'Max', NULL)`"]
+        en: ["`INSERT INTO customers (first_name) VALUES ('Tom')`", "`INSERT INTO customers (id, first_name) VALUES (11, 'Tom')`", "`INSERT INTO customers VALUES (12, 'Lina', 'France')`", "`INSERT INTO customers (id, first_name, country, score) VALUES ('Max', 9, 'Max', NULL)`"]
+      answer: [0, 2, 3]
+      explanation:
+        fr: "La 1re oublie `id` : SQL voudrait y mettre `NULL`, interdit pour la clé primaire. La 3e n'a pas de liste de colonnes, il faut donc une valeur pour chacune des 4 colonnes, or il n'y en a que 3. La 4e met le texte `'Max'` dans `id`, colonne entière : erreur de conversion. La 2e est correcte : `country` et `score` acceptent `NULL` et le reçoivent."
+        en: "The 1st one leaves out `id`: SQL would try to put `NULL` in it, which the primary key forbids. The 3rd has no column list, so it needs a value for each of the 4 columns, but there are only 3. The 4th puts the text `'Max'` into `id`, an integer column: conversion error. The 2nd is correct: `country` and `score` accept `NULL` and receive it."
+    - id: sb06-q05
+      type: fill
+      prompt:
+        fr: "Complète la commande qui passe à 0 le score du client n° 6 :\n\n```sql\nUPDATE customers\n\\_\\_\\_ score = 0\n\\_\\_\\_ id = 6\n```"
+        en: "Complete the command that sets the score of customer no. 6 to 0:\n\n```sql\nUPDATE customers\n\\_\\_\\_ score = 0\n\\_\\_\\_ id = 6\n```"
+      blanks: [["SET", "set"], ["WHERE", "where"]]
+      explanation:
+        fr: "`SET` donne la nouvelle valeur de chaque colonne à modifier, et `WHERE` limite la modification à la ligne visée. Sans le `WHERE`, tous les clients passeraient à 0."
+        en: "`SET` gives the new value of each column to change, and `WHERE` limits the change to the targeted row. Without the `WHERE`, every customer would get a score of 0."
+    - id: sb06-q06
+      type: single
+      prompt:
+        fr: "Que fait cette commande sur la table `customers` d'origine (5 lignes) ?\n\n```sql\nDELETE FROM customers\n```"
+        en: "What does this command do on the original `customers` table (5 rows)?\n\n```sql\nDELETE FROM customers\n```"
+      options:
+        fr: ["Elle supprime les 5 lignes ; la table existe toujours, vide (« 5 rows affected »)", "Elle supprime la table entière, structure comprise", "Elle provoque une erreur, car un `WHERE` est obligatoire", "Elle supprime seulement la dernière ligne insérée"]
+        en: ["It deletes the 5 rows; the table still exists, empty ('5 rows affected')", "It deletes the whole table, structure included", "It causes an error, because a `WHERE` is mandatory", "It deletes only the last inserted row"]
+      answer: [0]
+      explanation:
+        fr: "Sans `WHERE`, `DELETE` retire toutes les lignes, mais la table reste en place avec ses colonnes. Le `WHERE` est facultatif, c'est justement ce qui rend la commande dangereuse. Supprimer la table elle-même, c'est `DROP TABLE`."
+        en: "Without `WHERE`, `DELETE` removes all the rows, but the table stays in place with its columns. The `WHERE` is optional, which is exactly what makes the command dangerous. Deleting the table itself is `DROP TABLE`."
+    - id: sb06-q07
+      type: matching
+      prompt: {fr: "Associe chaque commande à son effet.", en: "Match each command with its effect."}
+      options:
+        fr: ["`DELETE FROM t WHERE …`", "`DELETE FROM t`", "`TRUNCATE TABLE t`", "`DROP TABLE t`"]
+        en: ["`DELETE FROM t WHERE …`", "`DELETE FROM t`", "`TRUNCATE TABLE t`", "`DROP TABLE t`"]
+      right:
+        fr: ["supprime seulement les lignes qui vérifient la condition", "supprime toutes les lignes, une par une, avec un compteur", "vide la table très rapidement, sans compteur de lignes", "supprime la table elle-même, structure comprise"]
+        en: ["deletes only the rows that meet the condition", "deletes all the rows, one by one, with a row count", "empties the table very quickly, without a row count", "deletes the table itself, structure included"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Les trois premières laissent la table en place. `DELETE` traite les lignes une par une (d'où le message « n rows affected » et sa lenteur sur une grosse table) ; `TRUNCATE` vide tout d'un coup, sans filtre ni compteur. Seul `DROP TABLE` fait disparaître la table."
+        en: "The first three leave the table in place. `DELETE` processes the rows one by one (hence the 'n rows affected' message and its slowness on a big table); `TRUNCATE` empties everything at once, with no filter and no count. Only `DROP TABLE` makes the table disappear."
+    - id: sb06-q08
+      type: ordering
+      prompt: {fr: "Remets dans l'ordre la méthode prudente pour modifier des lignes.", en: "Put the safe method for changing rows in order."}
+      options:
+        fr: ["Exécuter l'`UPDATE` avec la même clause `WHERE`", "Écrire un `SELECT` avec la clause `WHERE` prévue et regarder les lignes renvoyées", "Contrôler la table avec un `SELECT *`", "Lire le message « n rows affected » et vérifier le nombre"]
+        en: ["Run the `UPDATE` with the same `WHERE` clause", "Write a `SELECT` with the planned `WHERE` clause and look at the rows returned", "Check the table with a `SELECT *`", "Read the 'n rows affected' message and check the number"]
+      answer: [1, 0, 3, 2]
+      explanation:
+        fr: "On teste d'abord la condition avec un `SELECT` : il montre exactement les lignes qui seront touchées. Puis on exécute l'`UPDATE`, on lit le message (1 ligne attendue ? 1 ligne affectée ?) et on contrôle enfin la table. La même procédure vaut pour `DELETE`."
+        en: "You first test the condition with a `SELECT`: it shows exactly the rows that will be touched. Then you run the `UPDATE`, read the message (1 row expected? 1 row affected?) and finally check the table. The same procedure applies to `DELETE`."
+    - id: sb06-q09
+      type: single
+      prompt:
+        fr: "La table cible `persons (id, person_name, birth_date, phone)` exige un `phone` non `NULL`, mais `customers` n'a pas de téléphone. Quelle commande remplit `persons` sans erreur ?"
+        en: "The target table `persons (id, person_name, birth_date, phone)` requires a non-`NULL` `phone`, but `customers` has no phone. Which command fills `persons` without an error?"
+      options:
+        fr: ["`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name, NULL, 'Unknown' FROM customers`", "`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name, NULL, NULL FROM customers`", "`INSERT INTO persons (id, person_name, birth_date, phone) VALUES (SELECT id, first_name FROM customers)`", "`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name FROM customers`"]
+        en: ["`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name, NULL, 'Unknown' FROM customers`", "`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name, NULL, NULL FROM customers`", "`INSERT INTO persons (id, person_name, birth_date, phone) VALUES (SELECT id, first_name FROM customers)`", "`INSERT INTO persons (id, person_name, birth_date, phone) SELECT id, first_name FROM customers`"]
+      answer: [0]
+      explanation:
+        fr: "Le `SELECT` doit avoir la forme de la cible : 4 colonnes, dans le bon ordre. Pour la colonne `NOT NULL` sans information, on écrit une valeur fixe, `'Unknown'`. Mettre `NULL` dans `phone` viole la contrainte, n'écrire que 2 colonnes ne correspond pas aux 4 annoncées, et `INSERT … SELECT` ne prend pas de `VALUES`. Que `first_name` ne s'appelle pas `person_name` n'a aucune importance."
+        en: "The `SELECT` must have the shape of the target: 4 columns, in the right order. For the `NOT NULL` column with no information, you write a fixed value, `'Unknown'`. Putting `NULL` into `phone` breaks the constraint, writing only 2 columns does not match the 4 announced, and `INSERT … SELECT` takes no `VALUES`. That `first_name` is not called `person_name` does not matter at all."
+    - id: sb06-q10
+      type: single
+      prompt:
+        fr: "Pourquoi le formateur déconseille-t-il `INSERT INTO customers VALUES (9, 'Andreas', 'Germany', NULL)`, sans liste de colonnes ?"
+        en: "Why does the instructor advise against `INSERT INTO customers VALUES (9, 'Andreas', 'Germany', NULL)`, without a column list?"
+      options:
+        fr: ["Rien n'indique à la lecture quelle valeur va dans quelle colonne, et la commande casse si la structure de la table change", "Cette écriture n'insère que la première valeur", "Sans liste de colonnes, toutes les valeurs deviennent `NULL`", "Cette écriture est refusée par la base"]
+        en: ["Nothing shows when reading which value goes into which column, and the command breaks if the table structure changes", "This form inserts only the first value", "Without a column list, all the values become `NULL`", "This form is rejected by the database"]
+      answer: [0]
+      explanation:
+        fr: "La commande fonctionne (« 1 row affected ») parce qu'il y a une valeur par colonne, dans l'ordre exact de la table. Mais elle se relit mal et dépend de cet ordre : si on ajoute ou réordonne une colonne, elle échoue ou insère au mauvais endroit. Écrire la liste des colonnes est plus sûr."
+        en: "The command works ('1 row affected') because there is one value per column, in the exact order of the table. But it is hard to read and depends on that order: if a column is added or reordered, it fails or inserts in the wrong place. Writing the column list is safer."
+labs:
+  groups:
+    - id: sb06-s03-lab
+      lesson: sb06-s03
+      title: {fr: "INSERT … VALUES : ajouter des lignes", en: "INSERT … VALUES: adding rows"}
+      concept:
+        fr: "`INSERT INTO` ajoute de nouvelles lignes : la liste des colonnes, puis `VALUES` avec autant de valeurs que de colonnes, dans le même ordre. Les colonnes non listées reçoivent `NULL`."
+        en: "`INSERT INTO` adds new rows: the column list, then `VALUES` with as many values as columns, in the same order. Columns that are not listed receive `NULL`."
+      syntax: "INSERT INTO table (col1, col2)\nVALUES\n    (v1, v2),\n    (v1, v2)"
+    - id: sb06-s04-lab
+      lesson: sb06-s04
+      title: {fr: "INSERT … SELECT : copier une requête dans une table", en: "INSERT … SELECT: copying a query into a table"}
+      concept:
+        fr: "On écrit d'abord la requête sur la source, avec la forme de la cible (nombre, ordre et types des colonnes), puis on place `INSERT INTO cible` au-dessus. Les noms des colonnes ne comptent pas."
+        en: "You first write the query on the source, with the shape of the target (number, order and types of columns), then put `INSERT INTO target` above it. Column names do not matter."
+      syntax: "INSERT INTO cible (c1, c2)\nSELECT x, y\nFROM source\nWHERE condition"
+    - id: sb06-s05-lab
+      lesson: sb06-s05
+      title: {fr: "UPDATE : modifier des lignes existantes", en: "UPDATE: changing existing rows"}
+      concept:
+        fr: "`UPDATE` change des valeurs dans des lignes qui existent déjà. SQL filtre d'abord avec le `WHERE`, puis applique le `SET` aux lignes retenues ; sans `WHERE`, toute la table est modifiée."
+        en: "`UPDATE` changes values in rows that already exist. SQL filters first with the `WHERE`, then applies the `SET` to the rows kept; without `WHERE`, the whole table is changed."
+      syntax: "UPDATE table\nSET col1 = v1,\n    col2 = v2\nWHERE condition"
+    - id: sb06-s06-lab
+      lesson: sb06-s06
+      title: {fr: "DELETE et TRUNCATE : retirer des lignes", en: "DELETE and TRUNCATE: removing rows"}
+      concept:
+        fr: "`DELETE FROM … WHERE …` retire les lignes qui vérifient la condition. Pour vider entièrement une table qui doit continuer d'exister, `DELETE FROM` sans `WHERE` ou `TRUNCATE TABLE`."
+        en: "`DELETE FROM … WHERE …` removes the rows that meet the condition. To empty a table entirely while keeping it, `DELETE FROM` without `WHERE` or `TRUNCATE TABLE`."
+      syntax: "DELETE FROM table\nWHERE condition;\n\nTRUNCATE TABLE table;"
+  exercises:
+    - id: sb06-s03-x1
+      group: sb06-s03-lab
+      title: {fr: "Deux nouveaux clients d'un coup", en: "Two new customers at once"}
+      prompt:
+        fr: "En une seule commande, ajoute dans `customers` le client n° 6, Lina, de France, avec un score de 250, et le client n° 7, Omar, d'Espagne (`'Spain'`), dont le score est inconnu."
+        en: "In a single command, add to `customers` customer no. 6, Lina, from France, with a score of 250, and customer no. 7, Omar, from Spain (`'Spain'`), whose score is unknown."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "INSERT INTO customers (id, first_name, country, score)\nVALUES\n    (6, 'Lina', 'France', 250),\n    (7, 'Omar', 'Spain', NULL)"
+      check: "SELECT id, first_name, country, score FROM customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s03-x2
+      group: sb06-s03-lab
+      title: {fr: "Ne remplir que certaines colonnes", en: "Filling only some columns"}
+      prompt:
+        fr: "Tu ne connais que l'identifiant et le prénom d'un nouveau client : n° 6, Tom. Ajoute-le dans `customers` sans écrire de `NULL` : son pays et son score doivent rester vides."
+        en: "You only know the id and the first name of a new customer: no. 6, Tom. Add him to `customers` without writing any `NULL`: his country and score must stay empty."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "INSERT INTO customers (id, first_name)\nVALUES (6, 'Tom')"
+      check: "SELECT id, first_name, country, score FROM customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s04-x1
+      group: sb06-s04-lab
+      title: {fr: "Copier les meilleurs clients", en: "Copying the best customers"}
+      prompt:
+        fr: "Crée la table `top_customers (id INT NOT NULL, person_name VARCHAR(50) NOT NULL, phone VARCHAR(15) NOT NULL)`, puis remplis-la, avec un `INSERT … SELECT`, à partir des clients dont le score dépasse 500 : leur `id`, leur prénom et, comme `customers` n'a pas de téléphone, le texte `'Unknown'`."
+        en: "Create the table `top_customers (id INT NOT NULL, person_name VARCHAR(50) NOT NULL, phone VARCHAR(15) NOT NULL)`, then fill it, with an `INSERT … SELECT`, from the customers whose score is above 500: their `id`, their first name and, since `customers` has no phone, the text `'Unknown'`."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "CREATE TABLE top_customers (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    phone VARCHAR(15) NOT NULL\n);\nINSERT INTO top_customers (id, person_name, phone)\nSELECT\n    id,\n    first_name,\n    'Unknown'\nFROM customers\nWHERE score > 500;"
+      check: "SELECT id, person_name, phone FROM top_customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s05-x1
+      group: sb06-s05-lab
+      title: {fr: "Modifier deux colonnes d'une ligne", en: "Changing two columns of one row"}
+      prompt:
+        fr: "Martin (client n° 4) a déménagé en France et son score passe à 600. Mets à jour sa ligne en une seule commande, sans toucher aux autres clients."
+        en: "Martin (customer no. 4) has moved to France and his score goes up to 600. Update his row in a single command, without touching the other customers."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "UPDATE customers\nSET score = 600,\n    country = 'France'\nWHERE id = 4"
+      check: "SELECT id, first_name, country, score FROM customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s05-x2
+      group: sb06-s05-lab
+      title: {fr: "Un bonus pour un sous-ensemble", en: "A bonus for a subset"}
+      prompt:
+        fr: "Tous les clients des USA reçoivent un bonus : leur score augmente de 100 (la nouvelle valeur se calcule à partir de l'ancienne, `score + 100`). Les autres clients ne changent pas."
+        en: "All customers from the USA get a bonus: their score goes up by 100 (the new value is computed from the old one, `score + 100`). The other customers do not change."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "UPDATE customers\nSET score = score + 100\nWHERE country = 'USA'"
+      check: "SELECT id, first_name, country, score FROM customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s06-x1
+      group: sb06-s06-lab
+      title: {fr: "Supprimer les petits scores", en: "Deleting the low scores"}
+      prompt:
+        fr: "Supprime de `customers` tous les clients dont le score est inférieur à 400. Teste ta condition avec un `SELECT` avant de l'exécuter."
+        en: "Delete from `customers` all the customers whose score is below 400. Test your condition with a `SELECT` before running it."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "DELETE FROM customers\nWHERE score < 400"
+      check: "SELECT id, first_name, country, score FROM customers ORDER BY id"
+      ordered: false
+      names: false
+    - id: sb06-s06-x2
+      group: sb06-s06-lab
+      title: {fr: "Vider une table sans la supprimer", en: "Emptying a table without dropping it"}
+      prompt:
+        fr: "Retire toutes les lignes de la table `orders`. La table doit continuer d'exister, vide, avec ses colonnes."
+        en: "Remove all the rows from the `orders` table. The table must still exist, empty, with its columns."
+      hint: {fr: "Tables : `orders`.", en: "Tables: `orders`."}
+      solution: "TRUNCATE TABLE orders"
+      check: "SELECT COUNT(*) AS nb_rows FROM orders"
+      ordered: false
+      names: false

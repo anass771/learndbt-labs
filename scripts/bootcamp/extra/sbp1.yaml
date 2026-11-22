@@ -1,0 +1,233 @@
+module: sbp1
+quiz:
+  questions:
+    - id: sbp1-q01
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les trois étapes du processus qui alimente l'entrepôt de données."
+        en: "Put the three steps of the process that feeds the data warehouse in order."
+      options:
+        fr: ["Load : charger dans la cible", "Extract : extraire des sources", "Transform : nettoyer, normaliser, intégrer"]
+        en: ["Load: load into the target", "Extract: extract from the sources", "Transform: clean, standardize, integrate"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "ETL se lit dans l'ordre : on **extrait** des sources (CRM, ERP), on **transforme** (nettoyage, normalisation, intégration), puis on **charge** dans la cible. La transformation est presque toujours l'étape la plus longue. Dans l'architecture Medallion en SQL, on charge d'abord le brut puis on transforme dans la base : c'est plutôt de l'ELT, mais l'ordre logique des trois verbes reste le même."
+        en: "ETL reads in order: you **extract** from the sources (CRM, ERP), **transform** (cleaning, standardization, integration), then **load** into the target. The transformation is almost always the longest step. In a SQL Medallion architecture you load the raw data first and transform it inside the database: that is closer to ELT, but the logical order of the three verbs stays the same."
+    - id: sbp1-q02
+      type: single
+      prompt:
+        fr: "Vrai ou faux : un data warehouse remplace les bases opérationnelles (CRM, ERP) de l'entreprise."
+        en: "True or false: a data warehouse replaces the company's operational databases (CRM, ERP)."
+      options:
+        fr: ["Vrai : une fois l'entrepôt construit, on peut éteindre le CRM et l'ERP", "Faux : l'entrepôt est alimenté par les bases opérationnelles, qui continuent de faire tourner l'activité", "Vrai, mais seulement si on n'historise pas les données", "Faux, car un entrepôt ne peut contenir qu'une seule source"]
+        en: ["True: once the warehouse is built, the CRM and the ERP can be switched off", "False: the warehouse is fed by the operational databases, which keep running the business", "True, but only if the data is not historized", "False, because a warehouse can hold only one source"]
+      answer: [1]
+      explanation:
+        fr: "Le DWH est alimenté **par** les bases opérationnelles : elles enregistrent les transactions, l'entrepôt sert à l'analyse. L'absence d'historisation change seulement la façon de charger (full load), pas le rôle des sources. Et un entrepôt sert justement à rassembler **plusieurs** sources."
+        en: "The DWH is fed **by** the operational databases: they record the transactions, the warehouse serves analysis. Having no historization only changes how you load (full load), not the role of the sources. And a warehouse is precisely meant to gather **several** sources."
+    - id: sbp1-q03
+      type: matching
+      prompt:
+        fr: "Dans quelle couche de l'architecture Medallion a lieu chaque opération ?"
+        en: "In which layer of the Medallion architecture does each operation take place?"
+      options:
+        fr: ["Charger `LOC_A101.csv` sans rien modifier", "Supprimer les espaces autour de `cst_firstname`", "Joindre les clients CRM et les pays ERP dans une seule dimension", "Convertir `sls_order_dt` d'entier en date", "Créer la clé de substitution `customer_key`"]
+        en: ["Load `LOC_A101.csv` without changing anything", "Remove the spaces around `cst_firstname`", "Join the CRM customers and the ERP countries into a single dimension", "Convert `sls_order_dt` from integer to date", "Create the surrogate key `customer_key`"]
+      right:
+        fr: ["Bronze", "Silver", "Gold"]
+        en: ["Bronze", "Silver", "Gold"]
+      answer: [0, 1, 2, 1, 2]
+      explanation:
+        fr: "Règle simple du lab 1.2 : Bronze = « je copie », Silver = « je corrige une table à la fois » (TRIM, conversion de type, normalisation de codes), Gold = « j'assemble pour le métier » (intégration de plusieurs sources, clés de substitution)."
+        en: "The simple rule of lab 1.2: Bronze = \"I copy\", Silver = \"I fix one table at a time\" (TRIM, type conversion, code standardization), Gold = \"I assemble for the business\" (integrating several sources, surrogate keys)."
+    - id: sbp1-q04
+      type: single
+      prompt:
+        fr: "Pourquoi la couche Gold de ce projet est-elle faite de **vues** plutôt que de tables ?"
+        en: "Why is the Gold layer of this project made of **views** rather than tables?"
+      options:
+        fr: ["Parce qu'une vue est toujours plus rapide qu'une table", "Parce qu'une vue ne stocke rien : elle est toujours à jour par rapport à Silver, sans étape de chargement, et le volume est petit", "Parce que SQL Server interdit les tables dans un schéma `gold`", "Parce que les vues gardent l'historique des versions des lignes"]
+        en: ["Because a view is always faster than a table", "Because a view stores nothing: it is always up to date with Silver, with no loading step, and the volume is small", "Because SQL Server forbids tables in a `gold` schema", "Because views keep the history of row versions"]
+      answer: [1]
+      explanation:
+        fr: "Une vue relit Silver à chaque requête : pas de chargement supplémentaire, toujours à jour. L'inconvénient est inverse de ce que dit la première option : chaque requête recalcule les jointures, donc sur de gros volumes on matérialiserait (tables Gold ou CTAS). Une vue ne garde aucun historique."
+        en: "A view rereads Silver on every query: no extra loading, always up to date. The drawback is the opposite of the first option: every query recomputes the joins, so on large volumes you would materialize (Gold tables or CTAS). A view keeps no history."
+    - id: sbp1-q05
+      type: single
+      prompt:
+        fr: "Selon les conventions de nommage du projet, quel est le nom correct de la table Bronze qui reçoit le fichier `PX_CAT_G1V2.csv` de l'ERP ?"
+        en: "According to the project's naming conventions, what is the correct name of the Bronze table that receives the ERP file `PX_CAT_G1V2.csv`?"
+      options:
+        fr: ["`bronze.erp_px_cat_g1v2`", "`bronze.ERP_PX_CAT_G1V2`", "`bronze.dim_categories`", "`bronze.categories`"]
+        en: ["`bronze.erp_px_cat_g1v2`", "`bronze.ERP_PX_CAT_G1V2`", "`bronze.dim_categories`", "`bronze.categories`"]
+      answer: [0]
+      explanation:
+        fr: "Tables Bronze et Silver : `<système_source>_<entité>`, en snake_case minuscule, avec le nom d'origine du fichier, sans le renommer. Les majuscules violent le style général ; `dim_` est réservé aux objets Gold ; `categories` perd le lien direct avec le fichier source."
+        en: "Bronze and Silver tables: `<source_system>_<entity>`, lowercase snake_case, keeping the file's original name without renaming it. Upper case breaks the general style; `dim_` is reserved for Gold objects; `categories` loses the direct link to the source file."
+    - id: sbp1-q06
+      type: single
+      prompt:
+        fr: "Dans `sales_details.csv`, les dates arrivent sous forme d'entiers comme `20121229`, et quelques valeurs valent `0`. Quel type donner à `sls_order_dt` dans `bronze.crm_sales_details` ?"
+        en: "In `sales_details.csv`, dates arrive as integers like `20121229`, and a few values are `0`. Which type should `sls_order_dt` get in `bronze.crm_sales_details`?"
+      options:
+        fr: ["`DATE`, pour pouvoir trier les commandes dès Bronze", "`DATETIME`, pour garder une marge", "`INT`, car Bronze reste fidèle à la source et c'est Silver qui convertira", "`NVARCHAR(8)`, pour éviter toute conversion plus tard"]
+        en: ["`DATE`, so orders can be sorted right in Bronze", "`DATETIME`, to keep some margin", "`INT`, because Bronze stays faithful to the source and Silver will convert it", "`NVARCHAR(8)`, to avoid any conversion later"]
+      answer: [2]
+      explanation:
+        fr: "Règle de fidélité : en Bronze on garde un type qui accepte la donnée telle qu'elle arrive. Un `DATE` (ou `DATETIME`) ferait échouer le chargement à cause des valeurs `0` et des entiers mal formés. La conversion en vraie date est le travail de Silver."
+        en: "Fidelity rule: in Bronze you keep a type that accepts the data as it arrives. A `DATE` (or `DATETIME`) would make the load fail because of the `0` values and malformed integers. Converting to a real date is Silver's job."
+    - id: sbp1-q07
+      type: multiple
+      prompt:
+        fr: "Ton script de chargement Bronze contient seulement ceci, et tu l'exécutes deux fois de suite. Quelles affirmations sont vraies ?\n\n```sql\nBULK INSERT bronze.crm_cust_info\nFROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'\nWITH (FIELDTERMINATOR = ',', TABLOCK);\n```"
+        en: "Your Bronze load script contains only this, and you run it twice in a row. Which statements are true?\n\n```sql\nBULK INSERT bronze.crm_cust_info\nFROM 'C:\\sql\\dwh_project\\datasets\\source_crm\\cust_info.csv'\nWITH (FIELDTERMINATOR = ',', TABLOCK);\n```"
+      options:
+        fr: ["Il manque `FIRSTROW = 2` : la ligne d'en-tête est lue comme une donnée et provoque une erreur de conversion", "Il manque un `TRUNCATE TABLE` avant : sans lui, chaque exécution ajoute une copie de plus des données", "`TABLOCK` empêche toute seconde exécution", "C'est SSMS qui lit le fichier, donc le chemin doit exister sur le poste où SSMS est ouvert"]
+        en: ["`FIRSTROW = 2` is missing: the header row is read as data and causes a conversion error", "A `TRUNCATE TABLE` is missing before it: without it, each run appends one more copy of the data", "`TABLOCK` prevents any second run", "SSMS reads the file, so the path must exist on the machine where SSMS is open"]
+      answer: [0, 1]
+      explanation:
+        fr: "Le full load suit le cycle « vider puis insérer » : sans `TRUNCATE`, les volumes doublent. Sans `FIRSTROW = 2`, la valeur « cst_id » de l'en-tête ne se convertit pas en entier. `TABLOCK` verrouille seulement la table pendant le chargement pour aller plus vite. Et c'est le **service SQL Server** qui lit le fichier, pas SSMS."
+        en: "A full load follows the \"empty, then insert\" cycle: without `TRUNCATE`, volumes double. Without `FIRSTROW = 2`, the header value \"cst_id\" cannot be converted to an integer. `TABLOCK` only locks the table during the load to make it faster. And the **SQL Server service** reads the file, not SSMS."
+    - id: sbp1-q08
+      type: single
+      prompt:
+        fr: "Dans la procédure `bronze.load_bronze`, que contient `@rows` après ces lignes ?\n\n```sql\nBULK INSERT bronze.crm_prd_info FROM '…' WITH (FIRSTROW = 2, FIELDTERMINATOR = ',');\nSET @end_time = GETDATE();\nSET @rows = @@ROWCOUNT;\n```"
+        en: "In the procedure `bronze.load_bronze`, what does `@rows` hold after these lines?\n\n```sql\nBULK INSERT bronze.crm_prd_info FROM '…' WITH (FIRSTROW = 2, FIELDTERMINATOR = ',');\nSET @end_time = GETDATE();\nSET @rows = @@ROWCOUNT;\n```"
+      options:
+        fr: ["Le nombre de lignes chargées par le `BULK INSERT`", "1, la ligne affectée par le `SET @end_time`", "0, car `@@ROWCOUNT` ne fonctionne pas avec `BULK INSERT`", "`NULL`, car `@rows` n'a pas de valeur par défaut"]
+        en: ["The number of rows loaded by the `BULK INSERT`", "1, the row affected by the `SET @end_time`", "0, because `@@ROWCOUNT` does not work with `BULK INSERT`", "`NULL`, because `@rows` has no default value"]
+      answer: [1]
+      explanation:
+        fr: "`@@ROWCOUNT` décrit toujours la **dernière** instruction exécutée. Ici c'est le `SET @end_time`, qui affecte 1 ligne. Il faut lire `@@ROWCOUNT` immédiatement après le `BULK INSERT`, avant tout autre `SET`."
+        en: "`@@ROWCOUNT` always describes the **last** statement executed. Here it is `SET @end_time`, which affects 1 row. You must read `@@ROWCOUNT` right after the `BULK INSERT`, before any other `SET`."
+    - id: sbp1-q09
+      type: single
+      prompt:
+        fr: "La procédure charge, dans cet ordre, les trois tables CRM, puis `erp_cust_az12`, `erp_loc_a101` et `erp_px_cat_g1v2`, chaque fois par `TRUNCATE` puis `BULK INSERT`, le tout dans un bloc `TRY…CATCH`. Le fichier `LOC_A101.csv` a été renommé. Quel est l'état des tables après `EXEC bronze.load_bronze;` ?"
+        en: "The procedure loads, in this order, the three CRM tables, then `erp_cust_az12`, `erp_loc_a101` and `erp_px_cat_g1v2`, each time with `TRUNCATE` then `BULK INSERT`, all inside a `TRY…CATCH` block. The file `LOC_A101.csv` has been renamed. What is the state of the tables after `EXEC bronze.load_bronze;`?"
+      options:
+        fr: ["Aucune table n'est chargée : le `CATCH` annule tout ce qui a été fait", "Toutes les tables sont chargées sauf `erp_loc_a101`, qui garde son ancien contenu", "Les tables CRM et `erp_cust_az12` sont chargées, `erp_loc_a101` est vide, `erp_px_cat_g1v2` n'a pas été traitée", "La procédure s'arrête avec une erreur rouge brute, sans message du `CATCH`"]
+        en: ["No table is loaded: the `CATCH` undoes everything that was done", "All tables are loaded except `erp_loc_a101`, which keeps its old content", "The CRM tables and `erp_cust_az12` are loaded, `erp_loc_a101` is empty, `erp_px_cat_g1v2` was not processed", "The procedure stops with a raw red error, without the `CATCH` message"]
+      answer: [2]
+      explanation:
+        fr: "Le `CATCH` intercepte l'erreur et affiche le message, mais il n'annule rien (il n'y a pas de transaction). `erp_loc_a101` a été vidée juste avant l'insertion qui a échoué ; dès l'erreur, l'exécution saute au `CATCH`, donc la dernière table n'est pas traitée et garde le contenu du chargement précédent."
+        en: "The `CATCH` catches the error and prints the message, but it undoes nothing (there is no transaction). `erp_loc_a101` was emptied just before the failed insert; as soon as the error happens, execution jumps to the `CATCH`, so the last table is not processed and keeps the content of the previous load."
+    - id: sbp1-q10
+      type: fill
+      prompt:
+        fr: "Pour que `init_database.sql` reste rejouable sans supprimer la base, tu crées chaque schéma seulement s'il manque : `IF \\_\\_\\_ EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold') EXEC('CREATE SCHEMA gold');`. Un script que l'on peut exécuter deux fois de suite sans erreur est dit \\_\\_\\_."
+        en: "To keep `init_database.sql` rerunnable without dropping the database, you create each schema only if it is missing: `IF \\_\\_\\_ EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'gold') EXEC('CREATE SCHEMA gold');`. A script that can run twice in a row without error is called \\_\\_\\_."
+      blanks: [["NOT", "not"], ["idempotent", "idempotente", "rejouable", "rerunnable"]]
+      explanation:
+        fr: "`IF NOT EXISTS (…)` teste l'absence du schéma avant de le créer ; `CREATE SCHEMA` passe par `EXEC('…')` car il doit être la première instruction de son lot. Un script qui produit le même résultat à chaque exécution, sans erreur, est **idempotent** (rejouable)."
+        en: "`IF NOT EXISTS (…)` tests that the schema is absent before creating it; `CREATE SCHEMA` goes through `EXEC('…')` because it must be the first statement of its batch. A script that gives the same result on every run, without error, is **idempotent** (rerunnable)."
+labs:
+  groups:
+    - id: sbp1-l1-4-lab
+      lesson: sbp1-l1-4
+      title: {fr: "Créer les schémas et les vérifier", en: "Creating the schemas and checking them"}
+      concept:
+        fr: "Un schéma regroupe des objets de même nature, comme un dossier : un schéma par couche (`bronze`, `silver`, `gold`). Écrit avec `IF NOT EXISTS`, le script est rejouable, et une requête sur les métadonnées prouve que les schémas existent."
+        en: "A schema groups objects of the same kind, like a folder: one schema per layer (`bronze`, `silver`, `gold`). Written with `IF NOT EXISTS`, the script is rerunnable, and a query on the metadata proves the schemas exist."
+      syntax: "CREATE SCHEMA IF NOT EXISTS bronze;\nSELECT schema_name\nFROM INFORMATION_SCHEMA.SCHEMATA\nWHERE schema_name IN ('bronze', 'silver', 'gold')"
+    - id: sbp1-l1-5-lab
+      lesson: sbp1-l1-5
+      title: {fr: "Analyser la structure des sources", en: "Analyzing the structure of the sources"}
+      concept:
+        fr: "Avant d'écrire le DDL, on interroge la source : quelles colonnes, quels types, combien de colonnes par table. `INFORMATION_SCHEMA.COLUMNS` décrit chaque colonne de chaque table et s'interroge avec un `SELECT` ordinaire."
+        en: "Before writing the DDL, you question the source: which columns, which types, how many columns per table. `INFORMATION_SCHEMA.COLUMNS` describes every column of every table and is queried with an ordinary `SELECT`."
+      syntax: "SELECT TABLE_NAME, COUNT(*) AS nb_colonnes\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\nGROUP BY TABLE_NAME"
+    - id: sbp1-l1-6-lab
+      lesson: sbp1-l1-6
+      title: {fr: "Charger en full load et contrôler les volumes", en: "Full loading and checking the volumes"}
+      concept:
+        fr: "Le chargement complet vide la table puis la remplit (`TRUNCATE` + insertion) : relancé, il donne toujours le même nombre de lignes. Après chaque chargement, on contrôle le volume, les `NULL` en masse et les doublons, sans rien corriger en Bronze."
+        en: "A full load empties the table, then fills it (`TRUNCATE` + insert): run again, it always gives the same number of rows. After each load, you check the volume, mass `NULL`s and duplicates, without fixing anything in Bronze."
+      syntax: "SELECT 'table_1' AS table_name, COUNT(*) AS nb_lignes FROM table_1\nUNION ALL\nSELECT 'table_2', COUNT(*) FROM table_2"
+  exercises:
+    - id: sbp1-l1-4-x1
+      group: sbp1-l1-4-lab
+      title: {fr: "Les trois schémas du projet", en: "The project's three schemas"}
+      prompt:
+        fr: "Crée les schémas `bronze`, `silver` et `gold` de façon rejouable (sans erreur s'ils existent déjà), puis affiche leur nom (colonne `schema_name`) trié par ordre alphabétique, en ne gardant que ces trois schémas."
+        en: "Create the schemas `bronze`, `silver` and `gold` in a rerunnable way (no error if they already exist), then show their names (column `schema_name`) in alphabetical order, keeping only these three schemas."
+      hint:
+        fr: "Tables : `INFORMATION_SCHEMA.SCHEMATA`. Utilise `CREATE SCHEMA IF NOT EXISTS`."
+        en: "Tables: `INFORMATION_SCHEMA.SCHEMATA`. Use `CREATE SCHEMA IF NOT EXISTS`."
+      solution: "CREATE SCHEMA IF NOT EXISTS bronze;\nCREATE SCHEMA IF NOT EXISTS silver;\nCREATE SCHEMA IF NOT EXISTS gold;"
+      check: "SELECT DISTINCT schema_name FROM INFORMATION_SCHEMA.SCHEMATA WHERE schema_name IN ('bronze', 'silver', 'gold') ORDER BY schema_name"
+      ordered: true
+      names: false
+    - id: sbp1-l1-5-x1
+      group: sbp1-l1-5-lab
+      title: {fr: "Nombre de colonnes par table", en: "Number of columns per table"}
+      prompt:
+        fr: "Pour chaque table du schéma `Sales`, affiche le nom de la table et son nombre de colonnes, trié par nom de table."
+        en: "For each table of the schema `Sales`, show the table name and its number of columns, sorted by table name."
+      hint:
+        fr: "Tables : `INFORMATION_SCHEMA.COLUMNS`."
+        en: "Tables: `INFORMATION_SCHEMA.COLUMNS`."
+      solution: "SELECT TABLE_NAME,\n       COUNT(*) AS nb_colonnes\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\nGROUP BY TABLE_NAME\nORDER BY TABLE_NAME"
+      ordered: true
+      names: false
+    - id: sbp1-l1-5-x2
+      group: sbp1-l1-5-lab
+      title: {fr: "Les types d'une table source", en: "The types of a source table"}
+      prompt:
+        fr: "Affiche le nom et le type de données de chaque colonne de la table `Sales.OrdersArchive`, dans l'ordre où les colonnes apparaissent dans la table (leur position)."
+        en: "Show the name and the data type of each column of the table `Sales.OrdersArchive`, in the order in which the columns appear in the table (their position)."
+      hint:
+        fr: "Tables : `INFORMATION_SCHEMA.COLUMNS` (colonnes `COLUMN_NAME`, `DATA_TYPE`, `ORDINAL_POSITION`)."
+        en: "Tables: `INFORMATION_SCHEMA.COLUMNS` (columns `COLUMN_NAME`, `DATA_TYPE`, `ORDINAL_POSITION`)."
+      solution: "SELECT COLUMN_NAME,\n       DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\n  AND TABLE_NAME = 'OrdersArchive'\nORDER BY ORDINAL_POSITION"
+      ordered: true
+      names: false
+    - id: sbp1-l1-6-x1
+      group: sbp1-l1-6-lab
+      title: {fr: "Les volumes de toutes les tables", en: "The volumes of all the tables"}
+      prompt:
+        fr: "Écris **une seule requête** qui renvoie le nombre de lignes de chacune des cinq tables du schéma `Sales`, avec deux colonnes : `table_name` (le nom de la table, par exemple `'Customers'`) et `nb_lignes`."
+        en: "Write **a single query** that returns the number of rows of each of the five tables of the schema `Sales`, with two columns: `table_name` (the table name, for example `'Customers'`) and `nb_lignes`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `Sales.Employees`, `Sales.Orders`, `Sales.OrdersArchive`, `Sales.Products`. Empile cinq `SELECT` avec `UNION ALL`."
+        en: "Tables: `Sales.Customers`, `Sales.Employees`, `Sales.Orders`, `Sales.OrdersArchive`, `Sales.Products`. Stack five `SELECT`s with `UNION ALL`."
+      solution: "SELECT 'Customers' AS table_name, COUNT(*) AS nb_lignes FROM Sales.Customers\nUNION ALL\nSELECT 'Employees', COUNT(*) FROM Sales.Employees\nUNION ALL\nSELECT 'Orders', COUNT(*) FROM Sales.Orders\nUNION ALL\nSELECT 'OrdersArchive', COUNT(*) FROM Sales.OrdersArchive\nUNION ALL\nSELECT 'Products', COUNT(*) FROM Sales.Products"
+      ordered: false
+      names: false
+    - id: sbp1-l1-6-x2
+      group: sbp1-l1-6-lab
+      title: {fr: "Compter les NULL par colonne", en: "Counting NULLs per column"}
+      prompt:
+        fr: "Dans `Sales.Orders`, compte en une seule ligne le nombre de valeurs `NULL` de `ShipAddress`, le nombre de valeurs `NULL` de `BillAddress` et le nombre de valeurs **vides** (`''`) de `BillAddress`. Trois colonnes, dans cet ordre."
+        en: "In `Sales.Orders`, count in a single row the number of `NULL` values of `ShipAddress`, the number of `NULL` values of `BillAddress` and the number of **empty** values (`''`) of `BillAddress`. Three columns, in this order."
+      hint:
+        fr: "Tables : `Sales.Orders`. `SUM(CASE WHEN … THEN 1 ELSE 0 END)` pour chaque colonne."
+        en: "Tables: `Sales.Orders`. `SUM(CASE WHEN … THEN 1 ELSE 0 END)` for each column."
+      solution: "SELECT\n    SUM(CASE WHEN ShipAddress IS NULL THEN 1 ELSE 0 END) AS null_ship_address,\n    SUM(CASE WHEN BillAddress IS NULL THEN 1 ELSE 0 END) AS null_bill_address,\n    SUM(CASE WHEN BillAddress = '' THEN 1 ELSE 0 END)    AS empty_bill_address\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sbp1-l1-6-x3
+      group: sbp1-l1-6-lab
+      title: {fr: "Repérer les doublons de la source", en: "Spotting duplicates in the source"}
+      prompt:
+        fr: "Dans `Sales.OrdersArchive`, certaines commandes apparaissent plusieurs fois. Affiche chaque `OrderID` présent plus d'une fois avec son nombre de lignes (`nb_lignes`), trié par `OrderID`. Ne corrige rien : en Bronze, on note seulement."
+        en: "In `Sales.OrdersArchive`, some orders appear several times. Show each `OrderID` present more than once with its number of rows (`nb_lignes`), sorted by `OrderID`. Fix nothing: in Bronze, you only take note."
+      hint:
+        fr: "Tables : `Sales.OrdersArchive`. `GROUP BY` puis `HAVING COUNT(*) > 1`."
+        en: "Tables: `Sales.OrdersArchive`. `GROUP BY` then `HAVING COUNT(*) > 1`."
+      solution: "SELECT OrderID,\n       COUNT(*) AS nb_lignes\nFROM Sales.OrdersArchive\nGROUP BY OrderID\nHAVING COUNT(*) > 1\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sbp1-l1-6-x4
+      group: sbp1-l1-6-lab
+      title: {fr: "Truncate & insert : un chargement rejouable", en: "Truncate & insert: a rerunnable load"}
+      prompt:
+        fr: "Crée le schéma `bronze` et une table `bronze.erp_products` avec les mêmes colonnes que `Sales.Products` (`ProductID INT`, `Product VARCHAR(50)`, `Category VARCHAR(50)`, `Price INT`). Charge-la **deux fois de suite** avec le cycle complet « vider puis insérer » depuis `Sales.Products`. Le contrôle affiche le nombre de lignes de la table : il doit être celui de la source, pas le double."
+        en: "Create the schema `bronze` and a table `bronze.erp_products` with the same columns as `Sales.Products` (`ProductID INT`, `Product VARCHAR(50)`, `Category VARCHAR(50)`, `Price INT`). Load it **twice in a row** with the full \"empty, then insert\" cycle from `Sales.Products`. The check shows the number of rows of the table: it must be the source's, not twice as many."
+      hint:
+        fr: "Tables : `Sales.Products`. `TRUNCATE TABLE …;` puis `INSERT INTO … SELECT * FROM …;`, deux fois."
+        en: "Tables: `Sales.Products`. `TRUNCATE TABLE …;` then `INSERT INTO … SELECT * FROM …;`, twice."
+      solution: "CREATE SCHEMA IF NOT EXISTS bronze;\nCREATE TABLE bronze.erp_products (\n    ProductID INT,\n    Product   VARCHAR(50),\n    Category  VARCHAR(50),\n    Price     INT\n);\nTRUNCATE TABLE bronze.erp_products;\nINSERT INTO bronze.erp_products SELECT * FROM Sales.Products;\nTRUNCATE TABLE bronze.erp_products;\nINSERT INTO bronze.erp_products SELECT * FROM Sales.Products;"
+      check: "SELECT COUNT(*) AS nb_lignes FROM bronze.erp_products"
+      ordered: false
+      names: false

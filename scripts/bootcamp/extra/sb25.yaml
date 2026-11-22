@@ -1,0 +1,320 @@
+module: sb25
+quiz:
+  questions:
+    - id: sb25-q01
+      type: single
+      prompt:
+        fr: "Qu'est-ce que le moteur enregistre réellement quand on exécute `CREATE VIEW Sales.V_Monthly_Summary AS (SELECT …)` ?"
+        en: "What does the engine actually save when you run `CREATE VIEW Sales.V_Monthly_Summary AS (SELECT …)`?"
+      options:
+        fr:
+          - "Une copie du résultat de la requête, dans la zone des données utilisateur"
+          - "Les métadonnées de la vue et le texte de sa requête, dans le catalogue système"
+          - "Le résultat de la requête, dans le cache"
+          - "Une table temporaire dans `tempdb`"
+        en:
+          - "A copy of the query's result, in the user data area"
+          - "The view's metadata and the text of its query, in the system catalog"
+          - "The query's result, in the cache"
+          - "A temporary table in `tempdb`"
+      answer: [1]
+      explanation:
+        fr: "Une vue est une requête persistée : le catalogue garde son nom, ses colonnes et sa requête, mais aucune donnée n'est copiée, ni sur le disque ni dans le cache. C'est pour cela qu'elle affiche toujours des données à jour. Une table, elle, stocke ses lignes dans la zone des données utilisateur."
+        en: "A view is a persisted query: the catalog keeps its name, its columns and its query, but no data is copied, neither on disk nor in the cache. That is why it always shows up-to-date data. A table, on the other hand, stores its rows in the user data area."
+    - id: sb25-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque niveau d'abstraction aux personnes qui y travaillent."
+        en: "Match each level of abstraction with the people who work at it."
+      options:
+        fr: ["Niveau physique (interne)", "Niveau logique (conceptuel)", "Niveau vue (externe)"]
+        en: ["Physical level (internal)", "Logical level (conceptual)", "View level (external)"]
+      right:
+        fr: ["le DBA : fichiers, partitions, logs, sauvegardes", "les développeurs et data engineers : tables, relations, vues, index", "les utilisateurs finaux et outils BI : uniquement des vues"]
+        en: ["the DBA: files, partitions, logs, backups", "developers and data engineers: tables, relations, views, indexes", "end users and BI tools: only views"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Plus on monte, plus la complexité diminue et l'abstraction augmente. Le niveau vue, tout en haut, n'expose que des vues prêtes à consommer : c'est pourquoi les vues comptent autant."
+        en: "The higher you go, the lower the complexity and the higher the abstraction. The view level, at the top, only exposes ready-to-use views: that is why views matter so much."
+    - id: sb25-q03
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur les vues et les tables sont exactes ?"
+        en: "Which statements about views and tables are correct?"
+      options:
+        fr:
+          - "Une vue ne stocke aucune donnée."
+          - "Interroger une vue est plus rapide qu'interroger directement la table."
+          - "Modifier une vue est facile : on réécrit simplement sa requête."
+          - "Interroger une vue exécute deux requêtes : celle de la vue, puis celle de l'utilisateur."
+          - "Supprimer une vue efface les données des tables qu'elle lit."
+        en:
+          - "A view stores no data."
+          - "Querying a view is faster than querying the table directly."
+          - "Changing a view is easy: you just rewrite its query."
+          - "Querying a view runs two queries: the view's, then the user's."
+          - "Dropping a view erases the data of the tables it reads."
+      answer: [0, 2, 3]
+      explanation:
+        fr: "La vue ne stocke rien et se modifie en quelques secondes. Comme sa requête est réexécutée avant celle de l'utilisateur, elle est plus lente qu'une table. `DROP VIEW` n'efface que la définition et les métadonnées : les tables restent intactes."
+        en: "The view stores nothing and can be changed in seconds. As its query is rerun before the user's, it is slower than a table. `DROP VIEW` only erases the definition and the metadata: the tables stay intact."
+    - id: sb25-q04
+      type: single
+      prompt:
+        fr: "Dans SQL Server, on exécute `CREATE VIEW V_Test AS SELECT OrderID FROM Sales.Orders`. Dans quel schéma la vue est-elle rangée ?"
+        en: "In SQL Server, you run `CREATE VIEW V_Test AS SELECT OrderID FROM Sales.Orders`. In which schema is the view stored?"
+      options:
+        fr: ["`Sales`, comme la table qu'elle lit", "`dbo`, le schéma par défaut", "`INFORMATION_SCHEMA`", "Aucun : une vue n'appartient pas à un schéma"]
+        en: ["`Sales`, like the table it reads", "`dbo`, the default schema", "`INFORMATION_SCHEMA`", "None: a view does not belong to a schema"]
+      answer: [1]
+      explanation:
+        fr: "Sans schéma précisé, SQL Server range l'objet dans le schéma par défaut `dbo`, quelle que soit la table lue. Pour la placer dans `Sales`, on écrit `CREATE VIEW Sales.V_Test AS …`."
+        en: "Without a specified schema, SQL Server stores the object in the default schema `dbo`, whatever table it reads. To put it in `Sales`, you write `CREATE VIEW Sales.V_Test AS …`."
+    - id: sb25-q05
+      type: single
+      prompt:
+        fr: "Dans le motif suivant, que renvoie `OBJECT_ID('Sales.V_Monthly_Summary', 'V')` si la vue n'existe pas encore ?\n\n```sql\nIF OBJECT_ID('Sales.V_Monthly_Summary', 'V') IS NOT NULL\n    DROP VIEW Sales.V_Monthly_Summary;\nGO\nCREATE VIEW Sales.V_Monthly_Summary AS …\n```"
+        en: "In the following pattern, what does `OBJECT_ID('Sales.V_Monthly_Summary', 'V')` return if the view does not exist yet?\n\n```sql\nIF OBJECT_ID('Sales.V_Monthly_Summary', 'V') IS NOT NULL\n    DROP VIEW Sales.V_Monthly_Summary;\nGO\nCREATE VIEW Sales.V_Monthly_Summary AS …\n```"
+      options:
+        fr: ["0", "`NULL`, donc le `DROP VIEW` est sauté", "Une erreur qui arrête le script", "L'identifiant de la table `Sales.Orders`"]
+        en: ["0", "`NULL`, so the `DROP VIEW` is skipped", "An error that stops the script", "The ID of the `Sales.Orders` table"]
+      answer: [1]
+      explanation:
+        fr: "`OBJECT_ID` cherche dans le catalogue un objet de ce nom et de type `'V'` (vue) ; s'il n'existe pas, il renvoie `NULL`. Le test `IS NOT NULL` est alors faux, rien n'est supprimé, et le `CREATE VIEW` crée la vue. Le script fonctionne donc que la vue existe ou non."
+        en: "`OBJECT_ID` looks in the catalog for an object with this name and type `'V'` (view); if it does not exist, it returns `NULL`. The `IS NOT NULL` test is then false, nothing is dropped, and the `CREATE VIEW` creates the view. The script therefore works whether the view exists or not."
+    - id: sb25-q06
+      type: ordering
+      prompt:
+        fr: "Un analyste exécute `SELECT * FROM Sales.V_Order_Details`. Remets dans l'ordre ce que fait le moteur."
+        en: "An analyst runs `SELECT * FROM Sales.V_Order_Details`. Put in order what the engine does."
+      options:
+        fr:
+          - "Il exécute la requête de la vue, qui lit les tables physiques"
+          - "Il va chercher la requête de la vue dans le catalogue système"
+          - "Il renvoie le résultat final à l'analyste"
+          - "Il exécute la requête de l'utilisateur sur ce résultat"
+        en:
+          - "It runs the view's query, which reads the physical tables"
+          - "It fetches the view's query from the system catalog"
+          - "It sends the final result back to the analyst"
+          - "It runs the user's query on this result"
+      answer: [1, 0, 3, 2]
+      explanation:
+        fr: "Le moteur reconnaît une vue : il lit sa requête dans le catalogue (pas des données), l'exécute sur les tables, applique ensuite la requête de l'utilisateur et renvoie le résultat. Deux requêtes à chaque interrogation, d'où le coût supérieur à celui d'une table."
+        en: "The engine recognizes a view: it reads its query from the catalog (not data), runs it on the tables, then applies the user's query and returns the result. Two queries each time, hence the higher cost compared with a table."
+    - id: sb25-q07
+      type: single
+      prompt:
+        fr: "Trois analystes réécrivent chacun la même CTE (jointure de `Orders` et `Customers` + `SUM`) dans leurs requêtes. Que conseille le cours ?"
+        en: "Three analysts each rewrite the same CTE (join of `Orders` and `Customers` + `SUM`) in their queries. What does the course advise?"
+      options:
+        fr:
+          - "Garder les trois CTE, car une CTE ne demande aucune maintenance"
+          - "Enregistrer cette logique une seule fois dans une vue que les trois analystes interrogent"
+          - "Copier le résultat dans trois tables, une par analyste"
+          - "Remplacer les CTE par des sous-requêtes"
+        en:
+          - "Keep the three CTEs, because a CTE needs no maintenance"
+          - "Save this logic once in a view that the three analysts query"
+          - "Copy the result into three tables, one per analyst"
+          - "Replace the CTEs with subqueries"
+      answer: [1]
+      explanation:
+        fr: "Une CTE ne réduit la redondance qu'à l'intérieur d'une requête ; une logique partagée par plusieurs requêtes et plusieurs personnes mérite d'être persistée dans une vue, corrigée à un seul endroit. Des tables recopiées devraient être tenues synchronisées. La CTE reste le bon choix quand la logique ne sert qu'à une requête."
+        en: "A CTE only reduces redundancy inside one query; logic shared by several queries and several people deserves to be persisted in a view, fixed in a single place. Copied tables would have to be kept in sync. The CTE remains the right choice when the logic only serves one query."
+    - id: sb25-q08
+      type: single
+      prompt:
+        fr: "La vue `Sales.V_Order_Details_EU` filtre avec `WHERE c.Country != 'USA'`. Qu'arrive-t-il aux commandes d'un client dont le pays est `NULL` ?"
+        en: "The view `Sales.V_Order_Details_EU` filters with `WHERE c.Country != 'USA'`. What happens to the orders of a customer whose country is `NULL`?"
+      options:
+        fr:
+          - "Elles apparaissent, puisque `NULL` n'est pas `'USA'`"
+          - "Elles sont exclues, car une comparaison avec `NULL` n'est jamais vraie"
+          - "La création de la vue échoue"
+          - "Elles apparaissent avec le pays `'Unknown'`"
+        en:
+          - "They appear, since `NULL` is not `'USA'`"
+          - "They are excluded, because a comparison with `NULL` is never true"
+          - "Creating the view fails"
+          - "They appear with the country `'Unknown'`"
+      answer: [1]
+      explanation:
+        fr: "`NULL != 'USA'` ne vaut ni vrai ni faux mais inconnu, et le `WHERE` ne garde que les lignes où la condition est vraie. Ces commandes disparaissent donc de la vue : sur des données réelles, il faut décider consciemment de leur sort (par exemple avec `OR c.Country IS NULL`)."
+        en: "`NULL != 'USA'` is neither true nor false but unknown, and the `WHERE` only keeps the rows where the condition is true. These orders therefore disappear from the view: on real data, you must consciously decide what happens to them (for example with `OR c.Country IS NULL`)."
+    - id: sb25-q09
+      type: single
+      prompt:
+        fr: "On crée une vue `SELECT * FROM Sales.Orders`, puis on insère une onzième commande dans `Sales.Orders`. Que renvoie ensuite `SELECT COUNT(*)` sur la vue ?"
+        en: "You create a view `SELECT * FROM Sales.Orders`, then insert an eleventh order into `Sales.Orders`. What does `SELECT COUNT(*)` on the view then return?"
+      options:
+        fr: ["10 : la vue a gardé les données du moment de sa création", "11 : la requête de la vue est réexécutée à chaque interrogation", "Une erreur : il faut recréer la vue", "0 : une vue ne contient aucune donnée"]
+        en: ["10: the view kept the data from when it was created", "11: the view's query is rerun every time it is queried", "An error: the view must be recreated", "0: a view contains no data"]
+      answer: [1]
+      explanation:
+        fr: "La vue ne garde aucun résultat : chaque `SELECT` relance sa requête sur la table, qui contient désormais 11 lignes. Une vue est donc toujours à jour. Elle ne contient pas de données, mais elle les présente à partir des tables sous-jacentes, d'où 11 et non 0."
+        en: "The view keeps no result: each `SELECT` reruns its query on the table, which now has 11 rows. A view is therefore always up to date. It contains no data, but it presents them from the underlying tables, hence 11 and not 0."
+    - id: sb25-q10
+      type: fill
+      prompt:
+        fr: "Dans une vue, la sécurité au niveau des lignes s'obtient avec la clause \\_\\_\\_, et la sécurité au niveau des colonnes en choisissant les colonnes dans le \\_\\_\\_."
+        en: "In a view, row-level security is obtained with the \\_\\_\\_ clause, and column-level security by choosing the columns in the \\_\\_\\_."
+      blanks: [["WHERE", "where"], ["SELECT", "select"]]
+      explanation:
+        fr: "Le `WHERE` de la vue masque des lignes (par exemple les commandes américaines) ; une colonne absente du `SELECT` (comme `Department`) est invisible pour les utilisateurs de la vue. Les deux se combinent, comme pour une vue destinée à des stagiaires."
+        en: "The view's `WHERE` hides rows (for example the American orders); a column missing from the `SELECT` (like `Department`) is invisible to the view's users. Both can be combined, as for a view for interns."
+    - id: sb25-q11
+      type: single
+      prompt:
+        fr: "Dans `V_Order_Details`, pourquoi protège-t-on prénom et nom avec `COALESCE(…, '')` avant de les concaténer avec `+` ?"
+        en: "In `V_Order_Details`, why do you protect first name and last name with `COALESCE(…, '')` before concatenating them with `+`?"
+      options:
+        fr:
+          - "Parce que `'Mary' + ' ' + NULL` donne `NULL` : le nom complet de Mary disparaîtrait"
+          - "Parce que `+` refuse les chaînes vides"
+          - "Pour supprimer les espaces en trop"
+          - "Pour trier les clients par ordre alphabétique"
+        en:
+          - "Because `'Mary' + ' ' + NULL` gives `NULL`: Mary's full name would disappear"
+          - "Because `+` refuses empty strings"
+          - "To remove extra spaces"
+          - "To sort the customers alphabetically"
+      answer: [0]
+      explanation:
+        fr: "Une concaténation avec un `NULL` donne `NULL`. Mary n'a pas de nom de famille : sans `COALESCE`, son nom complet serait vide. En remplaçant `NULL` par `''`, on garde au moins le prénom (avec une espace finale, `'Mary '`)."
+        en: "A concatenation with a `NULL` gives `NULL`. Mary has no last name: without `COALESCE`, her full name would be empty. By replacing `NULL` with `''`, you keep at least the first name (with a trailing space, `'Mary '`)."
+    - id: sb25-q12
+      type: single
+      prompt:
+        fr: "Pourquoi recommande-t-on de construire les data marts d'un data warehouse avec des vues (data marts virtuels) ?"
+        en: "Why is it recommended to build the data marts of a data warehouse with views (virtual data marts)?"
+      options:
+        fr:
+          - "Parce que les vues sont plus rapides que les tables"
+          - "Parce qu'il n'y a aucun ETL à construire et que l'entrepôt reste la source unique de vérité"
+          - "Parce que les vues copient les données de l'entrepôt chaque nuit"
+          - "Parce que Power BI ne sait pas lire les tables"
+        en:
+          - "Because views are faster than tables"
+          - "Because there is no ETL to build and the warehouse stays the single source of truth"
+          - "Because views copy the warehouse's data every night"
+          - "Because Power BI cannot read tables"
+      answer: [1]
+      explanation:
+        fr: "Les marts en vues évoluent vite, ne demandent aucun chargement entre l'entrepôt et les marts, et reflètent toujours l'état actuel de l'entrepôt : une seule source de vérité, des données cohérentes. Ce n'est pas une question de vitesse (une table reste plus rapide), et une vue ne copie rien."
+        en: "Marts built as views evolve quickly, need no loading between the warehouse and the marts, and always reflect the current state of the warehouse: a single source of truth, consistent data. It is not about speed (a table remains faster), and a view copies nothing."
+labs:
+  groups:
+    - id: sb25-s06-lab
+      lesson: sb25-s06
+      title: {fr: "Créer et interroger une vue", en: "Creating and querying a view"}
+      concept:
+        fr: "`CREATE VIEW schéma.nom AS (SELECT …)` enregistre une requête dans la base ; on l'interroge ensuite comme une table, depuis n'importe quelle requête. Dans les exercices, la dernière requête (le `SELECT` sur la vue) est celle dont le résultat est comparé."
+        en: "`CREATE VIEW schema.name AS (SELECT …)` saves a query in the database; you then query it like a table, from any query. In the exercises, the last query (the `SELECT` on the view) is the one whose result is compared."
+      syntax: "CREATE VIEW Sales.V_Name AS\n(\n    SELECT ...\n    FROM ...\n);\nSELECT * FROM Sales.V_Name;"
+    - id: sb25-s09-lab
+      lesson: sb25-s09
+      title: {fr: "Modifier la logique d'une vue", en: "Changing a view's logic"}
+      concept:
+        fr: "Relancer un `CREATE VIEW` sur une vue existante échoue. On supprime puis recrée la vue, ou, dans les bases qui le proposent (PostgreSQL, DuckDB), on écrit `CREATE OR REPLACE VIEW`."
+        en: "Rerunning a `CREATE VIEW` on an existing view fails. You drop and recreate the view, or, in databases that offer it (PostgreSQL, DuckDB), you write `CREATE OR REPLACE VIEW`."
+    - id: sb25-s11-lab
+      lesson: sb25-s11
+      title: {fr: "Masquer la complexité derrière une vue", en: "Hiding complexity behind a view"}
+      concept:
+        fr: "Les jointures sont écrites une fois, dans la vue, avec des noms de colonnes clairs ; les utilisateurs n'ont plus qu'à faire des requêtes simples sur un seul objet."
+        en: "The joins are written once, in the view, with clear column names; users only have to write simple queries on a single object."
+    - id: sb25-s12-lab
+      lesson: sb25-s12
+      title: {fr: "Sécuriser les données avec une vue", en: "Securing data with a view"}
+      concept:
+        fr: "Une vue par profil : le `WHERE` cache des lignes (sécurité au niveau des lignes), le `SELECT` ne montre que les colonnes autorisées (sécurité au niveau des colonnes)."
+        en: "One view per profile: the `WHERE` hides rows (row-level security), the `SELECT` only shows the allowed columns (column-level security)."
+    - id: sb25-s13-lab
+      lesson: sb25-s13
+      title: {fr: "Une vue qui absorbe les évolutions du modèle", en: "A view that absorbs model changes"}
+      concept:
+        fr: "Si une table est scindée en deux, la vue reconstruit la structure d'origine (jointure ou `UNION ALL`) : les utilisateurs continuent d'interroger le même objet sans rien remarquer."
+        en: "If a table is split in two, the view rebuilds the original structure (join or `UNION ALL`): users keep querying the same object without noticing anything."
+    - id: sb25-s14-lab
+      lesson: sb25-s14
+      title: {fr: "Une vue traduite", en: "A translated view"}
+      concept:
+        fr: "Traduire le modèle se résume à un nouveau nom de vue et à des alias de colonnes : aucune donnée n'est dupliquée."
+        en: "Translating the model comes down to a new view name and column aliases: no data is duplicated."
+  exercises:
+    - id: sb25-s06-x1
+      group: sb25-s06-lab
+      title: {fr: "Une vue des totaux par client", en: "A view of the totals per customer"}
+      prompt:
+        fr: "Crée dans le schéma `Sales` la vue `V_Customer_Totals` qui donne, pour chaque client ayant commandé, `CustomerID`, le total des ventes `TotalSales` et le nombre de commandes `TotalOrders`. Puis interroge-la pour afficher toutes ses colonnes, triées par `CustomerID`."
+        en: "Create in the `Sales` schema the view `V_Customer_Totals` that gives, for each customer who ordered, `CustomerID`, the total sales `TotalSales` and the number of orders `TotalOrders`. Then query it to show all its columns, sorted by `CustomerID`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "CREATE VIEW Sales.V_Customer_Totals AS\n(\n    SELECT\n        CustomerID,\n        SUM(Sales)     AS TotalSales,\n        COUNT(OrderID) AS TotalOrders\n    FROM Sales.Orders\n    GROUP BY CustomerID\n);\nSELECT * FROM Sales.V_Customer_Totals ORDER BY CustomerID;"
+      check: "SELECT CustomerID, TotalSales, TotalOrders FROM Sales.V_Customer_Totals ORDER BY CustomerID"
+      ordered: true
+      names: true
+    - id: sb25-s06-x2
+      group: sb25-s06-lab
+      title: {fr: "Les meilleurs clients, depuis la vue", en: "The best customers, from the view"}
+      prompt:
+        fr: "Crée la vue `Sales.V_Customer_Totals` (`CustomerID`, `TotalSales`, `TotalOrders` par client), puis, en n'interrogeant que la vue, classe les clients par total des ventes décroissant avec `RANK()` : affiche `CustomerID`, `TotalSales` et le rang, du rang 1 au dernier."
+        en: "Create the view `Sales.V_Customer_Totals` (`CustomerID`, `TotalSales`, `TotalOrders` per customer), then, querying only the view, rank the customers by descending total sales with `RANK()`: show `CustomerID`, `TotalSales` and the rank, from rank 1 to the last."
+      hint: {fr: "Tables : `Sales.Orders` (pour créer la vue).", en: "Tables: `Sales.Orders` (to create the view)."}
+      solution: "CREATE VIEW Sales.V_Customer_Totals AS\n(\n    SELECT\n        CustomerID,\n        SUM(Sales)     AS TotalSales,\n        COUNT(OrderID) AS TotalOrders\n    FROM Sales.Orders\n    GROUP BY CustomerID\n);\nSELECT\n    CustomerID,\n    TotalSales,\n    RANK() OVER (ORDER BY TotalSales DESC) AS CustomerRank\nFROM Sales.V_Customer_Totals\nORDER BY CustomerRank;"
+      ordered: true
+      names: false
+    - id: sb25-s09-x1
+      group: sb25-s09-lab
+      title: {fr: "Remplacer la logique d'une vue", en: "Replacing a view's logic"}
+      prompt:
+        fr: "Crée la vue `Sales.V_Product_Sales` avec `ProductID` et le total des ventes `TotalSales` par produit. Puis change sa logique, sans erreur, pour qu'elle donne aussi la quantité totale `TotalQuantity`. Interroge enfin la vue modifiée (ses trois colonnes), triée par `ProductID`."
+        en: "Create the view `Sales.V_Product_Sales` with `ProductID` and the total sales `TotalSales` per product. Then change its logic, without an error, so that it also gives the total quantity `TotalQuantity`. Finally query the modified view (its three columns), sorted by `ProductID`."
+      hint: {fr: "Tables : `Sales.Orders`. DuckDB accepte `CREATE OR REPLACE VIEW` (ou `DROP VIEW` puis `CREATE VIEW`).", en: "Tables: `Sales.Orders`. DuckDB accepts `CREATE OR REPLACE VIEW` (or `DROP VIEW` then `CREATE VIEW`)."}
+      solution: "CREATE VIEW Sales.V_Product_Sales AS\n(\n    SELECT ProductID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY ProductID\n);\nCREATE OR REPLACE VIEW Sales.V_Product_Sales AS\n(\n    SELECT ProductID, SUM(Sales) AS TotalSales, SUM(Quantity) AS TotalQuantity\n    FROM Sales.Orders\n    GROUP BY ProductID\n);\nSELECT * FROM Sales.V_Product_Sales ORDER BY ProductID;"
+      check: "SELECT ProductID, TotalSales, TotalQuantity FROM Sales.V_Product_Sales ORDER BY ProductID"
+      ordered: true
+      names: true
+    - id: sb25-s11-x1
+      group: sb25-s11-lab
+      title: {fr: "Une vue conviviale des commandes", en: "A user-friendly view of the orders"}
+      prompt:
+        fr: "Crée la vue `Sales.V_Order_Overview` qui réunit, pour chaque commande : `OrderID`, le nom du produit `Product`, le nom complet du client `CustomerName` (prénom, une espace, nom, chaque morceau protégé par `COALESCE(…, '')` comme dans le cours) et le montant `Sales`. Garde toutes les commandes. Interroge-la ensuite, triée par `OrderID`."
+        en: "Create the view `Sales.V_Order_Overview` that brings together, for each order: `OrderID`, the product name `Product`, the customer's full name `CustomerName` (first name, a space, last name, each piece protected by `COALESCE(…, '')` as in the course) and the amount `Sales`. Keep all the orders. Then query it, sorted by `OrderID`."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Products`, `Sales.Customers`. Avec DuckDB, on concatène avec `||` (pas `+`).", en: "Tables: `Sales.Orders`, `Sales.Products`, `Sales.Customers`. With DuckDB, you concatenate with `||` (not `+`)."}
+      solution: "CREATE VIEW Sales.V_Order_Overview AS\n(\n    SELECT\n        o.OrderID,\n        p.Product,\n        COALESCE(c.FirstName, '') || ' ' || COALESCE(c.LastName, '') AS CustomerName,\n        o.Sales\n    FROM Sales.Orders AS o\n    LEFT JOIN Sales.Products AS p ON p.ProductID = o.ProductID\n    LEFT JOIN Sales.Customers AS c ON c.CustomerID = o.CustomerID\n);\nSELECT * FROM Sales.V_Order_Overview ORDER BY OrderID;"
+      check: "SELECT OrderID, Product, CustomerName, Sales FROM Sales.V_Order_Overview ORDER BY OrderID"
+      ordered: true
+      names: true
+    - id: sb25-s12-x1
+      group: sb25-s12-lab
+      title: {fr: "Une vue pour l'équipe d'expédition", en: "A view for the shipping team"}
+      prompt:
+        fr: "L'équipe d'expédition ne doit voir que les commandes au statut `Shipped`, et seulement `OrderID`, `OrderDate` et `ShipAddress` (pas les montants). Crée la vue `Sales.V_Orders_Shipping` correspondante, puis interroge-la, triée par `OrderID`."
+        en: "The shipping team must only see the orders with status `Shipped`, and only `OrderID`, `OrderDate` and `ShipAddress` (not the amounts). Create the corresponding view `Sales.V_Orders_Shipping`, then query it, sorted by `OrderID`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "CREATE VIEW Sales.V_Orders_Shipping AS\n(\n    SELECT OrderID, OrderDate, ShipAddress\n    FROM Sales.Orders\n    WHERE OrderStatus = 'Shipped'\n);\nSELECT * FROM Sales.V_Orders_Shipping ORDER BY OrderID;"
+      check: "SELECT * FROM Sales.V_Orders_Shipping ORDER BY OrderID"
+      ordered: true
+      names: true
+    - id: sb25-s13-x1
+      group: sb25-s13-lab
+      title: {fr: "Recoller les commandes et l'archive", en: "Putting orders and archive back together"}
+      prompt:
+        fr: "Les commandes sont réparties entre `Sales.Orders` (2025) et `Sales.OrdersArchive` (2024). Crée la vue `Sales.V_All_Orders` qui les réunit (toutes les lignes) avec les colonnes `OrderID`, `OrderDate` et `Sales`. Puis, à partir de la vue seulement, affiche pour chaque année le nombre de lignes et le total des ventes, triés par année."
+        en: "The orders are split between `Sales.Orders` (2025) and `Sales.OrdersArchive` (2024). Create the view `Sales.V_All_Orders` that brings them together (all rows) with the columns `OrderID`, `OrderDate` and `Sales`. Then, from the view only, show for each year the number of rows and the total sales, sorted by year."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`. `EXTRACT(YEAR FROM OrderDate)` donne l'année.", en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`. `EXTRACT(YEAR FROM OrderDate)` gives the year."}
+      solution: "CREATE VIEW Sales.V_All_Orders AS\n(\n    SELECT OrderID, OrderDate, Sales FROM Sales.Orders\n    UNION ALL\n    SELECT OrderID, OrderDate, Sales FROM Sales.OrdersArchive\n);\nSELECT\n    EXTRACT(YEAR FROM OrderDate) AS OrderYear,\n    COUNT(*)                     AS TotalRows,\n    SUM(Sales)                   AS TotalSales\nFROM Sales.V_All_Orders\nGROUP BY EXTRACT(YEAR FROM OrderDate)\nORDER BY OrderYear;"
+      ordered: true
+      names: false
+    - id: sb25-s14-x1
+      group: sb25-s14-lab
+      title: {fr: "La vue allemande Bestellung", en: "The German view Bestellung"}
+      prompt:
+        fr: "Crée la vue `Sales.Bestellung` qui expose les commandes avec des colonnes en allemand : `BestellNr` (`OrderID`), `Bestelldatum` (`OrderDate`) et `Umsatz` (`Sales`). Puis interroge-la pour afficher les commandes dont le `Umsatz` est d'au moins 50, triées par `BestellNr`."
+        en: "Create the view `Sales.Bestellung` that exposes the orders with German column names: `BestellNr` (`OrderID`), `Bestelldatum` (`OrderDate`) and `Umsatz` (`Sales`). Then query it to show the orders whose `Umsatz` is at least 50, sorted by `BestellNr`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "CREATE VIEW Sales.Bestellung AS\nSELECT\n    OrderID   AS BestellNr,\n    OrderDate AS Bestelldatum,\n    Sales     AS Umsatz\nFROM Sales.Orders;\nSELECT * FROM Sales.Bestellung WHERE Umsatz >= 50 ORDER BY BestellNr;"
+      check: "SELECT BestellNr, Bestelldatum, Umsatz FROM Sales.Bestellung WHERE Umsatz >= 50 ORDER BY BestellNr"
+      ordered: true
+      names: true

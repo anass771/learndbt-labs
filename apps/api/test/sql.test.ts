@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { compareResult, sqlPractice } from '../src/services/sql.js';
 import { practiceDb, runCheck } from '../../../scripts/book/sql/expected.js';
+import { changesDb } from '../../web/src/lib/sqlText.js';
 
 describe('SQL practice', () => {
   it('accepts every solution and refuses wrong results', async () => {
@@ -14,7 +15,7 @@ describe('SQL practice', () => {
     assert.ok(groups.every((g) => exercises.some((e) => e.group === g.id)), 'every lab of the chapter has exercises');
     for (const ex of exercises) {
       // An exercise that changes the database (check query) runs on a fresh one, as in the browser.
-      const res = runCheck(ex.check ? await practiceDb() : conn, ex.solution, ex.check);
+      const res = runCheck(ex.check || changesDb(ex.solution) ? await practiceDb() : conn, ex.solution, ex.check);
       const r = compareResult(ex, ex.solution, res);
       assert.ok(r.ok, `${ex.id}: ${r.message}`);
       if (res.rows.length > 1) assert.equal(compareResult(ex, ex.solution, { ...res, rows: res.rows.slice(0, -1) }).ok, false, `${ex.id}: a missing row is refused`);

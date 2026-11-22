@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { post } from '../lib/api';
+import { changesDb } from '../lib/sqlText';
 import { onReset, resetDb, runForCheck, runSql, schema, warmUp, type RunResult } from '../lib/duck';
 import { highlight, InlineMarkdown, Markdown } from './Markdown';
 import { Icon } from './ui';
@@ -240,9 +241,10 @@ export function SqlExerciseCard({ ex, label, onSolved, onNext }: { ex: SqlExerci
     const t0 = performance.now();
     // Statements that change the database (create, insert…) are not run twice: if the code just ran without error,
     // only the check query is run.
+    const writes = !!ex.check || changesDb(code);
     const already = !!ex.check && lastRun?.ok && lastRun.code === code;
     // Otherwise, start from the original database: a table created by an earlier attempt must not make this one fail.
-    if (ex.check && !already) await resetDb();
+    if (writes && !already) await resetDb();
     const r = await runForCheck(already ? '' : code, ex.check);
     if (!already) setLastRun({ code, ok: !r.error });
     setResult({ ...r, ms: Math.round(performance.now() - t0), truncated: false, statement: r.columns.length ? 'query' : 'command', statements: 1 });

@@ -31,6 +31,9 @@ export const asText = (query: string, limit?: number) =>
   `select columns(*)::varchar from (\n${query}\n) as _learner_query${limit ? ` limit ${limit}` : ''}`;
 
 /** What a learner's code must produce to be checked: the statements to run first, then the query whose result counts. */
+/** Does this code change the database (create, insert, update…)? Then it must run on a fresh one to be checked again. */
+export const changesDb = (code: string) => /\b(create|insert|update|delete|drop|alter|truncate|merge)\b/i.test(code.replace(/--[^\n]*|'(?:[^']|'')*'/g, ''));
+
 export function checkPlan(code: string, check?: string | null): { before: string[]; query: string | null } {
   const stmts = splitStatements(code);
   if (check) return { before: stmts, query: check };

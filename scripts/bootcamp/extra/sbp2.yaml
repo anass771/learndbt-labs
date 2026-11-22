@@ -1,0 +1,295 @@
+module: sbp2
+quiz:
+  questions:
+    - id: sbp2-q01
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre la boucle de nettoyage appliquée à chaque table Silver."
+        en: "Put in order the cleaning loop applied to each Silver table."
+      options:
+        fr: ["Écrire la transformation qui corrige le problème et charger Silver", "Écrire sur Bronze une requête de contrôle qui révèle un problème", "Relancer le même contrôle sur Silver : il doit revenir vide"]
+        en: ["Write the transformation that fixes the problem and load Silver", "Write on Bronze a check query that reveals a problem", "Rerun the same check on Silver: it must come back empty"]
+      answer: [1, 0, 2]
+      explanation:
+        fr: "On détecte d'abord (contrôle « avant » sur Bronze), on corrige ensuite (transformation + chargement), et on prouve enfin que la règle fonctionne : le contrôle « après » sur Silver renvoie un résultat **vide**. Corriger sans contrôle préalable, c'est risquer de réparer une colonne dans le mauvais sens."
+        en: "You first detect (\"before\" check on Bronze), then fix (transformation + load), and finally prove that the rule works: the \"after\" check on Silver returns an **empty** result. Fixing without a prior check risks repairing a column the wrong way."
+    - id: sbp2-q02
+      type: single
+      prompt:
+        fr: "À quoi sert la colonne `dwh_create_date DATETIME2 DEFAULT GETDATE()` ajoutée à chaque table Silver ?"
+        en: "What is the column `dwh_create_date DATETIME2 DEFAULT GETDATE()` added to each Silver table for?"
+      options:
+        fr: ["À stocker la date de création du client dans le CRM", "À savoir quand chaque ligne est entrée dans l'entrepôt, ce qui aide à déboguer un chargement", "À servir de clé primaire de la table", "À remplacer `cst_create_date`, qui est supprimée en Silver"]
+        en: ["To store the customer's creation date in the CRM", "To know when each row entered the warehouse, which helps debug a load", "To serve as the table's primary key", "To replace `cst_create_date`, which is dropped in Silver"]
+      answer: [1]
+      explanation:
+        fr: "C'est une **colonne technique** : elle n'existe dans aucune source et SQL Server la remplit au moment de l'insertion. Le préfixe `dwh_` évite de la confondre avec une colonne métier comme `cst_create_date`, qui, elle, vient du CRM et reste en Silver."
+        en: "It is a **technical column**: it exists in no source and SQL Server fills it at insert time. The `dwh_` prefix avoids confusing it with a business column such as `cst_create_date`, which comes from the CRM and stays in Silver."
+    - id: sbp2-q03
+      type: single
+      prompt:
+        fr: "Le CRM a historisé les modifications : un même `cst_id` apparaît plusieurs fois. Que garde cette requête ?\n\n```sql\nSELECT *\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY cst_id\n                              ORDER BY cst_create_date) AS flag_last\n    FROM bronze.crm_cust_info\n    WHERE cst_id IS NOT NULL\n) AS t\nWHERE flag_last = 1;\n```"
+        en: "The CRM has historized changes: the same `cst_id` appears several times. What does this query keep?\n\n```sql\nSELECT *\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY cst_id\n                              ORDER BY cst_create_date) AS flag_last\n    FROM bronze.crm_cust_info\n    WHERE cst_id IS NOT NULL\n) AS t\nWHERE flag_last = 1;\n```"
+      options:
+        fr: ["La version la plus récente de chaque client", "La version la plus **ancienne** de chaque client, car le tri est croissant", "Une seule ligne pour toute la table", "Toutes les lignes, car `ROW_NUMBER` donne 1 à chaque ligne"]
+        en: ["The most recent version of each customer", "The **oldest** version of each customer, because the sort is ascending", "A single row for the whole table", "All rows, because `ROW_NUMBER` gives 1 to every row"]
+      answer: [1]
+      explanation:
+        fr: "Sans `DESC`, le rang 1 va à la date la plus ancienne de chaque partition. Pour garder la dernière version, il faut `ORDER BY cst_create_date DESC`. `PARTITION BY cst_id` fait repartir la numérotation à 1 pour chaque client, d'où une ligne par client et non une seule pour la table."
+        en: "Without `DESC`, rank 1 goes to the oldest date of each partition. To keep the latest version you need `ORDER BY cst_create_date DESC`. `PARTITION BY cst_id` restarts the numbering at 1 for each customer, hence one row per customer, not one for the whole table."
+    - id: sbp2-q04
+      type: single
+      prompt:
+        fr: "Pourquoi la déduplication passe-t-elle par une sous-requête au lieu d'écrire `WHERE flag_last = 1` directement sous le `ROW_NUMBER()` ?"
+        en: "Why does the deduplication go through a subquery instead of writing `WHERE flag_last = 1` directly under the `ROW_NUMBER()`?"
+      options:
+        fr: ["Pour que la requête soit plus rapide", "Parce que `WHERE` est évalué avant le `SELECT` : l'alias `flag_last` n'existe pas encore", "Parce que `ROW_NUMBER` est interdit sans sous-requête", "Parce qu'un `WHERE` ne peut pas comparer un nombre"]
+        en: ["To make the query faster", "Because `WHERE` is evaluated before the `SELECT`: the alias `flag_last` does not exist yet", "Because `ROW_NUMBER` is not allowed without a subquery", "Because a `WHERE` cannot compare a number"]
+      answer: [1]
+      explanation:
+        fr: "Dans l'ordre d'exécution, `WHERE` filtre les lignes avant que le `SELECT` calcule les fonctions de fenêtrage et les alias. On calcule donc `flag_last` dans une sous-requête, puis on filtre à l'extérieur."
+        en: "In the execution order, `WHERE` filters rows before the `SELECT` computes window functions and aliases. So you compute `flag_last` in a subquery, then filter outside it."
+    - id: sbp2-q05
+      type: fill
+      prompt:
+        fr: "Pour `prd_key = 'CO-RF-FR-R92B-58'`, l'expression `REPLACE(SUBSTRING(prd_key, 1, 5), '-', '_')` renvoie \\_\\_\\_ (la future `cat_id`), et `SUBSTRING(prd_key, 7, LEN(prd_key))` renvoie \\_\\_\\_."
+        en: "For `prd_key = 'CO-RF-FR-R92B-58'`, the expression `REPLACE(SUBSTRING(prd_key, 1, 5), '-', '_')` returns \\_\\_\\_ (the future `cat_id`), and `SUBSTRING(prd_key, 7, LEN(prd_key))` returns \\_\\_\\_."
+      blanks: [["CO_RF", "'CO_RF'"], ["FR-R92B-58", "'FR-R92B-58'"]]
+      explanation:
+        fr: "Les 5 premiers caractères (`CO-RF`) désignent la catégorie ; le tiret est remplacé par un tiret bas pour correspondre aux `id` de `erp_px_cat_g1v2`. La suite, à partir du 7e caractère (on saute le tiret en 6e position), est la clé produit utilisée dans les ventes. Partir du 6e caractère garderait un tiret en tête."
+        en: "The first 5 characters (`CO-RF`) are the category; the hyphen is replaced with an underscore to match the `id`s of `erp_px_cat_g1v2`. The rest, from the 7th character (skipping the hyphen in 6th position), is the product key used in the sales. Starting at the 6th character would keep a leading hyphen."
+    - id: sbp2-q06
+      type: single
+      prompt:
+        fr: "Pour reconstruire des périodes de prix contiguës, on écrit `LEAD(prd_start_dt) OVER (PARTITION BY prd_id ORDER BY prd_start_dt) - 1`. Sachant que `prd_id` est unique par ligne, quel est le résultat ?"
+        en: "To rebuild contiguous price periods, you write `LEAD(prd_start_dt) OVER (PARTITION BY prd_id ORDER BY prd_start_dt) - 1`. Knowing that `prd_id` is unique per row, what is the result?"
+      options:
+        fr: ["Les bonnes dates de fin : la veille du début de la version suivante", "Toutes les dates de fin deviennent `NULL`, car chaque partition ne contient qu'une ligne", "Une erreur, car `LEAD` exige un `PARTITION BY` sur une date", "La date de fin de la dernière version du produit sur toutes les lignes"]
+        en: ["The right end dates: the day before the next version starts", "All end dates become `NULL`, because each partition holds only one row", "An error, because `LEAD` requires a `PARTITION BY` on a date", "The end date of the product's last version on every row"]
+      answer: [1]
+      explanation:
+        fr: "Une partition par `prd_id` ne contient qu'une ligne : il n'y a jamais de ligne suivante, donc `LEAD` renvoie `NULL` partout. Il faut partitionner par `prd_key`, la clé commune aux versions d'un même produit ; la version la plus récente garde alors une fin `NULL` (« prix en vigueur »)."
+        en: "A partition by `prd_id` holds only one row: there is never a next row, so `LEAD` returns `NULL` everywhere. You must partition by `prd_key`, the key shared by the versions of one product; the most recent version then keeps a `NULL` end (\"current price\")."
+    - id: sbp2-q07
+      type: single
+      prompt:
+        fr: "Que renvoie cette expression pour les valeurs `0`, `20121229` et `2012122` de `sls_order_dt` ?\n\n```sql\nCASE WHEN sls_order_dt = 0 OR LEN(sls_order_dt) != 8 THEN NULL\n     ELSE CAST(CAST(sls_order_dt AS VARCHAR(8)) AS DATE)\nEND\n```"
+        en: "What does this expression return for the values `0`, `20121229` and `2012122` of `sls_order_dt`?\n\n```sql\nCASE WHEN sls_order_dt = 0 OR LEN(sls_order_dt) != 8 THEN NULL\n     ELSE CAST(CAST(sls_order_dt AS VARCHAR(8)) AS DATE)\nEND\n```"
+      options:
+        fr: ["`NULL`, `2012-12-29`, `NULL`", "`1900-01-01`, `2012-12-29`, `2012-12-02`", "Une erreur de conversion pour `0`", "`NULL`, `2012-12-29`, `2012-12-02`"]
+        en: ["`NULL`, `2012-12-29`, `NULL`", "`1900-01-01`, `2012-12-29`, `2012-12-02`", "A conversion error for `0`", "`NULL`, `2012-12-29`, `2012-12-02`"]
+      answer: [0]
+      explanation:
+        fr: "`0` et `2012122` (7 chiffres) tombent dans la branche `THEN NULL` : la date invalide est neutralisée sans faire échouer le chargement, et la vente est conservée. Seul l'entier à 8 chiffres passe par la chaîne puis devient une vraie `DATE`."
+        en: "`0` and `2012122` (7 digits) fall into the `THEN NULL` branch: the invalid date is neutralized without failing the load, and the sale is kept. Only the 8-digit integer goes through the string and becomes a real `DATE`."
+    - id: sbp2-q08
+      type: single
+      prompt:
+        fr: "Une vente a `sls_sales = NULL`, `sls_quantity = 2` et `sls_price = -10`. Que vaut `sls_sales` après cette règle ?\n\n```sql\nCASE WHEN sls_sales IS NULL OR sls_sales <= 0\n          OR sls_sales != sls_quantity * ABS(sls_price)\n     THEN sls_quantity * ABS(sls_price)\n     ELSE sls_sales\nEND\n```"
+        en: "A sale has `sls_sales = NULL`, `sls_quantity = 2` and `sls_price = -10`. What is `sls_sales` after this rule?\n\n```sql\nCASE WHEN sls_sales IS NULL OR sls_sales <= 0\n          OR sls_sales != sls_quantity * ABS(sls_price)\n     THEN sls_quantity * ABS(sls_price)\n     ELSE sls_sales\nEND\n```"
+      options:
+        fr: ["`NULL`", "`-20`", "`20`", "`0`"]
+        en: ["`NULL`", "`-20`", "`20`", "`0`"]
+      answer: [2]
+      explanation:
+        fr: "Le total est absent, donc on le recalcule : quantité × valeur absolue du prix = 2 × 10 = 20. `ABS` évite justement un total négatif (`-20`) quand le prix a été saisi avec un signe moins."
+        en: "The total is missing, so it is recomputed: quantity × absolute value of the price = 2 × 10 = 20. `ABS` precisely avoids a negative total (`-20`) when the price was entered with a minus sign."
+    - id: sbp2-q09
+      type: multiple
+      prompt:
+        fr: "Quelles règles font partie du nettoyage Silver des tables ERP dans ce projet ?"
+        en: "Which rules are part of the Silver cleaning of the ERP tables in this project?"
+      options:
+        fr: ["Retirer le préfixe `NAS` des `cid` de `erp_cust_az12` quand il est présent", "Supprimer le tiret des `cid` de `erp_loc_a101`", "Supprimer les clients dont la date de naissance est dans le futur", "Remplacer `DE` par `Germany` et une valeur vide ou `NULL` par `n/a` dans les pays", "Renommer `erp_px_cat_g1v2` en `categories`"]
+        en: ["Remove the `NAS` prefix from the `cid`s of `erp_cust_az12` when present", "Remove the hyphen from the `cid`s of `erp_loc_a101`", "Delete the customers whose birth date is in the future", "Replace `DE` with `Germany` and an empty or `NULL` value with `n/a` in the countries", "Rename `erp_px_cat_g1v2` to `categories`"]
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Le travail principal remet les clés ERP au format de `cst_key` (préfixe `NAS`, tiret), puis normalise les contenus (pays en toutes lettres, `n/a` pour l'inconnu). Une date de naissance future est remplacée par `NULL`, pas supprimée avec le client. Et Silver garde le nom de la table Bronze ; `erp_px_cat_g1v2`, propre, est copiée telle quelle."
+        en: "The main work puts the ERP keys back in the `cst_key` format (`NAS` prefix, hyphen), then standardizes the contents (countries in full, `n/a` for unknown). A future birth date is replaced with `NULL`, not deleted with the customer. And Silver keeps the Bronze table name; `erp_px_cat_g1v2`, being clean, is copied as is."
+    - id: sbp2-q10
+      type: matching
+      prompt:
+        fr: "Dans le schéma en étoile Gold, quel rôle joue chaque colonne ?"
+        en: "In the Gold star schema, what role does each column play?"
+      options:
+        fr: ["`sls_quantity`", "`sls_cust_id` (devenue `customer_key`)", "`cntry`", "`maintenance`", "`sls_order_dt`"]
+        en: ["`sls_quantity`", "`sls_cust_id` (turned into `customer_key`)", "`cntry`", "`maintenance`", "`sls_order_dt`"]
+      right:
+        fr: ["mesure de la table de faits", "clé vers une dimension", "attribut descriptif d'une dimension", "date de la table de faits"]
+        en: ["measure of the fact table", "key to a dimension", "descriptive attribute of a dimension", "date of the fact table"]
+      answer: [0, 1, 2, 2, 3]
+      explanation:
+        fr: "La table de faits ne contient que des clés, des dates et des mesures (« combien / quand »). Le pays (`dim_customers`) et la maintenance (`dim_products`) décrivent le contexte (« qui / quoi / où ») : ce sont des attributs des dimensions."
+        en: "The fact table holds only keys, dates and measures (\"how much / when\"). The country (`dim_customers`) and the maintenance flag (`dim_products`) describe the context (\"who / what / where\"): they are dimension attributes."
+    - id: sbp2-q11
+      type: single
+      prompt:
+        fr: "Dans `gold.dim_customers`, le genre est calculé ainsi (le CRM est la source maîtresse). Que donne-t-il pour un client avec `cst_gndr = 'Male'` côté CRM et `gen = 'Female'` côté ERP, puis pour un client avec `cst_gndr = 'n/a'` et `gen = 'Female'` ?\n\n```sql\nCASE WHEN ci.cst_gndr != 'n/a' THEN ci.cst_gndr\n     ELSE COALESCE(ca.gen, 'n/a')\nEND AS gender\n```"
+        en: "In `gold.dim_customers`, the gender is computed like this (the CRM is the master source). What does it give for a customer with `cst_gndr = 'Male'` on the CRM side and `gen = 'Female'` on the ERP side, then for a customer with `cst_gndr = 'n/a'` and `gen = 'Female'`?\n\n```sql\nCASE WHEN ci.cst_gndr != 'n/a' THEN ci.cst_gndr\n     ELSE COALESCE(ca.gen, 'n/a')\nEND AS gender\n```"
+      options:
+        fr: ["`Female`, puis `Female`", "`Male`, puis `Female`", "`Male`, puis `n/a`", "`n/a`, puis `Female`"]
+        en: ["`Female`, then `Female`", "`Male`, then `Female`", "`Male`, then `n/a`", "`n/a`, then `Female`"]
+      answer: [1]
+      explanation:
+        fr: "Quand le CRM connaît le genre, il fait foi (`Male`), même si l'ERP dit autre chose. On ne prend la valeur ERP que si le CRM ne sait pas (`n/a`) : le second client devient `Female`. `COALESCE` ne sert que si le client n'a aucune ligne ERP."
+        en: "When the CRM knows the gender, it wins (`Male`), even if the ERP says otherwise. The ERP value is used only when the CRM does not know (`n/a`): the second customer becomes `Female`. `COALESCE` only matters when the customer has no ERP row."
+    - id: sbp2-q12
+      type: single
+      prompt:
+        fr: "Pour construire `gold.fact_sales`, on remplace `sls_prd_key` et `sls_cust_id` par les clés de substitution en joignant les ventes aux vues `dim_products` et `dim_customers`. Pourquoi avec des `LEFT JOIN` ?"
+        en: "To build `gold.fact_sales`, you replace `sls_prd_key` and `sls_cust_id` with the surrogate keys by joining the sales to the views `dim_products` and `dim_customers`. Why with `LEFT JOIN`s?"
+      options:
+        fr: ["Pour ne perdre aucune vente : une clé vide révélera ensuite un problème d'intégrité qu'un contrôle détecte", "Parce qu'un `INNER JOIN` est interdit dans une vue", "Pour garder aussi les clients qui n'ont jamais acheté", "Pour supprimer les doublons des dimensions"]
+        en: ["To lose no sale: an empty key will then reveal an integrity problem that a check detects", "Because an `INNER JOIN` is not allowed in a view", "To also keep the customers who never bought anything", "To remove the duplicates of the dimensions"]
+      answer: [0]
+      explanation:
+        fr: "La table des ventes est à gauche : le `LEFT JOIN` garde toutes ses lignes, même si un produit ou un client est introuvable (clé `NULL`). Un `INNER JOIN` ferait disparaître ces ventes en silence et fausserait les totaux. Les clients sans achat sont à droite : un `LEFT JOIN` depuis les ventes ne les ajoute pas."
+        en: "The sales table is on the left: the `LEFT JOIN` keeps all its rows, even if a product or customer cannot be found (`NULL` key). An `INNER JOIN` would silently drop those sales and distort the totals. Customers with no purchase are on the right: a `LEFT JOIN` from the sales does not add them."
+labs:
+  groups:
+    - id: sbp2-l2-1-lab
+      lesson: sbp2-l2-1
+      title: {fr: "Vérifier les liens entre les sources", en: "Checking the links between the sources"}
+      concept:
+        fr: "Avant de nettoyer, on vérifie que les tables se relient : chaque clé étrangère doit trouver sa ligne dans la table de référence. Une ligne orpheline est un problème d'intégration à noter."
+        en: "Before cleaning, you check that the tables link up: each foreign key must find its row in the reference table. An orphan row is an integration problem to note down."
+      syntax: "SELECT …\nFROM table_a\nWHERE cle NOT IN (SELECT cle FROM table_b)"
+    - id: sbp2-l2-3-lab
+      lesson: sbp2-l2-3
+      title: {fr: "Dédoublonner et normaliser", en: "Deduplicating and standardizing"}
+      concept:
+        fr: "`ROW_NUMBER()` numérote les versions de chaque clé, de la plus récente à la plus ancienne ; on garde le rang 1 dans une sous-requête. Les codes d'une lettre deviennent des valeurs explicites avec `CASE`, et l'inconnu prend une valeur unique, `n/a`."
+        en: "`ROW_NUMBER()` numbers the versions of each key, from the most recent to the oldest; you keep rank 1 in a subquery. One-letter codes become explicit values with `CASE`, and unknown values get a single value, `n/a`."
+      syntax: "SELECT *\nFROM (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY cle ORDER BY date DESC) AS flag_last\n    FROM table\n) AS t\nWHERE flag_last = 1"
+    - id: sbp2-l2-4-lab
+      lesson: sbp2-l2-4
+      title: {fr: "Reconstruire des périodes avec LEAD", en: "Rebuilding periods with LEAD"}
+      concept:
+        fr: "La fin d'une version est donnée par le début de la version suivante de la même clé : `LEAD` partitionné par la clé commune. La version la plus récente n'a pas de suivante, sa fin reste `NULL`."
+        en: "The end of a version is given by the start of the next version of the same key: `LEAD` partitioned by the shared key. The most recent version has no next one, its end stays `NULL`."
+      syntax: "LEAD(date_debut) OVER (PARTITION BY cle ORDER BY date_debut) AS date_fin"
+    - id: sbp2-l2-5-lab
+      lesson: sbp2-l2-5
+      title: {fr: "Contrôler la règle ventes = quantité × prix", en: "Checking the rule sales = quantity × price"}
+      concept:
+        fr: "Les montants doivent être cohérents entre eux : le total d'une vente doit valoir la quantité multipliée par le prix, sans valeur nulle, négative ou absente. Le contrôle liste les lignes qui violent la règle."
+        en: "Amounts must be consistent with each other: the total of a sale must equal the quantity times the price, with no zero, negative or missing value. The check lists the rows that break the rule."
+    - id: sbp2-l2-6-lab
+      lesson: sbp2-l2-6
+      title: {fr: "Une seule valeur pour l'inconnu", en: "A single value for unknown"}
+      concept:
+        fr: "Une chaîne vide n'est pas `NULL` : il faut tester les deux. Dans l'entrepôt, on remplace les deux par `n/a` et on retire les espaces parasites."
+        en: "An empty string is not `NULL`: you must test both. In the warehouse, both are replaced with `n/a` and stray spaces are removed."
+      syntax: "CASE WHEN col IS NULL OR TRIM(col) = '' THEN 'n/a' ELSE TRIM(col) END"
+    - id: sbp2-l2-9-lab
+      lesson: sbp2-l2-9
+      title: {fr: "Une vue dimension avec clé de substitution", en: "A dimension view with a surrogate key"}
+      concept:
+        fr: "Une dimension Gold est une vue : colonnes renommées avec des noms parlants, valeurs inconnues remplacées par `n/a`, et une clé de substitution générée par `ROW_NUMBER()`."
+        en: "A Gold dimension is a view: columns renamed with meaningful names, unknown values replaced with `n/a`, and a surrogate key generated by `ROW_NUMBER()`."
+      syntax: "CREATE VIEW gold.dim_xxx AS\nSELECT ROW_NUMBER() OVER (ORDER BY id) AS xxx_key, …\nFROM …"
+    - id: sbp2-l2-12-lab
+      lesson: sbp2-l2-12
+      title: {fr: "Le tableau de bord qualité", en: "The quality dashboard"}
+      concept:
+        fr: "Chaque contrôle qualité compte ses anomalies ; empilés avec `UNION ALL`, ils donnent une ligne par contrôle avec son nombre d'anomalies. 0 est attendu partout : toute autre valeur est à investiguer."
+        en: "Each quality check counts its anomalies; stacked with `UNION ALL`, they give one row per check with its number of anomalies. 0 is expected everywhere: any other value must be investigated."
+      syntax: "SELECT 'nom du contrôle' AS controle, COUNT(*) AS nb_anomalies FROM … WHERE …\nUNION ALL\nSELECT 'autre contrôle', COUNT(*) FROM … WHERE …"
+  exercises:
+    - id: sbp2-l2-1-x1
+      group: sbp2-l2-1-lab
+      title: {fr: "Les commandes au client introuvable", en: "Orders with an unknown customer"}
+      prompt:
+        fr: "Affiche le numéro de commande et l'identifiant client des commandes de `orders` dont le client n'existe pas dans `customers`."
+        en: "Show the order number and the customer id of the orders in `orders` whose customer does not exist in `customers`."
+      hint:
+        fr: "Tables : `orders`, `customers`."
+        en: "Tables: `orders`, `customers`."
+      solution: "SELECT order_id,\n       customer_id\nFROM orders\nWHERE customer_id NOT IN (SELECT id FROM customers)"
+      ordered: false
+      names: false
+    - id: sbp2-l2-3-x1
+      group: sbp2-l2-3-lab
+      title: {fr: "Garder la dernière version de chaque commande", en: "Keeping the latest version of each order"}
+      prompt:
+        fr: "Dans `Sales.OrdersArchive`, une même commande peut apparaître plusieurs fois. Ne garde, pour chaque `OrderID`, que la version la plus récente (selon `CreationTime`) et affiche `OrderID`, `ProductID`, `OrderStatus` et `CreationTime`, triés par `OrderID`."
+        en: "In `Sales.OrdersArchive`, the same order can appear several times. Keep, for each `OrderID`, only the most recent version (by `CreationTime`) and show `OrderID`, `ProductID`, `OrderStatus` and `CreationTime`, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.OrdersArchive`. `ROW_NUMBER()` dans une sous-requête, puis `WHERE flag_last = 1`."
+        en: "Tables: `Sales.OrdersArchive`. `ROW_NUMBER()` in a subquery, then `WHERE flag_last = 1`."
+      solution: "SELECT OrderID,\n       ProductID,\n       OrderStatus,\n       CreationTime\nFROM (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY OrderID\n                              ORDER BY CreationTime DESC) AS flag_last\n    FROM Sales.OrdersArchive\n) AS t\nWHERE flag_last = 1\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sbp2-l2-3-x2
+      group: sbp2-l2-3-lab
+      title: {fr: "Normaliser les codes et les valeurs manquantes", en: "Standardizing codes and missing values"}
+      prompt:
+        fr: "Pour chaque employé de `Sales.Employees`, affiche `EmployeeID`, le prénom sans espaces parasites, le nom de famille (`n/a` s'il est absent) et le genre en toutes lettres : `Female` pour `F`, `Male` pour `M`, `n/a` sinon (sans tenir compte de la casse ni des espaces). Trie par `EmployeeID`."
+        en: "For each employee of `Sales.Employees`, show `EmployeeID`, the first name without stray spaces, the last name (`n/a` if missing) and the gender in full: `Female` for `F`, `Male` for `M`, `n/a` otherwise (ignoring case and spaces). Sort by `EmployeeID`."
+      hint:
+        fr: "Tables : `Sales.Employees`. `TRIM`, `COALESCE`, `CASE UPPER(TRIM(Gender)) …`."
+        en: "Tables: `Sales.Employees`. `TRIM`, `COALESCE`, `CASE UPPER(TRIM(Gender)) …`."
+      solution: "SELECT EmployeeID,\n       TRIM(FirstName)          AS first_name,\n       COALESCE(LastName, 'n/a') AS last_name,\n       CASE UPPER(TRIM(Gender))\n            WHEN 'F' THEN 'Female'\n            WHEN 'M' THEN 'Male'\n            ELSE 'n/a'\n       END                      AS gender\nFROM Sales.Employees\nORDER BY EmployeeID"
+      ordered: true
+      names: false
+    - id: sbp2-l2-4-x1
+      group: sbp2-l2-4-lab
+      title: {fr: "Les périodes de validité des versions", en: "The validity periods of the versions"}
+      prompt:
+        fr: "Dans `Sales.OrdersArchive`, chaque ligne est une version d'une commande. Affiche `OrderID`, `CreationTime` sous le nom `valid_from`, et sous le nom `valid_to` le `CreationTime` de la version suivante de la même commande (`NULL` pour la version la plus récente). Trie par `OrderID` puis `valid_from`."
+        en: "In `Sales.OrdersArchive`, each row is a version of an order. Show `OrderID`, `CreationTime` as `valid_from`, and as `valid_to` the `CreationTime` of the next version of the same order (`NULL` for the most recent version). Sort by `OrderID` then `valid_from`."
+      hint:
+        fr: "Tables : `Sales.OrdersArchive`. `LEAD(…) OVER (PARTITION BY OrderID ORDER BY CreationTime)`."
+        en: "Tables: `Sales.OrdersArchive`. `LEAD(…) OVER (PARTITION BY OrderID ORDER BY CreationTime)`."
+      solution: "SELECT OrderID,\n       CreationTime AS valid_from,\n       LEAD(CreationTime) OVER (PARTITION BY OrderID\n                                ORDER BY CreationTime) AS valid_to\nFROM Sales.OrdersArchive\nORDER BY OrderID, valid_from"
+      ordered: true
+      names: true
+    - id: sbp2-l2-5-x1
+      group: sbp2-l2-5-lab
+      title: {fr: "Les ventes incohérentes", en: "Inconsistent sales"}
+      prompt:
+        fr: "Liste les commandes de `Sales.Orders` dont le montant `Sales` ne vaut pas `Quantity` × le prix du produit (`Price` de `Sales.Products`), ou dont la quantité est nulle ou négative. Affiche `OrderID`, `Quantity`, `Price` et `Sales`, triés par `OrderID`."
+        en: "List the orders of `Sales.Orders` whose amount `Sales` is not `Quantity` × the product's price (`Price` from `Sales.Products`), or whose quantity is zero or negative. Show `OrderID`, `Quantity`, `Price` and `Sales`, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`."
+      solution: "SELECT o.OrderID,\n       o.Quantity,\n       p.Price,\n       o.Sales\nFROM Sales.Orders AS o\nJOIN Sales.Products AS p\n  ON p.ProductID = o.ProductID\nWHERE o.Sales != o.Quantity * p.Price\n   OR o.Quantity <= 0\nORDER BY o.OrderID"
+      ordered: true
+      names: false
+    - id: sbp2-l2-6-x1
+      group: sbp2-l2-6-lab
+      title: {fr: "Nettoyer l'adresse de facturation", en: "Cleaning the billing address"}
+      prompt:
+        fr: "Pour chaque commande de `Sales.Orders`, affiche `OrderID` et l'adresse de facturation nettoyée : `n/a` si `BillAddress` est `NULL` ou vide, sinon l'adresse sans espaces parasites. Trie par `OrderID`."
+        en: "For each order of `Sales.Orders`, show `OrderID` and the cleaned billing address: `n/a` if `BillAddress` is `NULL` or empty, otherwise the address without stray spaces. Sort by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders`."
+        en: "Tables: `Sales.Orders`."
+      solution: "SELECT OrderID,\n       CASE WHEN BillAddress IS NULL OR TRIM(BillAddress) = '' THEN 'n/a'\n            ELSE TRIM(BillAddress)\n       END AS bill_address\nFROM Sales.Orders\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sbp2-l2-9-x1
+      group: sbp2-l2-9-lab
+      title: {fr: "La vue gold.dim_customers", en: "The view gold.dim_customers"}
+      prompt:
+        fr: "Crée le schéma `gold` puis la vue `gold.dim_customers` à partir de `Sales.Customers`, avec dans cet ordre : `customer_key` (clé de substitution numérotée selon `CustomerID`), `customer_id`, `first_name`, `last_name` (`n/a` si absent) et `country`. Le contrôle affiche la vue triée par `customer_key`."
+        en: "Create the schema `gold`, then the view `gold.dim_customers` from `Sales.Customers`, with in this order: `customer_key` (surrogate key numbered by `CustomerID`), `customer_id`, `first_name`, `last_name` (`n/a` if missing) and `country`. The check shows the view sorted by `customer_key`."
+      hint:
+        fr: "Tables : `Sales.Customers`. `ROW_NUMBER() OVER (ORDER BY CustomerID)`."
+        en: "Tables: `Sales.Customers`. `ROW_NUMBER() OVER (ORDER BY CustomerID)`."
+      solution: "CREATE SCHEMA IF NOT EXISTS gold;\nCREATE VIEW gold.dim_customers AS\nSELECT ROW_NUMBER() OVER (ORDER BY CustomerID) AS customer_key,\n       CustomerID                 AS customer_id,\n       FirstName                  AS first_name,\n       COALESCE(LastName, 'n/a')  AS last_name,\n       Country                    AS country\nFROM Sales.Customers;"
+      check: "SELECT * FROM gold.dim_customers ORDER BY customer_key"
+      ordered: true
+      names: true
+    - id: sbp2-l2-12-x1
+      group: sbp2-l2-12-lab
+      title: {fr: "Un tableau de bord qualité en une requête", en: "A quality dashboard in one query"}
+      prompt:
+        fr: "Écris une seule requête qui renvoie une ligne par contrôle sur `Sales.Orders`, avec deux colonnes : le nom du contrôle et le nombre d'anomalies. Contrôles : `'expedition_avant_commande'` (`ShipDate` antérieure à `OrderDate`), `'quantite_nulle_ou_negative'` (`Quantity` ≤ 0) et `'ventes_nulles_ou_negatives'` (`Sales` `NULL` ou ≤ 0)."
+        en: "Write a single query that returns one row per check on `Sales.Orders`, with two columns: the name of the check and the number of anomalies. Checks: `'expedition_avant_commande'` (`ShipDate` before `OrderDate`), `'quantite_nulle_ou_negative'` (`Quantity` ≤ 0) and `'ventes_nulles_ou_negatives'` (`Sales` `NULL` or ≤ 0)."
+      hint:
+        fr: "Tables : `Sales.Orders`. Trois `SELECT 'nom', COUNT(*) … WHERE …` empilés avec `UNION ALL`."
+        en: "Tables: `Sales.Orders`. Three `SELECT 'name', COUNT(*) … WHERE …` stacked with `UNION ALL`."
+      solution: "SELECT 'expedition_avant_commande' AS controle, COUNT(*) AS nb_anomalies\nFROM Sales.Orders WHERE ShipDate < OrderDate\nUNION ALL\nSELECT 'quantite_nulle_ou_negative', COUNT(*)\nFROM Sales.Orders WHERE Quantity <= 0\nUNION ALL\nSELECT 'ventes_nulles_ou_negatives', COUNT(*)\nFROM Sales.Orders WHERE Sales IS NULL OR Sales <= 0"
+      ordered: false
+      names: false

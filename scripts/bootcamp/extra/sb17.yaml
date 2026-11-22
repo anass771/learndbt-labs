@@ -1,0 +1,197 @@
+module: sb17
+quiz:
+  questions:
+    - id: sb17-q01
+      type: single
+      prompt:
+        fr: "La table `orders` contient 4 commandes. Que renvoie `SELECT COUNT(*) FROM orders` ?"
+        en: "The `orders` table holds 4 orders. What does `SELECT COUNT(*) FROM orders` return?"
+      options:
+        fr: ["4, car `COUNT(*)` compte les lignes sans regarder leur contenu", "80, la somme des ventes", "4 lignes contenant chacune 1", "Le nombre de valeurs distinctes de `order_id`"]
+        en: ["4, because `COUNT(*)` counts rows without looking at their content", "80, the sum of the sales", "4 rows each holding 1", "The number of distinct values of `order_id`"]
+      answer: [0]
+      explanation:
+        fr: "Une fonction d'agrégation résume plusieurs lignes en une seule valeur : `COUNT(*)` renvoie une seule ligne, 4. Il ne regarde ni les ventes (c'est `SUM` qui donnerait 80) ni les valeurs distinctes."
+        en: "An aggregate function summarizes several rows into a single value: `COUNT(*)` returns one row, 4. It looks neither at the sales (`SUM` would give 80) nor at distinct values."
+    - id: sb17-q02
+      type: multiple
+      prompt:
+        fr: "Quelles fonctions d'agrégation acceptent une colonne de texte, comme `first_name` ?"
+        en: "Which aggregate functions accept a text column, such as `first_name`?"
+      options:
+        fr: ["`COUNT`", "`SUM`", "`AVG`", "`MAX`", "`MIN`"]
+        en: ["`COUNT`", "`SUM`", "`AVG`", "`MAX`", "`MIN`"]
+      answer: [0, 3, 4]
+      explanation:
+        fr: "On peut compter n'importe quoi, et `MAX`/`MIN` cherchent la dernière ou la première valeur dans l'ordre de tri (alphabétique pour du texte). Additionner ou faire la moyenne de prénoms n'a pas de sens : `SUM` et `AVG` sont réservés aux nombres."
+        en: "You can count anything, and `MAX`/`MIN` look for the last or first value in sort order (alphabetical for text). Adding up or averaging first names makes no sense: `SUM` and `AVG` are for numbers only."
+    - id: sb17-q03
+      type: single
+      prompt:
+        fr: "Une colonne `score` contient 350, 900, 750, 500 et NULL. Que valent `COUNT(*)` et `COUNT(score)` ?"
+        en: "A `score` column holds 350, 900, 750, 500 and NULL. What are `COUNT(*)` and `COUNT(score)`?"
+      options:
+        fr: ["5 et 5", "5 et 4", "4 et 4", "4 et 5"]
+        en: ["5 and 5", "5 and 4", "4 and 4", "4 and 5"]
+      answer: [1]
+      explanation:
+        fr: "`COUNT(*)` compte toutes les lignes, y compris celle dont le score est NULL : 5. `COUNT(score)` compte les valeurs non nulles de la colonne : 4."
+        en: "`COUNT(*)` counts every row, including the one whose score is NULL: 5. `COUNT(score)` counts the non-null values of the column: 4."
+    - id: sb17-q04
+      type: single
+      prompt:
+        fr: "Sur ces mêmes scores (350, 900, 750, 500, NULL), que renvoie `AVG(score)` ?"
+        en: "On the same scores (350, 900, 750, 500, NULL), what does `AVG(score)` return?"
+      options:
+        fr: ["500", "625", "NULL", "2500"]
+        en: ["500", "625", "NULL", "2500"]
+      answer: [1]
+      explanation:
+        fr: "`AVG` ignore le NULL au numérateur comme au dénominateur : 2500 / 4 = 625. On obtiendrait 500 seulement en remplaçant d'abord le NULL par 0 ; 2500 est la somme."
+        en: "`AVG` ignores the NULL in both numerator and denominator: 2500 / 4 = 625. You would only get 500 by first replacing the NULL with 0; 2500 is the sum."
+    - id: sb17-q05
+      type: matching
+      prompt:
+        fr: "Associe chaque question sur l'activité à la fonction qui y répond."
+        en: "Match each business question with the function that answers it."
+      options:
+        fr: ["Combien de commandes avons-nous ?", "Quel est le chiffre d'affaires total ?", "Quelle est la vente moyenne ?", "Quelle est la commande la plus récente ?", "Quelle est la plus faible vente ?"]
+        en: ["How many orders do we have?", "What is the total revenue?", "What is the average sale?", "Which is the most recent order date?", "What is the lowest sale?"]
+      right:
+        fr: ["`COUNT(*)`", "`SUM(sales)`", "`AVG(sales)`", "`MAX(order_date)`", "`MIN(sales)`"]
+        en: ["`COUNT(*)`", "`SUM(sales)`", "`AVG(sales)`", "`MAX(order_date)`", "`MIN(sales)`"]
+      answer: [0, 1, 2, 3, 4]
+      explanation:
+        fr: "`COUNT` compte, `SUM` additionne, `AVG` fait la moyenne, `MAX` et `MIN` cherchent la plus grande et la plus petite valeur, y compris sur des dates (la plus récente est la plus grande)."
+        en: "`COUNT` counts, `SUM` adds up, `AVG` averages, `MAX` and `MIN` look for the largest and smallest value, dates included (the most recent date is the largest)."
+    - id: sb17-q06
+      type: single
+      prompt:
+        fr: "La table `customers` contient 5 clients de 3 pays (Germany, USA, UK). Combien de lignes renvoie cette requête ?\n\n```sql\nSELECT country, AVG(score) AS avg_score\nFROM customers\nGROUP BY country\n```"
+        en: "The `customers` table holds 5 customers from 3 countries (Germany, USA, UK). How many rows does this query return?\n\n```sql\nSELECT country, AVG(score) AS avg_score\nFROM customers\nGROUP BY country\n```"
+      options:
+        fr: ["1", "3", "5", "15"]
+        en: ["1", "3", "5", "15"]
+      answer: [1]
+      explanation:
+        fr: "Avec `GROUP BY country`, l'agrégat est calculé une fois par groupe : une ligne par pays, donc 3. Sans `GROUP BY`, on aurait une seule ligne pour toute la table ; 5 serait le nombre de clients."
+        en: "With `GROUP BY country`, the aggregate is computed once per group: one row per country, so 3. Without `GROUP BY`, you would get a single row for the whole table; 5 is the number of customers."
+    - id: sb17-q07
+      type: fill
+      prompt:
+        fr: "Complète la requête qui donne, par pays, le score le plus élevé :\n\n`SELECT country, \\_\\_\\_(score) AS highest_score FROM customers GROUP BY country`"
+        en: "Complete the query that gives the highest score per country:\n\n`SELECT country, \\_\\_\\_(score) AS highest_score FROM customers GROUP BY country`"
+      blanks: [["MAX", "max", "Max"]]
+      explanation:
+        fr: "`MAX` cherche la plus grande valeur parmi celles qui existent dans chaque groupe : Germany 500, UK 750, USA 900."
+        en: "`MAX` looks for the largest existing value in each group: Germany 500, UK 750, USA 900."
+    - id: sb17-q08
+      type: single
+      prompt:
+        fr: "Les prénoms de `customers` sont Maria, John, Georg, Martin et Peter. Que renvoie `SELECT MAX(first_name) FROM customers` ?"
+        en: "The first names in `customers` are Maria, John, Georg, Martin and Peter. What does `SELECT MAX(first_name) FROM customers` return?"
+      options:
+        fr: ["`Peter`", "`Georg`", "`Martin`, le prénom le plus long", "Une erreur, car `MAX` n'accepte que des nombres"]
+        en: ["`Peter`", "`Georg`", "`Martin`, the longest first name", "An error, because `MAX` only accepts numbers"]
+      answer: [0]
+      explanation:
+        fr: "Sur du texte, `MAX` renvoie la dernière valeur dans l'ordre alphabétique : Peter. `Georg` serait le `MIN`. La longueur ne compte pas, et `MAX` accepte tous les types."
+        en: "On text, `MAX` returns the last value in alphabetical order: Peter. `Georg` would be the `MIN`. Length does not matter, and `MAX` accepts every type."
+labs:
+  groups:
+    - id: sb17-s02-lab
+      lesson: sb17-s02
+      title: {fr: "Les grands chiffres", en: "The big numbers"}
+      concept:
+        fr: "Sans `GROUP BY`, chaque fonction d'agrégation résume toute la table en une seule valeur ; on peut en mettre plusieurs dans le même `SELECT`."
+        en: "Without `GROUP BY`, each aggregate function summarizes the whole table into a single value; you can put several in the same `SELECT`."
+      syntax: "SELECT\n    COUNT(*)   AS nb,\n    SUM(col)   AS total,\n    AVG(col)   AS moyenne,\n    MAX(col)   AS plus_haut,\n    MIN(col)   AS plus_bas\nFROM table"
+    - id: sb17-s03-lab
+      lesson: sb17-s03
+      title: {fr: "Agréger par groupe", en: "Aggregating per group"}
+      concept:
+        fr: "Avec `GROUP BY`, les agrégats sont calculés une fois par groupe ; `COUNT(*)` compte les lignes, `COUNT(colonne)` les valeurs non nulles."
+        en: "With `GROUP BY`, the aggregates are computed once per group; `COUNT(*)` counts rows, `COUNT(column)` non-null values."
+  exercises:
+    - id: sb17-s02-x1
+      group: sb17-s02-lab
+      title: {fr: "Les grands chiffres des clients", en: "The customers' big numbers"}
+      prompt:
+        fr: "En une seule requête, affiche le nombre de clients, la somme, la moyenne, le maximum et le minimum de leurs scores."
+        en: "In a single query, show the number of customers and the sum, average, maximum and minimum of their scores."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: |-
+        SELECT
+            COUNT(*)   AS total_customers,
+            SUM(score) AS total_score,
+            AVG(score) AS avg_score,
+            MAX(score) AS highest_score,
+            MIN(score) AS lowest_score
+        FROM customers
+      ordered: false
+      names: false
+    - id: sb17-s02-x2
+      group: sb17-s02-lab
+      title: {fr: "Première et dernière commande", en: "First and last order"}
+      prompt:
+        fr: "Affiche la date de la commande la plus ancienne et celle de la commande la plus récente."
+        en: "Show the date of the oldest order and the date of the most recent order."
+      hint: {fr: "Tables : `orders`.", en: "Tables: `orders`."}
+      solution: |-
+        SELECT
+            MIN(order_date) AS first_order,
+            MAX(order_date) AS last_order
+        FROM orders
+      ordered: false
+      names: false
+    - id: sb17-s03-x1
+      group: sb17-s03-lab
+      title: {fr: "Indicateurs par statut", en: "Metrics per status"}
+      prompt:
+        fr: "Pour chaque statut de commande, affiche `OrderStatus`, le nombre de commandes, le total des ventes et la vente moyenne."
+        en: "For each order status, show `OrderStatus`, the number of orders, the total sales and the average sale."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderStatus,
+            COUNT(*)   AS total_orders,
+            SUM(Sales) AS total_sales,
+            AVG(Sales) AS avg_sales
+        FROM Sales.Orders
+        GROUP BY OrderStatus
+      ordered: false
+      names: false
+    - id: sb17-s03-x2
+      group: sb17-s03-lab
+      title: {fr: "Les pays classés par score total", en: "Countries ranked by total score"}
+      prompt:
+        fr: "Pour chaque pays, affiche `country`, le nombre de clients et la somme de leurs scores, du total le plus élevé au plus bas."
+        en: "For each country, show `country`, the number of customers and the sum of their scores, from the highest total to the lowest."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: |-
+        SELECT
+            country,
+            COUNT(*)   AS total_customers,
+            SUM(score) AS total_score
+        FROM customers
+        GROUP BY country
+        ORDER BY total_score DESC
+      ordered: true
+      names: false
+    - id: sb17-s03-x3
+      group: sb17-s03-lab
+      title: {fr: "Lignes ou valeurs ?", en: "Rows or values?"}
+      prompt:
+        fr: "Pour chaque pays de `Sales.Customers`, affiche `Country`, le nombre de clients (`COUNT(*)`), le nombre de scores renseignés et le nombre de noms de famille renseignés."
+        en: "For each country in `Sales.Customers`, show `Country`, the number of customers (`COUNT(*)`), the number of filled-in scores and the number of filled-in last names."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: |-
+        SELECT
+            Country,
+            COUNT(*)        AS total_customers,
+            COUNT(Score)    AS total_scores,
+            COUNT(LastName) AS total_last_names
+        FROM Sales.Customers
+        GROUP BY Country
+      ordered: false
+      names: false

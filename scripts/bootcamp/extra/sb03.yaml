@@ -1,0 +1,203 @@
+module: sb03
+quiz:
+  questions:
+    - id: sb03-q01
+      type: matching
+      prompt:
+        fr: "L'environnement du cours tient en trois éléments. Associe chacun à ce qu'on installe."
+        en: "The course environment has three parts. Match each one with what you install."
+      options:
+        fr: ["Le serveur (stocke les bases, exécute les requêtes)", "Le client (on y écrit les requêtes, on y lit les résultats)", "Les données (les bases d'exercice)"]
+        en: ["The server (stores the databases, runs the queries)", "The client (you write queries and read results in it)", "The data (the practice databases)"]
+      right:
+        fr: ["SQL Server Express", "SQL Server Management Studio (SSMS)", "`MyDatabase` et `SalesDB`"]
+        en: ["SQL Server Express", "SQL Server Management Studio (SSMS)", "`MyDatabase` and `SalesDB`"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "SQL Server Express est le SGBD qui tourne en arrière-plan ; SSMS n'est qu'une interface qui lui envoie tes requêtes ; les deux bases sont créées ensuite à partir des scripts. Sans serveur, SSMS n'a rien à quoi se connecter."
+        en: "SQL Server Express is the DBMS running in the background; SSMS is only an interface that sends your queries to it; the two databases are created afterwards from the scripts. Without a server, SSMS has nothing to connect to."
+    - id: sb03-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque dossier des supports du cours à son contenu."
+        en: "Match each folder of the course materials with its content."
+      options:
+        fr: ["`00_setup`", "`01_datasets`", "`02_docs`", "`03_scripts`"]
+        en: ["`00_setup`", "`01_datasets`", "`02_docs`", "`03_scripts`"]
+      right:
+        fr: ["Le guide d'installation en PDF (et le démarrage Docker pour Mac)", "Les données : scripts et sauvegardes des bases d'exercice", "Les diapositives et schémas du cours, en PDF", "Tout le code SQL écrit pendant le cours, un fichier par chapitre"]
+        en: ["The setup guide in PDF (and the Docker start for Mac)", "The data: scripts and backups of the practice databases", "The slides and diagrams of the course, in PDF", "All the SQL code written during the course, one file per chapter"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "`00_setup` aide à installer, `01_datasets` sert à créer les bases, `02_docs` contient les notes visuelles, `03_scripts` permet de rejouer les requêtes sans les retaper."
+        en: "`00_setup` helps you install, `01_datasets` is used to create the databases, `02_docs` holds the visual notes, `03_scripts` lets you replay the queries without retyping them."
+    - id: sb03-q03
+      type: multiple
+      prompt:
+        fr: "Quels réglages de la fenêtre de connexion de SSMS sont ceux du cours ? (plusieurs réponses)"
+        en: "Which settings of the SSMS connection window are the ones used in the course? (several answers)"
+      options:
+        fr:
+          - "Server type : **Database Engine**"
+          - "Server name : `NOM-DU-PC\\SQLEXPRESS`"
+          - "Authentication : **Windows Authentication**"
+          - "Case **Trust server certificate** cochée"
+          - "Server type : **Reporting Services**"
+          - "Server name : `MyDatabase`"
+        en:
+          - "Server type: **Database Engine**"
+          - "Server name: `PC-NAME\\SQLEXPRESS`"
+          - "Authentication: **Windows Authentication**"
+          - "**Trust server certificate** box checked"
+          - "Server type: **Reporting Services**"
+          - "Server name: `MyDatabase`"
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "On se connecte au moteur de base de données (*Database Engine*), sur le serveur `NOM-DU-PC\\SQLEXPRESS`, avec sa session Windows, et en cochant *Trust server certificate* pour éviter l'erreur de certificat. `MyDatabase` est une base, pas un serveur : on la choisit après la connexion."
+        en: "You connect to the *Database Engine*, on the server `PC-NAME\\SQLEXPRESS`, with your Windows session, and with *Trust server certificate* checked to avoid the certificate error. `MyDatabase` is a database, not a server: you pick it after connecting."
+    - id: sb03-q04
+      type: single
+      prompt:
+        fr: "Tu as exécuté `init-sqlserver-mydatabase.sql` sans erreur, mais `MyDatabase` n'apparaît pas dans l'Explorateur d'objets. Que fais-tu ?"
+        en: "You ran `init-sqlserver-mydatabase.sql` without errors, but `MyDatabase` does not appear in the Object Explorer. What do you do?"
+      options:
+        fr:
+          - "Clic droit sur **Databases**, puis **Refresh**"
+          - "Relancer le script jusqu'à ce que la base apparaisse"
+          - "Réinstaller SQL Server Express"
+          - "Restaurer `MyDatabase.bak`, car le script a forcément échoué"
+        en:
+          - "Right-click **Databases**, then **Refresh**"
+          - "Run the script again until the database appears"
+          - "Reinstall SQL Server Express"
+          - "Restore `MyDatabase.bak`, because the script must have failed"
+      answer: [0]
+      explanation:
+        fr: "L'Explorateur d'objets ne s'actualise pas tout seul : la base existe déjà, il faut seulement rafraîchir l'affichage. Relancer le script ne sert à rien (et effacerait d'éventuelles modifications)."
+        en: "The Object Explorer does not refresh by itself: the database already exists, you only need to refresh the display. Running the script again is useless (and would erase any changes)."
+    - id: sb03-q05
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre ce que fait le script `init-sqlserver-mydatabase.sql`."
+        en: "Put in order what the `init-sqlserver-mydatabase.sql` script does."
+      options:
+        fr: ["Créer les tables `customers` et `orders` (`CREATE TABLE`)", "Supprimer `MyDatabase` si elle existe déjà", "Insérer les lignes (`INSERT`)", "Créer la base (`CREATE DATABASE`) et s'y placer (`USE`)"]
+        en: ["Create the `customers` and `orders` tables (`CREATE TABLE`)", "Drop `MyDatabase` if it already exists", "Insert the rows (`INSERT`)", "Create the database (`CREATE DATABASE`) and switch to it (`USE`)"]
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "Le script repart d'un état propre (suppression), crée la base et s'y place, crée les tables (DDL) puis les remplit (DML). On ne peut pas insérer des lignes dans une table qui n'existe pas encore."
+        en: "The script starts from a clean state (drop), creates the database and switches to it, creates the tables (DDL) then fills them (DML). You cannot insert rows into a table that does not exist yet."
+    - id: sb03-q06
+      type: single
+      prompt:
+        fr: "Tu as modifié des données dans `MyDatabase`, puis tu relances `init-sqlserver-mydatabase.sql`. Que se passe-t-il ?"
+        en: "You changed some data in `MyDatabase`, then you run `init-sqlserver-mydatabase.sql` again. What happens?"
+      options:
+        fr:
+          - "La base est supprimée puis recréée : tes modifications sont perdues et les données d'origine reviennent"
+          - "Le script échoue, car la base existe déjà"
+          - "Le script ajoute une seconde copie des lignes à côté de tes modifications"
+          - "Rien ne change, car le script ne touche pas à une base existante"
+        en:
+          - "The database is dropped then recreated: your changes are lost and the original data comes back"
+          - "The script fails, because the database already exists"
+          - "The script adds a second copy of the rows next to your changes"
+          - "Nothing changes, because the script does not touch an existing database"
+      answer: [0]
+      explanation:
+        fr: "La première étape du script supprime `MyDatabase` si elle existe : il n'échoue donc pas, il repart de zéro. C'est pratique après une erreur, mais à ne pas faire par mégarde."
+        en: "The script's first step drops `MyDatabase` if it exists: so it does not fail, it starts from scratch. That is handy after a mistake, but not something to do by accident."
+    - id: sb03-q07
+      type: single
+      prompt:
+        fr: "**Select Top 1000 Rows** a écrit pour toi `SELECT TOP (1000) id, first_name, country, score FROM MyDatabase.dbo.customers`. Que désigne `dbo` ?"
+        en: "**Select Top 1000 Rows** wrote `SELECT TOP (1000) id, first_name, country, score FROM MyDatabase.dbo.customers` for you. What does `dbo` refer to?"
+      options:
+        fr: ["Le schéma par défaut de SQL Server", "Le nom du serveur", "Une colonne cachée de la table", "Le nom de ton utilisateur Windows"]
+        en: ["SQL Server's default schema", "The name of the server", "A hidden column of the table", "Your Windows user name"]
+      answer: [0]
+      explanation:
+        fr: "On retrouve la hiérarchie du chapitre 2 : base `MyDatabase`, schéma `dbo`, table `customers`. `dbo` est le schéma utilisé quand on n'en crée pas d'autre ; les tables de SalesDB, elles, sont dans le schéma `Sales`."
+        en: "You find the hierarchy of chapter 2: database `MyDatabase`, schema `dbo`, table `customers`. `dbo` is the schema used when you do not create another one; the SalesDB tables are in the `Sales` schema."
+    - id: sb03-q08
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les étapes pour restaurer un fichier `.bak`."
+        en: "Put the steps for restoring a `.bak` file in order."
+      options:
+        fr: ["Cocher **Device** dans la partie Source", "Copier le fichier dans le dossier `Backup` de SQL Server", "Cliquer sur **…** puis **Add** et sélectionner le fichier", "Clic droit sur **Databases** > **Restore Database**", "Valider par **OK** et actualiser"]
+        en: ["Check **Device** in the Source section", "Copy the file into SQL Server's `Backup` folder", "Click **…** then **Add** and select the file", "Right-click **Databases** > **Restore Database**", "Confirm with **OK** and refresh"]
+      answer: [1, 3, 0, 2, 4]
+      explanation:
+        fr: "Le fichier doit d'abord être dans le dossier `Backup`, sinon SQL Server ne peut pas le lire. Ensuite : Restore Database, source *Device* (on importe depuis un fichier), bouton **…** et **Add**, puis validation."
+        en: "The file must first be in the `Backup` folder, otherwise SQL Server cannot read it. Then: Restore Database, source *Device* (you import from a file), the **…** button and **Add**, then confirm."
+    - id: sb03-q09
+      type: single
+      prompt:
+        fr: "Dans la fenêtre de restauration, ton fichier `SalesDB.bak` est invisible, ou tu obtiens « Access is denied ». Quelle est la cause la plus probable ?"
+        en: "In the restore window, your `SalesDB.bak` file is invisible, or you get \"Access is denied\". What is the most likely cause?"
+      options:
+        fr:
+          - "Le fichier est resté dans le dossier Téléchargements, que SQL Server n'a pas le droit de lire"
+          - "Le service SQL Server n'est pas démarré"
+          - "Tu as lancé un script MySQL dans SSMS"
+          - "La case *Trust server certificate* n'est pas cochée"
+        en:
+          - "The file stayed in the Downloads folder, which SQL Server is not allowed to read"
+          - "The SQL Server service is not started"
+          - "You ran a MySQL script in SSMS"
+          - "The *Trust server certificate* box is not checked"
+      answer: [0]
+      explanation:
+        fr: "Il faut copier le `.bak` dans le dossier `Backup` du serveur. Un service arrêté donnerait l'erreur 26 dès la connexion, et un certificat non approuvé empêcherait aussi de se connecter : tu n'arriverais même pas à la fenêtre de restauration."
+        en: "You must copy the `.bak` into the server's `Backup` folder. A stopped service would give error 26 when connecting, and an untrusted certificate would also prevent connecting: you would not even reach the restore window."
+    - id: sb03-q10
+      type: fill
+      prompt:
+        fr: "Pour connaître le nom de ton PC et de ton utilisateur Windows, ouvre l'invite de commandes (`cmd`) et tape \\_\\_\\_."
+        en: "To find the name of your PC and your Windows user, open the command prompt (`cmd`) and type \\_\\_\\_."
+      blanks:
+        - ["whoami", "WHOAMI"]
+      explanation:
+        fr: "`whoami` répond sous la forme `nom-du-pc\\utilisateur` : c'est exactement ce que SSMS affiche dans le champ *User name*, et la partie `nom-du-pc` sert à écrire le nom du serveur `NOM-DU-PC\\SQLEXPRESS`."
+        en: "`whoami` answers in the form `pc-name\\user`: that is exactly what SSMS shows in the *User name* field, and the `pc-name` part is used to write the server name `PC-NAME\\SQLEXPRESS`."
+labs:
+  groups:
+    - id: sb03-s05-lab
+      lesson: sb03-s05
+      title: {fr: "Explorer les bases du cours", en: "Exploring the course databases"}
+      concept:
+        fr: "Dans la plateforme, les deux bases sont déjà prêtes : `customers` et `orders` (MyDatabase), et les cinq tables du schéma `Sales` (SalesDB). `SELECT * FROM …` joue le rôle de **Select Top 1000 Rows**."
+        en: "On the platform, both databases are already set up: `customers` and `orders` (MyDatabase), and the five tables of the `Sales` schema (SalesDB). `SELECT * FROM …` plays the role of **Select Top 1000 Rows**."
+      syntax: "SELECT *\nFROM Sales.Orders"
+  exercises:
+    - id: sb03-s05-x1
+      group: sb03-s05-lab
+      title: {fr: "Les commandes de SalesDB", en: "The SalesDB orders"}
+      prompt:
+        fr: "Vérifie que SalesDB est bien en place : affiche toutes les colonnes et toutes les lignes de la table des commandes. Tu dois retrouver les 10 commandes de la leçon."
+        en: "Check that SalesDB is set up: show all the columns and all the rows of the orders table. You should find the 10 orders of the lesson."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT *\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb03-s05-x2
+      group: sb03-s05-lab
+      title: {fr: "Les clients de SalesDB", en: "The SalesDB customers"}
+      prompt:
+        fr: "Affiche tout le contenu de la table des clients de SalesDB. Compare-la avec la table `customers` de MyDatabase : ce ne sont pas les mêmes colonnes."
+        en: "Show the whole content of the SalesDB customers table. Compare it with the MyDatabase `customers` table: the columns are not the same."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT *\nFROM Sales.Customers"
+      ordered: false
+      names: false
+    - id: sb03-s05-x3
+      group: sb03-s05-lab
+      title: {fr: "Les commandes archivées", en: "The archived orders"}
+      prompt:
+        fr: "Affiche toutes les lignes de la table des anciennes commandes archivées de SalesDB."
+        en: "Show all the rows of the SalesDB table of old, archived orders."
+      hint: {fr: "Tables : `Sales.OrdersArchive`.", en: "Tables: `Sales.OrdersArchive`."}
+      solution: "SELECT *\nFROM Sales.OrdersArchive"
+      ordered: false
+      names: false

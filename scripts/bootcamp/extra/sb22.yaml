@@ -1,0 +1,201 @@
+module: sb22
+quiz:
+  questions:
+    - id: sb22-q01
+      type: multiple
+      prompt:
+        fr: "Dans un vrai projet, de nombreux profils écrivent chacun leurs propres requêtes sur la même base. Quels défis le cours cite-t-il ?"
+        en: "In a real project, many profiles each write their own queries on the same database. Which challenges does the course mention?"
+      options:
+        fr:
+          - "La redondance : la même logique réécrite encore et encore, parfois de façon fausse"
+          - "La sécurité : tout le monde accède directement aux tables physiques"
+          - "Le manque de données : la base ne contient pas assez de lignes"
+          - "Le stress de la base : de grosses requêtes en continu peuvent la faire tomber"
+          - "L'impossibilité d'écrire des jointures"
+        en:
+          - "Redundancy: the same logic rewritten again and again, sometimes wrongly"
+          - "Security: everyone directly accesses the physical tables"
+          - "Lack of data: the database does not contain enough rows"
+          - "Database stress: big queries running all the time can bring it down"
+          - "The impossibility of writing joins"
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Le cours liste six défis : redondance, performance, complexité, maintenance difficile, stress de la base et sécurité. Le volume de données n'est pas le problème (au contraire), et les jointures sont possibles : elles sont simplement réécrites par tout le monde."
+        en: "The course lists six challenges: redundancy, performance, complexity, difficult maintenance, database stress and security. The volume of data is not the problem (quite the opposite), and joins are possible: they are just rewritten by everyone."
+    - id: sb22-q02
+      type: single
+      prompt:
+        fr: "Laquelle de ces techniques ne fait PAS partie des cinq techniques avancées présentées par le cours ?"
+        en: "Which of these techniques is NOT one of the five advanced techniques presented by the course?"
+      options:
+        fr: ["Les CTE", "Les vues", "Les index", "Les CTAS"]
+        en: ["CTEs", "Views", "Indexes", "CTAS"]
+      answer: [2]
+      explanation:
+        fr: "Les cinq techniques sont : sous-requêtes, CTE, vues, tables temporaires et CTAS (Create Table As Select). Les index servent aux performances, mais ils ne font pas partie de cette liste."
+        en: "The five techniques are: subqueries, CTEs, views, temporary tables and CTAS (Create Table As Select). Indexes help performance, but they are not part of this list."
+    - id: sb22-q03
+      type: matching
+      prompt:
+        fr: "Associe chaque zone du disque à ce qu'elle contient."
+        en: "Match each disk area with what it contains."
+      options:
+        fr: ["Données utilisateur", "Catalogue système", "Données temporaires"]
+        en: ["User data", "System catalog", "Temporary data"]
+      right:
+        fr: ["les lignes de `Sales.Orders`, `Sales.Customers`…", "les métadonnées : noms des tables, colonnes, types…", "un espace de travail de courte durée (`tempdb`)"]
+        en: ["the rows of `Sales.Orders`, `Sales.Customers`…", "the metadata: names of tables, columns, types…", "a short-lived workspace (`tempdb`)"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Les données utilisateur sont le contenu métier des tables ; le catalogue système décrit la base elle-même (des données sur les données) ; les données temporaires servent aux tâches courtes (tri, tables temporaires dans `tempdb`) et sont nettoyées ensuite."
+        en: "User data is the business content of the tables; the system catalog describes the database itself (data about data); temporary data is used for short tasks (sorting, temporary tables in `tempdb`) and is cleaned up afterwards."
+    - id: sb22-q04
+      type: single
+      prompt:
+        fr: "Quelle affirmation sur le cache et le disque est exacte ?"
+        en: "Which statement about the cache and the disk is correct?"
+      options:
+        fr:
+          - "Le cache est rapide mais temporaire et limité ; le disque est lent mais permanent et de grande capacité"
+          - "Le disque est rapide et temporaire ; le cache est lent et permanent"
+          - "Le cache et le disque sont aussi rapides l'un que l'autre, seule leur taille change"
+          - "Le cache garde les données même après l'arrêt du serveur"
+        en:
+          - "The cache is fast but temporary and limited; the disk is slow but permanent and large"
+          - "The disk is fast and temporary; the cache is slow and permanent"
+          - "The cache and the disk are equally fast, only their size differs"
+          - "The cache keeps the data even after the server is shut down"
+      answer: [0]
+      explanation:
+        fr: "Le cache joue le rôle de la RAM (mémoire à court terme, très rapide, limitée aux données les plus utilisées) ; le disque celui du disque dur (mémoire à long terme, lente, grande, qui survit à l'arrêt). C'est un compromis entre vitesse, volume et durée."
+        en: "The cache plays the role of RAM (short-term memory, very fast, limited to the most used data); the disk that of the hard drive (long-term memory, slow, large, surviving a shutdown). It is a trade-off between speed, volume and lifetime."
+    - id: sb22-q05
+      type: single
+      prompt:
+        fr: "Sur une base `SalesDB` fraîchement créée, que renvoie cette requête ?\n\n```sql\nSELECT DISTINCT TABLE_NAME\nFROM INFORMATION_SCHEMA.COLUMNS\n```"
+        en: "On a freshly created `SalesDB` database, what does this query return?\n\n```sql\nSELECT DISTINCT TABLE_NAME\nFROM INFORMATION_SCHEMA.COLUMNS\n```"
+      options:
+        fr:
+          - "Une ligne par colonne de chaque table"
+          - "Une ligne par table : `Customers`, `Employees`, `Orders`, `OrdersArchive`, `Products`"
+          - "Le contenu de toutes les tables"
+          - "Une erreur, car `INFORMATION_SCHEMA` n'est pas visible dans l'explorateur d'objets"
+        en:
+          - "One row per column of each table"
+          - "One row per table: `Customers`, `Employees`, `Orders`, `OrdersArchive`, `Products`"
+          - "The content of all the tables"
+          - "An error, because `INFORMATION_SCHEMA` is not visible in the object explorer"
+      answer: [1]
+      explanation:
+        fr: "`INFORMATION_SCHEMA.COLUMNS` contient une ligne par colonne ; le `DISTINCT` sur le nom de table ne garde qu'une ligne par table, ce qui donne l'inventaire des cinq tables. Ce schéma système est caché dans l'explorateur, mais il s'interroge normalement. Il ne contient que des métadonnées, jamais les données des tables."
+        en: "`INFORMATION_SCHEMA.COLUMNS` contains one row per column; the `DISTINCT` on the table name keeps only one row per table, which gives the inventory of the five tables. This system schema is hidden in the explorer, but you query it normally. It only contains metadata, never the data of the tables."
+    - id: sb22-q06
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre ce qui se passe quand on exécute `SELECT * FROM Sales.Orders` et que les données ne sont pas en cache."
+        en: "Put in order what happens when you run `SELECT * FROM Sales.Orders` and the data is not in the cache."
+      options:
+        fr:
+          - "Le moteur cherche les données sur le disque, dans la zone des données utilisateur"
+          - "Le client envoie la requête au serveur, où le moteur la prend en charge"
+          - "Le résultat est renvoyé au client, qui l'affiche"
+          - "Le moteur regarde d'abord si les données sont dans le cache"
+        en:
+          - "The engine looks for the data on the disk, in the user data area"
+          - "The client sends the query to the server, where the engine takes it over"
+          - "The result is sent back to the client, which displays it"
+          - "The engine first checks whether the data is in the cache"
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "La requête part du client vers le moteur ; celui-ci tente d'abord le cache (rapide). Comme les données n'y sont pas, il les lit sur le disque (zone des données utilisateur), exécute la requête et renvoie le résultat au client."
+        en: "The query goes from the client to the engine; the engine first tries the cache (fast). As the data is not there, it reads it from the disk (user data area), runs the query and sends the result back to the client."
+    - id: sb22-q07
+      type: fill
+      prompt:
+        fr: "Les métadonnées du catalogue système se consultent avec des requêtes sur le schéma système caché \\_\\_\\_ (par exemple sa vue `COLUMNS`)."
+        en: "The metadata of the system catalog can be read with queries on the hidden system schema \\_\\_\\_ (for example its `COLUMNS` view)."
+      blanks: [["INFORMATION_SCHEMA", "information_schema"]]
+      explanation:
+        fr: "`INFORMATION_SCHEMA` expose des vues prêtes à l'emploi (`TABLES`, `COLUMNS`, `VIEWS`…) qui décrivent la structure de la base."
+        en: "`INFORMATION_SCHEMA` exposes ready-to-use views (`TABLES`, `COLUMNS`, `VIEWS`…) that describe the structure of the database."
+    - id: sb22-q08
+      type: single
+      prompt:
+        fr: "Lequel de ces éléments est une métadonnée ?"
+        en: "Which of these items is metadata?"
+      options:
+        fr:
+          - "Le score 350 du client Jossef"
+          - "Le fait que la colonne `Score` de `Customers` accepte `NULL`"
+          - "La date de la commande 1, le 2025-01-01"
+          - "Le total des ventes de la table `Orders`"
+        en:
+          - "Customer Jossef's score of 350"
+          - "The fact that the `Score` column of `Customers` accepts `NULL`"
+          - "The date of order 1, 2025-01-01"
+          - "The total sales of the `Orders` table"
+      answer: [1]
+      explanation:
+        fr: "Une métadonnée est une donnée sur les données : elle décrit la structure (nom, type, longueur, caractère obligatoire d'une colonne). Le score de Jossef, la date d'une commande ou un total calculé sont des données utilisateur."
+        en: "Metadata is data about data: it describes the structure (name, type, length, whether a column is mandatory). Jossef's score, an order's date or a computed total are user data."
+labs:
+  groups:
+    - id: sb22-s04-lab
+      lesson: sb22-s04
+      title: {fr: "Interroger le catalogue système", en: "Querying the system catalog"}
+      concept:
+        fr: "Le catalogue système décrit la base elle-même. On le lit avec les vues de `INFORMATION_SCHEMA` : `TABLES` (une ligne par table) et `COLUMNS` (une ligne par colonne, avec sa position, son type et s'il accepte `NULL`). Dans la base d'entraînement, les tables du cours sont dans le schéma `Sales`."
+        en: "The system catalog describes the database itself. You read it with the views of `INFORMATION_SCHEMA`: `TABLES` (one row per table) and `COLUMNS` (one row per column, with its position, its type and whether it accepts `NULL`). In the practice database, the course tables are in the `Sales` schema."
+      syntax: "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'"
+  exercises:
+    - id: sb22-s04-x1
+      group: sb22-s04-lab
+      title: {fr: "L'inventaire des tables", en: "The inventory of tables"}
+      prompt:
+        fr: "Liste le nom des tables du schéma `Sales`, par ordre alphabétique."
+        en: "List the names of the tables of the `Sales` schema, in alphabetical order."
+      hint: {fr: "Tables : `INFORMATION_SCHEMA.TABLES`.", en: "Tables: `INFORMATION_SCHEMA.TABLES`."}
+      solution: "SELECT TABLE_NAME\nFROM INFORMATION_SCHEMA.TABLES\nWHERE TABLE_SCHEMA = 'Sales'\nORDER BY TABLE_NAME"
+      ordered: true
+      names: false
+    - id: sb22-s04-x2
+      group: sb22-s04-lab
+      title: {fr: "La structure de la table des employés", en: "The structure of the employees table"}
+      prompt:
+        fr: "Affiche, pour chaque colonne de la table `Employees` du schéma `Sales`, son nom, sa position et son type, dans l'ordre des positions."
+        en: "Show, for each column of the `Employees` table of the `Sales` schema, its name, its position and its type, in order of position."
+      hint: {fr: "Tables : `INFORMATION_SCHEMA.COLUMNS` (colonnes `COLUMN_NAME`, `ORDINAL_POSITION`, `DATA_TYPE`).", en: "Tables: `INFORMATION_SCHEMA.COLUMNS` (columns `COLUMN_NAME`, `ORDINAL_POSITION`, `DATA_TYPE`)."}
+      solution: "SELECT COLUMN_NAME, ORDINAL_POSITION, DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\n  AND TABLE_NAME = 'Employees'\nORDER BY ORDINAL_POSITION"
+      ordered: true
+      names: false
+    - id: sb22-s04-x3
+      group: sb22-s04-lab
+      title: {fr: "Combien de colonnes par table ?", en: "How many columns per table?"}
+      prompt:
+        fr: "Pour chaque table du schéma `Sales`, affiche son nom et son nombre de colonnes, de la table qui en a le plus à celle qui en a le moins ; à égalité, par nom de table."
+        en: "For each table of the `Sales` schema, show its name and its number of columns, from the table with the most to the one with the fewest; in case of a tie, by table name."
+      hint: {fr: "Tables : `INFORMATION_SCHEMA.COLUMNS`.", en: "Tables: `INFORMATION_SCHEMA.COLUMNS`."}
+      solution: "SELECT TABLE_NAME, COUNT(*) AS ColumnCount\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\nGROUP BY TABLE_NAME\nORDER BY ColumnCount DESC, TABLE_NAME"
+      ordered: true
+      names: false
+    - id: sb22-s04-x4
+      group: sb22-s04-lab
+      title: {fr: "Où se trouve la colonne CustomerID ?", en: "Where is the CustomerID column?"}
+      prompt:
+        fr: "Quelles tables du schéma `Sales` possèdent une colonne nommée `CustomerID` ? Affiche leur nom, par ordre alphabétique."
+        en: "Which tables of the `Sales` schema have a column named `CustomerID`? Show their names, in alphabetical order."
+      hint: {fr: "Tables : `INFORMATION_SCHEMA.COLUMNS`.", en: "Tables: `INFORMATION_SCHEMA.COLUMNS`."}
+      solution: "SELECT TABLE_NAME\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\n  AND COLUMN_NAME = 'CustomerID'\nORDER BY TABLE_NAME"
+      ordered: true
+      names: false
+    - id: sb22-s04-x5
+      group: sb22-s04-lab
+      title: {fr: "Toutes les colonnes de type date", en: "All date columns"}
+      prompt:
+        fr: "Liste toutes les colonnes de type `DATE` du schéma `Sales` : nom de la table et nom de la colonne, triés par table puis par colonne."
+        en: "List all the `DATE` columns of the `Sales` schema: table name and column name, sorted by table then by column."
+      hint: {fr: "Tables : `INFORMATION_SCHEMA.COLUMNS`.", en: "Tables: `INFORMATION_SCHEMA.COLUMNS`."}
+      solution: "SELECT TABLE_NAME, COLUMN_NAME\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\n  AND DATA_TYPE = 'DATE'\nORDER BY TABLE_NAME, COLUMN_NAME"
+      ordered: true
+      names: false

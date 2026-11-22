@@ -1,0 +1,344 @@
+module: sb33
+quiz:
+  questions:
+    - id: sb33-q01
+      type: single
+      prompt:
+        fr: "Tu as réécrit une requête lisible en une variante plus « optimisée ». Les deux renvoient le même résultat et leurs plans d'exécution réels sont identiques. Laquelle gardes-tu ?"
+        en: "You rewrote a readable query into a more \"optimized\" variant. Both return the same result and their actual execution plans are identical. Which one do you keep?"
+      options:
+        fr:
+          - "La variante optimisée, puisqu'elle suit les bonnes pratiques"
+          - "La plus simple à lire et à comprendre"
+          - "La plus longue, car elle donne plus d'indications à l'optimiseur"
+          - "Les deux, en alternance selon la charge du serveur"
+        en:
+          - "The optimized variant, since it follows best practices"
+          - "The simplest one to read and understand"
+          - "The longest one, since it gives the optimizer more information"
+          - "Both, alternating depending on the server load"
+      answer: [1]
+      explanation:
+        fr: "La règle d'or du chapitre : un conseil de performance ne vaut que si le plan d'exécution montre un gain. À plans identiques, aucune raison d'accepter le surcoût de complexité : la lisibilité l'emporte. Suivre une « bonne pratique » sans gain mesuré, c'est l'appliquer à l'aveugle."
+        en: "The golden rule of the chapter: a performance tip is only worth it if the execution plan shows a gain. With identical plans, there is no reason to accept the extra complexity: readability wins. Following a \"best practice\" with no measured gain means applying it blindly."
+    - id: sb33-q02
+      type: multiple
+      prompt:
+        fr: "Des index existent sur `LastName` et sur `OrderDate`. Quels filtres permettent à SQL Server d'utiliser ces index (prédicats SARGable) ? (plusieurs réponses)"
+        en: "Indexes exist on `LastName` and on `OrderDate`. Which filters let SQL Server use these indexes (SARGable predicates)? (several answers)"
+      options:
+        fr:
+          - "`WHERE LastName LIKE 'Gold%'`"
+          - "`WHERE LastName LIKE '%old%'`"
+          - "`WHERE SUBSTRING(LastName, 1, 1) = 'G'`"
+          - "`WHERE OrderDate BETWEEN '2025-01-01' AND '2025-12-31'`"
+          - "`WHERE YEAR(OrderDate) = 2025`"
+        en:
+          - "`WHERE LastName LIKE 'Gold%'`"
+          - "`WHERE LastName LIKE '%old%'`"
+          - "`WHERE SUBSTRING(LastName, 1, 1) = 'G'`"
+          - "`WHERE OrderDate BETWEEN '2025-01-01' AND '2025-12-31'`"
+          - "`WHERE YEAR(OrderDate) = 2025`"
+      answer: [0, 3]
+      explanation:
+        fr: "Un index est trié sur les valeurs brutes de la colonne. `LIKE 'Gold%'` (joker en fin) et l'intervalle de dates comparent la colonne telle quelle : le moteur peut entrer dans l'arbre et s'arrêter. Une fonction sur la colonne (`SUBSTRING`, `YEAR`) oblige à la calculer pour chaque ligne, et un joker en tête (`'%old%'`) empêche de savoir par où entrer dans l'index."
+        en: "An index is sorted on the raw values of the column. `LIKE 'Gold%'` (wildcard at the end) and the date range compare the column as it is: the engine can enter the tree and stop. A function on the column (`SUBSTRING`, `YEAR`) forces it to be computed for each row, and a leading wildcard (`'%old%'`) prevents knowing where to enter the index."
+    - id: sb33-q03
+      type: fill
+      prompt:
+        fr: "`CreationTime` est de type `DATETIME`. Complète la forme sûre qui remplace `YEAR(CreationTime) = 2025` sans fonction sur la colonne :\n\n```sql\nWHERE CreationTime >= '2025-01-01'\n  AND CreationTime \\_\\_\\_ '2026-01-01'\n```"
+        en: "`CreationTime` is a `DATETIME`. Fill in the safe form that replaces `YEAR(CreationTime) = 2025` without a function on the column:\n\n```sql\nWHERE CreationTime >= '2025-01-01'\n  AND CreationTime \\_\\_\\_ '2026-01-01'\n```"
+      blanks: [["<"]]
+      explanation:
+        fr: "Sur une colonne avec heures, `BETWEEN '2025-01-01' AND '2025-12-31'` exclurait tout ce qui se passe le 31 décembre après minuit. La forme sûre est `>=` le 1er janvier et `<` strictement le 1er janvier suivant : toute l'année est couverte, et la colonne reste intacte, donc l'index utilisable. `<=` inclurait à tort le 1er janvier 2026 à minuit."
+        en: "On a column with times, `BETWEEN '2025-01-01' AND '2025-12-31'` would exclude everything that happens on 31 December after midnight. The safe form is `>=` 1 January and strictly `<` the next 1 January: the whole year is covered, and the column stays untouched, so the index is usable. `<=` would wrongly include 1 January 2026 at midnight."
+    - id: sb33-q04
+      type: ordering
+      prompt:
+        fr: "Classe ces jointures de la plus rapide à la plus lente."
+        en: "Rank these joins from the fastest to the slowest."
+      options:
+        fr: ["`FULL OUTER JOIN`", "`INNER JOIN`", "`LEFT JOIN`"]
+        en: ["`FULL OUTER JOIN`", "`INNER JOIN`", "`LEFT JOIN`"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "Plus une jointure conserve de lignes, plus elle coûte. `INNER JOIN` ne garde que les correspondances ; `LEFT JOIN` conserve en plus les lignes sans correspondance d'un côté (complétées par des `NULL`) ; `FULL OUTER JOIN` les conserve des deux côtés. Ce classement ne permet pas de remplacer un `LEFT JOIN` par un `INNER JOIN` quand le besoin exige les lignes sans correspondance."
+        en: "The more rows a join keeps, the more it costs. `INNER JOIN` keeps only the matches; `LEFT JOIN` also keeps the unmatched rows of one side (filled with `NULL`); `FULL OUTER JOIN` keeps them on both sides. This ranking does not allow replacing a `LEFT JOIN` with an `INNER JOIN` when the need requires the unmatched rows."
+    - id: sb33-q05
+      type: single
+      prompt:
+        fr: "Dans `SalesDB` (5 clients, 5 commandes livrées : deux pour Jossef, deux pour Kevin, une pour Mary), combien de lignes renvoie chacune de ces requêtes ?\n\n```sql\n-- A\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n   AND o.OrderStatus = 'Delivered';\n-- B\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nWHERE o.OrderStatus = 'Delivered';\n```"
+        en: "In `SalesDB` (5 customers, 5 delivered orders: two for Jossef, two for Kevin, one for Mary), how many rows does each of these queries return?\n\n```sql\n-- A\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n   AND o.OrderStatus = 'Delivered';\n-- B\nSELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nWHERE o.OrderStatus = 'Delivered';\n```"
+      options:
+        fr: ["A : 5, B : 5", "A : 7, B : 5", "A : 7, B : 7", "A : 11, B : 5"]
+        en: ["A: 5, B: 5", "A: 7, B: 5", "A: 7, B: 7", "A: 11, B: 5"]
+      answer: [1]
+      explanation:
+        fr: "Avec un `LEFT JOIN`, l'emplacement du filtre change le résultat. Dans `ON`, il ne sert qu'à l'appariement : les 5 commandes livrées plus Mark et Anna, sans commande livrée, gardés avec un `OrderID` à `NULL`, soit 7 lignes. Dans `WHERE`, le filtre s'applique après la jointure et élimine ces lignes à `NULL` : 5 lignes. Les deux écritures ne sont équivalentes qu'avec un `INNER JOIN`."
+        en: "With a `LEFT JOIN`, where the filter goes changes the result. In `ON`, it is only used for matching: the 5 delivered orders plus Mark and Anna, with no delivered order, kept with a `NULL` `OrderID`, that is 7 rows. In `WHERE`, the filter applies after the join and removes those `NULL` rows: 5 rows. The two forms are only equivalent with an `INNER JOIN`."
+    - id: sb33-q06
+      type: single
+      prompt:
+        fr: "Pourquoi cette façon de compter les commandes de chaque client est-elle la pire des trois solutions du cours ?\n\n```sql\nSELECT c.CustomerID, c.FirstName,\n       (SELECT COUNT(o.OrderID)\n        FROM Sales.Orders AS o\n        WHERE o.CustomerID = c.CustomerID) AS OrderCount\nFROM Sales.Customers AS c;\n```"
+        en: "Why is this way of counting each customer's orders the worst of the three solutions in the lesson?\n\n```sql\nSELECT c.CustomerID, c.FirstName,\n       (SELECT COUNT(o.OrderID)\n        FROM Sales.Orders AS o\n        WHERE o.CustomerID = c.CustomerID) AS OrderCount\nFROM Sales.Customers AS c;\n```"
+      options:
+        fr:
+          - "Parce qu'elle renvoie un résultat faux"
+          - "Parce que la sous-requête corrélée est réévaluée pour chaque client, comme une boucle, au lieu d'une agrégation unique"
+          - "Parce que `COUNT` ne peut pas être utilisé dans une sous-requête"
+          - "Parce qu'elle oblige SQL Server à créer un index temporaire"
+        en:
+          - "Because it returns a wrong result"
+          - "Because the correlated subquery is evaluated again for each customer, like a loop, instead of a single aggregation"
+          - "Because `COUNT` cannot be used in a subquery"
+          - "Because it forces SQL Server to create a temporary index"
+      answer: [1]
+      explanation:
+        fr: "La sous-requête dépend de `c.CustomerID` : elle est relancée pour chaque client, l'un après l'autre. Joindre puis grouper, ou pré-agréger dans une sous-requête puis joindre, fait le calcul en une passe. Le résultat n'est pas faux, il diffère seulement un peu : cette version garde Anna avec 0 commande, puisqu'elle part de tous les clients sans jointure interne."
+        en: "The subquery depends on `c.CustomerID`: it is run again for each customer, one after the other. Joining then grouping, or pre-aggregating in a subquery then joining, does the calculation in one pass. The result is not wrong, only slightly different: this version keeps Anna with 0 orders, since it starts from all customers with no inner join."
+    - id: sb33-q07
+      type: single
+      prompt:
+        fr: "`Sales.Orders` et `Sales.OrdersArchive` ont 10 lignes chacune, avec les clients 1 à 4. Combien de lignes renvoie chaque requête ?\n\n```sql\n-- A\nSELECT CustomerID FROM Sales.Orders\nUNION\nSELECT CustomerID FROM Sales.OrdersArchive;\n-- B\nSELECT CustomerID FROM Sales.Orders\nUNION ALL\nSELECT CustomerID FROM Sales.OrdersArchive;\n```"
+        en: "`Sales.Orders` and `Sales.OrdersArchive` have 10 rows each, with customers 1 to 4. How many rows does each query return?\n\n```sql\n-- A\nSELECT CustomerID FROM Sales.Orders\nUNION\nSELECT CustomerID FROM Sales.OrdersArchive;\n-- B\nSELECT CustomerID FROM Sales.Orders\nUNION ALL\nSELECT CustomerID FROM Sales.OrdersArchive;\n```"
+      options:
+        fr: ["A : 20, B : 4", "A : 4, B : 20", "A : 4, B : 4", "A : 10, B : 20"]
+        en: ["A: 20, B: 4", "A: 4, B: 20", "A: 4, B: 4", "A: 10, B: 20"]
+      answer: [1]
+      explanation:
+        fr: "`UNION` empile et élimine les doublons : il ne reste que les clients 1, 2, 3 et 4. `UNION ALL` se contente d'empiler les 10 + 10 lignes, sans aucune comparaison, ce qui le rend toujours plus rapide. D'où le conseil 15 : `UNION ALL` dès que les doublons sont acceptables."
+        en: "`UNION` stacks and removes duplicates: only customers 1, 2, 3 and 4 remain. `UNION ALL` just stacks the 10 + 10 rows, without any comparison, which makes it always faster. Hence tip 15: `UNION ALL` whenever duplicates are acceptable."
+    - id: sb33-q08
+      type: single
+      prompt:
+        fr: "Un client est relié à une commande s'il en est l'acheteur ou le vendeur. Quelle réécriture le formateur recommande-t-il pour cette jointure ?\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n    OR c.CustomerID = o.SalesPersonID;\n```"
+        en: "A customer is linked to an order if they are its buyer or its seller. Which rewrite does the instructor recommend for this join?\n\n```sql\nSELECT o.OrderID, c.FirstName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n    OR c.CustomerID = o.SalesPersonID;\n```"
+      options:
+        fr:
+          - "Remplacer `OR` par `AND`"
+          - "Deux requêtes jointes chacune sur une seule clé, réunies par `UNION`"
+          - "Un `FULL OUTER JOIN` sur `CustomerID`"
+          - "Une sous-requête corrélée pour chaque clé"
+        en:
+          - "Replace `OR` with `AND`"
+          - "Two queries each joined on a single key, combined with `UNION`"
+          - "A `FULL OUTER JOIN` on `CustomerID`"
+          - "A correlated subquery for each key"
+      answer: [1]
+      explanation:
+        fr: "Un `OR` dans une condition de jointure empêche souvent l'usage des index et pousse vers des boucles imbriquées. Deux jointures simples, chacune sur une clé (donc chacune capable d'utiliser son index), fusionnées par `UNION`, donnent généralement un meilleur plan et le même résultat. Remplacer `OR` par `AND` changerait le sens : il faudrait être à la fois acheteur et vendeur."
+        en: "An `OR` in a join condition often prevents the use of indexes and pushes towards nested loops. Two simple joins, each on one key (so each able to use its index), merged with `UNION`, usually give a better plan and the same result. Replacing `OR` with `AND` would change the meaning: you would have to be both buyer and seller."
+    - id: sb33-q09
+      type: single
+      prompt:
+        fr: "Pour afficher les commandes des seuls clients américains sur de grosses tables, pourquoi le formateur obtient-il souvent de meilleurs résultats avec `EXISTS` qu'avec une jointure ?"
+        en: "To show the orders of US customers only on large tables, why does the instructor often get better results with `EXISTS` than with a join?"
+      options:
+        fr:
+          - "`EXISTS` lit toutes les colonnes de la sous-requête, ce qui aide l'optimiseur"
+          - "`EXISTS` s'arrête à la première ligne trouvée et ne peut pas multiplier les lignes de la table principale"
+          - "`EXISTS` crée automatiquement un index sur `Country`"
+          - "Une jointure ne peut pas filtrer sur une colonne de l'autre table"
+        en:
+          - "`EXISTS` reads all the columns of the subquery, which helps the optimizer"
+          - "`EXISTS` stops at the first row found and cannot multiply the rows of the main table"
+          - "`EXISTS` automatically creates an index on `Country`"
+          - "A join cannot filter on a column of the other table"
+      answer: [1]
+      explanation:
+        fr: "`EXISTS` vérifie seulement qu'au moins une ligne existe et s'arrête dès qu'il la trouve ; la jointure doit produire toutes les correspondances et peut dupliquer des lignes s'il y en a plusieurs. La liste de colonnes d'`EXISTS` n'est jamais lue, d'où le `SELECT 1` traditionnel. Sur des volumes moyens, JOIN et EXISTS se valent : on compare les plans et, à égalité, on garde la jointure."
+        en: "`EXISTS` only checks that at least one row exists and stops as soon as it finds it; the join must produce every match and can duplicate rows when there are several. The column list of `EXISTS` is never read, hence the traditional `SELECT 1`. On medium volumes, JOIN and EXISTS are equivalent: you compare the plans and, if equal, keep the join."
+    - id: sb33-q10
+      type: single
+      prompt:
+        fr: "Combien de fois cette requête lit-elle la table `Sales.Employees`, et par quoi le formateur la remplace-t-il ?\n\n```sql\nSELECT EmployeeID, FirstName, 'Above Average' AS Status\nFROM Sales.Employees\nWHERE Salary > (SELECT AVG(Salary) FROM Sales.Employees)\nUNION ALL\nSELECT EmployeeID, FirstName, 'Below Average' AS Status\nFROM Sales.Employees\nWHERE Salary < (SELECT AVG(Salary) FROM Sales.Employees)\n```"
+        en: "How many times does this query read the `Sales.Employees` table, and what does the instructor replace it with?\n\n```sql\nSELECT EmployeeID, FirstName, 'Above Average' AS Status\nFROM Sales.Employees\nWHERE Salary > (SELECT AVG(Salary) FROM Sales.Employees)\nUNION ALL\nSELECT EmployeeID, FirstName, 'Below Average' AS Status\nFROM Sales.Employees\nWHERE Salary < (SELECT AVG(Salary) FROM Sales.Employees)\n```"
+      options:
+        fr:
+          - "Deux fois ; par un `UNION` au lieu de `UNION ALL`"
+          - "Quatre fois ; par une seule lecture avec `CASE` et `AVG(Salary) OVER ()`"
+          - "Quatre fois ; par une sous-requête corrélée"
+          - "Une fois ; elle est déjà optimale"
+        en:
+          - "Twice; with a `UNION` instead of `UNION ALL`"
+          - "Four times; with a single read using `CASE` and `AVG(Salary) OVER ()`"
+          - "Four times; with a correlated subquery"
+          - "Once; it is already optimal"
+      answer: [1]
+      explanation:
+        fr: "Deux requêtes principales et deux sous-requêtes : quatre lectures, et deux calculs identiques de la moyenne. Avec `AVG(Salary) OVER ()`, la moyenne de toute la table est placée sur chaque ligne en une seule lecture, et `CASE` attribue l'étiquette. C'est le conseil 20 : supprimer la logique redondante (CTE ou fonction de fenêtrage)."
+        en: "Two main queries and two subqueries: four reads, and two identical calculations of the average. With `AVG(Salary) OVER ()`, the average of the whole table is placed on every row in a single read, and `CASE` assigns the label. That is tip 20: remove redundant logic (CTE or window function)."
+    - id: sb33-q11
+      type: matching
+      prompt:
+        fr: "Associe chaque colonne mal définie de `CustomersInfo_Bad` à sa version corrigée."
+        en: "Match each badly defined column of `CustomersInfo_Bad` with its corrected version."
+      options:
+        fr: ["`Score VARCHAR(255)`", "`BirthDate VARCHAR(255)`", "`LastName TEXT`", "`CustomerID INT`"]
+        en: ["`Score VARCHAR(255)`", "`BirthDate VARCHAR(255)`", "`LastName TEXT`", "`CustomerID INT`"]
+      right:
+        fr: ["`INT`", "`DATE`", "`VARCHAR(50) NOT NULL`", "`INT PRIMARY KEY CLUSTERED`"]
+        en: ["`INT`", "`DATE`", "`VARCHAR(50) NOT NULL`", "`INT PRIMARY KEY CLUSTERED`"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Un score ne contient que des nombres (`INT`), une date de naissance est une date (`DATE`) : types précis plutôt que `VARCHAR` (conseil 21). `TEXT` est ancien et déprécié, on passe à une longueur réaliste et on interdit les `NULL` pour un nom obligatoire (conseils 21 à 23). Enfin chaque table reçoit une clé primaire clusterisée (conseil 24). `Score` reste nullable : un nouveau client peut ne pas en avoir."
+        en: "A score contains only numbers (`INT`), a birth date is a date (`DATE`): precise types rather than `VARCHAR` (tip 21). `TEXT` is old and deprecated, you switch to a realistic length and forbid `NULL` for a mandatory name (tips 21 to 23). Finally every table gets a clustered primary key (tip 24). `Score` stays nullable: a new customer may not have one yet."
+    - id: sb33-q12
+      type: single
+      prompt:
+        fr: "Tu as créé `Sales.SalesSummary` avec `SELECT … INTO` pour que le rapport mensuel s'affiche instantanément. Que faut-il prévoir pour qu'elle reste juste ?"
+        en: "You created `Sales.SalesSummary` with `SELECT … INTO` so that the monthly report displays instantly. What must you plan so that it stays correct?"
+      options:
+        fr:
+          - "Rien : elle se met à jour toute seule à chaque nouvelle commande"
+          - "Un index columnstore sur `Sales.SalesSummary`"
+          - "La recalculer régulièrement, par exemple par une tâche planifiée"
+          - "Ajouter `OPTION (HASH JOIN)` à la requête du rapport"
+        en:
+          - "Nothing: it updates itself with each new order"
+          - "A columnstore index on `Sales.SalesSummary`"
+          - "Recompute it regularly, for example with a scheduled job"
+          - "Add `OPTION (HASH JOIN)` to the report query"
+      answer: [2]
+      explanation:
+        fr: "Une table pré-agrégée est une photographie prise au moment du `SELECT … INTO` : les nouvelles commandes n'y apparaissent pas. Il faut la recalculer régulièrement (tâche planifiée, procédure qui la vide et la remplit), sinon le rapport affiche des chiffres périmés. Ce n'est pas une vue, qui, elle, relance sa requête à chaque lecture."
+        en: "A pre-aggregated table is a snapshot taken at the time of the `SELECT … INTO`: new orders do not appear in it. You must recompute it regularly (scheduled job, procedure that empties and refills it), otherwise the report shows outdated figures. It is not a view, which reruns its query at each read."
+labs:
+  groups:
+    - id: sb33-s03-lab
+      lesson: sb33-s03
+      title: {fr: "Filtrer sans fonction sur la colonne", en: "Filtering without a function on the column"}
+      concept:
+        fr: "Pour laisser l'index travailler, on compare la colonne telle qu'elle est stockée : un intervalle de dates plutôt que `YEAR`/`MONTH`, `LIKE 'x%'` plutôt que `SUBSTRING`, la valeur exacte plutôt que `LOWER`."
+        en: "To let the index do its job, you compare the column as it is stored: a date range rather than `YEAR`/`MONTH`, `LIKE 'x%'` rather than `SUBSTRING`, the exact value rather than `LOWER`."
+      syntax: "WHERE colonne_date >= '2025-02-01'\n  AND colonne_date <  '2025-03-01'"
+    - id: sb33-s04-lab
+      lesson: sb33-s04
+      title: {fr: "Joindre efficacement", en: "Joining efficiently"}
+      concept:
+        fr: "Sur de grosses tables, on prépare les données (filtrer, agréger) dans une sous-requête ou une CTE avant de joindre. Avec un `LEFT JOIN`, un filtre dans `ON` garde les lignes de gauche sans correspondance, un filtre dans `WHERE` les élimine."
+        en: "On large tables, you prepare the data (filter, aggregate) in a subquery or a CTE before joining. With a `LEFT JOIN`, a filter in `ON` keeps the unmatched left rows, a filter in `WHERE` removes them."
+    - id: sb33-s05-lab
+      lesson: sb33-s05
+      title: {fr: "UNION ALL puis DISTINCT", en: "UNION ALL then DISTINCT"}
+      concept:
+        fr: "Pour de très gros volumes, on empile d'abord avec `UNION ALL` dans une sous-requête, puis on dédoublonne une seule fois avec `DISTINCT` à l'extérieur."
+        en: "For very large volumes, you first stack with `UNION ALL` in a subquery, then remove duplicates once with `DISTINCT` outside."
+      syntax: "SELECT DISTINCT colonne\nFROM (\n    SELECT colonne FROM table_a\n    UNION ALL\n    SELECT colonne FROM table_b\n) AS CombinedData"
+    - id: sb33-s06-lab
+      lesson: sb33-s06
+      title: {fr: "Une table de reporting pré-agrégée", en: "A pre-aggregated reporting table"}
+      concept:
+        fr: "On exécute la requête lourde une fois et on range son résultat dans une table (`SELECT … INTO` dans SQL Server, `CREATE TABLE … AS SELECT` dans DuckDB) ; le rapport lit ensuite cette petite table."
+        en: "You run the heavy query once and store its result in a table (`SELECT … INTO` in SQL Server, `CREATE TABLE … AS SELECT` in DuckDB); the report then reads this small table."
+    - id: sb33-s07-lab
+      lesson: sb33-s07
+      title: {fr: "EXISTS et logique non redondante", en: "EXISTS and non-redundant logic"}
+      concept:
+        fr: "`EXISTS` vérifie la présence d'au moins une ligne sans multiplier les lignes. Une fonction de fenêtrage comme `AVG(…) OVER ()` évite de relire la table pour calculer un agrégat global."
+        en: "`EXISTS` checks that at least one row exists without multiplying rows. A window function such as `AVG(…) OVER ()` avoids reading the table again to compute a global aggregate."
+    - id: sb33-s08-lab
+      lesson: sb33-s08
+      title: {fr: "Un DDL bien défini", en: "A well-defined DDL"}
+      concept:
+        fr: "Types précis, longueurs réalistes, `NOT NULL` dès que possible et une clé primaire sur chaque table : un bon DDL profite à toutes les requêtes."
+        en: "Precise types, realistic lengths, `NOT NULL` whenever possible and a primary key on every table: a good DDL benefits every query."
+  exercises:
+    - id: sb33-s03-x1
+      group: sb33-s03-lab
+      title: {fr: "Les commandes de février sans MONTH()", en: "February orders without MONTH()"}
+      prompt:
+        fr: "Affiche `OrderID`, `OrderDate` et `Sales` des commandes de février 2025, sans appliquer de fonction à `OrderDate` (un intervalle de dates), triées par `OrderID`."
+        en: "Show `OrderID`, `OrderDate` and `Sales` of the orders of February 2025, without applying a function to `OrderDate` (a date range), sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders`."
+        en: "Tables: `Sales.Orders`."
+      solution: "SELECT OrderID, OrderDate, Sales\nFROM Sales.Orders\nWHERE OrderDate >= '2025-02-01'\n  AND OrderDate < '2025-03-01'\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sb33-s04-x1
+      group: sb33-s04-lab
+      title: {fr: "Agréger avant de joindre", en: "Aggregating before joining"}
+      prompt:
+        fr: "Calcule d'abord le total des ventes par client dans une sous-requête sur `Sales.Orders`, puis joins-la à `Sales.Customers`. Affiche `CustomerID`, `FirstName` et `TotalSales` des clients qui ont commandé, triés par `CustomerID`."
+        en: "First compute the total sales per customer in a subquery on `Sales.Orders`, then join it to `Sales.Customers`. Show `CustomerID`, `FirstName` and `TotalSales` of the customers who ordered, sorted by `CustomerID`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `Sales.Orders`."
+        en: "Tables: `Sales.Customers`, `Sales.Orders`."
+      solution: "SELECT c.CustomerID, c.FirstName, o.TotalSales\nFROM Sales.Customers AS c\nINNER JOIN (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS o\n    ON c.CustomerID = o.CustomerID\nORDER BY c.CustomerID"
+      ordered: true
+      names: true
+    - id: sb33-s04-x2
+      group: sb33-s04-lab
+      title: {fr: "Tous les clients et leurs commandes livrées", en: "All customers and their delivered orders"}
+      prompt:
+        fr: "Affiche `FirstName` et `OrderID` de tous les clients avec leurs commandes livrées (`'Delivered'`) ; les clients sans commande livrée doivent apparaître avec un `OrderID` vide (`NULL`). Trie par `CustomerID` puis `OrderID`."
+        en: "Show `FirstName` and `OrderID` of all customers with their delivered orders (`'Delivered'`); customers with no delivered order must appear with an empty (`NULL`) `OrderID`. Sort by `CustomerID` then `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `Sales.Orders`. Où placer le filtre avec un `LEFT JOIN` ?"
+        en: "Tables: `Sales.Customers`, `Sales.Orders`. Where to put the filter with a `LEFT JOIN`?"
+      solution: "SELECT c.FirstName, o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\n   AND o.OrderStatus = 'Delivered'\nORDER BY c.CustomerID, o.OrderID"
+      ordered: true
+      names: false
+    - id: sb33-s05-x1
+      group: sb33-s05-lab
+      title: {fr: "Les produits commandés, archive comprise", en: "Products ordered, archive included"}
+      prompt:
+        fr: "Liste les `ProductID` distincts présents dans `Sales.Orders` ou `Sales.OrdersArchive`, en empilant d'abord avec `UNION ALL` puis en dédoublonnant une seule fois. Trie par `ProductID`."
+        en: "List the distinct `ProductID` values found in `Sales.Orders` or `Sales.OrdersArchive`, first stacking with `UNION ALL` and then removing duplicates once. Sort by `ProductID`."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`."
+        en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`."
+      solution: "SELECT DISTINCT ProductID\nFROM (\n    SELECT ProductID FROM Sales.Orders\n    UNION ALL\n    SELECT ProductID FROM Sales.OrdersArchive\n) AS CombinedData\nORDER BY ProductID"
+      ordered: true
+      names: false
+    - id: sb33-s06-x1
+      group: sb33-s06-lab
+      title: {fr: "Ventes par statut, pré-calculées", en: "Sales per status, precomputed"}
+      prompt:
+        fr: "Crée la table `Sales.SalesByStatus` qui contient, pour chaque `OrderStatus`, `TotalSales` (la somme des ventes) et `OrderCount` (le nombre de commandes). Affiche ensuite son contenu (`OrderStatus`, `TotalSales`, `OrderCount`) trié par `OrderStatus`."
+        en: "Create the table `Sales.SalesByStatus` that holds, for each `OrderStatus`, `TotalSales` (the sum of sales) and `OrderCount` (the number of orders). Then show its content (`OrderStatus`, `TotalSales`, `OrderCount`) sorted by `OrderStatus`."
+      hint:
+        fr: "Tables : `Sales.Orders`. Dans DuckDB : `CREATE TABLE … AS SELECT`."
+        en: "Tables: `Sales.Orders`. In DuckDB: `CREATE TABLE … AS SELECT`."
+      solution: "CREATE TABLE Sales.SalesByStatus AS\nSELECT OrderStatus,\n       SUM(Sales) AS TotalSales,\n       COUNT(OrderID) AS OrderCount\nFROM Sales.Orders\nGROUP BY OrderStatus;\nSELECT OrderStatus, TotalSales, OrderCount\nFROM Sales.SalesByStatus\nORDER BY OrderStatus"
+      check: "SELECT OrderStatus, TotalSales, OrderCount FROM Sales.SalesByStatus ORDER BY OrderStatus"
+      ordered: true
+      names: true
+    - id: sb33-s07-x1
+      group: sb33-s07-lab
+      title: {fr: "Les produits déjà commandés, avec EXISTS", en: "Products already ordered, with EXISTS"}
+      prompt:
+        fr: "Avec `EXISTS`, affiche `ProductID` et `Product` des produits qui apparaissent dans au moins une commande de `Sales.Orders` (une ligne par produit), triés par `ProductID`."
+        en: "With `EXISTS`, show `ProductID` and `Product` of the products that appear in at least one order of `Sales.Orders` (one row per product), sorted by `ProductID`."
+      hint:
+        fr: "Tables : `Sales.Products`, `Sales.Orders`."
+        en: "Tables: `Sales.Products`, `Sales.Orders`."
+      solution: "SELECT p.ProductID, p.Product\nFROM Sales.Products AS p\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Orders AS o\n    WHERE o.ProductID = p.ProductID\n)\nORDER BY p.ProductID"
+      ordered: true
+      names: false
+    - id: sb33-s07-x2
+      group: sb33-s07-lab
+      title: {fr: "Au-dessus ou en dessous du prix moyen", en: "Above or below the average price"}
+      prompt:
+        fr: "En une seule lecture de `Sales.Products` (fonction de fenêtrage, pas de sous-requête), affiche `ProductID`, `Product`, `Price` et `PriceStatus` : `'Above Average'` si le prix dépasse le prix moyen de tous les produits, `'Below Average'` s'il est inférieur, `'Average'` sinon. Trie par `ProductID`."
+        en: "In a single read of `Sales.Products` (window function, no subquery), show `ProductID`, `Product`, `Price` and `PriceStatus`: `'Above Average'` if the price is above the average price of all products, `'Below Average'` if it is lower, `'Average'` otherwise. Sort by `ProductID`."
+      hint:
+        fr: "Tables : `Sales.Products`. `AVG(Price) OVER ()`."
+        en: "Tables: `Sales.Products`. `AVG(Price) OVER ()`."
+      solution: "SELECT ProductID,\n       Product,\n       Price,\n       CASE\n           WHEN Price > AVG(Price) OVER () THEN 'Above Average'\n           WHEN Price < AVG(Price) OVER () THEN 'Below Average'\n           ELSE 'Average'\n       END AS PriceStatus\nFROM Sales.Products\nORDER BY ProductID"
+      ordered: true
+      names: true
+    - id: sb33-s08-x1
+      group: sb33-s08-lab
+      title: {fr: "Créer CustomersInfo proprement", en: "Creating CustomersInfo properly"}
+      prompt:
+        fr: "Crée la table `CustomersInfo` avec `CustomerID INT` clé primaire, `FirstName`, `LastName` et `Country` en `VARCHAR(50) NOT NULL`, `Score INT` et `BirthDate DATE`. Remplis-la avec les clients de `Sales.Customers` qui ont un nom de famille (sans date de naissance), puis affiche `CustomerID`, `LastName` et `Score` triés par `CustomerID`."
+        en: "Create the table `CustomersInfo` with `CustomerID INT` as primary key, `FirstName`, `LastName` and `Country` as `VARCHAR(50) NOT NULL`, `Score INT` and `BirthDate DATE`. Fill it with the customers of `Sales.Customers` that have a last name (with no birth date), then show `CustomerID`, `LastName` and `Score` sorted by `CustomerID`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `CustomersInfo` (à créer). `INSERT INTO … SELECT`."
+        en: "Tables: `Sales.Customers`, `CustomersInfo` (to create). `INSERT INTO … SELECT`."
+      solution: "CREATE TABLE CustomersInfo (\n    CustomerID INT PRIMARY KEY,\n    FirstName VARCHAR(50) NOT NULL,\n    LastName VARCHAR(50) NOT NULL,\n    Country VARCHAR(50) NOT NULL,\n    Score INT,\n    BirthDate DATE\n);\nINSERT INTO CustomersInfo (CustomerID, FirstName, LastName, Country, Score)\nSELECT CustomerID, FirstName, LastName, Country, Score\nFROM Sales.Customers\nWHERE LastName IS NOT NULL;\nSELECT CustomerID, LastName, Score\nFROM CustomersInfo\nORDER BY CustomerID"
+      check: "SELECT CustomerID, LastName, Score FROM CustomersInfo ORDER BY CustomerID"
+      ordered: true
+      names: false

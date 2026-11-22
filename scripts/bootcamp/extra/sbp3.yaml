@@ -1,0 +1,267 @@
+module: sbp3
+quiz:
+  questions:
+    - id: sbp3-q01
+      type: matching
+      prompt:
+        fr: "Classe chaque colonne de la couche Gold en dimension ou en mesure."
+        en: "Classify each column of the Gold layer as a dimension or a measure."
+      options:
+        fr: ["`sales_amount`", "`customer_key`", "`country`", "`quantity`", "`birthdate`", "`order_number`"]
+        en: ["`sales_amount`", "`customer_key`", "`country`", "`quantity`", "`birthdate`", "`order_number`"]
+      right:
+        fr: ["dimension", "mesure"]
+        en: ["dimension", "measure"]
+      answer: [1, 0, 0, 1, 0, 0]
+      explanation:
+        fr: "Le test : la colonne est-elle numérique **et** a-t-il un sens de l'additionner ou d'en faire la moyenne ? Oui pour `sales_amount` et `quantity`. `customer_key` est un nombre, mais additionner des identifiants n'a aucun sens. Une date de naissance n'est pas une mesure (l'âge calculé peut le devenir), et `order_number` devient une mesure seulement à travers un `COUNT`."
+        en: "The test: is the column numeric **and** does it make sense to sum or average it? Yes for `sales_amount` and `quantity`. `customer_key` is a number, but summing ids makes no sense. A birth date is not a measure (the computed age can become one), and `order_number` becomes a measure only through a `COUNT`."
+    - id: sbp3-q02
+      type: single
+      prompt:
+        fr: "Pour compter les commandes dans `gold.fact_sales`, pourquoi écrire `COUNT(DISTINCT order_number)` plutôt que `COUNT(order_number)` ?"
+        en: "To count the orders in `gold.fact_sales`, why write `COUNT(DISTINCT order_number)` rather than `COUNT(order_number)`?"
+      options:
+        fr: ["Parce que `COUNT` ne fonctionne pas sur une colonne texte", "Parce qu'une commande peut contenir plusieurs lignes (plusieurs produits) : sans `DISTINCT`, on compte des lignes de vente", "Parce que `COUNT` sans `DISTINCT` ignore les `NULL`", "Pour que la requête soit plus rapide"]
+        en: ["Because `COUNT` does not work on a text column", "Because an order can hold several rows (several products): without `DISTINCT`, you count sales rows", "Because `COUNT` without `DISTINCT` ignores `NULL`s", "To make the query faster"]
+      answer: [1]
+      explanation:
+        fr: "La table de faits a une ligne par produit vendu, pas par commande. `COUNT(order_number)` compte donc des lignes ; `COUNT(DISTINCT order_number)` compte des commandes. `COUNT` accepte tout type de colonne, et les deux formes ignorent les `NULL`."
+        en: "The fact table has one row per product sold, not per order. `COUNT(order_number)` therefore counts rows; `COUNT(DISTINCT order_number)` counts orders. `COUNT` accepts any column type, and both forms ignore `NULL`s."
+    - id: sbp3-q03
+      type: single
+      prompt:
+        fr: "Quelle vue de métadonnées donne une ligne par colonne, avec sa position, son type et sa nullabilité ?"
+        en: "Which metadata view gives one row per column, with its position, its type and its nullability?"
+      options:
+        fr: ["`INFORMATION_SCHEMA.TABLES`", "`INFORMATION_SCHEMA.COLUMNS`", "`INFORMATION_SCHEMA.SCHEMATA`", "`sys.extended_properties`"]
+        en: ["`INFORMATION_SCHEMA.TABLES`", "`INFORMATION_SCHEMA.COLUMNS`", "`INFORMATION_SCHEMA.SCHEMATA`", "`sys.extended_properties`"]
+      answer: [1]
+      explanation:
+        fr: "`INFORMATION_SCHEMA.COLUMNS` décrit chaque colonne (`ORDINAL_POSITION`, `DATA_TYPE`, `IS_NULLABLE`…). `INFORMATION_SCHEMA.TABLES` ne donne qu'une ligne par table ou vue, avec son schéma et son type. `sys.extended_properties` contient les descriptions ajoutées à la main."
+        en: "`INFORMATION_SCHEMA.COLUMNS` describes each column (`ORDINAL_POSITION`, `DATA_TYPE`, `IS_NULLABLE`…). `INFORMATION_SCHEMA.TABLES` gives only one row per table or view, with its schema and type. `sys.extended_properties` holds the descriptions added by hand."
+    - id: sbp3-q04
+      type: single
+      prompt:
+        fr: "Tu cherches les colonnes Gold dont le nom se termine par `_key`. Pourquoi `WHERE COLUMN_NAME LIKE '%_key'` peut-il renvoyer trop de colonnes ?"
+        en: "You are looking for the Gold columns whose name ends with `_key`. Why can `WHERE COLUMN_NAME LIKE '%_key'` return too many columns?"
+      options:
+        fr: ["Parce que `%` ne correspond qu'à un seul caractère", "Parce que dans `LIKE`, `_` signifie « n'importe quel caractère » : une colonne nommée `monkey` passerait aussi", "Parce que `LIKE` est sensible à la casse", "Il ne renvoie jamais trop de colonnes"]
+        en: ["Because `%` matches only one character", "Because in `LIKE`, `_` means \"any character\": a column named `monkey` would also match", "Because `LIKE` is case-sensitive", "It never returns too many columns"]
+      answer: [1]
+      explanation:
+        fr: "`_` est un joker d'un caractère : `'%_key'` accepte tout nom qui se termine par « un caractère + key ». Pour un vrai tiret bas, on l'échappe : `LIKE '%\\_key' ESCAPE '\\'` (ou `'%[_]key'` en SQL Server). C'est `%` qui correspond à une suite quelconque de caractères."
+        en: "`_` is a one-character wildcard: `'%_key'` accepts any name ending with \"one character + key\". For a real underscore, escape it: `LIKE '%\\_key' ESCAPE '\\'` (or `'%[_]key'` in SQL Server). It is `%` that matches any sequence of characters."
+    - id: sbp3-q05
+      type: ordering
+      prompt:
+        fr: "Range les niveaux de la dimension produit du plus général au plus détaillé."
+        en: "Order the levels of the product dimension from the most general to the most detailed."
+      options:
+        fr: ["`product_name`", "`category`", "`subcategory`"]
+        en: ["`product_name`", "`category`", "`subcategory`"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "Les produits sont organisés en trois niveaux : la catégorie, puis la sous-catégorie, puis le produit. Chaque niveau détaille le précédent : c'est la granularité qu'on fait apparaître en combinant ces dimensions dans un `SELECT DISTINCT … ORDER BY`."
+        en: "Products are organized in three levels: the category, then the subcategory, then the product. Each level details the previous one: that is the granularity you reveal by combining these dimensions in a `SELECT DISTINCT … ORDER BY`."
+    - id: sbp3-q06
+      type: fill
+      prompt:
+        fr: "Pour trouver les bornes de la période des ventes, on écrit `SELECT \\_\\_\\_(order_date) AS first_order, \\_\\_\\_(order_date) AS last_order FROM gold.fact_sales;`."
+        en: "To find the bounds of the sales period, you write `SELECT \\_\\_\\_(order_date) AS first_order, \\_\\_\\_(order_date) AS last_order FROM gold.fact_sales;`."
+      blanks: [["MIN", "min"], ["MAX", "max"]]
+      explanation:
+        fr: "Explorer une date, c'est trouver ses deux bornes avec `MIN` et `MAX`, puis mesurer l'écart avec `DATEDIFF(unité, MIN(…), MAX(…))`. Cela révèle par exemple une année incomplète avant de comparer deux années."
+        en: "Exploring a date means finding its two bounds with `MIN` and `MAX`, then measuring the gap with `DATEDIFF(unit, MIN(…), MAX(…))`. This reveals, for example, an incomplete year before you compare two years."
+    - id: sbp3-q07
+      type: multiple
+      prompt:
+        fr: "Le rapport de KPI empile plusieurs requêtes d'une ligne avec `UNION ALL`. Quelles affirmations sont vraies ?"
+        en: "The KPI report stacks several one-row queries with `UNION ALL`. Which statements are true?"
+      options:
+        fr: ["Chaque requête doit avoir le même nombre de colonnes, ici deux : le nom de l'indicateur et sa valeur", "Les noms de colonnes du résultat viennent de la première requête", "`UNION ALL` supprime les lignes en double entre les indicateurs", "Chaque requête doit avoir un `GROUP BY`"]
+        en: ["Each query must have the same number of columns, here two: the indicator's name and its value", "The column names of the result come from the first query", "`UNION ALL` removes duplicate rows between the indicators", "Each query must have a `GROUP BY`"]
+      answer: [0, 1]
+      explanation:
+        fr: "Les requêtes empilées doivent avoir le même nombre de colonnes, de types compatibles, et le résultat prend les noms de la première. `UNION ALL` garde tout (c'est `UNION` qui dédoublonne). Un KPI global s'agrège **sans** `GROUP BY` : c'est le chiffre le plus global possible."
+        en: "Stacked queries must have the same number of columns, with compatible types, and the result takes the names of the first one. `UNION ALL` keeps everything (`UNION` is the one that deduplicates). A global KPI is aggregated **without** `GROUP BY`: it is the most global figure possible."
+    - id: sbp3-q08
+      type: single
+      prompt:
+        fr: "Dans SQL Server, `total_sales` et `total_orders` sont deux entiers (par exemple 380 et 7). Que renvoie `SELECT total_sales / total_orders` pour le panier moyen ?"
+        en: "In SQL Server, `total_sales` and `total_orders` are two integers (for example 380 and 7). What does `SELECT total_sales / total_orders` return for the average basket?"
+      options:
+        fr: ["`54.29`", "`54`, car la division de deux entiers est tronquée", "`55`, car le résultat est arrondi", "Une erreur de type"]
+        en: ["`54.29`", "`54`, because dividing two integers is truncated", "`55`, because the result is rounded", "A type error"]
+      answer: [1]
+      explanation:
+        fr: "Entre deux entiers, SQL Server fait une division entière : 380 / 7 donne 54, la partie décimale est perdue (pas arrondie). Pour garder les décimales, multiplie par `1.0` ou convertis avec `CAST(… AS DECIMAL(10,2))`."
+        en: "Between two integers, SQL Server performs an integer division: 380 / 7 gives 54, the decimal part is dropped (not rounded). To keep the decimals, multiply by `1.0` or convert with `CAST(… AS DECIMAL(10,2))`."
+    - id: sbp3-q09
+      type: matching
+      prompt:
+        fr: "Sur les scores 90, 80, 80, 70 triés par ordre décroissant, quelle fonction donne quels rangs ?"
+        en: "On the scores 90, 80, 80, 70 sorted in descending order, which function gives which ranks?"
+      options:
+        fr: ["`ROW_NUMBER()`", "`RANK()`", "`DENSE_RANK()`"]
+        en: ["`ROW_NUMBER()`", "`RANK()`", "`DENSE_RANK()`"]
+      right:
+        fr: ["1, 2, 3, 4", "1, 2, 2, 4", "1, 2, 2, 3"]
+        en: ["1, 2, 3, 4", "1, 2, 2, 4", "1, 2, 2, 3"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "`ROW_NUMBER` donne des rangs tous différents, attribués arbitrairement entre ex æquo. `RANK` donne le même rang aux ex æquo puis laisse un « trou ». `DENSE_RANK` donne le même rang sans trou : c'est pourquoi « les 3 derniers » avec `DENSE_RANK` peuvent contenir beaucoup plus de 3 lignes."
+        en: "`ROW_NUMBER` gives all-different ranks, assigned arbitrarily between ties. `RANK` gives ties the same rank and then leaves a \"gap\". `DENSE_RANK` gives the same rank with no gap: that is why \"the bottom 3\" with `DENSE_RANK` can hold many more than 3 rows."
+    - id: sbp3-q10
+      type: single
+      prompt:
+        fr: "Tu veux le produit le plus vendu **de chaque catégorie**. Quelle technique convient ?"
+        en: "You want the best-selling product **of each category**. Which technique fits?"
+      options:
+        fr: ["`SELECT TOP 1 … ORDER BY total_sales DESC`", "`ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_sales DESC)` puis garder le rang 1", "`RANK() OVER (ORDER BY total_sales DESC)` puis garder le rang 1", "`GROUP BY category` avec `MAX(product_name)`"]
+        en: ["`SELECT TOP 1 … ORDER BY total_sales DESC`", "`ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_sales DESC)` then keep rank 1", "`RANK() OVER (ORDER BY total_sales DESC)` then keep rank 1", "`GROUP BY category` with `MAX(product_name)`"]
+      answer: [1]
+      explanation:
+        fr: "C'est un classement « par groupe » : `PARTITION BY category` fait repartir le rang de 1 dans chaque catégorie. `TOP 1` et un `RANK` sans partition ne donnent qu'un classement global (un seul produit au total). `MAX(product_name)` renvoie le dernier nom par ordre alphabétique, pas le plus vendu."
+        en: "This is a \"per group\" ranking: `PARTITION BY category` restarts the rank at 1 in each category. `TOP 1` and a `RANK` without partition only give a global ranking (one product in total). `MAX(product_name)` returns the last name alphabetically, not the best seller."
+labs:
+  groups:
+    - id: sbp3-l3-2-lab
+      lesson: sbp3-l3-2
+      title: {fr: "Explorer la base avec INFORMATION_SCHEMA", en: "Exploring the database with INFORMATION_SCHEMA"}
+      concept:
+        fr: "Les vues de métadonnées d'`INFORMATION_SCHEMA` sont des « tables qui décrivent les tables » : on y cherche, par exemple, toutes les colonnes d'un type donné pour repérer les dimensions date."
+        en: "The metadata views of `INFORMATION_SCHEMA` are \"tables that describe tables\": you search them, for example, for all the columns of a given type to spot the date dimensions."
+      syntax: "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'"
+    - id: sbp3-l3-3-lab
+      lesson: sbp3-l3-3
+      title: {fr: "Explorer une dimension", en: "Exploring a dimension"}
+      concept:
+        fr: "Explorer une dimension, c'est lister les valeurs qu'elle peut prendre, souvent avec un comptage : `SELECT DISTINCT` ou `GROUP BY` sur la dimension, triée."
+        en: "Exploring a dimension means listing the values it can take, often with a count: `SELECT DISTINCT` or `GROUP BY` on the dimension, sorted."
+      syntax: "SELECT dimension, COUNT(*) AS nb\nFROM vue\nGROUP BY dimension\nORDER BY dimension"
+    - id: sbp3-l3-4-lab
+      lesson: sbp3-l3-4
+      title: {fr: "Explorer les dates", en: "Exploring the dates"}
+      concept:
+        fr: "On cherche les bornes d'une date avec `MIN` et `MAX`, puis l'écart entre elles. En DuckDB, `DATE_DIFF('month', debut, fin)` joue le rôle du `DATEDIFF(month, debut, fin)` de SQL Server."
+        en: "You look for the bounds of a date with `MIN` and `MAX`, then the gap between them. In DuckDB, `DATE_DIFF('month', start, end)` plays the role of SQL Server's `DATEDIFF(month, start, end)`."
+      syntax: "SELECT MIN(date_col), MAX(date_col),\n       DATE_DIFF('month', MIN(date_col), MAX(date_col))\nFROM table"
+    - id: sbp3-l3-5-lab
+      lesson: sbp3-l3-5
+      title: {fr: "Les mesures et le rapport de KPI", en: "The measures and the KPI report"}
+      concept:
+        fr: "Explorer une mesure, c'est l'agréger sans aucune dimension. Chaque KPI prend la forme « nom, valeur », et `UNION ALL` empile les KPI en un tableau vertical."
+        en: "Exploring a measure means aggregating it without any dimension. Each KPI takes the form \"name, value\", and `UNION ALL` stacks the KPIs into a vertical table."
+      syntax: "SELECT 'Total Sales' AS measure_name, SUM(Sales) AS measure_value FROM …\nUNION ALL\nSELECT 'Total Orders', COUNT(DISTINCT OrderID) FROM …"
+    - id: sbp3-l3-6-lab
+      lesson: sbp3-l3-6
+      title: {fr: "Analyse de magnitude", en: "Magnitude analysis"}
+      concept:
+        fr: "AGRÉGAT(mesure) par dimension : on joint les faits à la dimension, on regroupe et on trie par l'agrégat décroissant pour voir ce qui pèse le plus."
+        en: "AGGREGATE(measure) by dimension: you join the facts to the dimension, group, and sort by the aggregate in descending order to see what weighs the most."
+      syntax: "SELECT d.dimension, SUM(f.mesure) AS total\nFROM faits AS f\nLEFT JOIN dimension AS d ON d.cle = f.cle\nGROUP BY d.dimension\nORDER BY total DESC"
+    - id: sbp3-l3-7-lab
+      lesson: sbp3-l3-7
+      title: {fr: "Analyse de classement", en: "Ranking analysis"}
+      concept:
+        fr: "Les fonctions de fenêtrage attribuent un rang à chaque ligne ; avec `PARTITION BY`, le classement repart de 1 dans chaque groupe. On filtre le rang dans une requête externe."
+        en: "Window functions assign a rank to each row; with `PARTITION BY`, the ranking restarts at 1 in each group. You filter on the rank in an outer query."
+      syntax: "SELECT *\nFROM (\n    SELECT …, ROW_NUMBER() OVER (PARTITION BY groupe ORDER BY total DESC) AS rang\n    FROM …\n) AS t\nWHERE rang = 1"
+  exercises:
+    - id: sbp3-l3-2-x1
+      group: sbp3-l3-2-lab
+      title: {fr: "Repérer les colonnes de dates", en: "Spotting the date columns"}
+      prompt:
+        fr: "Liste toutes les colonnes du schéma `Sales` dont le type est `DATE` ou `TIMESTAMP`, avec le nom de la table, le nom de la colonne et son type, triées par nom de table puis nom de colonne."
+        en: "List all the columns of the schema `Sales` whose type is `DATE` or `TIMESTAMP`, with the table name, the column name and its type, sorted by table name then column name."
+      hint:
+        fr: "Tables : `INFORMATION_SCHEMA.COLUMNS`."
+        en: "Tables: `INFORMATION_SCHEMA.COLUMNS`."
+      solution: "SELECT TABLE_NAME,\n       COLUMN_NAME,\n       DATA_TYPE\nFROM INFORMATION_SCHEMA.COLUMNS\nWHERE TABLE_SCHEMA = 'Sales'\n  AND DATA_TYPE IN ('DATE', 'TIMESTAMP')\nORDER BY TABLE_NAME, COLUMN_NAME"
+      ordered: true
+      names: false
+    - id: sbp3-l3-3-x1
+      group: sbp3-l3-3-lab
+      title: {fr: "Les catégories du catalogue", en: "The catalog's categories"}
+      prompt:
+        fr: "Liste les catégories de `Sales.Products` avec, pour chacune, le nombre de produits, triées par catégorie."
+        en: "List the categories of `Sales.Products` with, for each one, the number of products, sorted by category."
+      hint:
+        fr: "Tables : `Sales.Products`."
+        en: "Tables: `Sales.Products`."
+      solution: "SELECT Category,\n       COUNT(*) AS nb_produits\nFROM Sales.Products\nGROUP BY Category\nORDER BY Category"
+      ordered: true
+      names: false
+    - id: sbp3-l3-4-x1
+      group: sbp3-l3-4-lab
+      title: {fr: "Les bornes de la période des ventes", en: "The bounds of the sales period"}
+      prompt:
+        fr: "Affiche en une ligne la date de la première commande, la date de la dernière commande et le nombre de mois entre les deux (dans `Sales.Orders`)."
+        en: "Show in one row the date of the first order, the date of the last order and the number of months between them (in `Sales.Orders`)."
+      hint:
+        fr: "Tables : `Sales.Orders`. En DuckDB : `DATE_DIFF('month', debut, fin)`."
+        en: "Tables: `Sales.Orders`. In DuckDB: `DATE_DIFF('month', start, end)`."
+      solution: "SELECT MIN(OrderDate) AS first_order_date,\n       MAX(OrderDate) AS last_order_date,\n       DATE_DIFF('month', MIN(OrderDate), MAX(OrderDate)) AS order_range_months\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sbp3-l3-5-x1
+      group: sbp3-l3-5-lab
+      title: {fr: "Le rapport de KPI", en: "The KPI report"}
+      prompt:
+        fr: "Construis un rapport vertical à deux colonnes (`measure_name`, `measure_value`) avec cinq indicateurs : `'Total Sales'` (somme des ventes de `Sales.Orders`), `'Total Quantity'` (somme des quantités), `'Total Orders'` (commandes distinctes), `'Total Products'` (produits de `Sales.Products`) et `'Total Customers'` (clients de `Sales.Customers`)."
+        en: "Build a vertical two-column report (`measure_name`, `measure_value`) with five indicators: `'Total Sales'` (sum of the sales of `Sales.Orders`), `'Total Quantity'` (sum of the quantities), `'Total Orders'` (distinct orders), `'Total Products'` (products of `Sales.Products`) and `'Total Customers'` (customers of `Sales.Customers`)."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`, `Sales.Customers`. Cinq requêtes d'une ligne empilées avec `UNION ALL`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`, `Sales.Customers`. Five one-row queries stacked with `UNION ALL`."
+      solution: "SELECT 'Total Sales' AS measure_name, SUM(Sales) AS measure_value FROM Sales.Orders\nUNION ALL\nSELECT 'Total Quantity', SUM(Quantity) FROM Sales.Orders\nUNION ALL\nSELECT 'Total Orders', COUNT(DISTINCT OrderID) FROM Sales.Orders\nUNION ALL\nSELECT 'Total Products', COUNT(*) FROM Sales.Products\nUNION ALL\nSELECT 'Total Customers', COUNT(*) FROM Sales.Customers"
+      ordered: false
+      names: false
+    - id: sbp3-l3-5-x2
+      group: sbp3-l3-5-lab
+      title: {fr: "Les clients qui n'ont jamais commandé", en: "Customers who never ordered"}
+      prompt:
+        fr: "Affiche l'identifiant, le prénom et le nom des clients de `Sales.Customers` qui n'ont passé aucune commande dans `Sales.Orders`."
+        en: "Show the id, first name and last name of the customers of `Sales.Customers` who placed no order in `Sales.Orders`."
+      hint:
+        fr: "Tables : `Sales.Customers`, `Sales.Orders`. `LEFT JOIN … WHERE o.CustomerID IS NULL` ou `NOT IN`."
+        en: "Tables: `Sales.Customers`, `Sales.Orders`. `LEFT JOIN … WHERE o.CustomerID IS NULL` or `NOT IN`."
+      solution: "SELECT c.CustomerID,\n       c.FirstName,\n       c.LastName\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n  ON o.CustomerID = c.CustomerID\nWHERE o.CustomerID IS NULL"
+      ordered: false
+      names: false
+    - id: sbp3-l3-6-x1
+      group: sbp3-l3-6-lab
+      title: {fr: "Chiffre d'affaires par client", en: "Revenue per customer"}
+      prompt:
+        fr: "Affiche, pour chaque client ayant commandé, son identifiant, son prénom, son pays et le total de ses ventes (`total_sales`), du plus grand total au plus petit."
+        en: "Show, for each customer who ordered, their id, first name, country and the total of their sales (`total_sales`), from the largest total to the smallest."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Customers`. Regroupe sur la clé **et** sur les colonnes affichées."
+        en: "Tables: `Sales.Orders`, `Sales.Customers`. Group by the key **and** by the displayed columns."
+      solution: "SELECT c.CustomerID,\n       c.FirstName,\n       c.Country,\n       SUM(o.Sales) AS total_sales\nFROM Sales.Orders AS o\nLEFT JOIN Sales.Customers AS c\n  ON c.CustomerID = o.CustomerID\nGROUP BY c.CustomerID, c.FirstName, c.Country\nORDER BY total_sales DESC"
+      ordered: true
+      names: false
+    - id: sbp3-l3-7-x1
+      group: sbp3-l3-7-lab
+      title: {fr: "Le meilleur produit de chaque catégorie", en: "The best product of each category"}
+      prompt:
+        fr: "Pour chaque catégorie, affiche le produit qui a généré le plus de ventes (somme de `Sales` dans `Sales.Orders`), avec trois colonnes : la catégorie, le nom du produit et son total (`total_sales`). Une seule ligne par catégorie, triée par catégorie."
+        en: "For each category, show the product that generated the most sales (sum of `Sales` in `Sales.Orders`), with three columns: the category, the product name and its total (`total_sales`). A single row per category, sorted by category."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`. `ROW_NUMBER() OVER (PARTITION BY Category ORDER BY … DESC)` dans une sous-requête."
+        en: "Tables: `Sales.Orders`, `Sales.Products`. `ROW_NUMBER() OVER (PARTITION BY Category ORDER BY … DESC)` in a subquery."
+      solution: "SELECT Category,\n       Product,\n       total_sales\nFROM (\n    SELECT p.Category,\n           p.Product,\n           SUM(o.Sales) AS total_sales,\n           ROW_NUMBER() OVER (PARTITION BY p.Category\n                              ORDER BY SUM(o.Sales) DESC) AS rang\n    FROM Sales.Orders AS o\n    JOIN Sales.Products AS p\n      ON p.ProductID = o.ProductID\n    GROUP BY p.Category, p.Product\n) AS t\nWHERE rang = 1\nORDER BY Category"
+      ordered: true
+      names: false
+    - id: sbp3-l3-7-x2
+      group: sbp3-l3-7-lab
+      title: {fr: "Classer les clients avec des ex æquo", en: "Ranking customers with ties"}
+      prompt:
+        fr: "Classe les clients de `Sales.Orders` selon leur nombre de commandes distinctes, du plus grand au plus petit, **sans trou** dans les rangs en cas d'ex æquo. Affiche `CustomerID`, le nombre de commandes (`nb_commandes`) et le rang (`rang`), triés par rang puis par `CustomerID`."
+        en: "Rank the customers of `Sales.Orders` by their number of distinct orders, from largest to smallest, **with no gap** in the ranks for ties. Show `CustomerID`, the number of orders (`nb_commandes`) and the rank (`rang`), sorted by rank then by `CustomerID`."
+      hint:
+        fr: "Tables : `Sales.Orders`. `DENSE_RANK() OVER (ORDER BY COUNT(DISTINCT OrderID) DESC)`."
+        en: "Tables: `Sales.Orders`. `DENSE_RANK() OVER (ORDER BY COUNT(DISTINCT OrderID) DESC)`."
+      solution: "SELECT CustomerID,\n       COUNT(DISTINCT OrderID) AS nb_commandes,\n       DENSE_RANK() OVER (ORDER BY COUNT(DISTINCT OrderID) DESC) AS rang\nFROM Sales.Orders\nGROUP BY CustomerID\nORDER BY rang, CustomerID"
+      ordered: true
+      names: false

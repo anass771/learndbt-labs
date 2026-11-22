@@ -1,0 +1,212 @@
+module: sb08
+quiz:
+  questions:
+    - id: sb08-q01
+      type: single
+      prompt:
+        fr: "Tu veux afficher les commandes de l'année sous celles de l'archive, qui ont exactement les mêmes colonnes. Quelle méthode utilises-tu ?"
+        en: "You want to show this year's orders below those of the archive, which have exactly the same columns. Which method do you use?"
+      options:
+        fr: ["Un opérateur ensembliste, car on empile des lignes", "Un `INNER JOIN`, car les deux tables ont les mêmes colonnes", "Un `LEFT JOIN`, pour ne perdre aucune commande", "Un `FULL JOIN`, pour garder les deux tables en entier"]
+        en: ["A set operator, because you stack rows", "An `INNER JOIN`, because both tables have the same columns", "A `LEFT JOIN`, so as not to lose any order", "A `FULL JOIN`, to keep both tables whole"]
+      answer: [0]
+      explanation:
+        fr: "Empiler des lignes de même structure, c'est le rôle des opérateurs ensemblistes : le résultat devient plus long. Une jointure accole des colonnes grâce à une clé : le résultat devient plus large, ce n'est pas ce qu'on veut ici."
+        en: "Stacking rows with the same structure is the job of set operators: the result gets longer. A join places columns side by side using a key: the result gets wider, which is not what you want here."
+    - id: sb08-q02
+      type: single
+      prompt:
+        fr: "Avec les tables du cours (5 clients ; commandes 1001 à 1004 des clients 1, 2, 3 et 6), combien de lignes renvoie cette requête ?\n\n```sql\nSELECT c.id, c.first_name, o.order_id\nFROM customers AS c\nLEFT JOIN orders AS o\n    ON c.id = o.customer_id\n```"
+        en: "With the course tables (5 customers; orders 1001 to 1004 from customers 1, 2, 3 and 6), how many rows does this query return?\n\n```sql\nSELECT c.id, c.first_name, o.order_id\nFROM customers AS c\nLEFT JOIN orders AS o\n    ON c.id = o.customer_id\n```"
+      options:
+        fr: ["5", "3", "4", "6"]
+        en: ["5", "3", "4", "6"]
+      answer: [0]
+      explanation:
+        fr: "La `LEFT JOIN` garde tous les clients de la table de gauche : Maria, John et Georg avec leur commande, Martin et Peter avec `NULL` dans `order_id`. La commande 1004, sans client, reste dehors. 3 serait le résultat de l'`INNER JOIN`, 6 celui du `FULL JOIN`."
+        en: "The `LEFT JOIN` keeps every customer of the left table: Maria, John and Georg with their order, Martin and Peter with `NULL` in `order_id`. Order 1004, which has no customer, stays out. 3 would be the result of the `INNER JOIN`, 6 that of the `FULL JOIN`."
+    - id: sb08-q03
+      type: single
+      prompt:
+        fr: "Un collègue veut tous les clients et écrit :\n\n```sql\nSELECT c.id, c.first_name, o.order_id\nFROM orders AS o\nLEFT JOIN customers AS c\n    ON c.id = o.customer_id\n```\n\nQu'obtient-il ?"
+        en: "A colleague wants all the customers and writes:\n\n```sql\nSELECT c.id, c.first_name, o.order_id\nFROM orders AS o\nLEFT JOIN customers AS c\n    ON c.id = o.customer_id\n```\n\nWhat does he get?"
+      options:
+        fr: ["Les 4 commandes ; Martin et Peter manquent, et la commande 1004 a `NULL` côté client", "Les 5 clients, comme prévu", "Une erreur, car `orders` doit être à droite", "Les 3 correspondances seulement"]
+        en: ["The 4 orders; Martin and Peter are missing, and order 1004 has `NULL` on the customer side", "The 5 customers, as intended", "An error, because `orders` must be on the right", "Only the 3 matches"]
+      answer: [0]
+      explanation:
+        fr: "Avec `LEFT JOIN`, c'est la table du `FROM` qui est gardée en entier. Ici, c'est `orders` : on a toutes les commandes et seulement les clients correspondants. Pour avoir tous les clients, il faut partir de `customers`."
+        en: "With `LEFT JOIN`, the table in the `FROM` is the one kept whole. Here it is `orders`: you get all the orders and only the matching customers. To get all the customers, you must start from `customers`."
+    - id: sb08-q04
+      type: multiple
+      prompt:
+        fr: "Pour quels types de jointure l'ordre des tables (`FROM A … JOIN B` ou `FROM B … JOIN A`) ne change-t-il pas les lignes renvoyées ?"
+        en: "For which join types does the order of the tables (`FROM A … JOIN B` or `FROM B … JOIN A`) not change the rows returned?"
+      options:
+        fr: ["`INNER JOIN`", "`LEFT JOIN`", "`RIGHT JOIN`", "`FULL JOIN`"]
+        en: ["`INNER JOIN`", "`LEFT JOIN`", "`RIGHT JOIN`", "`FULL JOIN`"]
+      answer: [0, 3]
+      explanation:
+        fr: "Avec `INNER` et `FULL`, les deux tables ont le même poids : on garde les correspondances seules, ou tout des deux côtés. `LEFT` et `RIGHT` gardent en entier une table précise, donc échanger les tables change le résultat."
+        en: "With `INNER` and `FULL`, both tables carry the same weight: you keep only the matches, or everything from both sides. `LEFT` and `RIGHT` keep one specific table whole, so swapping the tables changes the result."
+    - id: sb08-q05
+      type: fill
+      prompt:
+        fr: "Si tu écris seulement `JOIN`, sans préciser le type, SQL exécute un \\_\\_\\_ JOIN."
+        en: "If you write only `JOIN`, without giving the type, SQL runs an \\_\\_\\_ JOIN."
+      blanks: [["INNER", "inner"]]
+      explanation:
+        fr: "La jointure interne est le type par défaut. Il vaut quand même mieux écrire `INNER JOIN` en entier : la requête se relit sans hésitation."
+        en: "The inner join is the default type. It is still better to write `INNER JOIN` in full: the query reads without hesitation."
+    - id: sb08-q06
+      type: matching
+      prompt: {fr: "Associe chaque jointure à ce qu'elle garde (A = table du `FROM`, B = table du `JOIN`).", en: "Match each join with what it keeps (A = table in the `FROM`, B = table in the `JOIN`)."}
+      options:
+        fr: ["`INNER JOIN`", "`LEFT JOIN`", "`RIGHT JOIN`", "`FULL JOIN`"]
+        en: ["`INNER JOIN`", "`LEFT JOIN`", "`RIGHT JOIN`", "`FULL JOIN`"]
+      right:
+        fr: ["seulement les lignes qui se correspondent", "tout A, plus les correspondances de B", "tout B, plus les correspondances de A", "tout A et tout B"]
+        en: ["only the rows that match", "all of A, plus the matches from B", "all of B, plus the matches from A", "all of A and all of B"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Quand une ligne gardée n'a pas de partenaire, les colonnes de l'autre table valent `NULL`. L'`INNER JOIN` n'a jamais ce cas, puisqu'il écarte les lignes sans partenaire."
+        en: "When a kept row has no partner, the columns of the other table are `NULL`. The `INNER JOIN` never has that case, since it drops rows without a partner."
+    - id: sb08-q07
+      type: single
+      prompt:
+        fr: "Les tables `customers` et `orders` ont toutes deux une colonne `id`. Pourquoi cette requête échoue-t-elle ?\n\n```sql\nSELECT id\nFROM customers\nINNER JOIN orders\n    ON customers.id = orders.customer_id\n```"
+        en: "The `customers` and `orders` tables both have an `id` column. Why does this query fail?\n\n```sql\nSELECT id\nFROM customers\nINNER JOIN orders\n    ON customers.id = orders.customer_id\n```"
+      options:
+        fr: ["La colonne `id` est ambiguë : il faut la préfixer, par exemple `customers.id`", "Un `INNER JOIN` interdit de sélectionner la clé de jointure", "Il manque un `WHERE`", "La condition `ON` doit utiliser des alias"]
+        en: ["The `id` column is ambiguous: it must be prefixed, for example `customers.id`", "An `INNER JOIN` forbids selecting the join key", "A `WHERE` is missing", "The `ON` condition must use aliases"]
+      answer: [0]
+      explanation:
+        fr: "SQL ne sait pas de quelle table vient `id` : c'est une erreur de colonne ambiguë. On écrit le nom (ou l'alias) de la table, un point, puis la colonne. Les alias sont pratiques mais pas obligatoires."
+        en: "SQL does not know which table `id` comes from: it is an ambiguous column error. You write the table name (or alias), a dot, then the column. Aliases are handy but not mandatory."
+    - id: sb08-q08
+      type: single
+      prompt:
+        fr: "Tu veux ajouter à chaque client le code postal de son pays, stocké dans une petite table de référence, sans perdre aucun client. Quelle requête choisis-tu ?"
+        en: "You want to add to each customer the postal code of their country, stored in a small reference table, without losing any customer. Which query do you choose?"
+      options:
+        fr: ["`FROM customers` puis `LEFT JOIN` vers la table de référence", "`FROM` la table de référence puis `LEFT JOIN customers`", "`FROM customers` puis `INNER JOIN` vers la table de référence", "Deux requêtes séparées par un point-virgule"]
+        en: ["`FROM customers` then `LEFT JOIN` to the reference table", "`FROM` the reference table then `LEFT JOIN customers`", "`FROM customers` then `INNER JOIN` to the reference table", "Two queries separated by a semicolon"]
+      answer: [0]
+      explanation:
+        fr: "C'est un cas d'enrichissement : la table principale (les clients) va dans le `FROM` et la jointure gauche la garde en entier. L'`INNER JOIN` perdrait les clients dont le pays manque dans la référence ; partir de la référence garderait les pays, pas les clients."
+        en: "This is a data enrichment case: the main table (customers) goes in the `FROM` and the left join keeps it whole. The `INNER JOIN` would lose the customers whose country is missing from the reference; starting from the reference would keep the countries, not the customers."
+    - id: sb08-q09
+      type: single
+      prompt:
+        fr: "Combien de lignes renvoie `customers FULL JOIN orders ON c.id = o.customer_id` sur les tables du cours ?"
+        en: "How many rows does `customers FULL JOIN orders ON c.id = o.customer_id` return on the course tables?"
+      options:
+        fr: ["6", "9", "5", "20"]
+        en: ["6", "9", "5", "20"]
+      answer: [0]
+      explanation:
+        fr: "3 paires qui se correspondent, 2 clients sans commande (Martin, Peter) et 1 commande sans client (1004) : 6 lignes. 9 serait l'addition des deux tables sans appariement, 20 le produit 5 × 4 de toutes les combinaisons."
+        en: "3 matching pairs, 2 customers with no order (Martin, Peter) and 1 order with no customer (1004): 6 rows. 9 would be the two tables added up without pairing, 20 the product 5 × 4 of all combinations."
+    - id: sb08-q10
+      type: single
+      prompt:
+        fr: "Quelle écriture donne le même résultat que `FROM customers AS c RIGHT JOIN orders AS o ON c.id = o.customer_id`, sans `RIGHT JOIN` ?"
+        en: "Which form gives the same result as `FROM customers AS c RIGHT JOIN orders AS o ON c.id = o.customer_id`, without `RIGHT JOIN`?"
+      options:
+        fr: ["`FROM orders AS o LEFT JOIN customers AS c ON c.id = o.customer_id`", "`FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id`", "`FROM customers AS c LEFT JOIN orders AS o ON o.customer_id = c.id`", "`FROM orders AS o INNER JOIN customers AS c ON c.id = o.customer_id`"]
+        en: ["`FROM orders AS o LEFT JOIN customers AS c ON c.id = o.customer_id`", "`FROM customers AS c LEFT JOIN orders AS o ON c.id = o.customer_id`", "`FROM customers AS c LEFT JOIN orders AS o ON o.customer_id = c.id`", "`FROM orders AS o INNER JOIN customers AS c ON c.id = o.customer_id`"]
+      answer: [0]
+      explanation:
+        fr: "Il faut deux changements à la fois : inverser les tables et remplacer `RIGHT` par `LEFT`. Changer seulement le mot-clé redonne tous les clients, et inverser les membres de la condition `ON` ne change rien avec `=`. L'`INNER JOIN` perdrait la commande 1004."
+        en: "You need two changes at once: swap the tables and replace `RIGHT` with `LEFT`. Changing only the keyword gives back all the customers, and swapping the two sides of the `ON` condition changes nothing with `=`. The `INNER JOIN` would lose order 1004."
+labs:
+  groups:
+    - id: sb08-s04-lab
+      lesson: sb08-s04
+      title: {fr: "INNER JOIN : seulement les correspondances", en: "INNER JOIN: only the matches"}
+      concept:
+        fr: "La jointure interne ne garde que les lignes qui ont un partenaire des deux côtés. On choisit ses colonnes, on les préfixe par l'alias de leur table et on relie les tables par leur clé dans le `ON`."
+        en: "The inner join keeps only the rows that have a partner on both sides. You pick your columns, prefix them with their table alias and link the tables by their key in the `ON`."
+      syntax: "SELECT a.col, b.col\nFROM A AS a\nINNER JOIN B AS b\n    ON a.key = b.key"
+    - id: sb08-s05-lab
+      lesson: sb08-s05
+      title: {fr: "LEFT JOIN : tout à gauche", en: "LEFT JOIN: everything on the left"}
+      concept:
+        fr: "La jointure gauche garde toutes les lignes de la table du `FROM` et complète avec les correspondances de la table du `JOIN` ; sans partenaire, ces colonnes valent `NULL`."
+        en: "The left join keeps all the rows of the table in the `FROM` and completes them with the matches from the table in the `JOIN`; without a partner, those columns are `NULL`."
+      syntax: "SELECT a.col, b.col\nFROM A AS a\nLEFT JOIN B AS b\n    ON a.key = b.key"
+    - id: sb08-s06-lab
+      lesson: sb08-s06
+      title: {fr: "RIGHT JOIN, ou LEFT JOIN inversé", en: "RIGHT JOIN, or a swapped LEFT JOIN"}
+      concept:
+        fr: "Une jointure droite garde toute la table du `JOIN`. On obtient le même résultat avec un `LEFT JOIN` en plaçant cette table dans le `FROM`."
+        en: "A right join keeps the whole table in the `JOIN`. You get the same result with a `LEFT JOIN` by putting that table in the `FROM`."
+      syntax: "SELECT a.col, b.col\nFROM B AS b\nLEFT JOIN A AS a\n    ON a.key = b.key"
+    - id: sb08-s07-lab
+      lesson: sb08-s07
+      title: {fr: "FULL JOIN : tout des deux côtés", en: "FULL JOIN: everything on both sides"}
+      concept:
+        fr: "La jointure complète garde toutes les lignes des deux tables : les paires côte à côte, et chaque ligne orpheline complétée par des `NULL` du côté qui lui manque."
+        en: "The full join keeps all the rows of both tables: the pairs side by side, and each orphan row completed with `NULL` on the side it lacks."
+      syntax: "SELECT a.col, b.col\nFROM A AS a\nFULL JOIN B AS b\n    ON a.key = b.key"
+  exercises:
+    - id: sb08-s04-x1
+      group: sb08-s04-lab
+      title: {fr: "Les clients qui ont commandé, par montant", en: "Customers who ordered, by amount"}
+      prompt:
+        fr: "Affiche le prénom, le pays, la date de commande et le montant (`sales`) des clients qui ont passé une commande, du montant le plus élevé au plus bas."
+        en: "Show the first name, country, order date and amount (`sales`) of the customers who placed an order, from the highest amount to the lowest."
+      hint: {fr: "Tables : `customers`, `orders`.", en: "Tables: `customers`, `orders`."}
+      solution: "SELECT\n    c.first_name,\n    c.country,\n    o.order_date,\n    o.sales\nFROM customers AS c\nINNER JOIN orders AS o\n    ON c.id = o.customer_id\nORDER BY o.sales DESC"
+      ordered: true
+      names: false
+    - id: sb08-s04-x2
+      group: sb08-s04-lab
+      title: {fr: "Les commandes de vêtements", en: "Clothing orders"}
+      prompt:
+        fr: "Dans `SalesDB`, affiche `OrderID`, le nom du produit (`Product`) et `Quantity` des commandes qui portent sur un produit de la catégorie `'Clothing'`, triées par `OrderID`."
+        en: "In `SalesDB`, show `OrderID`, the product name (`Product`) and `Quantity` of the orders for a product in the `'Clothing'` category, sorted by `OrderID`."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Products`.", en: "Tables: `Sales.Orders`, `Sales.Products`."}
+      solution: "SELECT\n    o.OrderID,\n    p.Product,\n    o.Quantity\nFROM Sales.Orders AS o\nINNER JOIN Sales.Products AS p\n    ON o.ProductID = p.ProductID\nWHERE p.Category = 'Clothing'\nORDER BY o.OrderID"
+      ordered: true
+      names: false
+    - id: sb08-s05-x1
+      group: sb08-s05-lab
+      title: {fr: "Tous les clients et leur date de commande", en: "All customers and their order date"}
+      prompt:
+        fr: "Affiche l'`id`, le prénom et la date de commande (`order_date`) de **tous** les clients, y compris ceux qui n'ont rien commandé, triés par `id`."
+        en: "Show the `id`, first name and order date (`order_date`) of **all** the customers, including those who ordered nothing, sorted by `id`."
+      hint: {fr: "Tables : `customers`, `orders`.", en: "Tables: `customers`, `orders`."}
+      solution: "SELECT\n    c.id,\n    c.first_name,\n    o.order_date\nFROM customers AS c\nLEFT JOIN orders AS o\n    ON c.id = o.customer_id\nORDER BY c.id"
+      ordered: true
+      names: false
+    - id: sb08-s05-x2
+      group: sb08-s05-lab
+      title: {fr: "Les clients de SalesDB et leurs commandes", en: "SalesDB customers and their orders"}
+      prompt:
+        fr: "Affiche `CustomerID`, `FirstName` et `OrderID` de **tous** les clients de `Sales.Customers` avec leurs commandes, y compris ceux qui n'en ont aucune, triés par `CustomerID` puis par `OrderID`."
+        en: "Show `CustomerID`, `FirstName` and `OrderID` of **all** the customers in `Sales.Customers` with their orders, including those who have none, sorted by `CustomerID` then by `OrderID`."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.Orders`.", en: "Tables: `Sales.Customers`, `Sales.Orders`."}
+      solution: "SELECT\n    c.CustomerID,\n    c.FirstName,\n    o.OrderID\nFROM Sales.Customers AS c\nLEFT JOIN Sales.Orders AS o\n    ON c.CustomerID = o.CustomerID\nORDER BY c.CustomerID, o.OrderID"
+      ordered: true
+      names: false
+    - id: sb08-s06-x1
+      group: sb08-s06-lab
+      title: {fr: "Toutes les commandes, sans RIGHT JOIN", en: "All orders, without RIGHT JOIN"}
+      prompt:
+        fr: "Affiche `order_id`, `sales` et le pays du client (`country`) de **toutes** les commandes, même celles sans client connu, triées par `order_id`. Écris-la avec un `LEFT JOIN`."
+        en: "Show `order_id`, `sales` and the customer's country (`country`) for **all** the orders, even those with no known customer, sorted by `order_id`. Write it with a `LEFT JOIN`."
+      hint: {fr: "Tables : `orders`, `customers`.", en: "Tables: `orders`, `customers`."}
+      solution: "SELECT\n    o.order_id,\n    o.sales,\n    c.country\nFROM orders AS o\nLEFT JOIN customers AS c\n    ON c.id = o.customer_id\nORDER BY o.order_id"
+      ordered: true
+      names: false
+    - id: sb08-s07-x1
+      group: sb08-s07-lab
+      title: {fr: "Vendeurs et commandes, sans rien perdre", en: "Salespeople and orders, losing nothing"}
+      prompt:
+        fr: "Dans `SalesDB`, affiche `EmployeeID`, `FirstName` et `OrderID` de tous les employés et de toutes les commandes, même sans correspondance. Une commande est rattachée à l'employé dont l'`EmployeeID` vaut son `SalesPersonID`."
+        en: "In `SalesDB`, show `EmployeeID`, `FirstName` and `OrderID` of all the employees and all the orders, even without a match. An order belongs to the employee whose `EmployeeID` equals its `SalesPersonID`."
+      hint: {fr: "Tables : `Sales.Employees`, `Sales.Orders`.", en: "Tables: `Sales.Employees`, `Sales.Orders`."}
+      solution: "SELECT\n    e.EmployeeID,\n    e.FirstName,\n    o.OrderID\nFROM Sales.Employees AS e\nFULL JOIN Sales.Orders AS o\n    ON e.EmployeeID = o.SalesPersonID"
+      ordered: false
+      names: false

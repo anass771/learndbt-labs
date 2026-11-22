@@ -1,0 +1,276 @@
+module: sb16
+quiz:
+  questions:
+    - id: sb16-q01
+      type: single
+      prompt:
+        fr: "Que renvoie cette expression pour une vente de 20 ?\n\n```sql\nCASE\n    WHEN Sales > 50 THEN 'High'\n    WHEN Sales > 20 THEN 'Medium'\nEND\n```"
+        en: "What does this expression return for sales of 20?\n\n```sql\nCASE\n    WHEN Sales > 50 THEN 'High'\n    WHEN Sales > 20 THEN 'Medium'\nEND\n```"
+      options:
+        fr: ["`'Medium'`", "`'Low'`", "NULL", "Une erreur de syntaxe, car il manque le `ELSE`"]
+        en: ["`'Medium'`", "`'Low'`", "NULL", "A syntax error, because the `ELSE` is missing"]
+      answer: [2]
+      explanation:
+        fr: "20 n'est pas strictement supérieur à 50 ni à 20 : aucune condition n'est vraie. Sans `ELSE`, la branche finale ne produit rien, d'où NULL. Ce n'est pas `'Medium'` (20 > 20 est faux) et le `ELSE` est facultatif, il n'y a donc pas d'erreur."
+        en: "20 is not strictly greater than 50 nor than 20: no condition is true. Without `ELSE`, the final branch produces nothing, hence NULL. It is not `'Medium'` (20 > 20 is false), and `ELSE` is optional, so there is no error."
+    - id: sb16-q02
+      type: single
+      prompt:
+        fr: "Quelle catégorie reçoit un score de 900 ?\n\n```sql\nCASE\n    WHEN Score >= 500 THEN 'B'\n    WHEN Score >= 800 THEN 'A'\n    ELSE 'C'\nEND\n```"
+        en: "Which category does a score of 900 get?\n\n```sql\nCASE\n    WHEN Score >= 500 THEN 'B'\n    WHEN Score >= 800 THEN 'A'\n    ELSE 'C'\nEND\n```"
+      options:
+        fr: ["`'A'`", "`'B'`", "`'C'`", "`'A'` et `'B'`, car les deux conditions sont vraies"]
+        en: ["`'A'`", "`'B'`", "`'C'`", "`'A'` and `'B'`, since both conditions are true"]
+      answer: [1]
+      explanation:
+        fr: "SQL lit les conditions de haut en bas et s'arrête à la première vraie : 900 >= 500 est vrai, il renvoie `'B'` sans tester la suivante. `'A'` n'est jamais atteint pour un score élevé : il faudrait placer la condition la plus restrictive (`>= 800`) en premier. Un `CASE` renvoie toujours une seule valeur."
+        en: "SQL reads the conditions top to bottom and stops at the first true one: 900 >= 500 is true, so it returns `'B'` without testing the next one. `'A'` is never reached for a high score: the most restrictive condition (`>= 800`) should come first. A `CASE` always returns a single value."
+    - id: sb16-q03
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur `CASE` sont vraies ?"
+        en: "Which statements about `CASE` are true?"
+      options:
+        fr: ["Le `ELSE` est facultatif, mais le `END` est obligatoire.", "Un `CASE` peut s'écrire dans le `WHERE`, le `GROUP BY` ou le `ORDER BY`, pas seulement dans le `SELECT`.", "Toutes les valeurs après `THEN` et après `ELSE` doivent être de types compatibles.", "La forme abrégée `CASE Sales WHEN > 50 THEN …` permet de tester une inégalité.", "SQL évalue toutes les conditions et renvoie la valeur de la dernière condition vraie."]
+        en: ["`ELSE` is optional, but `END` is mandatory.", "A `CASE` can be written in `WHERE`, `GROUP BY` or `ORDER BY`, not only in `SELECT`.", "All values after `THEN` and after `ELSE` must have compatible types.", "The quick form `CASE Sales WHEN > 50 THEN …` lets you test an inequality.", "SQL evaluates all conditions and returns the value of the last true one."]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "`ELSE` peut être omis (on obtient alors NULL) mais pas `END` ; `CASE` s'utilise partout où une expression est attendue ; les résultats doivent avoir un même type. La forme abrégée n'accepte que l'égalité sur une seule colonne, et SQL s'arrête à la première condition vraie, pas à la dernière."
+        en: "`ELSE` can be left out (you then get NULL) but `END` cannot; `CASE` can be used anywhere an expression is expected; the results must share one type. The quick form only accepts equality on a single column, and SQL stops at the first true condition, not the last."
+    - id: sb16-q04
+      type: single
+      prompt:
+        fr: "Pourquoi cette expression provoque-t-elle une erreur dans SQL Server ?\n\n```sql\nCASE\n    WHEN Sales > 50 THEN 'High'\n    ELSE 0\nEND\n```"
+        en: "Why does this expression cause an error in SQL Server?\n\n```sql\nCASE\n    WHEN Sales > 50 THEN 'High'\n    ELSE 0\nEND\n```"
+      options:
+        fr: ["Parce qu'un `CASE` doit contenir au moins deux `WHEN`", "Parce que les résultats mélangent une chaîne et un entier : SQL tente de convertir `'High'` en nombre", "Parce que le `ELSE` ne peut contenir qu'une colonne", "Parce que `Sales > 50` doit être écrit entre parenthèses"]
+        en: ["Because a `CASE` must contain at least two `WHEN`s", "Because the results mix a string and an integer: SQL tries to convert `'High'` to a number", "Because `ELSE` can only contain a column", "Because `Sales > 50` must be written in parentheses"]
+      answer: [1]
+      explanation:
+        fr: "La seule règle de `CASE` porte sur les types : le `ELSE` fait partie des résultats possibles, et un entier au milieu de chaînes force une conversion impossible. Un seul `WHEN` suffit, et le `ELSE` peut contenir n'importe quelle valeur du bon type (par exemple `'Low'`)."
+        en: "The only rule of `CASE` is about types: the `ELSE` is one of the possible results, and an integer among strings forces an impossible conversion. A single `WHEN` is enough, and `ELSE` can hold any value of the right type (for example `'Low'`)."
+    - id: sb16-q05
+      type: fill
+      prompt:
+        fr: "Complète la forme abrégée équivalente à `CASE WHEN Gender = 'F' THEN 'Female' WHEN Gender = 'M' THEN 'Male' ELSE 'n/a' END` :\n\n`CASE \\_\\_\\_ WHEN 'F' THEN 'Female' WHEN 'M' THEN 'Male' ELSE 'n/a' END`"
+        en: "Complete the quick form equivalent to `CASE WHEN Gender = 'F' THEN 'Female' WHEN Gender = 'M' THEN 'Male' ELSE 'n/a' END`:\n\n`CASE \\_\\_\\_ WHEN 'F' THEN 'Female' WHEN 'M' THEN 'Male' ELSE 'n/a' END`"
+      blanks: [["Gender", "gender", "GENDER"]]
+      explanation:
+        fr: "Dans la forme abrégée, on écrit la colonne évaluée une seule fois, juste après `CASE` ; chaque `WHEN` ne contient plus que la valeur comparée (`WHEN 'F'` se lit « lorsque `Gender` vaut `'F'` »)."
+        en: "In the quick form, you write the evaluated column once, right after `CASE`; each `WHEN` then only holds the compared value (`WHEN 'F'` reads 'when `Gender` equals `'F'`')."
+    - id: sb16-q06
+      type: single
+      prompt:
+        fr: "Le client 1 a trois commandes de 20, 60 et 30. Que vaut `HighSales` pour lui ?\n\n```sql\nSELECT\n    CustomerID,\n    SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END) AS HighSales\nFROM Sales.Orders\nGROUP BY CustomerID\n```"
+        en: "Customer 1 has three orders of 20, 60 and 30. What is `HighSales` for this customer?\n\n```sql\nSELECT\n    CustomerID,\n    SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END) AS HighSales\nFROM Sales.Orders\nGROUP BY CustomerID\n```"
+      options:
+        fr: ["0", "1", "2", "3"]
+        en: ["0", "1", "2", "3"]
+      answer: [1]
+      explanation:
+        fr: "Le `CASE` pose un drapeau 1 sur les commandes qui dépassent strictement 30 (seulement 60) et 0 sur les autres ; `SUM` additionne les drapeaux : 0 + 1 + 0 = 1. La commande de 30 n'est pas comptée (30 > 30 est faux) ; 3 serait le résultat d'un simple `COUNT(*)`."
+        en: "The `CASE` sets a flag of 1 on orders strictly above 30 (only 60) and 0 on the others; `SUM` adds up the flags: 0 + 1 + 0 = 1. The order of 30 is not counted (30 > 30 is false); 3 would be the result of a plain `COUNT(*)`."
+    - id: sb16-q07
+      type: single
+      prompt:
+        fr: "Les scores de `Sales.Customers` sont 350, 900, 750, 500 et NULL. Que renvoie `AVG(CASE WHEN Score IS NULL THEN 0 ELSE Score END) OVER ()` ?"
+        en: "The scores in `Sales.Customers` are 350, 900, 750, 500 and NULL. What does `AVG(CASE WHEN Score IS NULL THEN 0 ELSE Score END) OVER ()` return?"
+      options:
+        fr: ["625 sur chaque ligne", "500 sur chaque ligne", "NULL sur la ligne d'Anna, 625 ailleurs", "2500 sur chaque ligne"]
+        en: ["625 on every row", "500 on every row", "NULL on Anna's row, 625 elsewhere", "2500 on every row"]
+      answer: [1]
+      explanation:
+        fr: "Le `CASE` remplace le NULL par 0 avant la moyenne : 2500 / 5 = 500, recopié sur chaque ligne par `OVER ()`. 625 est la moyenne naïve `AVG(Score)`, qui ignore le NULL et divise par 4."
+        en: "The `CASE` replaces the NULL with 0 before averaging: 2500 / 5 = 500, copied onto every row by `OVER ()`. 625 is the naive `AVG(Score)`, which ignores the NULL and divides by 4."
+    - id: sb16-q08
+      type: matching
+      prompt:
+        fr: "Associe chaque cas d'usage de `CASE` à l'exemple qui lui correspond."
+        en: "Match each use case of `CASE` with its example."
+      options:
+        fr: ["Catégoriser", "Mapper des valeurs", "Gérer les NULL", "Agrégation conditionnelle"]
+        en: ["Categorizing", "Mapping values", "Handling NULLs", "Conditional aggregation"]
+      right:
+        fr: ["`WHEN Sales > 50 THEN 'High' WHEN Sales > 20 THEN 'Medium' ELSE 'Low'`", "`WHEN Gender = 'F' THEN 'Female'`", "`WHEN Score IS NULL THEN 0 ELSE Score`", "`SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END)`"]
+        en: ["`WHEN Sales > 50 THEN 'High' WHEN Sales > 20 THEN 'Medium' ELSE 'Low'`", "`WHEN Gender = 'F' THEN 'Female'`", "`WHEN Score IS NULL THEN 0 ELSE Score`", "`SUM(CASE WHEN Sales > 30 THEN 1 ELSE 0 END)`"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Catégoriser range les valeurs dans des groupes par seuils ; mapper traduit un code en libellé ; gérer les NULL remplace le NULL et garde les autres valeurs (`ELSE Score`) ; l'agrégation conditionnelle passe un `CASE` à une fonction d'agrégation."
+        en: "Categorizing sorts values into groups by thresholds; mapping translates a code into a label; handling NULLs replaces the NULL and keeps the other values (`ELSE Score`); conditional aggregation passes a `CASE` to an aggregate function."
+    - id: sb16-q09
+      type: single
+      prompt:
+        fr: "Que renvoie cette expression pour un client dont le score est NULL ?\n\n```sql\nCASE\n    WHEN Score = NULL THEN 0\n    ELSE Score\nEND\n```"
+        en: "What does this expression return for a customer whose score is NULL?\n\n```sql\nCASE\n    WHEN Score = NULL THEN 0\n    ELSE Score\nEND\n```"
+      options:
+        fr: ["0", "NULL", "Une erreur", "La moyenne des scores"]
+        en: ["0", "NULL", "An error", "The average score"]
+      answer: [1]
+      explanation:
+        fr: "Une comparaison avec NULL (`= NULL`) n'est jamais vraie : SQL passe dans le `ELSE`, qui renvoie la colonne elle-même, donc NULL. Pour remplacer le NULL par 0, il faut tester `Score IS NULL`. La requête s'exécute sans erreur, c'est ce qui rend ce piège dangereux."
+        en: "A comparison with NULL (`= NULL`) is never true: SQL goes to the `ELSE`, which returns the column itself, so NULL. To replace the NULL with 0, you must test `Score IS NULL`. The query runs without error, which is what makes this trap dangerous."
+    - id: sb16-q10
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les étapes du rapport « total des ventes par catégorie High / Medium / Low, de la plus forte à la plus faible »."
+        en: "Put in order the steps of the report 'total sales per High / Medium / Low category, from highest to lowest'."
+      options:
+        fr: ["Regrouper sur `Category` et additionner les ventes avec `SUM(Sales)`", "Écrire le `CASE` qui fabrique la colonne `Category` pour chaque commande", "Trier avec `ORDER BY TotalSales DESC`", "Placer cette requête dans une sous-requête (dans le `FROM`, avec un alias)"]
+        en: ["Group on `Category` and add up the sales with `SUM(Sales)`", "Write the `CASE` that builds the `Category` column for each order", "Sort with `ORDER BY TotalSales DESC`", "Put this query in a subquery (in the `FROM`, with an alias)"]
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "La catégorie n'existe pas dans la table : on la crée d'abord ligne par ligne, puis on enveloppe la requête dans une sous-requête (l'alias `Category` n'est pas utilisable dans le `GROUP BY` de la même requête en SQL Server), on agrège par catégorie, et on trie en dernier."
+        en: "The category does not exist in the table: you first build it row by row, then wrap the query in a subquery (the `Category` alias cannot be used in the `GROUP BY` of the same query in SQL Server), aggregate by category, and sort last."
+labs:
+  groups:
+    - id: sb16-s04-lab
+      lesson: sb16-s04
+      title: {fr: "Catégoriser puis agréger", en: "Categorize, then aggregate"}
+      concept:
+        fr: "On crée d'abord une catégorie ligne par ligne avec `CASE`, puis on l'utilise pour regrouper dans une requête externe."
+        en: "You first build a category row by row with `CASE`, then use it to group in an outer query."
+      syntax: "SELECT Category, SUM(col) AS Total\nFROM (\n    SELECT col, CASE WHEN … THEN … ELSE … END AS Category\n    FROM table\n) AS t\nGROUP BY Category"
+    - id: sb16-s05-lab
+      lesson: sb16-s05
+      title: {fr: "CASE dans le ORDER BY", en: "CASE in ORDER BY"}
+      concept:
+        fr: "`CASE` s'écrit partout où une expression est attendue, y compris dans le `ORDER BY` pour imposer un ordre métier."
+        en: "`CASE` can be written anywhere an expression is expected, including in `ORDER BY` to impose a business order."
+    - id: sb16-s07-lab
+      lesson: sb16-s07
+      title: {fr: "La forme abrégée", en: "The quick form"}
+      concept:
+        fr: "Quand toutes les conditions testent l'égalité sur la même colonne, on écrit `CASE colonne WHEN valeur THEN …`."
+        en: "When every condition tests equality on the same column, you write `CASE column WHEN value THEN …`."
+      syntax: "CASE colonne\n    WHEN 'valeur1' THEN 'libellé1'\n    WHEN 'valeur2' THEN 'libellé2'\n    ELSE 'n/a'\nEND"
+    - id: sb16-s08-lab
+      lesson: sb16-s08
+      title: {fr: "Remplacer les valeurs manquantes", en: "Replacing missing values"}
+      concept:
+        fr: "On teste un NULL avec `IS NULL` et on renvoie la colonne elle-même dans le `ELSE` pour garder les autres valeurs."
+        en: "You test a NULL with `IS NULL` and return the column itself in the `ELSE` to keep the other values."
+    - id: sb16-s09-lab
+      lesson: sb16-s09
+      title: {fr: "Additionner sous condition", en: "Summing under a condition"}
+      concept:
+        fr: "`SUM(CASE WHEN condition THEN valeur ELSE 0 END)` n'additionne que les lignes qui remplissent la condition, à côté d'un total normal."
+        en: "`SUM(CASE WHEN condition THEN value ELSE 0 END)` only adds up the rows that meet the condition, next to a normal total."
+  exercises:
+    - id: sb16-s04-x1
+      group: sb16-s04-lab
+      title: {fr: "Le rapport par catégorie", en: "The report by category"}
+      prompt:
+        fr: "Classe chaque commande en `High` (vente supérieure à 50), `Medium` (supérieure à 20) ou `Low` (le reste), puis affiche pour chaque catégorie `Category` et le total des ventes `TotalSales`, du plus grand total au plus petit."
+        en: "Classify each order as `High` (sales above 50), `Medium` (above 20) or `Low` (the rest), then show for each category `Category` and the total sales `TotalSales`, from the largest total to the smallest."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            Category,
+            SUM(Sales) AS TotalSales
+        FROM (
+            SELECT
+                Sales,
+                CASE
+                    WHEN Sales > 50 THEN 'High'
+                    WHEN Sales > 20 THEN 'Medium'
+                    ELSE 'Low'
+                END AS Category
+            FROM Sales.Orders
+        ) AS t
+        GROUP BY Category
+        ORDER BY TotalSales DESC
+      ordered: true
+      names: false
+    - id: sb16-s04-x2
+      group: sb16-s04-lab
+      title: {fr: "Gammes de prix des produits", en: "Product price ranges"}
+      prompt:
+        fr: "Range les produits en `Expensive` (prix de 25 ou plus), `Medium` (prix de 15 ou plus) ou `Cheap` (le reste), puis affiche pour chaque gamme son nom (`PriceRange`) et le nombre de produits (`NbProducts`)."
+        en: "Sort the products into `Expensive` (price of 25 or more), `Medium` (price of 15 or more) or `Cheap` (the rest), then show for each range its name (`PriceRange`) and the number of products (`NbProducts`)."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: |-
+        SELECT
+            PriceRange,
+            COUNT(*) AS NbProducts
+        FROM (
+            SELECT
+                Product,
+                CASE
+                    WHEN Price >= 25 THEN 'Expensive'
+                    WHEN Price >= 15 THEN 'Medium'
+                    ELSE 'Cheap'
+                END AS PriceRange
+            FROM Sales.Products
+        ) AS t
+        GROUP BY PriceRange
+      ordered: false
+      names: false
+    - id: sb16-s05-x1
+      group: sb16-s05-lab
+      title: {fr: "Les clients américains d'abord", en: "US customers first"}
+      prompt:
+        fr: "Affiche le prénom, le pays et le score des clients, en mettant d'abord les clients des `USA`, puis tous les autres ; à l'intérieur de chaque groupe, du score le plus élevé au plus bas."
+        en: "Show the first name, country and score of the customers, with the `USA` customers first, then all the others; within each group, from the highest score to the lowest."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: |-
+        SELECT first_name, country, score
+        FROM customers
+        ORDER BY
+            CASE WHEN country = 'USA' THEN 1 ELSE 2 END,
+            score DESC
+      ordered: true
+      names: false
+    - id: sb16-s07-x1
+      group: sb16-s07-lab
+      title: {fr: "Codes de département", en: "Department codes"}
+      prompt:
+        fr: "Affiche `EmployeeID`, `FirstName`, `Department` et un code de département `DeptCode` : `MKT` pour `Marketing`, `SLS` pour `Sales`, `n/a` pour toute autre valeur. Utilise la forme abrégée de `CASE`."
+        en: "Show `EmployeeID`, `FirstName`, `Department` and a department code `DeptCode`: `MKT` for `Marketing`, `SLS` for `Sales`, `n/a` for any other value. Use the quick form of `CASE`."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: |-
+        SELECT
+            EmployeeID,
+            FirstName,
+            Department,
+            CASE Department
+                WHEN 'Marketing' THEN 'MKT'
+                WHEN 'Sales'     THEN 'SLS'
+                ELSE 'n/a'
+            END AS DeptCode
+        FROM Sales.Employees
+      ordered: false
+      names: false
+    - id: sb16-s08-x1
+      group: sb16-s08-lab
+      title: {fr: "Adresse de facturation manquante", en: "Missing billing address"}
+      prompt:
+        fr: "Affiche `OrderID`, `BillAddress` et une colonne `BillAddressClean` qui vaut `n/a` lorsque l'adresse de facturation est NULL **ou** vide (`''`), et l'adresse elle-même sinon."
+        en: "Show `OrderID`, `BillAddress` and a column `BillAddressClean` that is `n/a` when the billing address is NULL **or** empty (`''`), and the address itself otherwise."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            BillAddress,
+            CASE
+                WHEN BillAddress IS NULL OR BillAddress = '' THEN 'n/a'
+                ELSE BillAddress
+            END AS BillAddressClean
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb16-s09-x1
+      group: sb16-s09-lab
+      title: {fr: "Chiffre d'affaires livré par client", en: "Delivered revenue per customer"}
+      prompt:
+        fr: "Pour chaque client, affiche `CustomerID`, le total des ventes de ses commandes livrées (`OrderStatus = 'Delivered'`) sous le nom `DeliveredSales`, et le total de toutes ses ventes sous le nom `TotalSales`."
+        en: "For each customer, show `CustomerID`, the total sales of their delivered orders (`OrderStatus = 'Delivered'`) as `DeliveredSales`, and the total of all their sales as `TotalSales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            CustomerID,
+            SUM(CASE WHEN OrderStatus = 'Delivered' THEN Sales ELSE 0 END) AS DeliveredSales,
+            SUM(Sales) AS TotalSales
+        FROM Sales.Orders
+        GROUP BY CustomerID
+      ordered: false
+      names: false

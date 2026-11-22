@@ -1,0 +1,199 @@
+module: sb29
+quiz:
+  questions:
+    - id: sb29-q01
+      type: single
+      prompt:
+        fr: "Quelle est la différence fondamentale entre une procédure stockée et un trigger ?"
+        en: "What is the fundamental difference between a stored procedure and a trigger?"
+      options:
+        fr:
+          - "Le trigger ne peut contenir qu'une instruction `SELECT`."
+          - "La procédure doit être lancée avec `EXEC` ; le trigger s'exécute automatiquement en réaction à un événement sur sa table."
+          - "Le trigger est stocké côté client, la procédure côté serveur."
+          - "La procédure s'exécute automatiquement chaque nuit, le trigger à la demande."
+        en:
+          - "The trigger can only contain a `SELECT` statement."
+          - "The procedure must be started with `EXEC`; the trigger runs automatically in reaction to an event on its table."
+          - "The trigger is stored on the client side, the procedure on the server side."
+          - "The procedure runs automatically every night, the trigger on demand."
+      answer: [1]
+      explanation:
+        fr: "Un trigger est une procédure spéciale attachée à une table : personne ne l'appelle, il est « déclenché » par un `INSERT`, `UPDATE` ou `DELETE`. Les deux vivent dans la base, et un trigger peut contenir n'importe quelles instructions (par exemple un `INSERT` dans un journal)."
+        en: "A trigger is a special procedure attached to a table: nobody calls it, it is \"fired\" by an `INSERT`, `UPDATE` or `DELETE`. Both live in the database, and a trigger can contain any statements (for example an `INSERT` into a log)."
+    - id: sb29-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque besoin au type de trigger qui convient."
+        en: "Match each need with the suitable type of trigger."
+      options:
+        fr:
+          - "Journaliser chaque nouvel employé inséré"
+          - "Être averti quand une table est supprimée de la base"
+          - "Tracer chaque connexion d'un utilisateur au serveur"
+        en:
+          - "Log every new employee inserted"
+          - "Be warned when a table is dropped from the database"
+          - "Track every user connection to the server"
+      right:
+        fr: ["Trigger DML", "Trigger DDL", "Trigger LOGON"]
+        en: ["DML trigger", "DDL trigger", "LOGON trigger"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Les triggers DML réagissent aux modifications de données (`INSERT`, `UPDATE`, `DELETE`), les triggers DDL aux modifications de structure (`CREATE`, `ALTER`, `DROP`), les triggers LOGON à l'ouverture d'une session."
+        en: "DML triggers react to data changes (`INSERT`, `UPDATE`, `DELETE`), DDL triggers to structure changes (`CREATE`, `ALTER`, `DROP`), LOGON triggers to the opening of a session."
+    - id: sb29-q03
+      type: single
+      prompt:
+        fr: "Qu'est-ce qui distingue un trigger `INSTEAD OF INSERT` d'un trigger `AFTER INSERT` ?"
+        en: "What distinguishes an `INSTEAD OF INSERT` trigger from an `AFTER INSERT` trigger?"
+      options:
+        fr:
+          - "Il s'exécute à la place de l'insertion, qui n'a lieu que si le trigger la réalise lui-même."
+          - "Il s'exécute avant l'insertion, puis l'insertion a lieu dans tous les cas."
+          - "Il s'exécute une seule fois par jour au lieu de chaque insertion."
+          - "Il ne peut pas lire la table `INSERTED`."
+        en:
+          - "It runs instead of the insert, which only happens if the trigger performs it itself."
+          - "It runs before the insert, then the insert happens in every case."
+          - "It runs only once a day instead of at every insert."
+          - "It cannot read the `INSERTED` table."
+      answer: [0]
+      explanation:
+        fr: "`AFTER` attend que les données soient insérées ; `INSTEAD OF` remplace l'opération demandée : c'est lui qui décide de la réaliser, de la modifier ou de la bloquer. Rien ne garantit que l'insertion ait lieu « ensuite »."
+        en: "`AFTER` waits until the data is inserted; `INSTEAD OF` replaces the requested operation: it decides whether to perform it, change it or block it. Nothing guarantees the insert happens \"afterwards\"."
+    - id: sb29-q04
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les morceaux de la définition d'un trigger."
+        en: "Put the pieces of a trigger definition in order."
+      options:
+        fr: ["`AFTER INSERT`", "`CREATE TRIGGER trg_AfterInsertEmployee`", "`AS BEGIN … END`", "`ON Sales.Employees`"]
+        en: ["`AFTER INSERT`", "`CREATE TRIGGER trg_AfterInsertEmployee`", "`AS BEGIN … END`", "`ON Sales.Employees`"]
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "Le nom, la table à laquelle le trigger est attaché (`ON`), le « quand » (moment et opération), puis le « quoi » entre `AS BEGIN` et `END`."
+        en: "The name, the table the trigger is attached to (`ON`), the \"when\" (timing and operation), then the \"what\" between `AS BEGIN` and `END`."
+    - id: sb29-q05
+      type: single
+      prompt:
+        fr: "Pourquoi la colonne `LogID` n'apparaît-elle pas dans l'`INSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage, LogDate)` du trigger ?"
+        en: "Why does the column `LogID` not appear in the trigger's `INSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage, LogDate)`?"
+      options:
+        fr:
+          - "Parce qu'elle est déclarée `IDENTITY(1,1)` : SQL Server la numérote tout seul."
+          - "Parce que le trigger la copie depuis `INSERTED`."
+          - "Parce qu'une clé primaire reste toujours `NULL` dans un journal."
+          - "Parce que `GETDATE()` la remplit."
+        en:
+          - "Because it is declared `IDENTITY(1,1)`: SQL Server numbers it by itself."
+          - "Because the trigger copies it from `INSERTED`."
+          - "Because a primary key always stays `NULL` in a log."
+          - "Because `GETDATE()` fills it."
+      answer: [0]
+      explanation:
+        fr: "`IDENTITY(1,1)` attribue 1 à la première ligne puis ajoute 1 à chaque nouvelle ligne. `GETDATE()` remplit `LogDate`, et `INSERTED` fournit `EmployeeID`."
+        en: "`IDENTITY(1,1)` gives 1 to the first row then adds 1 for each new row. `GETDATE()` fills `LogDate`, and `INSERTED` provides `EmployeeID`."
+    - id: sb29-q06
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur les tables virtuelles `INSERTED` et `DELETED` sont vraies ?"
+        en: "Which statements about the virtual tables `INSERTED` and `DELETED` are true?"
+      options:
+        fr:
+          - "`INSERTED` contient les lignes qui viennent d'être insérées, avec toutes leurs colonnes."
+          - "Lors d'un `UPDATE`, `DELETED` contient les anciennes valeurs et `INSERTED` les nouvelles."
+          - "On peut interroger `INSERTED` dans une fenêtre de requête ordinaire pour voir les dernières insertions."
+          - "Comme on les lit avec un `SELECT`, le trigger journalise aussi une insertion de plusieurs lignes à la fois."
+        en:
+          - "`INSERTED` holds the rows that were just inserted, with all their columns."
+          - "During an `UPDATE`, `DELETED` holds the old values and `INSERTED` the new ones."
+          - "You can query `INSERTED` in an ordinary query window to see the latest inserts."
+          - "Since you read them with a `SELECT`, the trigger also logs an insert of several rows at once."
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Ces tables n'existent que pendant l'exécution du trigger : en dehors, `SELECT * FROM INSERTED` ne fonctionne pas. Le reste est vrai, ce qui permet par exemple de journaliser un salaire avant/après."
+        en: "These tables only exist while the trigger runs: outside it, `SELECT * FROM INSERTED` does not work. The rest is true, which lets you for example log a salary before/after."
+    - id: sb29-q07
+      type: single
+      prompt:
+        fr: "Le trigger `trg_AfterInsertEmployee` est créé sur une table de journal vide. On insère l'employé 6, puis l'employé 7. Que contient `Sales.EmployeeLogs` ?"
+        en: "The trigger `trg_AfterInsertEmployee` is created on an empty log table. You insert employee 6, then employee 7. What does `Sales.EmployeeLogs` contain?"
+      options:
+        fr:
+          - "Aucune ligne : il faut lancer `EXEC trg_AfterInsertEmployee`."
+          - "Une ligne, pour l'employé 7 uniquement."
+          - "Deux lignes : (1, 6, 'New Employee Added = 6', …) et (2, 7, 'New Employee Added = 7', …)."
+          - "Sept lignes, une par employé de la table."
+        en:
+          - "No rows: you must run `EXEC trg_AfterInsertEmployee`."
+          - "One row, for employee 7 only."
+          - "Two rows: (1, 6, 'New Employee Added = 6', …) and (2, 7, 'New Employee Added = 7', …)."
+          - "Seven rows, one per employee of the table."
+      answer: [2]
+      explanation:
+        fr: "Chaque insertion déclenche le trigger, qui ajoute une ligne par ligne de `INSERTED`. Les employés 1 à 5 existaient avant la création du trigger : ils ne sont pas journalisés."
+        en: "Each insert fires the trigger, which adds one row per row of `INSERTED`. Employees 1 to 5 existed before the trigger was created: they are not logged."
+    - id: sb29-q08
+      type: fill
+      prompt:
+        fr: "Pour journaliser les suppressions d'employés : `CREATE TRIGGER trg_AfterDeleteEmployee ON Sales.Employees AFTER DELETE AS BEGIN … END`, en lisant les identifiants dans la table virtuelle \\_\\_\\_."
+        en: "To log employee deletions: `CREATE TRIGGER trg_AfterDeleteEmployee ON Sales.Employees AFTER DELETE AS BEGIN … END`, reading the IDs from the virtual table \\_\\_\\_."
+      blanks: [["DELETED", "deleted"]]
+      explanation:
+        fr: "`DELETED`, la jumelle d'`INSERTED`, contient les lignes supprimées. Après un `DELETE`, `INSERTED` est vide."
+        en: "`DELETED`, the twin of `INSERTED`, holds the deleted rows. After a `DELETE`, `INSERTED` is empty."
+labs:
+  groups:
+    - id: sb29-s05-lab
+      lesson: sb29-s05
+      title: {fr: "Ce que fait un trigger d'audit", en: "What an audit trigger does"}
+      concept:
+        fr: "DuckDB n'a pas de triggers : on écrit ici à la main ce que le trigger ferait automatiquement, en jouant le rôle des tables `INSERTED` et `DELETED` avec une table temporaire ou un filtre."
+        en: "DuckDB has no triggers: here you write by hand what the trigger would do automatically, playing the role of the `INSERTED` and `DELETED` tables with a temporary table or a filter."
+      syntax: "INSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage)\nSELECT EmployeeID, 'New Employee Added = ' || CAST(EmployeeID AS VARCHAR)\nFROM ...;"
+  exercises:
+    - id: sb29-s05-x1
+      group: sb29-s05-lab
+      title: {fr: "Journaliser un nouvel employé", en: "Logging a new employee"}
+      prompt:
+        fr: "Crée la table `Sales.EmployeeLogs (LogID INT, EmployeeID INT, LogMessage VARCHAR(255))`. Insère l'employé `(6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3)` dans `Sales.Employees`, puis fais le travail du trigger : ajoute au journal la ligne `LogID` 1, l'identifiant de l'employé 6 et le message `'New Employee Added = 6'`, construit à partir de la ligne insérée."
+        en: "Create the table `Sales.EmployeeLogs (LogID INT, EmployeeID INT, LogMessage VARCHAR(255))`. Insert the employee `(6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3)` into `Sales.Employees`, then do the trigger's job: add to the log the row with `LogID` 1, the ID of employee 6 and the message `'New Employee Added = 6'`, built from the inserted row."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "CREATE TABLE Sales.EmployeeLogs (LogID INT, EmployeeID INT, LogMessage VARCHAR(255));\nINSERT INTO Sales.Employees VALUES (6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3);\nINSERT INTO Sales.EmployeeLogs (LogID, EmployeeID, LogMessage)\nSELECT 1, EmployeeID, 'New Employee Added = ' || CAST(EmployeeID AS VARCHAR)\nFROM Sales.Employees\nWHERE EmployeeID = 6;"
+      check: "SELECT LogID, EmployeeID, LogMessage FROM Sales.EmployeeLogs ORDER BY LogID"
+      ordered: false
+      names: false
+    - id: sb29-s05-x2
+      group: sb29-s05-lab
+      title: {fr: "Plusieurs lignes insérées d'un coup", en: "Several rows inserted at once"}
+      prompt:
+        fr: "Crée la table `Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255))`. Place les deux nouveaux employés `(6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3)` et `(7, 'Tom', 'Kent', 'HR', '1990-05-20', 'M', 60000, 6)` dans une table temporaire `NewRows` (elle joue le rôle d'`INSERTED`), insère-les dans `Sales.Employees` en une instruction, puis journalise-les en une seule instruction lisant `NewRows` (message `'New Employee Added = '` suivi de l'identifiant)."
+        en: "Create the table `Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255))`. Put the two new employees `(6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3)` and `(7, 'Tom', 'Kent', 'HR', '1990-05-20', 'M', 60000, 6)` into a temporary table `NewRows` (it plays the role of `INSERTED`), insert them into `Sales.Employees` in one statement, then log them in one statement reading `NewRows` (message `'New Employee Added = '` followed by the ID)."
+      hint: {fr: "Tables : `Sales.Employees`. `CREATE TEMPORARY TABLE NewRows AS SELECT * FROM Sales.Employees WHERE 1 = 0` crée une copie vide de la structure.", en: "Tables: `Sales.Employees`. `CREATE TEMPORARY TABLE NewRows AS SELECT * FROM Sales.Employees WHERE 1 = 0` creates an empty copy of the structure."}
+      solution: "CREATE TABLE Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255));\nCREATE TEMPORARY TABLE NewRows AS\nSELECT * FROM Sales.Employees WHERE 1 = 0;\nINSERT INTO NewRows VALUES\n    (6, 'Maria', 'Doe', 'HR', '1988-01-12', 'F', 80000, 3),\n    (7, 'Tom', 'Kent', 'HR', '1990-05-20', 'M', 60000, 6);\nINSERT INTO Sales.Employees\nSELECT * FROM NewRows;\nINSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage)\nSELECT EmployeeID, 'New Employee Added = ' || CAST(EmployeeID AS VARCHAR)\nFROM NewRows;"
+      check: "SELECT l.EmployeeID, l.LogMessage, e.FirstName FROM Sales.EmployeeLogs AS l JOIN Sales.Employees AS e ON e.EmployeeID = l.EmployeeID ORDER BY l.EmployeeID"
+      ordered: false
+      names: false
+    - id: sb29-s05-x3
+      group: sb29-s05-lab
+      title: {fr: "Journaliser une suppression", en: "Logging a deletion"}
+      prompt:
+        fr: "Crée la table `Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255))`. Supprime l'employée 5 (Carol Baker) de `Sales.Employees` en gardant sa trace : le journal doit contenir son identifiant et le message `'Employee Deleted = 5 (Carol Baker)'`, construit à partir de sa ligne (ce que le trigger lirait dans `DELETED`)."
+        en: "Create the table `Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255))`. Delete employee 5 (Carol Baker) from `Sales.Employees` while keeping a trace: the log must contain her ID and the message `'Employee Deleted = 5 (Carol Baker)'`, built from her row (what the trigger would read in `DELETED`)."
+      hint: {fr: "Tables : `Sales.Employees`. Journalise avant de supprimer.", en: "Tables: `Sales.Employees`. Log before deleting."}
+      solution: "CREATE TABLE Sales.EmployeeLogs (EmployeeID INT, LogMessage VARCHAR(255));\nINSERT INTO Sales.EmployeeLogs (EmployeeID, LogMessage)\nSELECT EmployeeID,\n       'Employee Deleted = ' || CAST(EmployeeID AS VARCHAR) || ' (' || FirstName || ' ' || LastName || ')'\nFROM Sales.Employees\nWHERE EmployeeID = 5;\nDELETE FROM Sales.Employees\nWHERE EmployeeID = 5;"
+      check: "SELECT l.EmployeeID, l.LogMessage, (SELECT COUNT(*) FROM Sales.Employees) AS EmployeesLeft FROM Sales.EmployeeLogs AS l"
+      ordered: false
+      names: false
+    - id: sb29-s05-x4
+      group: sb29-s05-lab
+      title: {fr: "Un changement de salaire avant/après", en: "A salary change before/after"}
+      prompt:
+        fr: "Crée la table `Sales.SalaryLogs (EmployeeID INT, OldSalary INT, NewSalary INT)`. Garde les anciennes valeurs de l'employée 5 dans une table temporaire `OldRows` (le rôle de `DELETED`), augmente son salaire à 60000 dans `Sales.Employees`, puis journalise en joignant `OldRows` et la table mise à jour (le rôle d'`INSERTED`) : identifiant, ancien et nouveau salaire."
+        en: "Create the table `Sales.SalaryLogs (EmployeeID INT, OldSalary INT, NewSalary INT)`. Keep the old values of employee 5 in a temporary table `OldRows` (the role of `DELETED`), raise her salary to 60000 in `Sales.Employees`, then log by joining `OldRows` and the updated table (the role of `INSERTED`): ID, old and new salary."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "CREATE TABLE Sales.SalaryLogs (EmployeeID INT, OldSalary INT, NewSalary INT);\nCREATE TEMPORARY TABLE OldRows AS\nSELECT * FROM Sales.Employees WHERE EmployeeID = 5;\nUPDATE Sales.Employees\nSET Salary = 60000\nWHERE EmployeeID = 5;\nINSERT INTO Sales.SalaryLogs (EmployeeID, OldSalary, NewSalary)\nSELECT o.EmployeeID, o.Salary, e.Salary\nFROM OldRows AS o\nJOIN Sales.Employees AS e\n    ON e.EmployeeID = o.EmployeeID;"
+      check: "SELECT EmployeeID, OldSalary, NewSalary FROM Sales.SalaryLogs"
+      ordered: false
+      names: false

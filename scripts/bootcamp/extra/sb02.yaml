@@ -1,0 +1,242 @@
+module: sb02
+quiz:
+  questions:
+    - id: sb02-q01
+      type: matching
+      prompt:
+        fr: "Associe chaque terme à sa nature."
+        en: "Match each term with what it is."
+      options:
+        fr: ["Base de données", "SQL", "SGBD", "Serveur"]
+        en: ["Database", "SQL", "DBMS", "Server"]
+      right:
+        fr: ["Un conteneur qui stocke les données de façon organisée", "Un langage pour parler à la base", "Un logiciel qui gère les demandes, les priorités et la sécurité", "Une machine puissante, toujours disponible"]
+        en: ["A container that stores data in an organized way", "A language for talking to the database", "A piece of software that manages requests, priorities and security", "A powerful machine, always available"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "La base stocke, SQL sert à lui parler, le SGBD gère toutes les demandes qui arrivent, et le serveur est le matériel sur lequel tout tourne. Attention : « SQL Server » n'est pas le langage SQL, c'est un produit, donc un SGBD."
+        en: "The database stores, SQL is used to talk to it, the DBMS manages all incoming requests, and the server is the hardware everything runs on. Careful: \"SQL Server\" is not the SQL language, it is a product, so a DBMS."
+    - id: sb02-q02
+      type: multiple
+      prompt:
+        fr: "Quelles sont les missions du SGBD ? (plusieurs réponses)"
+        en: "What are the DBMS's jobs? (several answers)"
+      options:
+        fr:
+          - "Recevoir et organiser les requêtes adressées à la base"
+          - "Décider quelle requête est exécutée en premier"
+          - "Vérifier si une requête a le droit d'être exécutée"
+          - "Rester allumé 24 heures sur 24 pour héberger la base"
+          - "Dessiner les tableaux de bord pour les décideurs"
+        en:
+          - "Receiving and organizing the queries sent to the database"
+          - "Deciding which query runs first"
+          - "Checking whether a query is allowed to run"
+          - "Staying on 24 hours a day to host the database"
+          - "Drawing the dashboards for decision makers"
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Le SGBD est un logiciel : il gère les demandes, fixe les priorités et contrôle la sécurité. Rester allumé en permanence, c'est le rôle du serveur (la machine) ; les tableaux de bord viennent d'outils comme Power BI ou Tableau, qui envoient eux-mêmes du SQL."
+        en: "The DBMS is software: it manages requests, sets priorities and controls security. Staying on all the time is the server's job (the machine); dashboards come from tools such as Power BI or Tableau, which send SQL themselves."
+    - id: sb02-q03
+      type: ordering
+      prompt:
+        fr: "Remets la hiérarchie d'une base relationnelle dans l'ordre, du plus grand au plus petit."
+        en: "Put the hierarchy of a relational database in order, from largest to smallest."
+      options:
+        fr: ["Schéma", "Table", "Serveur", "Base de données"]
+        en: ["Schema", "Table", "Server", "Database"]
+      answer: [2, 3, 0, 1]
+      explanation:
+        fr: "Un serveur héberge plusieurs bases ; chaque base contient des schémas, qui regroupent des objets qui vont ensemble ; dans un schéma, on trouve les tables."
+        en: "A server hosts several databases; each database contains schemas, which group objects that belong together; inside a schema, you find the tables."
+    - id: sb02-q04
+      type: single
+      prompt:
+        fr: "Dans le nom complet `SalesDB.Sales.Orders`, que désigne `Sales` ?"
+        en: "In the full name `SalesDB.Sales.Orders`, what does `Sales` refer to?"
+      options:
+        fr: ["Le schéma", "La base de données", "Le serveur", "Une colonne de la table `Orders`"]
+        en: ["The schema", "The database", "The server", "A column of the `Orders` table"]
+      answer: [0]
+      explanation:
+        fr: "Le nom complet se lit du plus grand au plus petit : base `SalesDB`, schéma `Sales`, table `Orders`. C'est pourquoi on écrit `Sales.Orders` pour lire les commandes de la base SalesDB."
+        en: "The full name reads from largest to smallest: database `SalesDB`, schema `Sales`, table `Orders`. That is why you write `Sales.Orders` to read the orders of the SalesDB database."
+    - id: sb02-q05
+      type: single
+      prompt:
+        fr: "Dans la table `customers` (`id`, `first_name`, `country`, `score`), pourquoi `id` est-elle la clé primaire ?"
+        en: "In the `customers` table (`id`, `first_name`, `country`, `score`), why is `id` the primary key?"
+      options:
+        fr:
+          - "Parce que sa valeur est unique pour chaque ligne : elle identifie un client sans ambiguïté"
+          - "Parce que c'est la première colonne de la table"
+          - "Parce que c'est une colonne de type nombre"
+          - "Parce que ses valeurs sont triées dans l'ordre croissant"
+        en:
+          - "Because its value is unique for each row: it identifies a customer without ambiguity"
+          - "Because it is the first column of the table"
+          - "Because it is a number column"
+          - "Because its values are sorted in ascending order"
+      answer: [0]
+      explanation:
+        fr: "La clé primaire est l'« empreinte digitale » de la ligne : deux clients n'ont jamais le même `id`. Elle sert à retrouver une ligne et à relier la table à d'autres. `score` est aussi un nombre, mais deux clients pourraient avoir le même score : il ne peut pas servir d'identifiant."
+        en: "The primary key is the row's \"fingerprint\": two customers never have the same `id`. It is used to find a row and to link the table to others. `score` is also a number, but two customers could have the same score: it cannot be an identifier."
+    - id: sb02-q06
+      type: matching
+      prompt:
+        fr: "Quel type de données choisir pour chaque colonne ?"
+        en: "Which data type would you choose for each column?"
+      options:
+        fr: ["Un prix comme 100.50", "Un prénom", "Une date de naissance", "Un nombre de commandes"]
+        en: ["A price like 100.50", "A first name", "A date of birth", "A number of orders"]
+      right:
+        fr: ["`DECIMAL`", "`VARCHAR`", "`DATE`", "`INT`"]
+        en: ["`DECIMAL`", "`VARCHAR`", "`DATE`", "`INT`"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Un prix a une partie décimale (`DECIMAL`), un prénom est un texte de longueur variable (`VARCHAR`), une date se range en `DATE`, et un nombre de commandes est un entier (`INT`). Un `INT` ne pourrait pas garder les 50 centimes du prix."
+        en: "A price has a decimal part (`DECIMAL`), a first name is variable-length text (`VARCHAR`), a date goes in `DATE`, and a number of orders is a whole number (`INT`). An `INT` could not keep the 50 cents of the price."
+    - id: sb02-q07
+      type: single
+      prompt:
+        fr: "On range le texte `'Ana'` dans une colonne `CHAR(5)` puis dans une colonne `VARCHAR(5)`. Que se passe-t-il ?"
+        en: "You store the text `'Ana'` in a `CHAR(5)` column, then in a `VARCHAR(5)` column. What happens?"
+      options:
+        fr:
+          - "`CHAR(5)` réserve toujours 5 caractères ; `VARCHAR(5)` n'occupe que la place des 3 caractères"
+          - "`VARCHAR(5)` réserve toujours 5 caractères ; `CHAR(5)` n'occupe que 3 caractères"
+          - "Les deux refusent la valeur, car elle ne fait pas exactement 5 caractères"
+          - "Les deux occupent exactement la même place"
+        en:
+          - "`CHAR(5)` always reserves 5 characters; `VARCHAR(5)` only takes the space of the 3 characters"
+          - "`VARCHAR(5)` always reserves 5 characters; `CHAR(5)` only takes 3 characters"
+          - "Both refuse the value, because it is not exactly 5 characters long"
+          - "Both take exactly the same space"
+      answer: [0]
+      explanation:
+        fr: "`CHAR` est de longueur fixe : la place déclarée est toujours réservée. `VARCHAR` est dynamique : le nombre indiqué n'est qu'un maximum, la place s'adapte à la valeur réelle."
+        en: "`CHAR` has a fixed length: the declared space is always reserved. `VARCHAR` is dynamic: the number given is only a maximum, the space adapts to the actual value."
+    - id: sb02-q08
+      type: matching
+      prompt:
+        fr: "Associe chaque commande à sa famille."
+        en: "Match each command with its family."
+      options:
+        fr: ["`CREATE`", "`DELETE`", "`SELECT`", "`ALTER`", "`INSERT`"]
+        en: ["`CREATE`", "`DELETE`", "`SELECT`", "`ALTER`", "`INSERT`"]
+      right:
+        fr: ["DDL : la structure", "DML : le contenu", "DQL : la lecture"]
+        en: ["DDL: the structure", "DML: the content", "DQL: reading"]
+      answer: [0, 1, 2, 0, 1]
+      explanation:
+        fr: "DDL : `CREATE`, `ALTER`, `DROP` ; DML : `INSERT`, `UPDATE`, `DELETE` ; DQL : `SELECT`, qui ne modifie rien. `DELETE` est du DML : il retire des lignes, la table reste."
+        en: "DDL: `CREATE`, `ALTER`, `DROP`; DML: `INSERT`, `UPDATE`, `DELETE`; DQL: `SELECT`, which changes nothing. `DELETE` is DML: it removes rows, the table stays."
+    - id: sb02-q09
+      type: single
+      prompt:
+        fr: "Tu veux retirer toutes les lignes de la table `persons`, mais garder la table pour y remettre des données plus tard. Quelle commande convient ?"
+        en: "You want to remove all the rows of the `persons` table, but keep the table to put data back in later. Which command fits?"
+      options:
+        fr: ["`DELETE`", "`DROP`", "`ALTER`", "`SELECT`"]
+        en: ["`DELETE`", "`DROP`", "`ALTER`", "`SELECT`"]
+      answer: [0]
+      explanation:
+        fr: "`DELETE` (DML) supprime des lignes mais la table continue d'exister. `DROP` (DDL) ferait disparaître la table elle-même, structure comprise. `ALTER` modifie la structure, et `SELECT` ne fait que lire."
+        en: "`DELETE` (DML) removes rows but the table still exists. `DROP` (DDL) would make the table itself disappear, structure included. `ALTER` changes the structure, and `SELECT` only reads."
+    - id: sb02-q10
+      type: fill
+      prompt:
+        fr: "SQL signifie *Structured \\_\\_\\_ Language*, en français « langage de requête structuré »."
+        en: "SQL stands for *Structured \\_\\_\\_ Language*."
+      blanks:
+        - ["Query", "query"]
+      explanation:
+        fr: "*Structured Query Language* : on s'en sert pour poser des questions (des requêtes, *queries*) à la base et lui donner des ordres."
+        en: "*Structured Query Language*: you use it to ask the database questions (queries) and to give it orders."
+labs:
+  groups:
+    - id: sb02-s01-lab
+      lesson: sb02-s01
+      title: {fr: "Poser une question à la base", en: "Asking the database a question"}
+      concept:
+        fr: "Au lieu d'ouvrir des fichiers un par un, on pose la question à la base en SQL, et elle renvoie le résultat. `SUM` additionne toutes les valeurs d'une colonne."
+        en: "Instead of opening files one by one, you ask the database the question in SQL, and it sends back the result. `SUM` adds up all the values of a column."
+      syntax: "SELECT SUM(colonne) AS nom_du_resultat\nFROM table"
+    - id: sb02-s04-lab
+      lesson: sb02-s04
+      title: {fr: "Bases, schémas et tables", en: "Databases, schemas and tables"}
+      concept:
+        fr: "Les tables de SalesDB sont rangées dans le schéma `Sales` : on les nomme `Sales.Customers`, `Sales.Orders`… Les tables de MyDatabase (`customers`, `orders`) sont dans le schéma par défaut."
+        en: "The SalesDB tables are stored in the `Sales` schema: you name them `Sales.Customers`, `Sales.Orders`… The MyDatabase tables (`customers`, `orders`) are in the default schema."
+      syntax: "SELECT *\nFROM schema.table"
+    - id: sb02-s05-lab
+      lesson: sb02-s05
+      title: {fr: "Les trois familles de commandes", en: "The three families of commands"}
+      concept:
+        fr: "On crée la table (DDL : `CREATE`), on la remplit (DML : `INSERT`), puis on l'interroge (DQL : `SELECT`)."
+        en: "You create the table (DDL: `CREATE`), fill it (DML: `INSERT`), then query it (DQL: `SELECT`)."
+      syntax: "CREATE TABLE persons (\n    id   INT         NOT NULL,\n    name VARCHAR(50) NOT NULL\n);\nINSERT INTO persons (id, name)\nVALUES (1, 'Maria');"
+  exercises:
+    - id: sb02-s01-x1
+      group: sb02-s01-lab
+      title: {fr: "Le total des ventes de SalesDB", en: "Total sales in SalesDB"}
+      prompt:
+        fr: "Sur le modèle de l'aperçu de la leçon, calcule le total de la colonne `Sales` de la table `Sales.Orders`. Nomme le résultat `total_sales`."
+        en: "Following the preview in the lesson, compute the total of the `Sales` column of the `Sales.Orders` table. Name the result `total_sales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT SUM(Sales) AS total_sales\nFROM Sales.Orders"
+      ordered: false
+      names: true
+    - id: sb02-s01-x2
+      group: sb02-s01-lab
+      title: {fr: "Le total des scores", en: "Total of the scores"}
+      prompt:
+        fr: "Additionne les scores de tous les clients de la table `customers`. Nomme le résultat `total_score`."
+        en: "Add up the scores of all the customers in the `customers` table. Name the result `total_score`."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT SUM(score) AS total_score\nFROM customers"
+      ordered: false
+      names: true
+    - id: sb02-s04-x1
+      group: sb02-s04-lab
+      title: {fr: "Une table du schéma Sales", en: "A table of the Sales schema"}
+      prompt:
+        fr: "Affiche toutes les colonnes et toutes les lignes de la table des produits de SalesDB, rangée dans le schéma `Sales`."
+        en: "Show all the columns and all the rows of the SalesDB products table, stored in the `Sales` schema."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT *\nFROM Sales.Products"
+      ordered: false
+      names: false
+    - id: sb02-s04-x2
+      group: sb02-s04-lab
+      title: {fr: "Les employés", en: "The employees"}
+      prompt:
+        fr: "Affiche tout le contenu de la table des employés de SalesDB. Repère la colonne qui joue le rôle de clé primaire."
+        en: "Show the whole content of the SalesDB employees table. Spot the column that acts as the primary key."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT *\nFROM Sales.Employees"
+      ordered: false
+      names: false
+    - id: sb02-s05-x1
+      group: sb02-s05-lab
+      title: {fr: "Créer, remplir, interroger", en: "Create, fill, query"}
+      prompt:
+        fr: "Rejoue l'histoire de la leçon : crée la table `persons` (`id` entier obligatoire, `name` texte de 50 caractères obligatoire), puis insère deux lignes : 1 Maria et 2 John."
+        en: "Replay the story of the lesson: create the `persons` table (`id` mandatory integer, `name` mandatory text of 50 characters), then insert two rows: 1 Maria and 2 John."
+      hint: {fr: "Tables : `persons` (à créer).", en: "Tables: `persons` (to create)."}
+      solution: "CREATE TABLE persons (\n    id   INT         NOT NULL,\n    name VARCHAR(50) NOT NULL\n);\nINSERT INTO persons (id, name)\nVALUES (1, 'Maria'), (2, 'John');"
+      check: "SELECT id, name FROM persons ORDER BY id"
+      ordered: true
+      names: false
+    - id: sb02-s05-x2
+      group: sb02-s05-lab
+      title: {fr: "Une table d'articles avec un prix", en: "An items table with a price"}
+      prompt:
+        fr: "Crée une table `items` avec `item_id` (entier), `item_name` (texte de 50 caractères) et `price` (nombre décimal à 2 chiffres après la virgule, `DECIMAL(10, 2)`), puis insère l'article 1, `'Bottle'`, au prix de 10.50."
+        en: "Create an `items` table with `item_id` (integer), `item_name` (text of 50 characters) and `price` (decimal number with 2 digits after the point, `DECIMAL(10, 2)`), then insert item 1, `'Bottle'`, at a price of 10.50."
+      hint: {fr: "Tables : `items` (à créer). Le séparateur décimal est le point.", en: "Tables: `items` (to create). The decimal separator is the point."}
+      solution: "CREATE TABLE items (\n    item_id   INT,\n    item_name VARCHAR(50),\n    price     DECIMAL(10, 2)\n);\nINSERT INTO items (item_id, item_name, price)\nVALUES (1, 'Bottle', 10.50);"
+      check: "SELECT item_id, item_name, price FROM items ORDER BY item_id"
+      ordered: true
+      names: false

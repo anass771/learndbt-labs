@@ -1,0 +1,318 @@
+module: sb04
+quiz:
+  questions:
+    - id: sb04-q01
+      type: multiple
+      prompt:
+        fr: "Dans cette instruction, lesquels sont des **identifiants** ?\n\n```sql\nSELECT\n    first_name,\n    LOWER(country)\nFROM customers\nWHERE country = 'Italy'\n```"
+        en: "In this statement, which ones are **identifiers**?\n\n```sql\nSELECT\n    first_name,\n    LOWER(country)\nFROM customers\nWHERE country = 'Italy'\n```"
+      options:
+        fr: ["`first_name`", "`customers`", "`country`", "`WHERE`", "`'Italy'`", "`=`"]
+        en: ["`first_name`", "`customers`", "`country`", "`WHERE`", "`'Italy'`", "`=`"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Les identifiants sont les noms des objets de ta base : colonnes (`first_name`, `country`) et tables (`customers`). `WHERE` est un mot-clé du langage, `'Italy'` une valeur (un littéral texte) et `=` un opérateur."
+        en: "Identifiers are the names of the objects in your database: columns (`first_name`, `country`) and tables (`customers`). `WHERE` is a keyword of the language, `'Italy'` is a value (a text literal) and `=` is an operator."
+    - id: sb04-q02
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête échoue-t-elle ?\n\n```sql\nSELECT\n    first_name,\n    country,\nFROM customers\n```"
+        en: "Why does this query fail?\n\n```sql\nSELECT\n    first_name,\n    country,\nFROM customers\n```"
+      options:
+        fr:
+          - "À cause de la virgule après `country` : SQL attend une autre colonne et tombe sur `FROM`"
+          - "Parce qu'il faut écrire `SELECT *` quand on lit la table `customers`"
+          - "Parce que les colonnes doivent être écrites sur une seule ligne"
+          - "Parce qu'il manque une clause `WHERE`"
+        en:
+          - "Because of the comma after `country`: SQL expects another column and runs into `FROM`"
+          - "Because you must write `SELECT *` when you read the `customers` table"
+          - "Because the columns must be written on a single line"
+          - "Because a `WHERE` clause is missing"
+      answer: [0]
+      explanation:
+        fr: "Il faut une virgule **entre** les colonnes, jamais après la dernière. La mise en page sur plusieurs lignes est libre, et `WHERE` est facultatif : seul `SELECT` est obligatoire."
+        en: "You need a comma **between** columns, never after the last one. Writing the query over several lines is fine, and `WHERE` is optional: only `SELECT` is mandatory."
+    - id: sb04-q03
+      type: single
+      prompt:
+        fr: "Que se passe-t-il avec `SELECT * FROM customers WHERE country = Germany` ?"
+        en: "What happens with `SELECT * FROM customers WHERE country = Germany`?"
+      options:
+        fr:
+          - "Une erreur : sans apostrophes, SQL croit que `Germany` est un nom de colonne"
+          - "La requête renvoie Maria et Martin, les apostrophes sont facultatives"
+          - "La requête renvoie zéro ligne, sans erreur"
+          - "La requête renvoie tous les clients, car la condition est ignorée"
+        en:
+          - "An error: without quotes, SQL thinks `Germany` is a column name"
+          - "The query returns Maria and Martin, the quotes are optional"
+          - "The query returns zero rows, without error"
+          - "The query returns all customers, because the condition is ignored"
+      answer: [0]
+      explanation:
+        fr: "Une valeur texte s'écrit entre apostrophes simples : `country = 'Germany'`. Seuls les nombres s'écrivent tels quels (`score != 0`). Sans apostrophes, SQL cherche une colonne `Germany`, qui n'existe pas."
+        en: "A text value is written between single quotes: `country = 'Germany'`. Only numbers are written as they are (`score != 0`). Without quotes, SQL looks for a `Germany` column, which does not exist."
+    - id: sb04-q04
+      type: single
+      prompt:
+        fr: "Que renvoie cette requête sur la table `customers` ?\n\n```sql\nSELECT first_name\nFROM customers\nWHERE score > 500\n```"
+        en: "What does this query return on the `customers` table?\n\n```sql\nSELECT first_name\nFROM customers\nWHERE score > 500\n```"
+      options:
+        fr: ["John et Georg", "John, Georg et Martin", "Maria et Peter", "John seulement"]
+        en: ["John and Georg", "John, Georg and Martin", "Maria and Peter", "John only"]
+      answer: [0]
+      explanation:
+        fr: "Seuls John (900) et Georg (750) ont un score **strictement** supérieur à 500. Martin a exactement 500 : `500 > 500` est faux, sa ligne est retirée."
+        en: "Only John (900) and Georg (750) have a score **strictly** greater than 500. Martin has exactly 500: `500 > 500` is false, so his row is removed."
+    - id: sb04-q05
+      type: single
+      prompt:
+        fr: "Quel client apparaît en **première** ligne ?\n\n```sql\nSELECT *\nFROM customers\nORDER BY country ASC, score DESC\n```"
+        en: "Which customer appears in the **first** row?\n\n```sql\nSELECT *\nFROM customers\nORDER BY country ASC, score DESC\n```"
+      options:
+        fr: ["Martin (Germany, 500)", "Maria (Germany, 350)", "John (USA, 900)", "Georg (UK, 750)"]
+        en: ["Martin (Germany, 500)", "Maria (Germany, 350)", "John (USA, 900)", "Georg (UK, 750)"]
+      answer: [0]
+      explanation:
+        fr: "Le pays est prioritaire : Germany vient en premier dans l'ordre alphabétique. Dans ce groupe, le score décroissant place Martin (500) devant Maria (350). Le 900 de John n'est comparé qu'aux autres clients des USA, il n'arrive donc pas en tête."
+        en: "The country comes first: Germany is first in alphabetical order. Within that group, the descending score puts Martin (500) before Maria (350). John's 900 is only compared with the other USA customers, so it does not come first."
+    - id: sb04-q06
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête provoque-t-elle une erreur ?\n\n```sql\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country\n```"
+        en: "Why does this query cause an error?\n\n```sql\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country\n```"
+      options:
+        fr:
+          - "`first_name` n'est ni agrégée ni dans le `GROUP BY` : SQL ne sait pas quel prénom afficher pour chaque pays"
+          - "On ne peut pas donner d'alias à un `SUM`"
+          - "`GROUP BY` doit être écrit avant `FROM`"
+          - "Une requête avec `GROUP BY` ne peut contenir qu'une seule colonne dans le `SELECT`"
+        en:
+          - "`first_name` is neither aggregated nor in the `GROUP BY`: SQL does not know which first name to show for each country"
+          - "You cannot give an alias to a `SUM`"
+          - "`GROUP BY` must be written before `FROM`"
+          - "A query with `GROUP BY` can only have one column in the `SELECT`"
+      answer: [0]
+      explanation:
+        fr: "Règle d'or : chaque colonne du `SELECT` est soit agrégée, soit dans le `GROUP BY`. Pour la ligne Germany, SQL devrait choisir entre Maria et Martin. On peut retirer `first_name`, ou l'ajouter au `GROUP BY` (on obtient alors 5 lignes)."
+        en: "Golden rule: each column in the `SELECT` is either aggregated or in the `GROUP BY`. For the Germany row, SQL would have to choose between Maria and Martin. You can remove `first_name`, or add it to the `GROUP BY` (you then get 5 rows)."
+    - id: sb04-q07
+      type: single
+      prompt:
+        fr: "Combien de lignes renvoie cette requête ?\n\n```sql\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country, first_name\n```"
+        en: "How many rows does this query return?\n\n```sql\nSELECT\n    country,\n    first_name,\n    SUM(score) AS total_score\nFROM customers\nGROUP BY country, first_name\n```"
+      options:
+        fr: ["5", "3", "2", "1"]
+        en: ["5", "3", "2", "1"]
+      answer: [0]
+      explanation:
+        fr: "Le résultat a une ligne par **combinaison** distincte des colonnes du `GROUP BY`. Il y a cinq combinaisons pays + prénom différentes : plus rien n'est fusionné. Avec `GROUP BY country` seul, on aurait eu 3 lignes."
+        en: "The result has one row per distinct **combination** of the `GROUP BY` columns. There are five different country + first name combinations: nothing is merged any more. With `GROUP BY country` alone, you would get 3 rows."
+    - id: sb04-q08
+      type: matching
+      prompt:
+        fr: "Plusieurs éléments d'une requête réduisent le résultat. Associe chacun à sa façon de filtrer."
+        en: "Several parts of a query shrink the result. Match each one with how it filters."
+      options:
+        fr: ["`WHERE`", "`HAVING`", "`DISTINCT`", "`TOP` / `LIMIT`", "La liste du `SELECT`"]
+        en: ["`WHERE`", "`HAVING`", "`DISTINCT`", "`TOP` / `LIMIT`", "The `SELECT` list"]
+      right:
+        fr: ["Garde les lignes d'origine qui remplissent une condition, avant l'agrégation", "Garde les groupes dont l'agrégat remplit une condition", "Retire les doublons", "Coupe après un nombre de lignes, sans condition", "Garde seulement certaines colonnes"]
+        en: ["Keeps the original rows that meet a condition, before aggregation", "Keeps the groups whose aggregate meets a condition", "Removes duplicates", "Cuts after a number of rows, with no condition", "Keeps only some columns"]
+      answer: [0, 1, 2, 3, 4]
+      explanation:
+        fr: "`WHERE` filtre les lignes avant tout calcul, `HAVING` filtre les groupes après le `GROUP BY`, `DISTINCT` supprime les répétitions, `TOP` (ou `LIMIT`) s'appuie seulement sur la position des lignes, et le `SELECT` filtre les colonnes."
+        en: "`WHERE` filters rows before any calculation, `HAVING` filters groups after the `GROUP BY`, `DISTINCT` removes repeats, `TOP` (or `LIMIT`) only relies on the position of the rows, and the `SELECT` filters columns."
+    - id: sb04-q09
+      type: single
+      prompt:
+        fr: "Que renvoie cette requête ?\n\n```sql\nSELECT\n    country,\n    SUM(score) AS total_score\nFROM customers\nWHERE score > 400\nGROUP BY country\nHAVING SUM(score) > 800\n```"
+        en: "What does this query return?\n\n```sql\nSELECT\n    country,\n    SUM(score) AS total_score\nFROM customers\nWHERE score > 400\nGROUP BY country\nHAVING SUM(score) > 800\n```"
+      options:
+        fr: ["Une ligne : USA 900", "Deux lignes : Germany 850 et USA 900", "Trois lignes : Germany 500, UK 750, USA 900", "Aucune ligne"]
+        en: ["One row: USA 900", "Two rows: Germany 850 and USA 900", "Three rows: Germany 500, UK 750, USA 900", "No rows"]
+      answer: [0]
+      explanation:
+        fr: "Le `WHERE` retire d'abord Maria (350) et Peter (0). Les totaux deviennent Germany 500, UK 750, USA 900 ; le `HAVING` ne garde que USA. Le piège « Germany 850 » serait le résultat sans le `WHERE` : ici, le score de Maria a été écarté avant le calcul."
+        en: "The `WHERE` first removes Maria (350) and Peter (0). The totals become Germany 500, UK 750, USA 900; the `HAVING` keeps only USA. The trap \"Germany 850\" would be the result without the `WHERE`: here, Maria's score was removed before the calculation."
+    - id: sb04-q10
+      type: ordering
+      prompt:
+        fr: "Remets les clauses dans l'ordre où SQL les **exécute**."
+        en: "Put the clauses in the order in which SQL **runs** them."
+      options:
+        fr: ["`SELECT DISTINCT`", "`GROUP BY`", "`TOP`", "`FROM`", "`ORDER BY`", "`WHERE`", "`HAVING`"]
+        en: ["`SELECT DISTINCT`", "`GROUP BY`", "`TOP`", "`FROM`", "`ORDER BY`", "`WHERE`", "`HAVING`"]
+      answer: [3, 5, 1, 6, 0, 4, 2]
+      explanation:
+        fr: "Exécution : `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT DISTINCT`, `ORDER BY`, `TOP`. `SELECT` est écrit en premier mais traité en cinquième position, et `TOP` est appliqué en tout dernier, sur le résultat déjà trié."
+        en: "Execution: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT DISTINCT`, `ORDER BY`, `TOP`. `SELECT` is written first but processed fifth, and `TOP` is applied last of all, on the already sorted result."
+    - id: sb04-q11
+      type: fill
+      prompt:
+        fr: "Pour ne garder que les pays dont le score moyen dépasse 430, on complète : `SELECT country, AVG(score) AS avg_score FROM customers GROUP BY country \\_\\_\\_ AVG(score) > 430`."
+        en: "To keep only the countries whose average score is above 430, you complete: `SELECT country, AVG(score) AS avg_score FROM customers GROUP BY country \\_\\_\\_ AVG(score) > 430`."
+      blanks:
+        - ["HAVING", "having"]
+      explanation:
+        fr: "La condition porte sur un résultat calculé par groupe, donc `HAVING`, écrit juste après le `GROUP BY`. `WHERE` ne peut pas contenir d'agrégat, et il devrait de toute façon venir avant le `GROUP BY`. On répète `AVG(score)` plutôt que l'alias, car `HAVING` s'exécute avant `SELECT`."
+        en: "The condition is on a result computed per group, so `HAVING`, written right after the `GROUP BY`. `WHERE` cannot contain an aggregate, and it would have to come before the `GROUP BY` anyway. You repeat `AVG(score)` rather than the alias, because `HAVING` runs before `SELECT`."
+    - id: sb04-q12
+      type: single
+      prompt:
+        fr: "Une collègue veut les deux clients aux meilleurs scores et écrit `SELECT TOP 2 * FROM customers` (en DuckDB : `SELECT * FROM customers LIMIT 2`). Qu'en penses-tu ?"
+        en: "A colleague wants the two customers with the best scores and writes `SELECT TOP 2 * FROM customers` (in DuckDB: `SELECT * FROM customers LIMIT 2`). What do you think?"
+      options:
+        fr:
+          - "C'est faux : sans `ORDER BY score DESC`, on obtient les deux premières lignes venues, pas les meilleures"
+          - "C'est juste : `TOP` choisit toujours les plus grandes valeurs"
+          - "C'est juste : `TOP` trie automatiquement selon la clé primaire, puis garde les meilleurs scores"
+          - "C'est faux : il faudrait `WHERE TOP = 2`"
+        en:
+          - "It is wrong: without `ORDER BY score DESC`, you get the first two rows that come, not the best ones"
+          - "It is right: `TOP` always picks the largest values"
+          - "It is right: `TOP` sorts by the primary key automatically, then keeps the best scores"
+          - "It is wrong: it should be `WHERE TOP = 2`"
+      answer: [0]
+      explanation:
+        fr: "`TOP` n'évalue aucune condition : il coupe le résultat à une position donnée. Pour un « Top N », il faut d'abord trier (`ORDER BY score DESC`), puis couper ; c'est possible parce que `TOP` est exécuté après `ORDER BY`."
+        en: "`TOP` evaluates no condition: it cuts the result at a given position. For a \"Top N\", you must first sort (`ORDER BY score DESC`), then cut; that works because `TOP` runs after `ORDER BY`."
+labs:
+  groups:
+    - id: sb04-s04-lab
+      lesson: sb04-s04
+      title: {fr: "WHERE : filtrer les lignes", en: "WHERE: filtering rows"}
+      concept:
+        fr: "`WHERE` se place juste après `FROM` et garde seulement les lignes qui remplissent la condition. Un texte s'écrit entre apostrophes, un nombre tel quel."
+        en: "`WHERE` goes right after `FROM` and keeps only the rows that meet the condition. Text goes between single quotes, a number as it is."
+      syntax: "SELECT colonne1, colonne2\nFROM table\nWHERE colonne = 'valeur'"
+    - id: sb04-s05-lab
+      lesson: sb04-s05
+      title: {fr: "ORDER BY : trier le résultat", en: "ORDER BY: sorting the result"}
+      concept:
+        fr: "`ORDER BY` trie en `ASC` (croissant) ou `DESC` (décroissant). Avec plusieurs colonnes, SQL trie sur la première, puis départage les égalités avec la suivante."
+        en: "`ORDER BY` sorts in `ASC` (ascending) or `DESC` (descending) order. With several columns, SQL sorts on the first one, then breaks ties with the next."
+      syntax: "SELECT *\nFROM table\nORDER BY colonne1 ASC, colonne2 DESC"
+    - id: sb04-s06-lab
+      lesson: sb04-s06
+      title: {fr: "GROUP BY : regrouper et agréger", en: "GROUP BY: grouping and aggregating"}
+      concept:
+        fr: "`GROUP BY` fusionne les lignes qui ont la même valeur et calcule un agrégat (`SUM`, `COUNT`, `AVG`) par groupe. Chaque colonne du `SELECT` est soit agrégée, soit dans le `GROUP BY`."
+        en: "`GROUP BY` merges the rows that share the same value and computes an aggregate (`SUM`, `COUNT`, `AVG`) per group. Each column of the `SELECT` is either aggregated or in the `GROUP BY`."
+      syntax: "SELECT categorie, SUM(valeur) AS total\nFROM table\nGROUP BY categorie"
+    - id: sb04-s07-lab
+      lesson: sb04-s07
+      title: {fr: "HAVING : filtrer après l'agrégation", en: "HAVING: filtering after aggregation"}
+      concept:
+        fr: "`HAVING` filtre les groupes déjà agrégés ; il s'écrit après le `GROUP BY` et sa condition porte sur l'agrégat."
+        en: "`HAVING` filters groups that are already aggregated; it is written after the `GROUP BY` and its condition is on the aggregate."
+      syntax: "SELECT categorie, SUM(valeur) AS total\nFROM table\nGROUP BY categorie\nHAVING SUM(valeur) > 100"
+    - id: sb04-s08-lab
+      lesson: sb04-s08
+      title: {fr: "DISTINCT : supprimer les doublons", en: "DISTINCT: removing duplicates"}
+      concept:
+        fr: "`DISTINCT`, collé au `SELECT`, ne garde qu'un exemplaire de chaque ligne du résultat. Avec plusieurs colonnes, c'est la combinaison des valeurs qui doit être unique."
+        en: "`DISTINCT`, right after `SELECT`, keeps only one copy of each row of the result. With several columns, it is the combination of values that must be unique."
+      syntax: "SELECT DISTINCT colonne1, colonne2\nFROM table"
+    - id: sb04-s09-lab
+      lesson: sb04-s09
+      title: {fr: "TOP : limiter le nombre de lignes", en: "TOP: limiting the number of rows"}
+      concept:
+        fr: "Dans DuckDB, on limite le nombre de lignes avec `LIMIT n`, écrit à la fin (SQL Server : `TOP n` après `SELECT`). Combiné à `ORDER BY`, il donne les analyses Top N et Bottom N."
+        en: "In DuckDB, you limit the number of rows with `LIMIT n`, written at the end (SQL Server: `TOP n` after `SELECT`). Combined with `ORDER BY`, it gives Top N and Bottom N analyses."
+      syntax: "SELECT *\nFROM table\nORDER BY colonne DESC\nLIMIT 3"
+    - id: sb04-s10-lab
+      lesson: sb04-s10
+      title: {fr: "Toutes les clauses ensemble", en: "All the clauses together"}
+      concept:
+        fr: "Ordre d'écriture : `SELECT`, `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY` (puis `LIMIT` en DuckDB). Construis la requête couche par couche en l'exécutant à chaque étape."
+        en: "Writing order: `SELECT`, `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY` (then `LIMIT` in DuckDB). Build the query layer by layer, running it at each step."
+    - id: sb04-s11-lab
+      lesson: sb04-s11
+      title: {fr: "Valeurs statiques", en: "Static values"}
+      concept:
+        fr: "Une constante écrite dans le `SELECT` (avec un alias) apparaît sur chaque ligne du résultat, sans être stockée dans la base."
+        en: "A constant written in the `SELECT` (with an alias) appears on every row of the result, without being stored in the database."
+      syntax: "SELECT id, 'valeur' AS nom_colonne\nFROM table"
+  exercises:
+    - id: sb04-s04-x1
+      group: sb04-s04-lab
+      title: {fr: "Les commandes expédiées", en: "Shipped orders"}
+      prompt:
+        fr: "Dans la table des commandes de SalesDB, affiche `OrderID`, `OrderDate` et `Sales` des commandes dont le statut (`OrderStatus`) vaut `Shipped`."
+        en: "In the SalesDB orders table, show `OrderID`, `OrderDate` and `Sales` of the orders whose status (`OrderStatus`) is `Shipped`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    OrderDate,\n    Sales\nFROM Sales.Orders\nWHERE OrderStatus = 'Shipped'"
+      ordered: false
+      names: false
+    - id: sb04-s05-x1
+      group: sb04-s05-lab
+      title: {fr: "Produits par catégorie, du plus cher au moins cher", en: "Products by category, most expensive first"}
+      prompt:
+        fr: "Affiche `Product`, `Category` et `Price` de tous les produits, triés par catégorie dans l'ordre alphabétique, puis, dans chaque catégorie, du prix le plus élevé au plus bas."
+        en: "Show `Product`, `Category` and `Price` of all products, sorted by category in alphabetical order, then, within each category, from the highest price to the lowest."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT\n    Product,\n    Category,\n    Price\nFROM Sales.Products\nORDER BY Category ASC, Price DESC"
+      ordered: true
+      names: false
+    - id: sb04-s06-x1
+      group: sb04-s06-lab
+      title: {fr: "Ventes et nombre de commandes par statut", en: "Sales and number of orders per status"}
+      prompt:
+        fr: "Pour chaque statut de commande (`OrderStatus`), calcule le total des ventes (`Sales`) et le nombre de commandes (compte les `OrderID`). Nomme les colonnes `OrderStatus`, `total_sales` et `total_orders`."
+        en: "For each order status (`OrderStatus`), compute the total sales (`Sales`) and the number of orders (count the `OrderID`s). Name the columns `OrderStatus`, `total_sales` and `total_orders`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderStatus,\n    SUM(Sales) AS total_sales,\n    COUNT(OrderID) AS total_orders\nFROM Sales.Orders\nGROUP BY OrderStatus"
+      ordered: false
+      names: true
+    - id: sb04-s07-x1
+      group: sb04-s07-lab
+      title: {fr: "Les clients qui dépassent 100", en: "Customers above 100"}
+      prompt:
+        fr: "Calcule le total des ventes de chaque client (`CustomerID`) dans `Sales.Orders`, et ne garde que les clients dont le total dépasse 100. Nomme les colonnes `CustomerID` et `total_sales`."
+        en: "Compute the total sales of each customer (`CustomerID`) in `Sales.Orders`, and keep only the customers whose total is above 100. Name the columns `CustomerID` and `total_sales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    CustomerID,\n    SUM(Sales) AS total_sales\nFROM Sales.Orders\nGROUP BY CustomerID\nHAVING SUM(Sales) > 100"
+      ordered: false
+      names: true
+    - id: sb04-s08-x1
+      group: sb04-s08-lab
+      title: {fr: "Les combinaisons département et genre", en: "Department and gender combinations"}
+      prompt:
+        fr: "Affiche la liste des combinaisons uniques de `Department` et `Gender` parmi les employés, chaque combinaison une seule fois."
+        en: "Show the list of unique combinations of `Department` and `Gender` among the employees, each combination only once."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT DISTINCT\n    Department,\n    Gender\nFROM Sales.Employees"
+      ordered: false
+      names: false
+    - id: sb04-s09-x1
+      group: sb04-s09-lab
+      title: {fr: "Les deux produits les plus chers", en: "The two most expensive products"}
+      prompt:
+        fr: "Affiche `Product` et `Price` des deux produits les plus chers, du plus cher au moins cher."
+        en: "Show `Product` and `Price` of the two most expensive products, from most to least expensive."
+      hint: {fr: "Tables : `Sales.Products`. En DuckDB : `LIMIT`.", en: "Tables: `Sales.Products`. In DuckDB: `LIMIT`."}
+      solution: "SELECT\n    Product,\n    Price\nFROM Sales.Products\nORDER BY Price DESC\nLIMIT 2"
+      ordered: true
+      names: false
+    - id: sb04-s10-x1
+      group: sb04-s10-lab
+      title: {fr: "Synthèse : ventes par produit", en: "Wrap-up: sales per product"}
+      prompt:
+        fr: "Calcule le total des ventes (`Sales`) de chaque produit (`ProductID`) dans `Sales.Orders`, en ne tenant compte que des commandes dont la quantité (`Quantity`) est supérieure à 0. Ne garde que les produits dont le total dépasse 50, et trie du total le plus élevé au plus bas. Nomme les colonnes `ProductID` et `total_sales`."
+        en: "Compute the total sales (`Sales`) of each product (`ProductID`) in `Sales.Orders`, counting only the orders whose quantity (`Quantity`) is greater than 0. Keep only the products whose total is above 50, and sort from the highest total to the lowest. Name the columns `ProductID` and `total_sales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    ProductID,\n    SUM(Sales) AS total_sales\nFROM Sales.Orders\nWHERE Quantity > 0\nGROUP BY ProductID\nHAVING SUM(Sales) > 50\nORDER BY SUM(Sales) DESC"
+      ordered: true
+      names: true
+    - id: sb04-s11-x1
+      group: sb04-s11-lab
+      title: {fr: "Ajouter une devise", en: "Adding a currency"}
+      prompt:
+        fr: "Affiche `order_id` et `sales` de toutes les commandes de la table `orders`, avec une troisième colonne `currency` qui contient le texte `EUR` sur chaque ligne."
+        en: "Show `order_id` and `sales` of all orders in the `orders` table, with a third column `currency` containing the text `EUR` on every row."
+      hint: {fr: "Tables : `orders`.", en: "Tables: `orders`."}
+      solution: "SELECT\n    order_id,\n    sales,\n    'EUR' AS currency\nFROM orders"
+      ordered: false
+      names: true

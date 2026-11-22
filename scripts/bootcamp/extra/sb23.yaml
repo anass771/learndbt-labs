@@ -1,0 +1,321 @@
+module: sb23
+quiz:
+  questions:
+    - id: sb23-q01
+      type: single
+      prompt:
+        fr: "Utilisée comme sous-requête, `SELECT CustomerID FROM Sales.Orders` renvoie dix valeurs dans une seule colonne. De quel type de résultat s'agit-il ?"
+        en: "Used as a subquery, `SELECT CustomerID FROM Sales.Orders` returns ten values in a single column. What type of result is it?"
+      options:
+        fr: ["Scalaire", "Ligne (*row*)", "Table", "Corrélée"]
+        en: ["Scalar", "Row", "Table", "Correlated"]
+      answer: [1]
+      explanation:
+        fr: "Une colonne et plusieurs lignes : c'est une sous-requête « ligne », c'est-à-dire une liste de valeurs, malgré son nom. Scalaire = une seule valeur ; table = plusieurs colonnes. « Corrélée » n'est pas un type de résultat mais une question de dépendance envers la requête principale."
+        en: "One column and several rows: it is a \"row\" subquery, that is, a list of values, despite its name. Scalar = a single value; table = several columns. \"Correlated\" is not a result type but a matter of dependency on the main query."
+    - id: sb23-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque emplacement de la sous-requête au type de résultat qu'il accepte."
+        en: "Match each subquery location with the type of result it accepts."
+      options:
+        fr: ["Dans le `SELECT`", "Dans le `WHERE` avec `IN`", "Dans le `FROM`", "Dans le `WHERE` avec `EXISTS`"]
+        en: ["In the `SELECT`", "In the `WHERE` with `IN`", "In the `FROM`", "In the `WHERE` with `EXISTS`"]
+      right:
+        fr: ["scalaire uniquement", "une colonne, plusieurs lignes", "une table (tous types)", "peu importe, on teste seulement s'il y a des lignes"]
+        en: ["scalar only", "one column, several rows", "a table (any type)", "it does not matter, it only tests whether there are rows"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Le `SELECT` attend une seule valeur par ligne ; `IN` compare à une liste ; le `FROM` utilise le résultat comme une table ; `EXISTS` ne regarde pas les valeurs, seulement l'existence d'au moins une ligne."
+        en: "The `SELECT` expects a single value per row; `IN` compares with a list; the `FROM` uses the result as a table; `EXISTS` does not look at the values, only at whether at least one row exists."
+    - id: sb23-q03
+      type: single
+      prompt:
+        fr: "Les prix des produits sont : Bottle 10, Tire 15 (Accessories), Socks 20, Caps 25, Gloves 30 (Clothing). Que renvoie cette requête ?\n\n```sql\nSELECT ProductID, Price\nFROM Sales.Products\nWHERE Price > (SELECT AVG(Price) FROM Sales.Products WHERE Category = 'Clothing')\n```"
+        en: "Product prices are: Bottle 10, Tire 15 (Accessories), Socks 20, Caps 25, Gloves 30 (Clothing). What does this query return?\n\n```sql\nSELECT ProductID, Price\nFROM Sales.Products\nWHERE Price > (SELECT AVG(Price) FROM Sales.Products WHERE Category = 'Clothing')\n```"
+      options:
+        fr: ["Les produits 104 et 105", "Le produit 105 seulement", "Les produits 103, 104 et 105", "Aucune ligne"]
+        en: ["Products 104 and 105", "Product 105 only", "Products 103, 104 and 105", "No row"]
+      answer: [1]
+      explanation:
+        fr: "La sous-requête ne calcule la moyenne que des vêtements : (20 + 25 + 30) / 3 = 25. Le filtre devient `Price > 25` : seul Gloves (30) passe, Caps (25) est exclu car `>` est strict. « 104 et 105 » serait la réponse avec la moyenne de tous les produits (20)."
+        en: "The subquery only averages the clothing items: (20 + 25 + 30) / 3 = 25. The filter becomes `Price > 25`: only Gloves (30) passes, Caps (25) is excluded because `>` is strict. \"104 and 105\" would be the answer with the average of all products (20)."
+    - id: sb23-q04
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête échoue-t-elle ?\n\n```sql\nSELECT ProductID,\n       (SELECT Sales FROM Sales.Orders) AS OrderSales\nFROM Sales.Products\n```"
+        en: "Why does this query fail?\n\n```sql\nSELECT ProductID,\n       (SELECT Sales FROM Sales.Orders) AS OrderSales\nFROM Sales.Products\n```"
+      options:
+        fr:
+          - "Parce que la sous-requête n'a pas d'alias de table"
+          - "Parce qu'une sous-requête dans le `SELECT` doit être scalaire, et celle-ci renvoie dix valeurs"
+          - "Parce qu'on ne peut pas lire deux tables différentes dans la même requête"
+          - "Parce qu'il manque un `GROUP BY ProductID`"
+        en:
+          - "Because the subquery has no table alias"
+          - "Because a subquery in the `SELECT` must be scalar, and this one returns ten values"
+          - "Because you cannot read two different tables in the same query"
+          - "Because a `GROUP BY ProductID` is missing"
+      answer: [1]
+      explanation:
+        fr: "Dans le `SELECT`, SQL attend une seule valeur par ligne ; la sous-requête renvoie les dix montants de `Orders`, d'où l'erreur. Une agrégation (`SUM`, `COUNT`, `MAX`…) la rendrait scalaire. L'alias est facultatif ici, et lire deux tables n'a rien d'interdit."
+        en: "In the `SELECT`, SQL expects a single value per row; the subquery returns the ten amounts of `Orders`, hence the error. An aggregation (`SUM`, `COUNT`, `MAX`…) would make it scalar. The alias is optional here, and reading two tables is not forbidden at all."
+    - id: sb23-q05
+      type: single
+      prompt:
+        fr: "Les salaires des hommes sont 55000, 65000 et 90000. La condition `Salary > ANY (SELECT Salary FROM Sales.Employees WHERE Gender = 'M')` revient à comparer le salaire à…"
+        en: "The men's salaries are 55000, 65000 and 90000. The condition `Salary > ANY (SELECT Salary FROM Sales.Employees WHERE Gender = 'M')` amounts to comparing the salary with…"
+      options:
+        fr: ["… 90000, le maximum de la liste", "… 55000, le minimum de la liste", "… 70000, la moyenne de la liste", "… chacune des trois valeurs, qui doivent toutes être dépassées"]
+        en: ["… 90000, the maximum of the list", "… 55000, the minimum of the list", "… 70000, the average of the list", "… each of the three values, which must all be exceeded"]
+      answer: [1]
+      explanation:
+        fr: "`ANY` exige qu'au moins une comparaison soit vraie : il suffit de dépasser la plus petite valeur, 55000. Dépasser toutes les valeurs (donc le maximum, 90000), c'est le sens de `ALL`."
+        en: "`ANY` requires at least one comparison to be true: it is enough to exceed the smallest value, 55000. Exceeding all the values (so the maximum, 90000) is the meaning of `ALL`."
+    - id: sb23-q06
+      type: single
+      prompt:
+        fr: "Les salaires des femmes sont 75000 (Mary) et 55000 (Carol) ; ceux des hommes 55000 (Frank), 65000 (Kevin) et 90000 (Michael). Que renvoie cette requête ?\n\n```sql\nSELECT FirstName\nFROM Sales.Employees\nWHERE Gender = 'M'\n  AND Salary < ALL (SELECT Salary FROM Sales.Employees WHERE Gender = 'F')\n```"
+        en: "The women's salaries are 75000 (Mary) and 55000 (Carol); the men's 55000 (Frank), 65000 (Kevin) and 90000 (Michael). What does this query return?\n\n```sql\nSELECT FirstName\nFROM Sales.Employees\nWHERE Gender = 'M'\n  AND Salary < ALL (SELECT Salary FROM Sales.Employees WHERE Gender = 'F')\n```"
+      options:
+        fr: ["Frank", "Frank et Kevin", "Aucune ligne", "Michael"]
+        en: ["Frank", "Frank and Kevin", "No row", "Michael"]
+      answer: [2]
+      explanation:
+        fr: "Avec `ALL`, le salaire doit être strictement inférieur à toutes les valeurs, donc à 55000. Frank gagne exactement 55000 : `55000 < 55000` est faux, il est exclu. Kevin (65000) dépasse Carol. Aucun homme ne remplit la condition. « Frank et Kevin » serait la réponse avec `< ANY`."
+        en: "With `ALL`, the salary must be strictly lower than all the values, so lower than 55000. Frank earns exactly 55000: `55000 < 55000` is false, he is excluded. Kevin (65000) exceeds Carol. No man meets the condition. \"Frank and Kevin\" would be the answer with `< ANY`."
+    - id: sb23-q07
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur les sous-requêtes corrélées sont exactes ?"
+        en: "Which statements about correlated subqueries are correct?"
+      options:
+        fr:
+          - "Elles utilisent des valeurs de la ligne en cours de la requête principale."
+          - "Elles sont réexécutées pour chaque ligne traitée par la requête principale."
+          - "On peut les surligner et les exécuter seules pour voir leur résultat intermédiaire."
+          - "Elles sont en général plus performantes que les sous-requêtes non corrélées."
+          - "`EXISTS` s'utilise avec une sous-requête corrélée."
+        en:
+          - "They use values from the current row of the main query."
+          - "They are rerun for each row processed by the main query."
+          - "You can highlight them and run them alone to see their intermediate result."
+          - "They generally perform better than non-correlated subqueries."
+          - "`EXISTS` is used with a correlated subquery."
+      answer: [0, 1, 4]
+      explanation:
+        fr: "Une sous-requête corrélée dépend de la ligne en cours (par ex. `o.CustomerID = c.CustomerID`) et tourne une fois par ligne, ce qui la rend moins performante que la non corrélée, exécutée une seule fois. Exécutée seule, elle échoue : la colonne de la requête principale est inconnue. `EXISTS` est toujours utilisé avec une sous-requête corrélée."
+        en: "A correlated subquery depends on the current row (e.g. `o.CustomerID = c.CustomerID`) and runs once per row, which makes it slower than a non-correlated one, run only once. Run alone, it fails: the main query's column is unknown. `EXISTS` is always used with a correlated subquery."
+    - id: sb23-q08
+      type: single
+      prompt:
+        fr: "Les clients américains ont les scores 900, 750 et `NULL` (Anna). Que renvoie cette requête ?\n\n```sql\nSELECT FirstName\nFROM Sales.Customers\nWHERE Score NOT IN (SELECT Score FROM Sales.Customers WHERE Country = 'USA')\n```"
+        en: "The American customers have the scores 900, 750 and `NULL` (Anna). What does this query return?\n\n```sql\nSELECT FirstName\nFROM Sales.Customers\nWHERE Score NOT IN (SELECT Score FROM Sales.Customers WHERE Country = 'USA')\n```"
+      options:
+        fr: ["Jossef et Mark", "Anna", "Aucune ligne", "Tous les clients"]
+        en: ["Jossef and Mark", "Anna", "No row", "All the customers"]
+      answer: [2]
+      explanation:
+        fr: "La liste contient un `NULL`. Pour qu'une valeur soit « différente de toutes les valeurs », il faudrait aussi qu'elle soit différente de `NULL`, ce qui n'est jamais vrai : la condition `NOT IN` ne peut pas être satisfaite et le résultat est vide. C'est le piège classique de `NOT IN` ; `NOT EXISTS` n'a pas ce défaut. Sans le `NULL`, on aurait obtenu Jossef et Mark."
+        en: "The list contains a `NULL`. For a value to be \"different from all the values\", it would also have to be different from `NULL`, which is never true: the `NOT IN` condition can never be met and the result is empty. This is the classic `NOT IN` trap; `NOT EXISTS` does not have this flaw. Without the `NULL`, you would have got Jossef and Mark."
+    - id: sb23-q09
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre l'exécution d'une requête avec une sous-requête (non corrélée) dans le `FROM`."
+        en: "Put in order the execution of a query with a (non-correlated) subquery in the `FROM`."
+      options:
+        fr:
+          - "La requête principale s'exécute sur ce résultat intermédiaire"
+          - "SQL repère la sous-requête et l'exécute en premier"
+          - "Le résultat final est renvoyé et le résultat intermédiaire est détruit"
+          - "Le résultat de la sous-requête est gardé en mémoire, invisible pour l'utilisateur"
+        en:
+          - "The main query runs on this intermediate result"
+          - "SQL spots the subquery and runs it first"
+          - "The final result is returned and the intermediate result is destroyed"
+          - "The subquery's result is kept in memory, invisible to the user"
+      answer: [1, 3, 0, 2]
+      explanation:
+        fr: "Une sous-requête non corrélée s'exécute d'abord ; son résultat intermédiaire est placé dans le cache, la requête principale le lit, puis le résultat final part vers le client et le cache est nettoyé. Le résultat intermédiaire est éphémère et local."
+        en: "A non-correlated subquery runs first; its intermediate result is placed in the cache, the main query reads it, then the final result goes to the client and the cache is cleaned. The intermediate result is ephemeral and local."
+    - id: sb23-q10
+      type: single
+      prompt:
+        fr: "Dans la requête suivante, on remplace `SELECT 1` par `SELECT o.Sales`. Que devient le résultat ?\n\n```sql\nSELECT *\nFROM Sales.Customers AS c\nWHERE EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.CustomerID = c.CustomerID)\n```"
+        en: "In the following query, you replace `SELECT 1` with `SELECT o.Sales`. What happens to the result?\n\n```sql\nSELECT *\nFROM Sales.Customers AS c\nWHERE EXISTS (SELECT 1 FROM Sales.Orders AS o WHERE o.CustomerID = c.CustomerID)\n```"
+      options:
+        fr:
+          - "Il est identique : les clients 1 à 4"
+          - "Une colonne `Sales` s'ajoute au résultat"
+          - "Une erreur, car la sous-requête renvoie plusieurs valeurs"
+          - "Les clients sont répétés une fois par commande"
+        en:
+          - "It is identical: customers 1 to 4"
+          - "A `Sales` column is added to the result"
+          - "An error, because the subquery returns several values"
+          - "Customers are repeated once per order"
+      answer: [0]
+      explanation:
+        fr: "`EXISTS` ne regarde pas ce que renvoie la sous-requête, seulement si elle renvoie au moins une ligne. Le choix de `1`, `*` ou d'une colonne ne change rien ; `SELECT 1` est simplement une convention qui évite d'aller chercher une vraie valeur. Rien n'est ajouté au `SELECT` de la requête principale, et `EXISTS` ne duplique jamais de lignes."
+        en: "`EXISTS` does not look at what the subquery returns, only at whether it returns at least one row. Choosing `1`, `*` or a column changes nothing; `SELECT 1` is just a convention that avoids fetching a real value. Nothing is added to the main query's `SELECT`, and `EXISTS` never duplicates rows."
+    - id: sb23-q11
+      type: single
+      prompt:
+        fr: "On oublie la condition de corrélation dans la version `EXISTS` des commandes des clients allemands. Que renvoie la requête ?\n\n```sql\nSELECT *\nFROM Sales.Orders AS o\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Customers AS c\n    WHERE Country = 'Germany'\n)\n```"
+        en: "You forget the correlation condition in the `EXISTS` version of the German customers' orders. What does the query return?\n\n```sql\nSELECT *\nFROM Sales.Orders AS o\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Customers AS c\n    WHERE Country = 'Germany'\n)\n```"
+      options:
+        fr:
+          - "Les 4 commandes des clients allemands"
+          - "Les 10 commandes"
+          - "Aucune commande"
+          - "Une erreur de syntaxe"
+        en:
+          - "The 4 orders of the German customers"
+          - "All 10 orders"
+          - "No order"
+          - "A syntax error"
+      answer: [1]
+      explanation:
+        fr: "Sans `o.CustomerID = c.CustomerID`, la sous-requête ne dépend plus de la commande en cours : elle trouve toujours des clients allemands, donc le test est vrai pour chaque ligne et toutes les commandes passent. C'est le lien de corrélation qui fait de `EXISTS` un test « ligne par ligne »."
+        en: "Without `o.CustomerID = c.CustomerID`, the subquery no longer depends on the current order: it always finds German customers, so the test is true for every row and all the orders pass. The correlation link is what makes `EXISTS` a \"row by row\" test."
+    - id: sb23-q12
+      type: fill
+      prompt:
+        fr: "La condition `CustomerID = ANY (SELECT CustomerID FROM …)` est équivalente à `CustomerID \\_\\_\\_ (SELECT CustomerID FROM …)`."
+        en: "The condition `CustomerID = ANY (SELECT CustomerID FROM …)` is equivalent to `CustomerID \\_\\_\\_ (SELECT CustomerID FROM …)`."
+      blanks: [["IN", "in"]]
+      explanation:
+        fr: "« Égal à au moins une valeur de la liste », c'est exactement la définition de `IN`. De même, `> ALL` revient à comparer au maximum et `> ANY` au minimum."
+        en: "\"Equal to at least one value of the list\" is exactly the definition of `IN`. Likewise, `> ALL` amounts to comparing with the maximum and `> ANY` with the minimum."
+labs:
+  groups:
+    - id: sb23-s05-lab
+      lesson: sb23-s05
+      title: {fr: "Sous-requête dans le FROM", en: "Subquery in the FROM"}
+      concept:
+        fr: "La sous-requête du `FROM` prépare un jeu de résultats temporaire, par exemple un agrégat, que la requête principale interroge comme une table : on peut ainsi agréger un agrégat ou filtrer une colonne calculée. Elle prend un alias."
+        en: "The subquery in the `FROM` prepares a temporary result set, for example an aggregate, which the main query queries like a table: you can thus aggregate an aggregate or filter a computed column. It takes an alias."
+    - id: sb23-s07-lab
+      lesson: sb23-s07
+      title: {fr: "Sous-requête scalaire dans le SELECT", en: "Scalar subquery in the SELECT"}
+      concept:
+        fr: "Dans le `SELECT`, une sous-requête scalaire (une seule valeur) pose un agrégat à côté des colonnes de détail, et peut entrer dans un calcul comme une constante."
+        en: "In the `SELECT`, a scalar subquery (a single value) places an aggregate next to the detail columns, and can be used in a calculation like a constant."
+    - id: sb23-s08-lab
+      lesson: sb23-s08
+      title: {fr: "Sous-requête dans une jointure", en: "Subquery in a join"}
+      concept:
+        fr: "On agrège d'abord une table dans une sous-requête, puis on joint ce résultat à une autre table. Un `LEFT JOIN` garde les lignes sans correspondance, dont on peut remplacer le `NULL` par `COALESCE`."
+        en: "You first aggregate a table in a subquery, then join this result to another table. A `LEFT JOIN` keeps the rows without a match, whose `NULL` you can replace with `COALESCE`."
+    - id: sb23-s09-lab
+      lesson: sb23-s09
+      title: {fr: "Filtrer avec un opérateur de comparaison", en: "Filtering with a comparison operator"}
+      concept:
+        fr: "Une sous-requête scalaire remplace une valeur fixe dans le `WHERE` : c'est le filtrage dynamique. Avec `=`, `>`, `<`… elle doit renvoyer une seule valeur."
+        en: "A scalar subquery replaces a fixed value in the `WHERE`: this is dynamic filtering. With `=`, `>`, `<`… it must return a single value."
+      syntax: "SELECT colonne1, colonne2, ...\nFROM table1\nWHERE colonne > ( SELECT AVG(colonne) FROM table1 )"
+    - id: sb23-s10-lab
+      lesson: sb23-s10
+      title: {fr: "Filtrer avec IN", en: "Filtering with IN"}
+      concept:
+        fr: "`IN` garde les lignes dont la valeur figure dans la liste renvoyée par la sous-requête (une colonne, plusieurs lignes). La liste est dynamique : elle suit les données."
+        en: "`IN` keeps the rows whose value appears in the list returned by the subquery (one column, several rows). The list is dynamic: it follows the data."
+    - id: sb23-s11-lab
+      lesson: sb23-s11
+      title: {fr: "ANY et ALL", en: "ANY and ALL"}
+      concept:
+        fr: "Après un opérateur de comparaison, `ANY` exige qu'au moins une comparaison avec la liste soit vraie, `ALL` qu'elles le soient toutes."
+        en: "After a comparison operator, `ANY` requires at least one comparison with the list to be true, `ALL` requires all of them to be true."
+    - id: sb23-s12-lab
+      lesson: sb23-s12
+      title: {fr: "Sous-requête corrélée", en: "Correlated subquery"}
+      concept:
+        fr: "Une sous-requête corrélée utilise une valeur de la ligne en cours de la requête principale (grâce aux alias) et s'exécute une fois par ligne : la valeur de comparaison change à chaque ligne."
+        en: "A correlated subquery uses a value from the current row of the main query (thanks to aliases) and runs once per row: the comparison value changes with each row."
+    - id: sb23-s13-lab
+      lesson: sb23-s13
+      title: {fr: "EXISTS : tester une correspondance", en: "EXISTS: testing for a match"}
+      concept:
+        fr: "`EXISTS` garde une ligne si la sous-requête corrélée renvoie au moins une ligne ; `NOT EXISTS` si elle n'en renvoie aucune. On y écrit `SELECT 1` et une condition qui relie les deux tables."
+        en: "`EXISTS` keeps a row if the correlated subquery returns at least one row; `NOT EXISTS` if it returns none. You write `SELECT 1` in it and a condition that links the two tables."
+  exercises:
+    - id: sb23-s05-x1
+      group: sb23-s05-lab
+      title: {fr: "La moyenne des totaux par client", en: "The average of the totals per customer"}
+      prompt:
+        fr: "Calcule le total des ventes moyen par client : d'abord le total des ventes de chaque client ayant commandé, puis la moyenne de ces totaux. Le résultat est une seule valeur."
+        en: "Compute the average total sales per customer: first each ordering customer's total sales, then the average of these totals. The result is a single value."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT AVG(TotalSales) AS AvgTotalSales\nFROM (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS t"
+      ordered: false
+      names: false
+    - id: sb23-s07-x1
+      group: sb23-s07-lab
+      title: {fr: "L'écart à la plus grosse commande", en: "The gap to the biggest order"}
+      prompt:
+        fr: "Affiche pour chaque commande `OrderID`, `Sales`, le montant de la plus grosse commande de toute la table, et l'écart entre les deux (plus grosse commande − `Sales`)."
+        en: "Show for each order `OrderID`, `Sales`, the amount of the biggest order of the whole table, and the gap between the two (biggest order − `Sales`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    Sales,\n    (SELECT MAX(Sales) FROM Sales.Orders)         AS MaxSales,\n    (SELECT MAX(Sales) FROM Sales.Orders) - Sales AS GapToMax\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb23-s08-x1
+      group: sb23-s08-lab
+      title: {fr: "Les quantités vendues par produit", en: "Quantities sold per product"}
+      prompt:
+        fr: "Affiche tous les produits (`ProductID`, `Product`) avec la quantité totale commandée de chacun, en affichant 0 pour un produit jamais commandé. Prépare les quantités dans une sous-requête jointe aux produits."
+        en: "Show all the products (`ProductID`, `Product`) with the total quantity ordered of each, showing 0 for a product never ordered. Prepare the quantities in a subquery joined to the products."
+      hint: {fr: "Tables : `Sales.Products`, `Sales.Orders`.", en: "Tables: `Sales.Products`, `Sales.Orders`."}
+      solution: "SELECT\n    p.ProductID,\n    p.Product,\n    COALESCE(o.TotalQuantity, 0) AS TotalQuantity\nFROM Sales.Products AS p\nLEFT JOIN (\n    SELECT ProductID, SUM(Quantity) AS TotalQuantity\n    FROM Sales.Orders\n    GROUP BY ProductID\n) AS o\n    ON p.ProductID = o.ProductID"
+      ordered: false
+      names: false
+    - id: sb23-s09-x1
+      group: sb23-s09-lab
+      title: {fr: "Les salaires au-dessus de la moyenne", en: "Salaries above the average"}
+      prompt:
+        fr: "Liste les employés (`EmployeeID`, `FirstName`, `Salary`) dont le salaire est strictement supérieur au salaire moyen de tous les employés."
+        en: "List the employees (`EmployeeID`, `FirstName`, `Salary`) whose salary is strictly higher than the average salary of all employees."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT EmployeeID, FirstName, Salary\nFROM Sales.Employees\nWHERE Salary > (SELECT AVG(Salary) FROM Sales.Employees)"
+      ordered: false
+      names: false
+    - id: sb23-s10-x1
+      group: sb23-s10-lab
+      title: {fr: "Les commandes de vêtements", en: "Clothing orders"}
+      prompt:
+        fr: "Affiche `OrderID`, `ProductID` et `Sales` des commandes qui portent sur un produit de la catégorie `Clothing`, sans écrire les identifiants de produits en dur."
+        en: "Show `OrderID`, `ProductID` and `Sales` of the orders for a product of the `Clothing` category, without hard-coding the product IDs."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Products`.", en: "Tables: `Sales.Orders`, `Sales.Products`."}
+      solution: "SELECT OrderID, ProductID, Sales\nFROM Sales.Orders\nWHERE ProductID IN (\n    SELECT ProductID\n    FROM Sales.Products\n    WHERE Category = 'Clothing'\n)"
+      ordered: false
+      names: false
+    - id: sb23-s11-x1
+      group: sb23-s11-lab
+      title: {fr: "Mieux que toutes les commandes du client 2", en: "Better than all of customer 2's orders"}
+      prompt:
+        fr: "Affiche `OrderID`, `CustomerID` et `Sales` des commandes dont le montant est strictement supérieur à celui de toutes les commandes du client 2."
+        en: "Show `OrderID`, `CustomerID` and `Sales` of the orders whose amount is strictly higher than that of every order of customer 2."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, CustomerID, Sales\nFROM Sales.Orders\nWHERE Sales > ALL (\n    SELECT Sales\n    FROM Sales.Orders\n    WHERE CustomerID = 2\n)"
+      ordered: false
+      names: false
+    - id: sb23-s12-x1
+      group: sb23-s12-lab
+      title: {fr: "Au-dessus de la moyenne de son client", en: "Above the customer's own average"}
+      prompt:
+        fr: "Affiche `OrderID`, `CustomerID` et `Sales` des commandes dont le montant est strictement supérieur au montant moyen des commandes du même client."
+        en: "Show `OrderID`, `CustomerID` and `Sales` of the orders whose amount is strictly higher than the average order amount of the same customer."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT o.OrderID, o.CustomerID, o.Sales\nFROM Sales.Orders AS o\nWHERE o.Sales > (\n    SELECT AVG(o2.Sales)\n    FROM Sales.Orders AS o2\n    WHERE o2.CustomerID = o.CustomerID\n)"
+      ordered: false
+      names: false
+    - id: sb23-s13-x1
+      group: sb23-s13-lab
+      title: {fr: "Les vendeurs qui ont vendu", en: "The salespeople who made sales"}
+      prompt:
+        fr: "Liste les employés (`EmployeeID`, `FirstName`) qui apparaissent comme vendeur (`SalesPersonID`) dans au moins une commande, avec `EXISTS`."
+        en: "List the employees (`EmployeeID`, `FirstName`) who appear as salesperson (`SalesPersonID`) in at least one order, using `EXISTS`."
+      hint: {fr: "Tables : `Sales.Employees`, `Sales.Orders`.", en: "Tables: `Sales.Employees`, `Sales.Orders`."}
+      solution: "SELECT e.EmployeeID, e.FirstName\nFROM Sales.Employees AS e\nWHERE EXISTS (\n    SELECT 1\n    FROM Sales.Orders AS o\n    WHERE o.SalesPersonID = e.EmployeeID\n)"
+      ordered: false
+      names: false

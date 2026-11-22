@@ -1,0 +1,273 @@
+module: sb32
+quiz:
+  questions:
+    - id: sb32-q01
+      type: single
+      prompt:
+        fr: "La table `Sales.Orders_Partitioned` est découpée en quatre partitions, une par année. Comment l'utilisateur la voit-il et l'interroge-t-il ?"
+        en: "The table `Sales.Orders_Partitioned` is split into four partitions, one per year. How does the user see and query it?"
+      options:
+        fr:
+          - "Comme quatre tables, `Orders_2023` à `Orders_2026`, à interroger séparément"
+          - "Comme une seule table logique, sous un seul nom, avec les mêmes requêtes qu'avant"
+          - "Comme une vue qui fait un `UNION ALL` de quatre tables"
+          - "Il doit préciser le numéro de partition dans chaque `SELECT`"
+        en:
+          - "As four tables, `Orders_2023` to `Orders_2026`, to be queried separately"
+          - "As a single logical table, under one name, with the same queries as before"
+          - "As a view that does a `UNION ALL` of four tables"
+          - "They must give the partition number in every `SELECT`"
+      answer: [1]
+      explanation:
+        fr: "Partitionner, c'est découper une grande table en morceaux dans le stockage, tout en gardant une seule table logique : un seul nom, les mêmes requêtes. Remplacer la table par plusieurs tables par année, c'est justement ce que le partitionnement évite. C'est le moteur, pas l'utilisateur, qui choisit les partitions à lire."
+        en: "Partitioning means splitting a large table into pieces in storage, while keeping a single logical table: one name, the same queries. Replacing the table with several tables per year is precisely what partitioning avoids. The engine, not the user, chooses which partitions to read."
+    - id: sb32-q02
+      type: multiple
+      prompt:
+        fr: "Quels sont les bénéfices du partitionnement d'une très grande table par année ? (plusieurs réponses)"
+        en: "What are the benefits of partitioning a very large table by year? (several answers)"
+      options:
+        fr:
+          - "Une requête sur 2025 ne lit que la partition 2025 (élimination de partitions)"
+          - "Les partitions peuvent être traitées en parallèle, en lecture comme en écriture"
+          - "Les requêtes n'ont plus besoin de `WHERE` pour filtrer les dates"
+          - "Chaque partition a son propre index, plus petit et plus facile à maintenir"
+        en:
+          - "A query on 2025 reads only the 2025 partition (partition elimination)"
+          - "Partitions can be processed in parallel, for reading as well as writing"
+          - "Queries no longer need a `WHERE` to filter dates"
+          - "Each partition has its own index, smaller and easier to maintain"
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Les trois bénéfices du cours : ne lire que les partitions utiles, traiter les partitions en parallèle, et des index plus petits (une insertion en 2025 ne touche que l'index de 2025). Le filtre reste indispensable : c'est justement le `WHERE` sur la clé de partition qui permet au moteur d'éliminer les partitions inutiles."
+        en: "The three benefits of the lesson: read only the useful partitions, process partitions in parallel, and smaller indexes (an insert in 2025 touches only the 2025 index). The filter is still needed: it is precisely the `WHERE` on the partition key that lets the engine eliminate useless partitions."
+    - id: sb32-q03
+      type: single
+      prompt:
+        fr: "Combien de partitions crée cette fonction, et combien de groupes de fichiers faut-il lister dans le schéma de partition ?\n\n```sql\nCREATE PARTITION FUNCTION PartitionByYear (DATE)\nAS RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31');\n```"
+        en: "How many partitions does this function create, and how many filegroups must be listed in the partition scheme?\n\n```sql\nCREATE PARTITION FUNCTION PartitionByYear (DATE)\nAS RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31');\n```"
+      options:
+        fr: ["3 partitions, 3 groupes de fichiers", "4 partitions, 3 groupes de fichiers", "4 partitions, 4 groupes de fichiers", "3 partitions, 4 groupes de fichiers"]
+        en: ["3 partitions, 3 filegroups", "4 partitions, 3 filegroups", "4 partitions, 4 filegroups", "3 partitions, 4 filegroups"]
+      answer: [2]
+      explanation:
+        fr: "*n* bornes donnent toujours *n* + 1 partitions : avant la première borne, entre chaque paire de bornes, et après la dernière. Chaque partition doit recevoir un groupe de fichiers : avec seulement trois groupes, `CREATE PARTITION SCHEME` échoue, car la fonction génère plus de partitions qu'il n'y a de groupes."
+        en: "*n* boundaries always give *n* + 1 partitions: before the first boundary, between each pair of boundaries, and after the last. Each partition must receive a filegroup: with only three filegroups, `CREATE PARTITION SCHEME` fails, because the function generates more partitions than there are filegroups."
+    - id: sb32-q04
+      type: single
+      prompt:
+        fr: "Avec la fonction `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, dans quelle partition va une commande du `2024-12-31` ?"
+        en: "With the function `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, which partition does an order of `2024-12-31` go to?"
+      options:
+        fr: ["Partition 1", "Partition 2", "Partition 3", "Partition 4"]
+        en: ["Partition 1", "Partition 2", "Partition 3", "Partition 4"]
+      answer: [1]
+      explanation:
+        fr: "La valeur est exactement égale à la deuxième borne. Avec `LEFT`, la borne appartient à la partition de gauche, la partition 2, celle de 2024 : l'année est complète, dernier jour compris. Partition 3 serait la réponse avec `RANGE RIGHT`, où la borne ouvre la partition de droite."
+        en: "The value is exactly equal to the second boundary. With `LEFT`, the boundary belongs to the left partition, partition 2, the one for 2024: the year is complete, last day included. Partition 3 would be the answer with `RANGE RIGHT`, where the boundary opens the right partition."
+    - id: sb32-q05
+      type: single
+      prompt:
+        fr: "On garde les mêmes bornes (`'2023-12-31'`, `'2024-12-31'`, `'2025-12-31'`) mais on écrit `RANGE RIGHT`. Dans quelle partition va une commande du `2023-12-31`, et pourquoi est-ce gênant ?"
+        en: "You keep the same boundaries (`'2023-12-31'`, `'2024-12-31'`, `'2025-12-31'`) but write `RANGE RIGHT`. Which partition does an order of `2023-12-31` go to, and why is that a problem?"
+      options:
+        fr:
+          - "Partition 1, avec le reste de 2023 : aucun problème"
+          - "Partition 2 : le dernier jour de 2023 se retrouve avec l'année 2024"
+          - "Partition 4 : les valeurs égales à une borne vont toujours dans la dernière partition"
+          - "Nulle part : SQL Server rejette l'insertion"
+        en:
+          - "Partition 1, with the rest of 2023: no problem"
+          - "Partition 2: the last day of 2023 ends up with the year 2024"
+          - "Partition 4: values equal to a boundary always go to the last partition"
+          - "Nowhere: SQL Server rejects the insert"
+      answer: [1]
+      explanation:
+        fr: "Avec `RIGHT`, la borne appartient à la partition de droite : le 31/12/2023 rejoint la partition 2, celle de 2024. C'est incohérent avec des bornes placées au dernier jour de l'année ; avec `RIGHT`, on choisirait plutôt le premier jour de chaque année comme borne. D'où le conseil : testez toujours les valeurs situées sur les bornes."
+        en: "With `RIGHT`, the boundary belongs to the right partition: 2023-12-31 joins partition 2, the one for 2024. That is inconsistent with boundaries placed on the last day of the year; with `RIGHT`, you would rather pick the first day of each year as boundary. Hence the advice: always test the values that sit on the boundaries."
+    - id: sb32-q06
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les étapes de création d'une table partitionnée dans SQL Server."
+        en: "Put in order the steps to create a partitioned table in SQL Server."
+      options:
+        fr:
+          - "`CREATE PARTITION SCHEME … AS PARTITION … TO (…)`"
+          - "`CREATE PARTITION FUNCTION … AS RANGE LEFT FOR VALUES (…)`"
+          - "`CREATE TABLE … ON SchemePartitionByYear (OrderDate)`"
+          - "`ALTER DATABASE … ADD FILEGROUP …`"
+          - "`ALTER DATABASE … ADD FILE (…) TO FILEGROUP …`"
+        en:
+          - "`CREATE PARTITION SCHEME … AS PARTITION … TO (…)`"
+          - "`CREATE PARTITION FUNCTION … AS RANGE LEFT FOR VALUES (…)`"
+          - "`CREATE TABLE … ON SchemePartitionByYear (OrderDate)`"
+          - "`ALTER DATABASE … ADD FILEGROUP …`"
+          - "`ALTER DATABASE … ADD FILE (…) TO FILEGROUP …`"
+      answer: [1, 3, 4, 0, 2]
+      explanation:
+        fr: "On va du plus logique au plus physique : 1. la fonction de partition (la règle de découpage), 2. les groupes de fichiers (les conteneurs), 3. les fichiers `.ndf` rangés dans ces groupes, 4. le schéma de partition, qui relie chaque partition de la fonction à un groupe ; enfin la table, rattachée au schéma. Le schéma ne peut pas venir avant les groupes de fichiers : il les cite dans sa liste `TO (…)`."
+        en: "You go from the most logical to the most physical: 1. the partition function (the splitting rule), 2. the filegroups (the containers), 3. the `.ndf` files stored in those groups, 4. the partition scheme, which links each partition of the function to a filegroup; finally the table, attached to the scheme. The scheme cannot come before the filegroups: it names them in its `TO (…)` list."
+    - id: sb32-q07
+      type: matching
+      prompt:
+        fr: "Associe chaque couche du partitionnement à son rôle."
+        en: "Match each layer of partitioning with its role."
+      options:
+        fr: ["Fonction de partition", "Groupe de fichiers", "Fichier de données `.ndf`", "Schéma de partition"]
+        en: ["Partition function", "Filegroup", "`.ndf` data file", "Partition scheme"]
+      right:
+        fr: ["Définit quelle ligne va dans quelle partition (les bornes)", "Conteneur logique, comme un dossier", "Stocke réellement les lignes sur le disque", "Associe chaque partition à un groupe de fichiers"]
+        en: ["Defines which row goes to which partition (the boundaries)", "Logical container, like a folder", "Actually stores the rows on disk", "Maps each partition to a filegroup"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "La fonction contient la logique (clé, bornes, `LEFT`/`RIGHT`) ; le groupe de fichiers est un conteneur logique ; le fichier `.ndf` est le fichier physique, rattaché à un groupe par `TO FILEGROUP` ; le schéma fait le lien entre les partitions de la fonction et les groupes. Le piège classique est de confondre groupe de fichiers (logique) et fichier (physique)."
+        en: "The function holds the logic (key, boundaries, `LEFT`/`RIGHT`); the filegroup is a logical container; the `.ndf` file is the physical file, attached to a group by `TO FILEGROUP`; the scheme links the partitions of the function to the groups. The classic trap is to confuse the filegroup (logical) with the file (physical)."
+    - id: sb32-q08
+      type: single
+      prompt:
+        fr: "Que se passe-t-il avec ce schéma de partition, pour la fonction `PartitionByYear` à quatre partitions ?\n\n```sql\nCREATE PARTITION SCHEME SchemePartitionByYear\nAS PARTITION PartitionByYear\nTO (FG_2024, FG_2025, FG_2026, FG_2023);\n```"
+        en: "What happens with this partition scheme, for the four-partition function `PartitionByYear`?\n\n```sql\nCREATE PARTITION SCHEME SchemePartitionByYear\nAS PARTITION PartitionByYear\nTO (FG_2024, FG_2025, FG_2026, FG_2023);\n```"
+      options:
+        fr:
+          - "SQL Server renvoie une erreur, car les noms ne correspondent pas aux années"
+          - "SQL Server remet les groupes dans l'ordre alphabétique"
+          - "Aucune erreur : les lignes de 2023 iront dans `FG_2024`, celles de 2024 dans `FG_2025`, etc."
+          - "Seules les lignes de 2023 seront mal rangées"
+        en:
+          - "SQL Server returns an error, because the names do not match the years"
+          - "SQL Server puts the groups back in alphabetical order"
+          - "No error: the 2023 rows will go to `FG_2024`, the 2024 rows to `FG_2025`, and so on"
+          - "Only the 2023 rows will be misplaced"
+      answer: [2]
+      explanation:
+        fr: "SQL Server ne lit pas les noms : il suit l'ordre de la liste `TO (…)`. Le premier groupe reçoit la partition 1 (2023), le deuxième la partition 2, et ainsi de suite. Tout est décalé sans le moindre message ; il faut relire la liste et vérifier le mappage dans les métadonnées."
+        en: "SQL Server does not read the names: it follows the order of the `TO (…)` list. The first group receives partition 1 (2023), the second partition 2, and so on. Everything is shifted without any message; you must reread the list and check the mapping in the metadata."
+    - id: sb32-q09
+      type: fill
+      prompt:
+        fr: "Complète pour rattacher la table au schéma de partition, sur la colonne de date :\n\n```sql\nCREATE TABLE Sales.Orders_Partitioned\n(\n    OrderID   INT,\n    OrderDate DATE,\n    Sales     INT\n) \\_\\_\\_ SchemePartitionByYear (\\_\\_\\_);\n```"
+        en: "Fill in to attach the table to the partition scheme, on the date column:\n\n```sql\nCREATE TABLE Sales.Orders_Partitioned\n(\n    OrderID   INT,\n    OrderDate DATE,\n    Sales     INT\n) \\_\\_\\_ SchemePartitionByYear (\\_\\_\\_);\n```"
+      blanks: [["ON", "on"], ["OrderDate", "orderdate", "ORDERDATE"]]
+      explanation:
+        fr: "Après `ON`, on donne seulement le nom du schéma de partition (il connaît la fonction et les groupes de fichiers), puis entre parenthèses la colonne de partitionnement. Elle doit correspondre à la fonction, qui travaille sur des dates : `OrderDate`, pas `OrderID` ni `Sales`."
+        en: "After `ON`, you give only the name of the partition scheme (it knows the function and the filegroups), then in parentheses the partitioning column. It must match the function, which works on dates: `OrderDate`, not `OrderID` or `Sales`."
+    - id: sb32-q10
+      type: single
+      prompt:
+        fr: "`Sales.Orders_Partitioned` contient quatre lignes, une par partition ; `Sales.Orders_NoPartition` est sa copie sans partitionnement. Dans le plan de cette requête sur chacune des deux tables, que montre *Number of Rows Read* ?\n\n```sql\nSELECT *\nFROM Sales.Orders_Partitioned\nWHERE OrderDate IN ('2026-01-01', '2025-12-31');\n```"
+        en: "`Sales.Orders_Partitioned` contains four rows, one per partition; `Sales.Orders_NoPartition` is its copy without partitioning. In the plan of this query on each of the two tables, what does *Number of Rows Read* show?\n\n```sql\nSELECT *\nFROM Sales.Orders_Partitioned\nWHERE OrderDate IN ('2026-01-01', '2025-12-31');\n```"
+      options:
+        fr:
+          - "4 lignes lues dans les deux cas, car il n'y a pas d'index"
+          - "Table partitionnée : 2 lignes lues dans 2 partitions ; copie : 4 lignes lues (toute la table)"
+          - "Table partitionnée : 1 ligne lue dans 1 partition ; copie : 2 lignes lues"
+          - "Table partitionnée : 4 lignes lues dans 4 partitions ; copie : 2 lignes lues"
+        en:
+          - "4 rows read in both cases, since there is no index"
+          - "Partitioned table: 2 rows read in 2 partitions; copy: 4 rows read (the whole table)"
+          - "Partitioned table: 1 row read in 1 partition; copy: 2 rows read"
+          - "Partitioned table: 4 rows read in 4 partitions; copy: 2 rows read"
+      answer: [1]
+      explanation:
+        fr: "Les deux dates tombent dans les partitions 3 (2025, la borne va à gauche) et 4 (2026) : le moteur ne lit que ces deux partitions, soit 2 lignes, ce que confirme *Actual Partition Count*. La copie non partitionnée, sans index, est lue en entier par un Table Scan : 4 lignes. Même sans index, le partitionnement réduit les lectures."
+        en: "The two dates fall in partitions 3 (2025, the boundary goes left) and 4 (2026): the engine reads only these two partitions, that is 2 rows, which *Actual Partition Count* confirms. The non-partitioned copy, with no index, is read entirely by a Table Scan: 4 rows. Even without an index, partitioning reduces reads."
+    - id: sb32-q11
+      type: single
+      prompt:
+        fr: "Après quelques `INSERT` de test, quelle vue système interroges-tu pour connaître le nombre de lignes de chaque partition de `Orders_Partitioned` ?"
+        en: "After a few test `INSERT`s, which system view do you query to know the number of rows in each partition of `Orders_Partitioned`?"
+      options:
+        fr: ["`sys.partition_functions`", "`sys.partitions`", "`sys.filegroups`", "`sys.master_files`"]
+        en: ["`sys.partition_functions`", "`sys.partitions`", "`sys.filegroups`", "`sys.master_files`"]
+      answer: [1]
+      explanation:
+        fr: "`sys.partitions` donne, pour chaque partition d'une table, son numéro (`partition_number`) et son nombre de lignes (`rows`) ; on la joint à `sys.destination_data_spaces` et `sys.filegroups` pour afficher le groupe de fichiers. `sys.partition_functions` décrit seulement la règle (type, `boundary_value_on_right`), sans aucune ligne de données, et `sys.master_files` liste les fichiers."
+        en: "`sys.partitions` gives, for each partition of a table, its number (`partition_number`) and its row count (`rows`); you join it to `sys.destination_data_spaces` and `sys.filegroups` to show the filegroup. `sys.partition_functions` only describes the rule (type, `boundary_value_on_right`), without any data row, and `sys.master_files` lists the files."
+labs:
+  groups:
+    - id: sb32-s02-lab
+      lesson: sb32-s02
+      title: {fr: "Observer la répartition dans le temps", en: "Looking at the spread over time"}
+      concept:
+        fr: "Avant de partitionner, on regarde comment les lignes se répartissent selon la future clé de partition, typiquement l'année de la date."
+        en: "Before partitioning, you look at how the rows spread over the future partition key, typically the year of the date."
+    - id: sb32-s04-lab
+      lesson: sb32-s04
+      title: {fr: "Bornes, LEFT et RIGHT", en: "Boundaries, LEFT and RIGHT"}
+      concept:
+        fr: "DuckDB n'a pas de fonction de partition : tu reproduis sa règle avec un `CASE`. Avec `RANGE LEFT`, une valeur égale à une borne va à gauche (`<=`) ; avec `RANGE RIGHT`, elle va à droite (`<`)."
+        en: "DuckDB has no partition function: you reproduce its rule with a `CASE`. With `RANGE LEFT`, a value equal to a boundary goes left (`<=`); with `RANGE RIGHT`, it goes right (`<`)."
+      syntax: "CASE\n    WHEN OrderDate <= '2023-12-31' THEN 1   -- RANGE LEFT\n    WHEN OrderDate <= '2024-12-31' THEN 2\n    WHEN OrderDate <= '2025-12-31' THEN 3\n    ELSE 4\nEND"
+    - id: sb32-s08-lab
+      lesson: sb32-s08
+      title: {fr: "Contrôler le contenu des partitions", en: "Checking what the partitions contain"}
+      concept:
+        fr: "Après les insertions, on compte les lignes par partition et par groupe de fichiers, comme le fait la requête de contrôle sur `sys.partitions`."
+        en: "After the inserts, you count the rows per partition and per filegroup, as the control query on `sys.partitions` does."
+    - id: sb32-s10-lab
+      lesson: sb32-s10
+      title: {fr: "La copie non partitionnée", en: "The non-partitioned copy"}
+      concept:
+        fr: "Un `SELECT … INTO` (dans DuckDB, `CREATE TABLE … AS SELECT`) copie la structure et les données, mais pas le partitionnement : la copie sert de point de comparaison."
+        en: "A `SELECT … INTO` (in DuckDB, `CREATE TABLE … AS SELECT`) copies the structure and the data, but not the partitioning: the copy serves as a point of comparison."
+  exercises:
+    - id: sb32-s02-x1
+      group: sb32-s02-lab
+      title: {fr: "Combien de commandes par année ?", en: "How many orders per year?"}
+      prompt:
+        fr: "Empile les commandes de `Sales.Orders` et de `Sales.OrdersArchive` (doublons compris), puis affiche pour chaque année de `OrderDate` : `OrderYear` et `NumberOfRows` (le nombre de lignes), triés par année."
+        en: "Stack the orders of `Sales.Orders` and `Sales.OrdersArchive` (duplicates included), then show for each year of `OrderDate`: `OrderYear` and `NumberOfRows` (the number of rows), sorted by year."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`. `UNION ALL`, `EXTRACT(YEAR FROM …)`."
+        en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`. `UNION ALL`, `EXTRACT(YEAR FROM …)`."
+      solution: "SELECT EXTRACT(YEAR FROM OrderDate) AS OrderYear,\n       COUNT(*) AS NumberOfRows\nFROM (\n    SELECT OrderDate FROM Sales.Orders\n    UNION ALL\n    SELECT OrderDate FROM Sales.OrdersArchive\n) AS AllOrders\nGROUP BY EXTRACT(YEAR FROM OrderDate)\nORDER BY OrderYear"
+      ordered: true
+      names: true
+    - id: sb32-s04-x1
+      group: sb32-s04-lab
+      title: {fr: "La partition de chaque ligne (RANGE LEFT)", en: "The partition of each row (RANGE LEFT)"}
+      prompt:
+        fr: "Crée la table `Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT)` et insère les quatre lignes du cours : `(1, '2023-05-15', 100)`, `(2, '2024-07-20', 50)`, `(3, '2025-12-31', 20)`, `(4, '2026-01-01', 100)`. Affiche `OrderID`, `OrderDate` et `PartitionNumber`, le numéro de partition que donnerait `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, triés par `OrderID`."
+        en: "Create the table `Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT)` and insert the four rows of the lesson: `(1, '2023-05-15', 100)`, `(2, '2024-07-20', 50)`, `(3, '2025-12-31', 20)`, `(4, '2026-01-01', 100)`. Show `OrderID`, `OrderDate` and `PartitionNumber`, the partition number that `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')` would give, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders_Partitioned` (à créer). Utilise `CASE WHEN`."
+        en: "Tables: `Sales.Orders_Partitioned` (to create). Use `CASE WHEN`."
+      solution: "CREATE TABLE Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT);\nINSERT INTO Sales.Orders_Partitioned VALUES (1, '2023-05-15', 100), (2, '2024-07-20', 50), (3, '2025-12-31', 20), (4, '2026-01-01', 100);\nSELECT OrderID,\n       OrderDate,\n       CASE\n           WHEN OrderDate <= DATE '2023-12-31' THEN 1\n           WHEN OrderDate <= DATE '2024-12-31' THEN 2\n           WHEN OrderDate <= DATE '2025-12-31' THEN 3\n           ELSE 4\n       END AS PartitionNumber\nFROM Sales.Orders_Partitioned\nORDER BY OrderID"
+      ordered: true
+      names: true
+    - id: sb32-s04-x2
+      group: sb32-s04-lab
+      title: {fr: "Les mêmes bornes en RANGE RIGHT", en: "The same boundaries with RANGE RIGHT"}
+      prompt:
+        fr: "Mêmes table et lignes que l'exercice précédent (crée-les à nouveau). Affiche `OrderID`, `OrderDate` et `PartitionNumber`, mais cette fois pour `RANGE RIGHT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, triés par `OrderID`. Observe la ligne du 2025-12-31."
+        en: "Same table and rows as the previous exercise (create them again). Show `OrderID`, `OrderDate` and `PartitionNumber`, but this time for `RANGE RIGHT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')`, sorted by `OrderID`. Look at the 2025-12-31 row."
+      hint:
+        fr: "Tables : `Sales.Orders_Partitioned` (à créer). Avec `RIGHT`, la borne ouvre la partition de droite."
+        en: "Tables: `Sales.Orders_Partitioned` (to create). With `RIGHT`, the boundary opens the right partition."
+      solution: "CREATE TABLE Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT);\nINSERT INTO Sales.Orders_Partitioned VALUES (1, '2023-05-15', 100), (2, '2024-07-20', 50), (3, '2025-12-31', 20), (4, '2026-01-01', 100);\nSELECT OrderID,\n       OrderDate,\n       CASE\n           WHEN OrderDate < DATE '2023-12-31' THEN 1\n           WHEN OrderDate < DATE '2024-12-31' THEN 2\n           WHEN OrderDate < DATE '2025-12-31' THEN 3\n           ELSE 4\n       END AS PartitionNumber\nFROM Sales.Orders_Partitioned\nORDER BY OrderID"
+      ordered: true
+      names: true
+    - id: sb32-s08-x1
+      group: sb32-s08-lab
+      title: {fr: "Lignes par partition et groupe de fichiers", en: "Rows per partition and filegroup"}
+      prompt:
+        fr: "Empile `Sales.Orders` et `Sales.OrdersArchive` (doublons compris). Avec la règle `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')` et les groupes `FG_2023` à `FG_2026`, affiche `PartitionNumber`, `PartitionFilegroup` et `NumberOfRows` pour les partitions qui contiennent des lignes, triés par `PartitionNumber`."
+        en: "Stack `Sales.Orders` and `Sales.OrdersArchive` (duplicates included). With the rule `RANGE LEFT FOR VALUES ('2023-12-31', '2024-12-31', '2025-12-31')` and the groups `FG_2023` to `FG_2026`, show `PartitionNumber`, `PartitionFilegroup` and `NumberOfRows` for the partitions that contain rows, sorted by `PartitionNumber`."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`. Calcule le numéro de partition dans une CTE, puis regroupe."
+        en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`. Compute the partition number in a CTE, then group."
+      solution: "WITH AllOrders AS (\n    SELECT OrderDate FROM Sales.Orders\n    UNION ALL\n    SELECT OrderDate FROM Sales.OrdersArchive\n), Mapped AS (\n    SELECT CASE\n               WHEN OrderDate <= DATE '2023-12-31' THEN 1\n               WHEN OrderDate <= DATE '2024-12-31' THEN 2\n               WHEN OrderDate <= DATE '2025-12-31' THEN 3\n               ELSE 4\n           END AS PartitionNumber\n    FROM AllOrders\n)\nSELECT PartitionNumber,\n       CONCAT('FG_', 2022 + PartitionNumber) AS PartitionFilegroup,\n       COUNT(*) AS NumberOfRows\nFROM Mapped\nGROUP BY PartitionNumber\nORDER BY PartitionNumber"
+      ordered: true
+      names: true
+    - id: sb32-s10-x1
+      group: sb32-s10-lab
+      title: {fr: "Interroger la copie sans partitionnement", en: "Querying the copy without partitioning"}
+      prompt:
+        fr: "Crée `Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT)` avec les quatre lignes du cours (`(1, '2023-05-15', 100)`, `(2, '2024-07-20', 50)`, `(3, '2025-12-31', 20)`, `(4, '2026-01-01', 100)`), puis sa copie `Sales.Orders_NoPartition`. Sur la copie, affiche toutes les colonnes des commandes du `2026-01-01` et du `2025-12-31`, triées par `OrderID`."
+        en: "Create `Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT)` with the four rows of the lesson (`(1, '2023-05-15', 100)`, `(2, '2024-07-20', 50)`, `(3, '2025-12-31', 20)`, `(4, '2026-01-01', 100)`), then its copy `Sales.Orders_NoPartition`. On the copy, show all the columns of the orders of `2026-01-01` and `2025-12-31`, sorted by `OrderID`."
+      hint:
+        fr: "Tables : `Sales.Orders_Partitioned`, `Sales.Orders_NoPartition` (à créer). Dans DuckDB : `CREATE TABLE … AS SELECT`."
+        en: "Tables: `Sales.Orders_Partitioned`, `Sales.Orders_NoPartition` (to create). In DuckDB: `CREATE TABLE … AS SELECT`."
+      solution: "CREATE TABLE Sales.Orders_Partitioned (OrderID INT, OrderDate DATE, Sales INT);\nINSERT INTO Sales.Orders_Partitioned VALUES (1, '2023-05-15', 100), (2, '2024-07-20', 50), (3, '2025-12-31', 20), (4, '2026-01-01', 100);\nCREATE TABLE Sales.Orders_NoPartition AS\nSELECT * FROM Sales.Orders_Partitioned;\nSELECT *\nFROM Sales.Orders_NoPartition\nWHERE OrderDate IN ('2026-01-01', '2025-12-31')\nORDER BY OrderID"
+      ordered: true
+      names: false

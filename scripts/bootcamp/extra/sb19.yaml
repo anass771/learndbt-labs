@@ -1,0 +1,330 @@
+module: sb19
+quiz:
+  questions:
+    - id: sb19-q01
+      type: single
+      prompt:
+        fr: "Dans `Sales.Customers` (5 clients ; le score d'Anna et le nom de famille de Mary sont NULL), que valent `COUNT(*) OVER ()`, `COUNT(Score) OVER ()` et `COUNT(LastName) OVER ()` ?"
+        en: "In `Sales.Customers` (5 customers; Anna's score and Mary's last name are NULL), what are `COUNT(*) OVER ()`, `COUNT(Score) OVER ()` and `COUNT(LastName) OVER ()`?"
+      options:
+        fr: ["5, 5 et 5", "5, 4 et 4", "4, 4 et 4", "5, 4 et 5"]
+        en: ["5, 5 and 5", "5, 4 and 4", "4, 4 and 4", "5, 4 and 5"]
+      answer: [1]
+      explanation:
+        fr: "`COUNT(*)` compte les lignes, quelles que soient leurs valeurs : 5. `COUNT(colonne)` ignore les NULL : 4 scores et 4 noms de famille. Comparer ces chiffres révèle le nombre de NULL sans parcourir les données."
+        en: "`COUNT(*)` counts rows, whatever their values: 5. `COUNT(column)` ignores NULLs: 4 scores and 4 last names. Comparing these numbers reveals how many NULLs there are without scanning the data."
+    - id: sb19-q02
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur les agrégats de fenêtrage sont vraies ?"
+        en: "Which statements about window aggregates are true?"
+      options:
+        fr: ["`COUNT(1)` compte autant de lignes que `COUNT(*)`.", "`COUNT(Score)` ignore les lignes où `Score` est NULL.", "`SUM(*)` additionne toutes les colonnes numériques de la ligne.", "`COUNT(Product)` compte les valeurs distinctes de `Product`.", "`SUM(Sales) OVER ()` est valide : toutes les clauses de `OVER` sont facultatives."]
+        en: ["`COUNT(1)` counts as many rows as `COUNT(*)`.", "`COUNT(Score)` ignores the rows where `Score` is NULL.", "`SUM(*)` adds up all the numeric columns of the row.", "`COUNT(Product)` counts the distinct values of `Product`.", "`SUM(Sales) OVER ()` is valid: every clause of `OVER` is optional."]
+      answer: [0, 1, 4]
+      explanation:
+        fr: "Le `1` est une constante jamais NULL, d'où le même résultat que `*` ; `COUNT(colonne)` ignore les NULL ; `OVER ()` vide est valide. `SUM(*)` n'existe pas (l'étoile est réservée à `COUNT`), et `COUNT` ne dédoublonne pas : trois « Caps » font trois lignes."
+        en: "The `1` is a constant that is never NULL, hence the same result as `*`; `COUNT(column)` ignores NULLs; an empty `OVER ()` is valid. `SUM(*)` does not exist (the star is reserved for `COUNT`), and `COUNT` does not deduplicate: three 'Caps' are three rows."
+    - id: sb19-q03
+      type: single
+      prompt:
+        fr: "Dans `Sales.OrdersArchive`, la commande 6 apparaît trois fois. Que vaut `COUNT(*) OVER (PARTITION BY OrderID)` sur ses lignes ?"
+        en: "In `Sales.OrdersArchive`, order 6 appears three times. What is `COUNT(*) OVER (PARTITION BY OrderID)` on its rows?"
+      options:
+        fr: ["1, 2 et 3", "3 sur chacune des trois lignes", "1 sur chacune, car `OrderID` est la clé primaire", "10, le nombre total de lignes"]
+        en: ["1, 2 and 3", "3 on each of the three rows", "1 on each, because `OrderID` is the primary key", "10, the total number of rows"]
+      answer: [1]
+      explanation:
+        fr: "La partition `OrderID = 6` contient trois lignes ; le compte est recopié sur chacune : 3. Toute valeur supérieure à 1 signale un doublon. 1, 2, 3 serait le résultat d'un `ROW_NUMBER` ; et aucune contrainte n'empêche ici les doublons."
+        en: "The `OrderID = 6` partition holds three rows; the count is copied onto each: 3. Any value above 1 flags a duplicate. 1, 2, 3 would be a `ROW_NUMBER` result; and no constraint prevents duplicates here."
+    - id: sb19-q04
+      type: single
+      prompt:
+        fr: "Dans SQL Server, `Sales / SUM(Sales) OVER () * 100` renvoie 0 sur toutes les lignes. Pourquoi ?"
+        en: "In SQL Server, `Sales / SUM(Sales) OVER () * 100` returns 0 on every row. Why?"
+      options:
+        fr: ["Parce que `SUM` ignore les NULL", "Parce que `Sales` est un entier : la division de deux entiers est entière (10 / 380 donne 0)", "Parce que `OVER ()` vide renvoie 0", "Parce qu'il faut multiplier par 100 avant de diviser"]
+        en: ["Because `SUM` ignores NULLs", "Because `Sales` is an integer: dividing two integers is an integer division (10 / 380 gives 0)", "Because an empty `OVER ()` returns 0", "Because you must multiply by 100 before dividing"]
+      answer: [1]
+      explanation:
+        fr: "La division entière tronque le résultat : toutes les parts, inférieures à 1, deviennent 0. On convertit un opérande avec `CAST(Sales AS FLOAT)`, puis on arrondit avec `ROUND(…, 2)`. `OVER ()` renvoie bien 380, et changer l'ordre des opérations n'est pas la correction enseignée."
+        en: "Integer division truncates the result: every share, below 1, becomes 0. You convert one operand with `CAST(Sales AS FLOAT)`, then round with `ROUND(…, 2)`. `OVER ()` does return 380, and reordering the operations is not the fix taught."
+    - id: sb19-q05
+      type: single
+      prompt:
+        fr: "Le produit 104 a deux ventes, 25 et 50, dans une colonne `INT`. Que renvoie `AVG(Sales) OVER (PARTITION BY ProductID)` pour ce produit dans SQL Server ?"
+        en: "Product 104 has two sales, 25 and 50, in an `INT` column. What does `AVG(Sales) OVER (PARTITION BY ProductID)` return for this product in SQL Server?"
+      options:
+        fr: ["37,5", "37", "38", "75"]
+        en: ["37.5", "37", "38", "75"]
+      answer: [1]
+      explanation:
+        fr: "Dans SQL Server, la moyenne d'une colonne `INT` est un `INT` : 75 / 2 = 37,5 est tronqué en 37 (pas arrondi à 38). Pour 37,5, écris `AVG(CAST(Sales AS FLOAT))`. 75 est la somme."
+        en: "In SQL Server, the average of an `INT` column is an `INT`: 75 / 2 = 37.5 is truncated to 37 (not rounded to 38). For 37.5, write `AVG(CAST(Sales AS FLOAT))`. 75 is the sum."
+    - id: sb19-q06
+      type: single
+      prompt:
+        fr: "Pour le produit Gloves, les ventes sont 30, 70 et NULL, et pour le métier un NULL signifie « aucune vente ». Quelle expression donne la bonne moyenne, et combien vaut-elle ?"
+        en: "For the Gloves product, the sales are 30, 70 and NULL, and for the business a NULL means 'no sale'. Which expression gives the right average, and what is it?"
+      options:
+        fr: ["`AVG(Sales) OVER (PARTITION BY Product)` : 50", "`AVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)` : environ 33", "`COALESCE(AVG(Sales), 0) OVER (PARTITION BY Product)` : 50", "`AVG(Sales) OVER (PARTITION BY Product)` : environ 33"]
+        en: ["`AVG(Sales) OVER (PARTITION BY Product)`: 50", "`AVG(COALESCE(Sales, 0)) OVER (PARTITION BY Product)`: about 33", "`COALESCE(AVG(Sales), 0) OVER (PARTITION BY Product)`: 50", "`AVG(Sales) OVER (PARTITION BY Product)`: about 33"]
+      answer: [1]
+      explanation:
+        fr: "Il faut traiter le NULL **avant** d'agréger : `COALESCE(Sales, 0)` le transforme en 0, puis la moyenne porte sur 3 lignes : 100 / 3 ≈ 33. `AVG(Sales)` écarte le NULL du numérateur et du dénominateur et donne 50, juste mathématiquement mais faux pour le métier."
+        en: "You must handle the NULL **before** aggregating: `COALESCE(Sales, 0)` turns it into 0, then the average covers 3 rows: 100 / 3 ≈ 33. `AVG(Sales)` drops the NULL from both numerator and denominator and gives 50, mathematically right but wrong for the business."
+    - id: sb19-q07
+      type: single
+      prompt:
+        fr: "Sur ces mêmes ventes Gloves (30, 70, NULL), que renvoie `MIN(Sales) OVER (PARTITION BY Product)` ?"
+        en: "On the same Gloves sales (30, 70, NULL), what does `MIN(Sales) OVER (PARTITION BY Product)` return?"
+      options:
+        fr: ["NULL", "0", "30", "70"]
+        en: ["NULL", "0", "30", "70"]
+      answer: [2]
+      explanation:
+        fr: "`MIN` ignore les NULL : le NULL n'est pas considéré comme la plus petite valeur, le minimum est 30. On obtiendrait 0 seulement avec `MIN(COALESCE(Sales, 0))`."
+        en: "`MIN` ignores NULLs: the NULL is not treated as the smallest value, so the minimum is 30. You would only get 0 with `MIN(COALESCE(Sales, 0))`."
+    - id: sb19-q08
+      type: fill
+      prompt:
+        fr: "Complète le total cumulé écrit avec un cadre explicite :\n\n`SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN \\_\\_\\_ PRECEDING AND CURRENT ROW)`"
+        en: "Complete the running total written with an explicit frame:\n\n`SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN \\_\\_\\_ PRECEDING AND CURRENT ROW)`"
+      blanks: [["UNBOUNDED", "unbounded"]]
+      explanation:
+        fr: "Un total cumulé agrège tout depuis la première ligne jusqu'à la ligne courante : la borne basse `UNBOUNDED PRECEDING` reste ancrée sur la première ligne et le cadre ne fait que grandir. Avec un nombre (`2 PRECEDING`), on obtiendrait un total glissant."
+        en: "A running total aggregates everything from the first row to the current row: the lower bound `UNBOUNDED PRECEDING` stays anchored on the first row and the frame only grows. With a number (`2 PRECEDING`), you would get a rolling total."
+    - id: sb19-q09
+      type: single
+      prompt:
+        fr: "Sur la série janvier 20, février 10, mars 30, avril 5, juin 70, juillet 40, que vaut le total glissant `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` pour avril ?"
+        en: "On the series January 20, February 10, March 30, April 5, June 70, July 40, what is the rolling total `SUM(Sales) OVER (ORDER BY Month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)` for April?"
+      options:
+        fr: ["65", "45", "35", "60"]
+        en: ["65", "45", "35", "60"]
+      answer: [1]
+      explanation:
+        fr: "Le cadre contient au plus trois lignes : février, mars et avril (janvier sort), soit 10 + 30 + 5 = 45. 65 est le total cumulé d'avril (de janvier à avril), qui n'abandonne jamais les anciennes valeurs."
+        en: "The frame holds at most three rows: February, March and April (January drops out), so 10 + 30 + 5 = 45. 65 is April's running total (January to April), which never drops old values."
+    - id: sb19-q10
+      type: matching
+      prompt:
+        fr: "Associe chaque définition de fenêtre au cas d'usage qu'elle produit."
+        en: "Match each window definition with the use case it produces."
+      options:
+        fr: ["`SUM(Sales) OVER ()`", "`SUM(Sales) OVER (PARTITION BY Product)`", "`SUM(Sales) OVER (ORDER BY Month)`", "`SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)`"]
+        en: ["`SUM(Sales) OVER ()`", "`SUM(Sales) OVER (PARTITION BY Product)`", "`SUM(Sales) OVER (ORDER BY Month)`", "`SUM(Sales) OVER (ORDER BY Month ROWS 2 PRECEDING)`"]
+      right:
+        fr: ["total global", "total par groupe", "total cumulé", "total glissant"]
+        en: ["overall total", "total per group", "running total", "rolling total"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Le même agrégat répond à quatre questions selon la fenêtre : vide = toute la table ; `PARTITION BY` = une valeur par catégorie ; `ORDER BY` seul = cumul (cadre par défaut du début à la ligne courante) ; cadre fixe = fenêtre glissante."
+        en: "The same aggregate answers four questions depending on the window: empty = the whole table; `PARTITION BY` = one value per category; `ORDER BY` alone = running total (default frame from the start to the current row); fixed frame = rolling window."
+    - id: sb19-q11
+      type: single
+      prompt:
+        fr: "Pourquoi ne peut-on pas écrire `WHERE Sales > AVG(Sales) OVER ()` pour garder les commandes au-dessus de la moyenne ?"
+        en: "Why can't you write `WHERE Sales > AVG(Sales) OVER ()` to keep the orders above the average?"
+      options:
+        fr: ["Parce que `AVG` ne fonctionne pas avec `OVER ()` vide", "Parce que le `WHERE` est évalué avant les fonctions de fenêtrage ; il faut calculer la moyenne dans une sous-requête puis filtrer à l'extérieur", "Parce qu'il faut écrire `HAVING Sales > AVG(Sales)`", "Parce qu'on ne peut pas comparer un entier à une moyenne décimale"]
+        en: ["Because `AVG` does not work with an empty `OVER ()`", "Because `WHERE` is evaluated before window functions; you must compute the average in a subquery, then filter outside", "Because you must write `HAVING Sales > AVG(Sales)`", "Because you cannot compare an integer with a decimal average"]
+      answer: [1]
+      explanation:
+        fr: "Au moment du `WHERE`, la fenêtre n'a pas encore été calculée. La sous-requête calcule `AVG(Sales) OVER () AS Avg_Sales`, et la requête externe filtre `WHERE Sales > Avg_Sales` (commandes 4, 6, 8 et 10). `HAVING` sert à filtrer des groupes, il n'y en a pas ici."
+        en: "At `WHERE` time, the window has not been computed yet. The subquery computes `AVG(Sales) OVER () AS Avg_Sales`, and the outer query filters `WHERE Sales > Avg_Sales` (orders 4, 6, 8 and 10). `HAVING` filters groups, and there are none here."
+    - id: sb19-q12
+      type: single
+      prompt:
+        fr: "Avec `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate)`, que vaut la moyenne mobile sur la **dernière** commande d'un produit ?"
+        en: "With `AVG(Sales) OVER (PARTITION BY ProductID ORDER BY OrderDate)`, what is the moving average on the **last** order of a product?"
+      options:
+        fr: ["La vente de cette commande seule", "La moyenne de cette commande et de la précédente", "La moyenne de toutes les commandes du produit, comme `AVG(Sales) OVER (PARTITION BY ProductID)`", "La moyenne de toutes les commandes de la table"]
+        en: ["The sale of that order alone", "The average of that order and the previous one", "The average of all the product's orders, like `AVG(Sales) OVER (PARTITION BY ProductID)`", "The average of all orders in the table"]
+      answer: [2]
+      explanation:
+        fr: "Le cadre par défaut va du début de la partition à la ligne courante : sur la dernière ligne, il contient toutes les commandes du produit, d'où la même valeur que la moyenne par produit (35 pour le 101). Il ne déborde jamais sur les autres produits."
+        en: "The default frame goes from the start of the partition to the current row: on the last row it holds all the product's orders, hence the same value as the per-product average (35 for 101). It never spills over to other products."
+labs:
+  groups:
+    - id: sb19-s02-lab
+      lesson: sb19-s02
+      title: {fr: "COUNT pour contrôler les données", en: "COUNT to check the data"}
+      concept:
+        fr: "Comparer `COUNT(*)` et `COUNT(colonne)` dans une même fenêtre révèle le nombre de NULL de la colonne, groupe par groupe."
+        en: "Comparing `COUNT(*)` and `COUNT(column)` in the same window reveals how many NULLs the column has, group by group."
+    - id: sb19-s03-lab
+      lesson: sb19-s03
+      title: {fr: "Part d'un groupe dans le total", en: "Share of a group in the total"}
+      concept:
+        fr: "L'analyse part-to-whole divise une valeur (ici le total d'un groupe) par le total général, après conversion en nombre décimal."
+        en: "Part-to-whole analysis divides a value (here a group's total) by the overall total, after converting to a decimal number."
+    - id: sb19-s04-lab
+      lesson: sb19-s04
+      title: {fr: "Comparer à la moyenne du groupe", en: "Comparing with the group average"}
+      concept:
+        fr: "On calcule la moyenne de chaque fenêtre dans une sous-requête, puis on filtre les lignes à l'extérieur."
+        en: "You compute each window's average in a subquery, then filter the rows outside."
+    - id: sb19-s05-lab
+      lesson: sb19-s05
+      title: {fr: "L'écart au maximum du groupe", en: "The gap to the group maximum"}
+      concept:
+        fr: "Avec `MAX` ou `MIN` partitionnés, chaque ligne peut être située par rapport aux extrêmes de son groupe par une simple soustraction."
+        en: "With partitioned `MAX` or `MIN`, each row can be placed against the extremes of its group by a simple subtraction."
+    - id: sb19-s06-lab
+      lesson: sb19-s06
+      title: {fr: "Totaux cumulés et glissants", en: "Running and rolling totals"}
+      concept:
+        fr: "Agrégat + `ORDER BY` = cumul ; agrégat + `ORDER BY` + cadre fixe `ROWS BETWEEN n PRECEDING AND CURRENT ROW` = total glissant."
+        en: "Aggregate + `ORDER BY` = running total; aggregate + `ORDER BY` + fixed frame `ROWS BETWEEN n PRECEDING AND CURRENT ROW` = rolling total."
+      syntax: "SUM(col) OVER (ORDER BY date_col ROWS UNBOUNDED PRECEDING)\nSUM(col) OVER (ORDER BY date_col ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)"
+    - id: sb19-s07-lab
+      lesson: sb19-s07
+      title: {fr: "Moyenne glissante sur trois commandes", en: "Rolling average over three orders"}
+      concept:
+        fr: "La moyenne glissante remplace le cadre par défaut par un cadre de taille fixe, à l'intérieur de chaque partition."
+        en: "The rolling average replaces the default frame with a fixed-size frame, inside each partition."
+  exercises:
+    - id: sb19-s02-x1
+      group: sb19-s02-lab
+      title: {fr: "Adresses de livraison manquantes par statut", en: "Missing shipping addresses per status"}
+      prompt:
+        fr: "Affiche `OrderID`, `OrderStatus`, `ShipAddress`, puis, sur chaque ligne, le nombre de commandes du statut (`OrdersByStatus`) et le nombre d'adresses de livraison renseignées dans ce statut (`AddressesByStatus`)."
+        en: "Show `OrderID`, `OrderStatus`, `ShipAddress`, then, on each row, the number of orders of the status (`OrdersByStatus`) and the number of filled-in shipping addresses in that status (`AddressesByStatus`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderStatus,
+            ShipAddress,
+            COUNT(*)           OVER (PARTITION BY OrderStatus) AS OrdersByStatus,
+            COUNT(ShipAddress) OVER (PARTITION BY OrderStatus) AS AddressesByStatus
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb19-s03-x1
+      group: sb19-s03-lab
+      title: {fr: "La part de chaque produit", en: "Each product's share"}
+      prompt:
+        fr: "Affiche `OrderID`, `ProductID`, `Sales`, le total des ventes du produit (`SalesByProduct`) et la part de ce produit dans le total général, en pourcentage arrondi à 2 décimales (`ProductShare`)."
+        en: "Show `OrderID`, `ProductID`, `Sales`, the product's total sales (`SalesByProduct`) and that product's share of the overall total, as a percentage rounded to 2 decimals (`ProductShare`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            ProductID,
+            Sales,
+            SUM(Sales) OVER (PARTITION BY ProductID) AS SalesByProduct,
+            ROUND(CAST(SUM(Sales) OVER (PARTITION BY ProductID) AS FLOAT) / SUM(Sales) OVER () * 100, 2) AS ProductShare
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb19-s04-x1
+      group: sb19-s04-lab
+      title: {fr: "Sous la moyenne de leur produit", en: "Below their product's average"}
+      prompt:
+        fr: "Affiche `OrderID`, `ProductID`, `Sales` et la moyenne des ventes du produit (`AvgByProduct`), uniquement pour les commandes dont la vente est **inférieure** à la moyenne de leur produit."
+        en: "Show `OrderID`, `ProductID`, `Sales` and the product's average sales (`AvgByProduct`), only for the orders whose sale is **below** their product's average."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT *
+        FROM (
+            SELECT
+                OrderID,
+                ProductID,
+                Sales,
+                AVG(Sales) OVER (PARTITION BY ProductID) AS AvgByProduct
+            FROM Sales.Orders
+        ) t
+        WHERE Sales < AvgByProduct
+      ordered: false
+      names: false
+    - id: sb19-s05-x1
+      group: sb19-s05-lab
+      title: {fr: "L'écart au meilleur salaire du département", en: "The gap to the department's top salary"}
+      prompt:
+        fr: "Affiche `EmployeeID`, `FirstName`, `Department`, `Salary`, le salaire le plus élevé du département (`MaxDeptSalary`) et l'écart entre ce maximum et le salaire de l'employé (`GapToMax`)."
+        en: "Show `EmployeeID`, `FirstName`, `Department`, `Salary`, the highest salary of the department (`MaxDeptSalary`) and the gap between that maximum and the employee's salary (`GapToMax`)."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: |-
+        SELECT
+            EmployeeID,
+            FirstName,
+            Department,
+            Salary,
+            MAX(Salary) OVER (PARTITION BY Department)          AS MaxDeptSalary,
+            MAX(Salary) OVER (PARTITION BY Department) - Salary AS GapToMax
+        FROM Sales.Employees
+      ordered: false
+      names: false
+    - id: sb19-s06-x1
+      group: sb19-s06-lab
+      title: {fr: "Le chiffre d'affaires à date", en: "Revenue to date"}
+      prompt:
+        fr: "Sans partition, en triant les commandes par date, affiche `OrderID`, `OrderDate`, `Sales`, le total cumulé des ventes (`RunningTotal`) et le nombre cumulé de commandes (`RunningCount`)."
+        en: "Without a partition, sorting the orders by date, show `OrderID`, `OrderDate`, `Sales`, the running total of sales (`RunningTotal`) and the running count of orders (`RunningCount`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderDate,
+            Sales,
+            SUM(Sales) OVER (ORDER BY OrderDate ROWS UNBOUNDED PRECEDING) AS RunningTotal,
+            COUNT(*)   OVER (ORDER BY OrderDate ROWS UNBOUNDED PRECEDING) AS RunningCount
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb19-s06-x2
+      group: sb19-s06-lab
+      title: {fr: "Total glissant sur trois commandes", en: "Rolling total over three orders"}
+      prompt:
+        fr: "Sans partition, en triant par date, affiche `OrderID`, `OrderDate`, `Sales` et le total des ventes de la commande courante et des deux précédentes (`RollingTotal`)."
+        en: "Without a partition, sorting by date, show `OrderID`, `OrderDate`, `Sales` and the total sales of the current order and the two previous ones (`RollingTotal`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderDate,
+            Sales,
+            SUM(Sales) OVER (ORDER BY OrderDate ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS RollingTotal
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb19-s06-x3
+      group: sb19-s06-lab
+      title: {fr: "Le record de chaque client à date", en: "Each customer's record to date"}
+      prompt:
+        fr: "Pour chaque client, en triant ses commandes par date, affiche `OrderID`, `CustomerID`, `OrderDate`, `Sales` et la plus forte vente du client depuis sa première commande jusqu'à la commande courante (`MaxToDate`)."
+        en: "For each customer, sorting their orders by date, show `OrderID`, `CustomerID`, `OrderDate`, `Sales` and the customer's highest sale from their first order up to the current one (`MaxToDate`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            CustomerID,
+            OrderDate,
+            Sales,
+            MAX(Sales) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS MaxToDate
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb19-s07-x1
+      group: sb19-s07-lab
+      title: {fr: "Moyenne glissante par produit", en: "Rolling average per product"}
+      prompt:
+        fr: "Pour chaque produit, en triant par date, affiche `OrderID`, `ProductID`, `OrderDate`, `Sales` et la moyenne des ventes de la commande courante et des deux précédentes, arrondie à 2 décimales (`RollingAvg`)."
+        en: "For each product, sorting by date, show `OrderID`, `ProductID`, `OrderDate`, `Sales` and the average sales of the current order and the two previous ones, rounded to 2 decimals (`RollingAvg`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            ProductID,
+            OrderDate,
+            Sales,
+            ROUND(AVG(CAST(Sales AS FLOAT)) OVER (
+                PARTITION BY ProductID
+                ORDER BY OrderDate
+                ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+            ), 2) AS RollingAvg
+        FROM Sales.Orders
+      ordered: false
+      names: false

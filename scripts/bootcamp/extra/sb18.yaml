@@ -1,0 +1,311 @@
+module: sb18
+quiz:
+  questions:
+    - id: sb18-q01
+      type: single
+      prompt:
+        fr: "`Sales.Orders` contient 10 commandes réparties sur 4 produits. Combien de lignes renvoient ces deux requêtes ?\n\n```sql\n-- A\nSELECT ProductID, SUM(Sales) FROM Sales.Orders GROUP BY ProductID\n-- B\nSELECT ProductID, SUM(Sales) OVER (PARTITION BY ProductID) FROM Sales.Orders\n```"
+        en: "`Sales.Orders` holds 10 orders spread over 4 products. How many rows do these two queries return?\n\n```sql\n-- A\nSELECT ProductID, SUM(Sales) FROM Sales.Orders GROUP BY ProductID\n-- B\nSELECT ProductID, SUM(Sales) OVER (PARTITION BY ProductID) FROM Sales.Orders\n```"
+      options:
+        fr: ["A : 4, B : 4", "A : 4, B : 10", "A : 10, B : 4", "A : 10, B : 10"]
+        en: ["A: 4, B: 4", "A: 4, B: 10", "A: 10, B: 4", "A: 10, B: 10"]
+      answer: [1]
+      explanation:
+        fr: "Le `GROUP BY` fusionne les lignes : une par produit (4). La fonction de fenêtrage garde la granularité d'origine : 10 commandes, chacune avec le total de son produit. `PARTITION BY` découpe, mais ne fusionne pas."
+        en: "`GROUP BY` merges rows: one per product (4). The window function keeps the original granularity: 10 orders, each with the total of its product. `PARTITION BY` splits, but does not merge."
+    - id: sb18-q02
+      type: single
+      prompt:
+        fr: "Que renvoie `SELECT SUM(Sales) OVER () FROM Sales.Orders` (total des ventes : 380) ?"
+        en: "What does `SELECT SUM(Sales) OVER () FROM Sales.Orders` return (total sales: 380)?"
+      options:
+        fr: ["Une seule ligne : 380", "10 lignes affichant toutes 380", "10 lignes affichant chacune la vente de la commande", "Une erreur, car `OVER` ne peut pas être vide"]
+        en: ["A single row: 380", "10 rows all showing 380", "10 rows each showing the sale of the order", "An error, because `OVER` cannot be empty"]
+      answer: [1]
+      explanation:
+        fr: "`OVER ()` vide est valide : toute la table forme une seule fenêtre. Le total est calculé une fois et recopié sur chacune des 10 lignes, qui ne sont pas fusionnées. Une seule ligne serait le résultat d'un `SUM(Sales)` sans `OVER`."
+        en: "An empty `OVER ()` is valid: the whole table is one window. The total is computed once and copied onto each of the 10 rows, which are not merged. A single row would be the result of `SUM(Sales)` without `OVER`."
+    - id: sb18-q03
+      type: single
+      prompt:
+        fr: "Le produit 101 a deux commandes `Delivered` (10 et 20) et deux commandes `Shipped` (90 et 20). Quelle valeur reçoit la commande 8 (produit 101, `Shipped`, 90) avec `SUM(Sales) OVER (PARTITION BY ProductID, OrderStatus)` ?"
+        en: "Product 101 has two `Delivered` orders (10 and 20) and two `Shipped` orders (90 and 20). Which value does order 8 (product 101, `Shipped`, 90) get with `SUM(Sales) OVER (PARTITION BY ProductID, OrderStatus)`?"
+      options:
+        fr: ["90", "110", "140", "245"]
+        en: ["90", "110", "140", "245"]
+      answer: [1]
+      explanation:
+        fr: "Avec deux colonnes, il y a une fenêtre par couple (produit, statut) : (101, Shipped) contient 90 et 20, soit 110. 140 est le total du seul produit 101 ; 245 celui du seul statut `Shipped`."
+        en: "With two columns, there is one window per (product, status) pair: (101, Shipped) holds 90 and 20, so 110. 140 is the total of product 101 alone; 245 that of the `Shipped` status alone."
+    - id: sb18-q04
+      type: single
+      prompt:
+        fr: "Que se passe-t-il avec `SELECT OrderID, RANK() OVER (PARTITION BY OrderStatus) FROM Sales.Orders` ?"
+        en: "What happens with `SELECT OrderID, RANK() OVER (PARTITION BY OrderStatus) FROM Sales.Orders`?"
+      options:
+        fr: ["Chaque commande reçoit le rang 1", "Les commandes sont classées par `OrderID`", "Erreur : une fonction de classement exige un `ORDER BY` dans `OVER`", "Erreur : `RANK` n'accepte pas de `PARTITION BY`"]
+        en: ["Every order gets rank 1", "The orders are ranked by `OrderID`", "Error: a ranking function requires an `ORDER BY` in `OVER`", "Error: `RANK` does not accept `PARTITION BY`"]
+      answer: [2]
+      explanation:
+        fr: "Pour les fonctions de classement et de valeur, `ORDER BY` est obligatoire : classer n'a pas de sens sans critère. `PARTITION BY`, lui, reste facultatif pour toutes les familles, et SQL n'invente pas de tri par défaut."
+        en: "For ranking and value functions, `ORDER BY` is mandatory: ranking makes no sense without a criterion. `PARTITION BY` stays optional for every family, and SQL does not invent a default sort."
+    - id: sb18-q05
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les sous-clauses à l'intérieur des parenthèses de `OVER`."
+        en: "Put the subclauses inside the parentheses of `OVER` in order."
+      options:
+        fr: ["`ROWS UNBOUNDED PRECEDING`", "`PARTITION BY Category`", "`ORDER BY OrderDate`"]
+        en: ["`ROWS UNBOUNDED PRECEDING`", "`PARTITION BY Category`", "`ORDER BY OrderDate`"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "On découpe d'abord (`PARTITION BY`), on trie chaque fenêtre (`ORDER BY`), puis on restreint les lignes prises en compte avec le cadre, qui exige l'`ORDER BY` placé avant lui : `AVG(Sales) OVER (PARTITION BY Category ORDER BY OrderDate ROWS UNBOUNDED PRECEDING)`."
+        en: "You split first (`PARTITION BY`), sort each window (`ORDER BY`), then restrict the rows taken into account with the frame, which requires the `ORDER BY` placed before it: `AVG(Sales) OVER (PARTITION BY Category ORDER BY OrderDate ROWS UNBOUNDED PRECEDING)`."
+    - id: sb18-q06
+      type: single
+      prompt:
+        fr: "Dans la fenêtre `Shipped` triée par date, les ventes sont 15, 60, 90, 20, 60. Que vaut `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)` sur la ligne de 90 ?"
+        en: "In the `Shipped` window sorted by date, the sales are 15, 60, 90, 20, 60. What is `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)` on the row of 90?"
+      options:
+        fr: ["165", "170", "110", "245"]
+        en: ["165", "170", "110", "245"]
+      answer: [1]
+      explanation:
+        fr: "Le cadre prend la ligne précédente, la ligne courante et la suivante : 60 + 90 + 20 = 170. 165 serait le cumul jusqu'à la ligne (15 + 60 + 90) ; 245 le total de toute la fenêtre."
+        en: "The frame takes the previous row, the current row and the next one: 60 + 90 + 20 = 170. 165 would be the running total up to the row (15 + 60 + 90); 245 the total of the whole window."
+    - id: sb18-q07
+      type: multiple
+      prompt:
+        fr: "Quelles écritures de cadre sont valides dans SQL Server ?"
+        en: "Which frame syntaxes are valid in SQL Server?"
+      options:
+        fr: ["`ROWS 2 PRECEDING`", "`ROWS UNBOUNDED PRECEDING`", "`ROWS 2 FOLLOWING`", "`ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING`", "`ROWS BETWEEN 1 FOLLOWING AND 1 PRECEDING`"]
+        en: ["`ROWS 2 PRECEDING`", "`ROWS UNBOUNDED PRECEDING`", "`ROWS 2 FOLLOWING`", "`ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING`", "`ROWS BETWEEN 1 FOLLOWING AND 1 PRECEDING`"]
+      answer: [0, 1, 3]
+      explanation:
+        fr: "La forme abrégée n'existe que pour `PRECEDING` (et inclut la ligne courante). Avec `FOLLOWING`, il faut la forme complète `BETWEEN … AND …`. Enfin la borne basse doit venir avant la borne haute : `1 FOLLOWING AND 1 PRECEDING` est inversé."
+        en: "The short form only exists for `PRECEDING` (and includes the current row). With `FOLLOWING`, you need the full `BETWEEN … AND …` form. Finally the lower bound must come before the upper bound: `1 FOLLOWING AND 1 PRECEDING` is reversed."
+    - id: sb18-q08
+      type: single
+      prompt:
+        fr: "Que renvoie `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)`, sans cadre écrit ?"
+        en: "What does `SUM(Sales) OVER (PARTITION BY OrderStatus ORDER BY OrderDate)` return, with no frame written?"
+      options:
+        fr: ["Le total de chaque statut, identique sur toutes ses lignes", "Un total cumulé par statut, car le cadre par défaut va du début de la fenêtre à la ligne courante", "La vente de chaque commande, car il n'y a pas de cadre", "Une erreur, car un `ORDER BY` impose d'écrire un cadre"]
+        en: ["The total of each status, the same on all its rows", "A running total per status, because the default frame goes from the start of the window to the current row", "The sale of each order, because there is no frame", "An error, because an `ORDER BY` requires writing a frame"]
+      answer: [1]
+      explanation:
+        fr: "Dès qu'un `ORDER BY` est présent, SQL applique le cadre implicite `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` : on obtient un cumul (10, 30, 55, 105, 135 pour `Delivered`). Le total identique sur chaque ligne est ce qu'on obtient sans `ORDER BY`."
+        en: "As soon as an `ORDER BY` is present, SQL applies the implicit frame `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`: you get a running total (10, 30, 55, 105, 135 for `Delivered`). The same total on every row is what you get without `ORDER BY`."
+    - id: sb18-q09
+      type: single
+      prompt:
+        fr: "On veut garder les commandes dont le total par statut dépasse 200. Que se passe-t-il avec cette requête ?\n\n```sql\nSELECT OrderID, OrderStatus, Sales\nFROM Sales.Orders\nWHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 200\n```"
+        en: "You want to keep the orders whose total per status is above 200. What happens with this query?\n\n```sql\nSELECT OrderID, OrderStatus, Sales\nFROM Sales.Orders\nWHERE SUM(Sales) OVER (PARTITION BY OrderStatus) > 200\n```"
+      options:
+        fr: ["Elle renvoie les 5 commandes `Shipped`", "Elle renvoie les 10 commandes", "Erreur : une fonction de fenêtrage n'est autorisée que dans `SELECT` et `ORDER BY` ; il faut une sous-requête", "Erreur : il faut remplacer `WHERE` par `HAVING`"]
+        en: ["It returns the 5 `Shipped` orders", "It returns all 10 orders", "Error: a window function is only allowed in `SELECT` and `ORDER BY`; you need a subquery", "Error: you must replace `WHERE` with `HAVING`"]
+      answer: [2]
+      explanation:
+        fr: "Le `WHERE` est évalué avant les fonctions de fenêtrage : il ne peut pas utiliser leur résultat. On calcule la colonne dans une sous-requête (ou une CTE), puis on filtre dans la requête externe. `HAVING` filtre des groupes d'un `GROUP BY`, pas des fonctions de fenêtrage."
+        en: "`WHERE` is evaluated before window functions: it cannot use their result. You compute the column in a subquery (or a CTE), then filter in the outer query. `HAVING` filters groups of a `GROUP BY`, not window functions."
+    - id: sb18-q10
+      type: single
+      prompt:
+        fr: "Dans une requête avec `GROUP BY CustomerID`, quel classement est accepté ?"
+        en: "In a query with `GROUP BY CustomerID`, which ranking is accepted?"
+      options:
+        fr: ["`RANK() OVER (ORDER BY Sales DESC)`", "`RANK() OVER (ORDER BY SUM(Sales) DESC)`", "`RANK() OVER (ORDER BY OrderDate)`", "`RANK(SUM(Sales)) OVER ()`"]
+        en: ["`RANK() OVER (ORDER BY Sales DESC)`", "`RANK() OVER (ORDER BY SUM(Sales) DESC)`", "`RANK() OVER (ORDER BY OrderDate)`", "`RANK(SUM(Sales)) OVER ()`"]
+      answer: [1]
+      explanation:
+        fr: "Après le regroupement, la fonction de fenêtrage ne peut utiliser que des colonnes du `GROUP BY` ou des agrégats : `SUM(Sales)` est disponible, `Sales` et `OrderDate` bruts ne le sont plus. `RANK` a des parenthèses vides et exige un `ORDER BY`."
+        en: "After grouping, the window function can only use `GROUP BY` columns or aggregates: `SUM(Sales)` is available, raw `Sales` and `OrderDate` no longer are. `RANK` has empty parentheses and requires an `ORDER BY`."
+    - id: sb18-q11
+      type: single
+      prompt:
+        fr: "Sans filtre, le total des commandes `Delivered` vaut 135. Que vaut `Total_Sales` sur les lignes `Delivered` de cette requête (les commandes livrées des produits 101 et 102 valent 10, 20 et 30) ?\n\n```sql\nSELECT OrderID, OrderStatus, Sales,\n       SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders\nWHERE ProductID IN (101, 102)\n```"
+        en: "Without a filter, the total of `Delivered` orders is 135. What is `Total_Sales` on the `Delivered` rows of this query (the delivered orders of products 101 and 102 are 10, 20 and 30)?\n\n```sql\nSELECT OrderID, OrderStatus, Sales,\n       SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales\nFROM Sales.Orders\nWHERE ProductID IN (101, 102)\n```"
+      options:
+        fr: ["135", "60", "30", "185"]
+        en: ["135", "60", "30", "185"]
+      answer: [1]
+      explanation:
+        fr: "SQL filtre d'abord avec le `WHERE`, puis calcule la fenêtre sur les lignes restantes : 10 + 20 + 30 = 60. 135 inclurait les produits 104 et 105, déjà écartés ; 185 est le total des lignes `Shipped` restantes."
+        en: "SQL filters with `WHERE` first, then computes the window on the remaining rows: 10 + 20 + 30 = 60. 135 would include products 104 and 105, already removed; 185 is the total of the remaining `Shipped` rows."
+    - id: sb18-q12
+      type: matching
+      prompt:
+        fr: "Associe chaque élément d'une fonction de fenêtrage à son rôle."
+        en: "Match each part of a window function with its role."
+      options:
+        fr: ["`OVER`", "`PARTITION BY`", "`ORDER BY`", "Le cadre (`ROWS BETWEEN …`)"]
+        en: ["`OVER`", "`PARTITION BY`", "`ORDER BY`", "The frame (`ROWS BETWEEN …`)"]
+      right:
+        fr: ["signale une fonction de fenêtrage et définit la fenêtre", "découpe les lignes en fenêtres", "trie les lignes à l'intérieur de chaque fenêtre", "ne retient qu'une portion de la fenêtre pour chaque ligne"]
+        en: ["marks a window function and defines the window", "splits the rows into windows", "sorts the rows inside each window", "keeps only a portion of the window for each row"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "`OVER` transforme l'agrégat en fonction de fenêtrage ; à l'intérieur, `PARTITION BY` découpe, `ORDER BY` trie et le cadre forme une « fenêtre dans la fenêtre » qui se déplace avec la ligne courante."
+        en: "`OVER` turns the aggregate into a window function; inside it, `PARTITION BY` splits, `ORDER BY` sorts and the frame forms a 'window within the window' that moves with the current row."
+labs:
+  groups:
+    - id: sb18-s02-lab
+      lesson: sb18-s02
+      title: {fr: "L'agrégat à côté du détail", en: "The aggregate next to the detail"}
+      concept:
+        fr: "Une fonction de fenêtrage ajoute l'agrégat comme une colonne, sans fusionner les lignes : on peut afficher librement les colonnes de détail."
+        en: "A window function adds the aggregate as a column without merging rows: you can freely show the detail columns."
+      syntax: "SELECT col_detail, SUM(col) OVER (PARTITION BY col_groupe) AS total\nFROM table"
+    - id: sb18-s04-lab
+      lesson: sb18-s04
+      title: {fr: "Plusieurs niveaux de partition", en: "Several partition levels"}
+      concept:
+        fr: "Une requête peut contenir plusieurs fonctions de fenêtrage, chacune avec sa propre `PARTITION BY` sur une ou plusieurs colonnes."
+        en: "A query can hold several window functions, each with its own `PARTITION BY` on one or more columns."
+    - id: sb18-s05-lab
+      lesson: sb18-s05
+      title: {fr: "Classer dans chaque fenêtre", en: "Ranking within each window"}
+      concept:
+        fr: "Avec `PARTITION BY` et `ORDER BY`, SQL découpe, trie chaque fenêtre, puis classe ; la numérotation repart de 1 dans chaque fenêtre."
+        en: "With `PARTITION BY` and `ORDER BY`, SQL splits, sorts each window, then ranks; numbering restarts at 1 in each window."
+    - id: sb18-s06-lab
+      lesson: sb18-s06
+      title: {fr: "Choisir les bornes du cadre", en: "Choosing the frame bounds"}
+      concept:
+        fr: "Le cadre `ROWS BETWEEN début AND fin` fixe les lignes prises en compte autour de la ligne courante ; il ne déborde jamais de sa partition."
+        en: "The frame `ROWS BETWEEN start AND end` sets the rows taken into account around the current row; it never spills outside its partition."
+      syntax: "SUM(col) OVER (\n    PARTITION BY …\n    ORDER BY …\n    ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING\n)"
+    - id: sb18-s07-lab
+      lesson: sb18-s07
+      title: {fr: "Les règles en pratique", en: "The rules in practice"}
+      concept:
+        fr: "Pour filtrer sur une fonction de fenêtrage, on passe par une sous-requête ; avec un `GROUP BY`, la fenêtre n'utilise que des colonnes de regroupement ou des agrégats."
+        en: "To filter on a window function, you go through a subquery; with a `GROUP BY`, the window only uses grouping columns or aggregates."
+  exercises:
+    - id: sb18-s02-x1
+      group: sb18-s02-lab
+      title: {fr: "Le total de chaque client", en: "Each customer's total"}
+      prompt:
+        fr: "Affiche `OrderID`, `CustomerID`, `Sales` et, sur chaque commande, le total des ventes de son client (`TotalByCustomer`)."
+        en: "Show `OrderID`, `CustomerID`, `Sales` and, on each order, the total sales of its customer (`TotalByCustomer`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            CustomerID,
+            Sales,
+            SUM(Sales) OVER (PARTITION BY CustomerID) AS TotalByCustomer
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb18-s04-x1
+      group: sb18-s04-lab
+      title: {fr: "Par statut, puis par client et statut", en: "Per status, then per customer and status"}
+      prompt:
+        fr: "Affiche `OrderID`, `CustomerID`, `OrderStatus`, `Sales`, le total des ventes du statut de la commande (`SalesByStatus`) et le total des ventes de la combinaison client + statut (`SalesByCustomerStatus`)."
+        en: "Show `OrderID`, `CustomerID`, `OrderStatus`, `Sales`, the total sales of the order's status (`SalesByStatus`) and the total sales of the customer + status combination (`SalesByCustomerStatus`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            CustomerID,
+            OrderStatus,
+            Sales,
+            SUM(Sales) OVER (PARTITION BY OrderStatus)             AS SalesByStatus,
+            SUM(Sales) OVER (PARTITION BY CustomerID, OrderStatus) AS SalesByCustomerStatus
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb18-s05-x1
+      group: sb18-s05-lab
+      title: {fr: "Le classement dans chaque statut", en: "The ranking within each status"}
+      prompt:
+        fr: "Affiche `OrderID`, `OrderStatus`, `Sales` et le rang de chaque commande **au sein de son statut**, de la plus forte vente à la plus faible, calculé avec `RANK`."
+        en: "Show `OrderID`, `OrderStatus`, `Sales` and the rank of each order **within its status**, from the highest sale to the lowest, computed with `RANK`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderStatus,
+            Sales,
+            RANK() OVER (PARTITION BY OrderStatus ORDER BY Sales DESC) AS RankInStatus
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb18-s06-x1
+      group: sb18-s06-lab
+      title: {fr: "La commande encadrée de ses voisines", en: "The order framed by its neighbours"}
+      prompt:
+        fr: "Sans partition, en triant les commandes par date, affiche `OrderID`, `OrderDate`, `Sales` et la somme des ventes de la commande précédente, de la commande courante et de la commande suivante (`NeighbourSales`)."
+        en: "Without a partition, sorting the orders by date, show `OrderID`, `OrderDate`, `Sales` and the sum of the sales of the previous order, the current order and the next order (`NeighbourSales`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderDate,
+            Sales,
+            SUM(Sales) OVER (
+                ORDER BY OrderDate
+                ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+            ) AS NeighbourSales
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb18-s06-x2
+      group: sb18-s06-lab
+      title: {fr: "Les deux commandes précédentes, sans la courante", en: "The two previous orders, without the current one"}
+      prompt:
+        fr: "Pour chaque statut, en triant par date, affiche `OrderID`, `OrderStatus`, `OrderDate`, `Sales` et la somme des ventes des **deux commandes précédentes**, ligne courante exclue (`PrevTwoSales`). La première commande de chaque statut n'a pas de commande précédente."
+        en: "For each status, sorting by date, show `OrderID`, `OrderStatus`, `OrderDate`, `Sales` and the sum of the sales of the **two previous orders**, current row excluded (`PrevTwoSales`). The first order of each status has no previous order."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            OrderStatus,
+            OrderDate,
+            Sales,
+            SUM(Sales) OVER (
+                PARTITION BY OrderStatus
+                ORDER BY OrderDate
+                ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING
+            ) AS PrevTwoSales
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb18-s07-x1
+      group: sb18-s07-lab
+      title: {fr: "Classer les produits par total", en: "Ranking products by total"}
+      prompt:
+        fr: "En une seule requête avec `GROUP BY`, affiche pour chaque produit `ProductID`, le total de ses ventes et son rang (`RANK`) du plus gros total au plus petit."
+        en: "In a single query with `GROUP BY`, show for each product `ProductID`, its total sales and its rank (`RANK`) from the largest total to the smallest."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            ProductID,
+            SUM(Sales)                             AS Total_Sales,
+            RANK() OVER (ORDER BY SUM(Sales) DESC) AS Rank_Products
+        FROM Sales.Orders
+        GROUP BY ProductID
+      ordered: false
+      names: false
+    - id: sb18-s07-x2
+      group: sb18-s07-lab
+      title: {fr: "Filtrer sur le total du statut", en: "Filtering on the status total"}
+      prompt:
+        fr: "Affiche `OrderID`, `OrderStatus`, `Sales` et le total des ventes du statut (`Total_Sales`), uniquement pour les commandes dont ce total par statut dépasse 200."
+        en: "Show `OrderID`, `OrderStatus`, `Sales` and the total sales of the status (`Total_Sales`), only for the orders whose total per status is above 200."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT *
+        FROM (
+            SELECT
+                OrderID,
+                OrderStatus,
+                Sales,
+                SUM(Sales) OVER (PARTITION BY OrderStatus) AS Total_Sales
+            FROM Sales.Orders
+        ) t
+        WHERE Total_Sales > 200
+      ordered: false
+      names: false

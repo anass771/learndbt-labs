@@ -1,0 +1,225 @@
+module: sb10
+quiz:
+  questions:
+    - id: sb10-q01
+      type: single
+      prompt:
+        fr: "Les clients de `Sales.Customers` sont Jossef Goldberg, Kevin Brown, Mary (sans nom), Mark Schwarz, Anna Adams ; les employés sont Frank Lee, Kevin Brown, Mary (sans nom), Michael Ray, Carol Baker. Combien de lignes renvoie cette requête ?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT FirstName, LastName FROM Sales.Employees\n```"
+        en: "The customers in `Sales.Customers` are Jossef Goldberg, Kevin Brown, Mary (no last name), Mark Schwarz, Anna Adams; the employees are Frank Lee, Kevin Brown, Mary (no last name), Michael Ray, Carol Baker. How many rows does this query return?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT FirstName, LastName FROM Sales.Employees\n```"
+      options:
+        fr: ["8", "10", "9", "2"]
+        en: ["8", "10", "9", "2"]
+      answer: [0]
+      explanation:
+        fr: "`UNION` supprime les doublons : Kevin Brown et Mary, présents des deux côtés, ne comptent qu'une fois, d'où 10 − 2 = 8. Mary est bien reconnue comme doublon, car les opérateurs ensemblistes considèrent deux `NULL` comme égaux. 10 est le résultat de `UNION ALL`."
+        en: "`UNION` removes duplicates: Kevin Brown and Mary, present on both sides, count only once, hence 10 − 2 = 8. Mary is indeed recognised as a duplicate, because set operators treat two `NULL` values as equal. 10 is the result of `UNION ALL`."
+    - id: sb10-q02
+      type: single
+      prompt:
+        fr: "Que renvoie cette requête ?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Employees\nEXCEPT\nSELECT FirstName, LastName FROM Sales.Customers\n```"
+        en: "What does this query return?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Employees\nEXCEPT\nSELECT FirstName, LastName FROM Sales.Customers\n```"
+      options:
+        fr: ["Frank Lee, Michael Ray et Carol Baker", "Jossef Goldberg, Mark Schwarz et Anna Adams", "Kevin Brown et Mary", "Les 8 personnes distinctes"]
+        en: ["Frank Lee, Michael Ray and Carol Baker", "Jossef Goldberg, Mark Schwarz and Anna Adams", "Kevin Brown and Mary", "The 8 distinct people"]
+      answer: [0]
+      explanation:
+        fr: "`EXCEPT` garde les lignes de la **première** requête absentes de la seconde : les employés qui ne sont pas clients. Jossef, Mark et Anna seraient le résultat avec les requêtes inversées ; Kevin et Mary celui d'`INTERSECT`."
+        en: "`EXCEPT` keeps the rows of the **first** query that are missing from the second: the employees who are not customers. Jossef, Mark and Anna would be the result with the queries swapped; Kevin and Mary that of `INTERSECT`."
+    - id: sb10-q03
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête est-elle refusée ?\n\n```sql\nSELECT FirstName FROM Sales.Customers\nORDER BY FirstName\nUNION\nSELECT FirstName FROM Sales.Employees\n```"
+        en: "Why is this query rejected?\n\n```sql\nSELECT FirstName FROM Sales.Customers\nORDER BY FirstName\nUNION\nSELECT FirstName FROM Sales.Employees\n```"
+      options:
+        fr: ["`ORDER BY` ne s'écrit qu'une fois, tout à la fin, et trie le résultat combiné", "`UNION` n'accepte qu'une seule colonne par requête", "Il faut un `ORDER BY` dans chacune des deux requêtes", "Les deux requêtes doivent porter sur la même table"]
+        en: ["`ORDER BY` is written only once, at the very end, and sorts the combined result", "`UNION` accepts only one column per query", "Each of the two queries needs its own `ORDER BY`", "Both queries must be on the same table"]
+      answer: [0]
+      explanation:
+        fr: "Chaque requête peut avoir `WHERE`, `JOIN`, `GROUP BY`… mais `ORDER BY` est l'exception : on le place après la dernière requête, et il s'applique à l'ensemble. Une seule colonne de chaque côté est tout à fait valide."
+        en: "Each query can have `WHERE`, `JOIN`, `GROUP BY`… but `ORDER BY` is the exception: you put it after the last query, and it applies to the whole set. One column on each side is perfectly valid."
+    - id: sb10-q04
+      type: single
+      prompt:
+        fr: "Comment s'appelle la première colonne du résultat ?\n\n```sql\nSELECT CustomerID AS ID, LastName FROM Sales.Customers\nUNION\nSELECT EmployeeID AS Code, LastName FROM Sales.Employees\n```"
+        en: "What is the name of the first column of the result?\n\n```sql\nSELECT CustomerID AS ID, LastName FROM Sales.Customers\nUNION\nSELECT EmployeeID AS Code, LastName FROM Sales.Employees\n```"
+      options:
+        fr: ["`ID`", "`Code`", "`CustomerID`", "`EmployeeID`"]
+        en: ["`ID`", "`Code`", "`CustomerID`", "`EmployeeID`"]
+      answer: [0]
+      explanation:
+        fr: "C'est la première requête qui nomme les colonnes du résultat ; les noms et alias des requêtes suivantes sont ignorés. L'alias `Code` n'a donc aucun effet."
+        en: "The first query names the columns of the result; the names and aliases of the following queries are ignored. The alias `Code` therefore has no effect."
+    - id: sb10-q05
+      type: multiple
+      prompt:
+        fr: "Pour quels opérateurs l'ordre des deux requêtes ne change-t-il pas les lignes renvoyées ?"
+        en: "For which operators does the order of the two queries not change the rows returned?"
+      options:
+        fr: ["`UNION`", "`UNION ALL`", "`EXCEPT`", "`INTERSECT`"]
+        en: ["`UNION`", "`UNION ALL`", "`EXCEPT`", "`INTERSECT`"]
+      answer: [0, 1, 3]
+      explanation:
+        fr: "`EXCEPT` est le seul opérateur sensible à l'ordre : il ne garde que des lignes de la première requête, la seconde servant de liste de contrôle. Pour les trois autres, inverser les requêtes ne change que les noms de colonnes (et l'ordre d'affichage)."
+        en: "`EXCEPT` is the only operator sensitive to the order: it keeps only rows of the first query, the second serving as a check list. For the other three, swapping the queries changes only the column names (and the display order)."
+    - id: sb10-q06
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête échoue-t-elle ?\n\n```sql\nSELECT CustomerID, LastName FROM Sales.Customers\nUNION\nSELECT FirstName, LastName FROM Sales.Employees\n```"
+        en: "Why does this query fail?\n\n```sql\nSELECT CustomerID, LastName FROM Sales.Customers\nUNION\nSELECT FirstName, LastName FROM Sales.Employees\n```"
+      options:
+        fr: ["La 1re colonne est un entier d'un côté et du texte de l'autre : SQL ne peut pas convertir `'Frank'` en entier", "Les deux requêtes n'ont pas le même nombre de colonnes", "Les colonnes n'ont pas les mêmes noms des deux côtés", "`UNION` interdit les colonnes d'identifiants"]
+        en: ["The 1st column is an integer on one side and text on the other: SQL cannot convert `'Frank'` to an integer", "The two queries do not have the same number of columns", "The columns do not have the same names on both sides", "`UNION` forbids id columns"]
+      answer: [0]
+      explanation:
+        fr: "Il y a bien deux colonnes de chaque côté, et les noms n'ont aucune importance. Mais SQL associe les colonnes par position : `CustomerID` (`INT`) en face de `FirstName` (texte), les types ne sont pas compatibles."
+        en: "There are indeed two columns on each side, and names do not matter at all. But SQL pairs columns by position: `CustomerID` (`INT`) against `FirstName` (text), the types are not compatible."
+    - id: sb10-q07
+      type: single
+      prompt:
+        fr: "Cette requête s'exécute sans erreur. Qu'en penses-tu ?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT LastName, FirstName FROM Sales.Employees\n```"
+        en: "This query runs without error. What do you think of it?\n\n```sql\nSELECT FirstName, LastName FROM Sales.Customers\nUNION\nSELECT LastName, FirstName FROM Sales.Employees\n```"
+      options:
+        fr: ["Elle est fausse : la colonne `FirstName` contient des noms de famille pour les employés, et SQL ne peut pas s'en rendre compte", "Elle est juste : SQL remet les colonnes dans l'ordre grâce à leurs noms", "Elle est juste, car toutes les colonnes sont du texte", "Elle renvoie 8 lignes, comme la version correcte"]
+        en: ["It is wrong: the `FirstName` column contains last names for the employees, and SQL cannot notice it", "It is correct: SQL puts the columns back in order using their names", "It is correct, because all the columns are text", "It returns 8 rows, like the correct version"]
+      answer: [0]
+      explanation:
+        fr: "SQL vérifie le nombre, l'ordre et les types, jamais le sens. Les prénoms et noms sont mélangés, et Kevin Brown apparaît même deux fois (une fois dans chaque sens) : 10 lignes au lieu de 8. C'est à toi de vérifier que chaque position contient la même information."
+        en: "SQL checks the number, order and types, never the meaning. First and last names are mixed up, and Kevin Brown even appears twice (once in each direction): 10 rows instead of 8. It is up to you to check that each position holds the same information."
+    - id: sb10-q08
+      type: fill
+      prompt:
+        fr: "Tu sais que deux tables n'ont aucune ligne en commun. Pour les empiler le plus vite possible, tu écris UNION \\_\\_\\_."
+        en: "You know that two tables have no row in common. To stack them as fast as possible, you write UNION \\_\\_\\_."
+      blanks: [["ALL", "all"]]
+      explanation:
+        fr: "`UNION ALL` n'a pas d'étape de détection des doublons (qui oblige le moteur à trier ou hacher les lignes). Sans doublon possible, il donne le même résultat que `UNION`, plus rapidement."
+        en: "`UNION ALL` has no duplicate detection step (which forces the engine to sort or hash the rows). With no possible duplicate, it gives the same result as `UNION`, faster."
+    - id: sb10-q09
+      type: matching
+      prompt: {fr: "Associe chaque besoin de projet à l'opérateur adapté.", en: "Match each project need with the right operator."}
+      options:
+        fr: ["réunir des tables similaires avant une seule analyse", "trouver ce qui est nouveau dans le chargement du jour par rapport à la veille", "vérifier qu'une migration de A vers B est complète", "trouver les personnes à la fois clientes et employées"]
+        en: ["combine similar tables before a single analysis", "find what is new in today's load compared with yesterday's", "check that a migration from A to B is complete", "find the people who are both customers and employees"]
+      right:
+        fr: ["`UNION` / `UNION ALL`", "`jour2 EXCEPT jour1`", "`A EXCEPT B` puis `B EXCEPT A`, tous deux vides", "`INTERSECT`"]
+        en: ["`UNION` / `UNION ALL`", "`day2 EXCEPT day1`", "`A EXCEPT B` then `B EXCEPT A`, both empty", "`INTERSECT`"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "On consolide d'abord pour n'avoir qu'une logique d'analyse à maintenir. `EXCEPT` dépend de l'ordre : pour le delta, le nouveau lot vient en premier ; pour la migration, il faut tester les deux sens. `INTERSECT` garde les lignes communes."
+        en: "You consolidate first so that there is only one analysis logic to maintain. `EXCEPT` depends on the order: for the delta, the new load comes first; for the migration, both directions must be tested. `INTERSECT` keeps the common rows."
+    - id: sb10-q10
+      type: single
+      prompt:
+        fr: "Dans un `UNION` de `Sales.Orders` et `Sales.OrdersArchive`, deux lignes ont `OrderID = 1`. Comment montrer de quelle table vient chacune ?"
+        en: "In a `UNION` of `Sales.Orders` and `Sales.OrdersArchive`, two rows have `OrderID = 1`. How do you show which table each one comes from?"
+      options:
+        fr: ["Ajouter une colonne constante, `'Orders' AS SourceTable` dans la 1re requête et `'OrdersArchive'` dans la 2e", "Remplacer `UNION` par un `INNER JOIN` sur `OrderID`", "Ajouter `ORDER BY OrderID` à la fin", "Préfixer les colonnes par le nom de leur table"]
+        en: ["Add a constant column, `'Orders' AS SourceTable` in the 1st query and `'OrdersArchive'` in the 2nd", "Replace `UNION` with an `INNER JOIN` on `OrderID`", "Add `ORDER BY OrderID` at the end", "Prefix the columns with their table name"]
+      answer: [0]
+      explanation:
+        fr: "Une valeur fixe répétée sur chaque ligne indique la provenance ; l'alias n'est utile que dans la première requête. Le tri regroupe les deux commandes n° 1 mais ne dit pas laquelle est l'archive, et une jointure accolerait des colonnes au lieu d'empiler des lignes."
+        en: "A fixed value repeated on every row shows the origin; the alias is only needed in the first query. Sorting puts the two orders no. 1 together but does not say which one is the archive, and a join would place columns side by side instead of stacking rows."
+labs:
+  groups:
+    - id: sb10-s02-lab
+      lesson: sb10-s02
+      title: {fr: "Les règles des opérateurs ensemblistes", en: "The rules of set operators"}
+      concept:
+        fr: "Même nombre de colonnes, types compatibles, même ordre ; les noms du résultat viennent de la première requête, et un seul `ORDER BY`, tout à la fin."
+        en: "Same number of columns, compatible types, same order; the result's names come from the first query, and a single `ORDER BY`, at the very end."
+      syntax: "SELECT col1 AS nom1, col2 AS nom2\nFROM A\nUNION\nSELECT col1, col2\nFROM B\nORDER BY nom1"
+    - id: sb10-s03-lab
+      lesson: sb10-s03
+      title: {fr: "UNION avec des filtres", en: "UNION with filters"}
+      concept:
+        fr: "Chaque requête d'un `UNION` est une requête complète, qui peut avoir son propre `WHERE`. `UNION` renvoie toutes les lignes distinctes des deux requêtes."
+        en: "Each query in a `UNION` is a complete query, which can have its own `WHERE`. `UNION` returns all the distinct rows of both queries."
+      syntax: "SELECT col FROM A WHERE condition\nUNION\nSELECT col FROM B WHERE condition"
+    - id: sb10-s04-lab
+      lesson: sb10-s04
+      title: {fr: "UNION ALL et colonne source", en: "UNION ALL and source column"}
+      concept:
+        fr: "`UNION ALL` met les résultats bout à bout, doublons compris. Une colonne constante dans chaque requête indique d'où vient chaque ligne."
+        en: "`UNION ALL` puts the results end to end, duplicates included. A constant column in each query shows where each row comes from."
+      syntax: "SELECT 'A' AS Source, col FROM A\nUNION ALL\nSELECT 'B', col FROM B"
+    - id: sb10-s05-lab
+      lesson: sb10-s05
+      title: {fr: "EXCEPT : ce qui manque dans la seconde", en: "EXCEPT: what is missing from the second"}
+      concept:
+        fr: "`EXCEPT` renvoie les lignes distinctes de la première requête qui n'existent pas dans la seconde ; l'ordre des requêtes est déterminant."
+        en: "`EXCEPT` returns the distinct rows of the first query that do not exist in the second; the order of the queries is decisive."
+      syntax: "SELECT col1, col2 FROM A\nEXCEPT\nSELECT col1, col2 FROM B"
+    - id: sb10-s06-lab
+      lesson: sb10-s06
+      title: {fr: "INTERSECT : les lignes communes", en: "INTERSECT: the common rows"}
+      concept:
+        fr: "`INTERSECT` renvoie les lignes présentes dans les deux requêtes, sans doublons."
+        en: "`INTERSECT` returns the rows present in both queries, without duplicates."
+      syntax: "SELECT col FROM A\nINTERSECT\nSELECT col FROM B"
+    - id: sb10-s07-lab
+      lesson: sb10-s07
+      title: {fr: "Consolider des commandes", en: "Consolidating orders"}
+      concept:
+        fr: "On empile d'abord les tables similaires (ici `Sales.Orders` et `Sales.OrdersArchive`) en listant les colonnes et en ajoutant une colonne source, puis on trie une seule fois à la fin."
+        en: "You first stack the similar tables (here `Sales.Orders` and `Sales.OrdersArchive`) by listing the columns and adding a source column, then sort once at the end."
+  exercises:
+    - id: sb10-s02-x1
+      group: sb10-s02-lab
+      title: {fr: "Renommer les colonnes du résultat", en: "Renaming the result's columns"}
+      prompt:
+        fr: "Combine, sans doublons, l'identifiant et le nom de famille des clients (`CustomerID`, `LastName`) et des employés (`EmployeeID`, `LastName`). Les colonnes du résultat doivent s'appeler `ID` et `Last_Name`, et les lignes être triées par `ID` puis par `Last_Name`."
+        en: "Combine, without duplicates, the id and last name of the customers (`CustomerID`, `LastName`) and of the employees (`EmployeeID`, `LastName`). The result's columns must be named `ID` and `Last_Name`, and the rows sorted by `ID` then by `Last_Name`."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.Employees`.", en: "Tables: `Sales.Customers`, `Sales.Employees`."}
+      solution: "SELECT CustomerID AS ID,\n       LastName   AS Last_Name\nFROM Sales.Customers\nUNION\nSELECT EmployeeID,\n       LastName\nFROM Sales.Employees\nORDER BY ID, Last_Name"
+      ordered: true
+      names: true
+    - id: sb10-s03-x1
+      group: sb10-s03-lab
+      title: {fr: "Clients américains et vendeurs", en: "American customers and sales staff"}
+      prompt:
+        fr: "Affiche, sans doublons, les prénoms (`FirstName`) des clients qui viennent des USA et des employés du département `'Sales'`, triés par ordre alphabétique."
+        en: "Show, without duplicates, the first names (`FirstName`) of the customers who come from the USA and of the employees of the `'Sales'` department, sorted alphabetically."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.Employees`.", en: "Tables: `Sales.Customers`, `Sales.Employees`."}
+      solution: "SELECT FirstName\nFROM Sales.Customers\nWHERE Country = 'USA'\nUNION\nSELECT FirstName\nFROM Sales.Employees\nWHERE Department = 'Sales'\nORDER BY FirstName"
+      ordered: true
+      names: false
+    - id: sb10-s04-x1
+      group: sb10-s04-lab
+      title: {fr: "Toutes les personnes, avec leur type", en: "All the people, with their type"}
+      prompt:
+        fr: "Combine prénom et nom (`FirstName`, `LastName`) des clients et des employés, **doublons compris**, en ajoutant devant une colonne `PersonType` qui vaut `'Customer'` pour les clients et `'Employee'` pour les employés."
+        en: "Combine first name and last name (`FirstName`, `LastName`) of the customers and the employees, **duplicates included**, adding in front a `PersonType` column that is `'Customer'` for customers and `'Employee'` for employees."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.Employees`.", en: "Tables: `Sales.Customers`, `Sales.Employees`."}
+      solution: "SELECT 'Customer' AS PersonType, FirstName, LastName\nFROM Sales.Customers\nUNION ALL\nSELECT 'Employee', FirstName, LastName\nFROM Sales.Employees"
+      ordered: false
+      names: true
+    - id: sb10-s05-x1
+      group: sb10-s05-lab
+      title: {fr: "Les couples produit–client nouveaux", en: "New product–customer pairs"}
+      prompt:
+        fr: "Trouve les couples (`ProductID`, `CustomerID`) présents dans les commandes actuelles (`Sales.Orders`) mais absents de l'archive (`Sales.OrdersArchive`)."
+        en: "Find the pairs (`ProductID`, `CustomerID`) present in the current orders (`Sales.Orders`) but missing from the archive (`Sales.OrdersArchive`)."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`.", en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`."}
+      solution: "SELECT ProductID, CustomerID\nFROM Sales.Orders\nEXCEPT\nSELECT ProductID, CustomerID\nFROM Sales.OrdersArchive"
+      ordered: false
+      names: false
+    - id: sb10-s06-x1
+      group: sb10-s06-lab
+      title: {fr: "Les clients fidèles", en: "Loyal customers"}
+      prompt:
+        fr: "Affiche les `CustomerID` des clients qui ont des commandes à la fois dans `Sales.Orders` et dans `Sales.OrdersArchive`, triés par `CustomerID`."
+        en: "Show the `CustomerID` of the customers who have orders both in `Sales.Orders` and in `Sales.OrdersArchive`, sorted by `CustomerID`."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`.", en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`."}
+      solution: "SELECT CustomerID\nFROM Sales.Orders\nINTERSECT\nSELECT CustomerID\nFROM Sales.OrdersArchive\nORDER BY CustomerID"
+      ordered: true
+      names: false
+    - id: sb10-s07-x1
+      group: sb10-s07-lab
+      title: {fr: "Les grosses commandes, toutes périodes", en: "Big orders, all periods"}
+      prompt:
+        fr: "Combine, **sans doublons**, les commandes de `Sales.Orders` et de `Sales.OrdersArchive` dont le montant (`Sales`) vaut au moins 60. Affiche une colonne `SourceTable` (`'Orders'` ou `'OrdersArchive'`), puis `OrderID`, `OrderDate` et `Sales`, triées par `OrderDate`."
+        en: "Combine, **without duplicates**, the orders from `Sales.Orders` and `Sales.OrdersArchive` whose amount (`Sales`) is at least 60. Show a `SourceTable` column (`'Orders'` or `'OrdersArchive'`), then `OrderID`, `OrderDate` and `Sales`, sorted by `OrderDate`."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.OrdersArchive`.", en: "Tables: `Sales.Orders`, `Sales.OrdersArchive`."}
+      solution: "SELECT 'Orders' AS SourceTable, OrderID, OrderDate, Sales\nFROM Sales.Orders\nWHERE Sales >= 60\nUNION\nSELECT 'OrdersArchive', OrderID, OrderDate, Sales\nFROM Sales.OrdersArchive\nWHERE Sales >= 60\nORDER BY OrderDate"
+      ordered: true
+      names: true

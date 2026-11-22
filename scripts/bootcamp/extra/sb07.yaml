@@ -1,0 +1,259 @@
+module: sb07
+quiz:
+  questions:
+    - id: sb07-q01
+      type: single
+      prompt:
+        fr: "Sur la table `customers` (Maria 350, John 900, Georg 750, Martin 500, Peter 0), quels clients renvoie cette requête ?\n\n```sql\nSELECT *\nFROM customers\nWHERE score >= 750\n```"
+        en: "On the `customers` table (Maria 350, John 900, Georg 750, Martin 500, Peter 0), which customers does this query return?\n\n```sql\nSELECT *\nFROM customers\nWHERE score >= 750\n```"
+      options:
+        fr: ["John et Georg", "John seulement", "John, Georg et Martin", "Maria, Martin et Peter"]
+        en: ["John and Georg", "John only", "John, Georg and Martin", "Maria, Martin and Peter"]
+      answer: [0]
+      explanation:
+        fr: "`>=` inclut la borne : Georg, avec exactement 750, est gardé, comme John (900). « John seulement » serait le résultat de `score > 750`, qui exclut l'égalité."
+        en: "`>=` includes the limit: Georg, with exactly 750, is kept, like John (900). 'John only' would be the result of `score > 750`, which excludes equality."
+    - id: sb07-q02
+      type: single
+      prompt:
+        fr: "Que renvoie cette requête ?\n\n```sql\nSELECT *\nFROM customers\nWHERE country = 'USA' AND score > 500\n```"
+        en: "What does this query return?\n\n```sql\nSELECT *\nFROM customers\nWHERE country = 'USA' AND score > 500\n```"
+      options:
+        fr: ["John seulement", "John et Peter", "John, Georg et Peter", "Aucune ligne"]
+        en: ["John only", "John and Peter", "John, Georg and Peter", "No rows"]
+      answer: [0]
+      explanation:
+        fr: "Avec `AND`, les deux conditions doivent être vraies. Peter est américain mais a 0 point, Georg a 750 points mais est britannique : seul John remplit les deux. « John, Georg et Peter » est le résultat de la même requête avec `OR`."
+        en: "With `AND`, both conditions must be true. Peter is American but has 0 points, Georg has 750 points but is British: only John meets both. 'John, Georg and Peter' is the result of the same query with `OR`."
+    - id: sb07-q03
+      type: single
+      prompt:
+        fr: "Quels clients renvoie cette requête ?\n\n```sql\nSELECT *\nFROM customers\nWHERE country = 'Germany' OR country = 'USA' AND score > 500\n```"
+        en: "Which customers does this query return?\n\n```sql\nSELECT *\nFROM customers\nWHERE country = 'Germany' OR country = 'USA' AND score > 500\n```"
+      options:
+        fr: ["Maria, John et Martin", "John seulement", "Maria, John, Martin et Peter", "Aucun client"]
+        en: ["Maria, John and Martin", "John only", "Maria, John, Martin and Peter", "No customers"]
+      answer: [0]
+      explanation:
+        fr: "SQL évalue `AND` avant `OR` : la condition se lit `country = 'Germany' OR (country = 'USA' AND score > 500)`. On garde donc tous les Allemands (Maria, Martin) et les Américains au-dessus de 500 (John). Pour obtenir « John seulement », il faudrait des parenthèses : `(country = 'Germany' OR country = 'USA') AND score > 500`."
+        en: "SQL evaluates `AND` before `OR`: the condition reads `country = 'Germany' OR (country = 'USA' AND score > 500)`. So you keep all Germans (Maria, Martin) and the Americans above 500 (John). To get 'John only', you would need parentheses: `(country = 'Germany' OR country = 'USA') AND score > 500`."
+    - id: sb07-q04
+      type: multiple
+      prompt:
+        fr: "Quelles conditions renvoient exactement les mêmes lignes que `score BETWEEN 100 AND 500` ?"
+        en: "Which conditions return exactly the same rows as `score BETWEEN 100 AND 500`?"
+      options:
+        fr: ["`score >= 100 AND score <= 500`", "`score > 100 AND score < 500`", "`NOT (score < 100 OR score > 500)`", "`score BETWEEN 500 AND 100`"]
+        en: ["`score >= 100 AND score <= 500`", "`score > 100 AND score < 500`", "`NOT (score < 100 OR score > 500)`", "`score BETWEEN 500 AND 100`"]
+      answer: [0, 2]
+      explanation:
+        fr: "`BETWEEN` inclut ses deux bornes : il équivaut à `>= 100 AND <= 500`. La 3e condition dit « ni sous 100, ni au-dessus de 500 », ce qui revient au même. Avec `>` et `<`, Martin (500) serait perdu ; et des bornes inversées donnent un résultat vide."
+        en: "`BETWEEN` includes both limits: it is the same as `>= 100 AND <= 500`. The 3rd condition says 'neither below 100 nor above 500', which comes to the same. With `>` and `<`, Martin (500) would be lost; and swapped limits give an empty result."
+    - id: sb07-q05
+      type: matching
+      prompt: {fr: "Associe chaque motif `LIKE` à sa signification.", en: "Match each `LIKE` pattern with its meaning."}
+      options:
+        fr: ["`'M%'`", "`'%n'`", "`'%r%'`", "`'__r%'`"]
+        en: ["`'M%'`", "`'%n'`", "`'%r%'`", "`'__r%'`"]
+      right:
+        fr: ["commence par M", "se termine par n", "contient un r, à n'importe quelle position", "a un r en troisième position"]
+        en: ["starts with M", "ends with n", "contains an r, at any position", "has an r in third position"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "Tout dépend de la position des jokers : `%` remplace n'importe quelle suite (même vide), `_` exactement un caractère. Deux `_` puis un r imposent le r en 3e position."
+        en: "It all depends on where the wildcards are: `%` stands for any sequence (even empty), `_` for exactly one character. Two `_` then an r force the r into 3rd position."
+    - id: sb07-q06
+      type: fill
+      prompt:
+        fr: "Complète pour remplacer `country = 'Germany' OR country = 'USA'` par une écriture plus courte :\n\n```sql\nWHERE country \\_\\_\\_ ('Germany', 'USA')\n```"
+        en: "Complete to replace `country = 'Germany' OR country = 'USA'` with a shorter form:\n\n```sql\nWHERE country \\_\\_\\_ ('Germany', 'USA')\n```"
+      blanks: [["IN", "in"]]
+      explanation:
+        fr: "Plusieurs égalités sur la même colonne reliées par `OR` se remplacent par `IN` suivi de la liste des valeurs. La liste s'allonge simplement d'une valeur quand il faut en ajouter une."
+        en: "Several equalities on the same column joined by `OR` can be replaced by `IN` followed by the list of values. The list simply grows by one value when you need to add one."
+    - id: sb07-q07
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête ne renvoie-t-elle aucune ligne, alors que Maria et Martin existent ?\n\n```sql\nSELECT *\nFROM customers\nWHERE first_name LIKE 'Mar'\n```"
+        en: "Why does this query return no rows, even though Maria and Martin exist?\n\n```sql\nSELECT *\nFROM customers\nWHERE first_name LIKE 'Mar'\n```"
+      options:
+        fr: ["Sans joker, le motif doit correspondre au texte entier ; il faut écrire `'Mar%'`", "`LIKE` ne fonctionne qu'avec des nombres", "Il faut des guillemets doubles autour du motif", "`LIKE` exige toujours un `_` dans le motif"]
+        en: ["Without a wildcard, the pattern must match the whole text; you need to write `'Mar%'`", "`LIKE` only works with numbers", "The pattern needs double quotes around it", "`LIKE` always requires a `_` in the pattern"]
+      answer: [0]
+      explanation:
+        fr: "Un motif sans `%` ni `_` se comporte comme une égalité : seul le texte exact « Mar » conviendrait. Avec `'Mar%'`, on dit « commence par Mar, puis n'importe quoi »."
+        en: "A pattern with no `%` or `_` behaves like an equality: only the exact text 'Mar' would match. With `'Mar%'`, you say 'starts with Mar, then anything'."
+    - id: sb07-q08
+      type: single
+      prompt:
+        fr: "Que se passe-t-il avec `WHERE score BETWEEN 500 AND 100` ?"
+        en: "What happens with `WHERE score BETWEEN 500 AND 100`?"
+      options:
+        fr: ["La requête s'exécute et renvoie un résultat vide", "SQL inverse les bornes et renvoie Maria et Martin", "La requête provoque une erreur de syntaxe", "La requête renvoie tous les clients"]
+        en: ["The query runs and returns an empty result", "SQL swaps the limits and returns Maria and Martin", "The query causes a syntax error", "The query returns all the customers"]
+      answer: [0]
+      explanation:
+        fr: "Aucun message d'erreur : SQL cherche des valeurs à la fois `>= 500` et `<= 100`, ce qui est impossible. La petite borne doit toujours venir en premier. SQL ne corrige pas l'ordre à ta place."
+        en: "No error message: SQL looks for values that are both `>= 500` and `<= 100`, which is impossible. The smaller limit must always come first. SQL does not fix the order for you."
+    - id: sb07-q09
+      type: single
+      prompt:
+        fr: "Que renvoie `WHERE country NOT IN ('Germany', 'USA')` sur la table `customers` ?"
+        en: "What does `WHERE country NOT IN ('Germany', 'USA')` return on the `customers` table?"
+      options:
+        fr: ["Georg seulement", "Maria, John, Martin et Peter", "Aucune ligne", "Une erreur : `NOT` ne se combine pas avec `IN`"]
+        en: ["Georg only", "Maria, John, Martin and Peter", "No rows", "An error: `NOT` cannot be combined with `IN`"]
+      answer: [0]
+      explanation:
+        fr: "`NOT IN` garde les lignes dont la valeur est absente de la liste : seul Georg (UK) est dans ce cas. Les quatre autres clients sont le résultat de `IN`, sans `NOT`."
+        en: "`NOT IN` keeps the rows whose value is missing from the list: only Georg (UK) is in that case. The other four customers are the result of `IN`, without `NOT`."
+    - id: sb07-q10
+      type: matching
+      prompt: {fr: "Associe chaque opérateur à sa famille.", en: "Match each operator with its family."}
+      options:
+        fr: ["`>=`", "`OR`", "`BETWEEN`", "`IN`", "`LIKE`"]
+        en: ["`>=`", "`OR`", "`BETWEEN`", "`IN`", "`LIKE`"]
+      right:
+        fr: ["comparaison", "logique", "intervalle", "appartenance", "recherche"]
+        en: ["comparison", "logical", "range", "membership", "search"]
+      answer: [0, 1, 2, 3, 4]
+      explanation:
+        fr: "Comparaison : confronter deux valeurs. Logique : assembler ou inverser des conditions. Intervalle : une valeur entre deux bornes. Appartenance : une valeur dans une liste. Recherche : un motif dans un texte."
+        en: "Comparison: compare two values. Logical: combine or invert conditions. Range: a value between two limits. Membership: a value in a list. Search: a pattern in a text."
+    - id: sb07-q11
+      type: single
+      prompt:
+        fr: "Une cliente Anna a un score `NULL`. Est-elle renvoyée par `WHERE score <> 0` ?"
+        en: "A customer Anna has a `NULL` score. Is she returned by `WHERE score <> 0`?"
+      options:
+        fr: ["Non : comparer `NULL` ne donne ni vrai ni faux, et le `WHERE` ne garde que le vrai", "Oui, puisque `NULL` est différent de 0", "Oui, car `NULL` vaut 0", "La requête provoque une erreur"]
+        en: ["No: comparing `NULL` gives neither true nor false, and the `WHERE` keeps only true", "Yes, since `NULL` is different from 0", "Yes, because `NULL` equals 0", "The query causes an error"]
+      answer: [0]
+      explanation:
+        fr: "Une valeur inconnue n'est retenue par aucun des six opérateurs de comparaison. Pour trouver les valeurs manquantes, on utilise `IS NULL`."
+        en: "An unknown value is not kept by any of the six comparison operators. To find missing values, you use `IS NULL`."
+labs:
+  groups:
+    - id: sb07-s03-lab
+      lesson: sb07-s03
+      title: {fr: "AND : toutes les conditions", en: "AND: all the conditions"}
+      concept:
+        fr: "Avec `AND`, une ligne n'est conservée que si chacune des conditions est vraie : chaque condition ajoutée réduit le résultat."
+        en: "With `AND`, a row is kept only if every condition is true: each added condition shrinks the result."
+      syntax: "SELECT *\nFROM table\nWHERE condition1 AND condition2"
+    - id: sb07-s04-lab
+      lesson: sb07-s04
+      title: {fr: "OR et les parenthèses", en: "OR and parentheses"}
+      concept:
+        fr: "Avec `OR`, une seule condition vraie suffit. Quand on mélange `AND` et `OR`, SQL évalue `AND` en premier : les parenthèses fixent le groupe à évaluer ensemble."
+        en: "With `OR`, one true condition is enough. When you mix `AND` and `OR`, SQL evaluates `AND` first: parentheses set the group to evaluate together."
+      syntax: "SELECT *\nFROM table\nWHERE (condition1 OR condition2) AND condition3"
+    - id: sb07-s05-lab
+      lesson: sb07-s05
+      title: {fr: "NOT : inverser une condition", en: "NOT: inverting a condition"}
+      concept:
+        fr: "`NOT` se place devant une seule condition et en inverse le verdict : il exclut les lignes qui la satisfont et garde toutes les autres."
+        en: "`NOT` goes in front of a single condition and inverts its verdict: it excludes the rows that meet it and keeps all the others."
+      syntax: "SELECT *\nFROM table\nWHERE NOT condition"
+    - id: sb07-s06-lab
+      lesson: sb07-s06
+      title: {fr: "BETWEEN : une plage de valeurs", en: "BETWEEN: a range of values"}
+      concept:
+        fr: "`BETWEEN a AND b` est vrai quand la valeur est dans la plage, bornes incluses ; `NOT BETWEEN` garde ce qui est en dehors."
+        en: "`BETWEEN a AND b` is true when the value is in the range, limits included; `NOT BETWEEN` keeps what is outside."
+      syntax: "SELECT *\nFROM table\nWHERE colonne BETWEEN borne_basse AND borne_haute"
+    - id: sb07-s07-lab
+      lesson: sb07-s07
+      title: {fr: "IN et NOT IN : une liste de valeurs", en: "IN and NOT IN: a list of values"}
+      concept:
+        fr: "`IN (…)` garde les lignes dont la valeur est l'un des membres de la liste ; `NOT IN` garde celles dont la valeur en est absente."
+        en: "`IN (…)` keeps the rows whose value is one of the members of the list; `NOT IN` keeps those whose value is missing from it."
+      syntax: "SELECT *\nFROM table\nWHERE colonne IN (v1, v2, v3)"
+    - id: sb07-s08-lab
+      lesson: sb07-s08
+      title: {fr: "LIKE : chercher un motif", en: "LIKE: searching for a pattern"}
+      concept:
+        fr: "`LIKE` compare un texte à un motif : `%` remplace n'importe quelle suite de caractères (même vide), `_` exactement un caractère."
+        en: "`LIKE` compares a text to a pattern: `%` stands for any sequence of characters (even empty), `_` for exactly one character."
+      syntax: "SELECT *\nFROM table\nWHERE colonne LIKE 'motif'"
+  exercises:
+    - id: sb07-s03-x1
+      group: sb07-s03-lab
+      title: {fr: "Allemands avec au moins 500 points", en: "Germans with at least 500 points"}
+      prompt:
+        fr: "Affiche le prénom et le score des clients qui viennent d'Allemagne **et** dont le score est d'au moins 500."
+        en: "Show the first name and score of the customers who come from Germany **and** whose score is at least 500."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name, score\nFROM customers\nWHERE country = 'Germany' AND score >= 500"
+      ordered: false
+      names: false
+    - id: sb07-s06-x2
+      group: sb07-s06-lab
+      title: {fr: "Commandes expédiées de taille moyenne", en: "Mid-sized shipped orders"}
+      prompt:
+        fr: "Dans `Sales.Orders`, affiche `OrderID`, `OrderStatus` et `Sales` des commandes au statut `'Shipped'` dont le montant (`Sales`) est compris entre 20 et 60 inclus, triées par `OrderID`."
+        en: "In `Sales.Orders`, show `OrderID`, `OrderStatus` and `Sales` of the orders with status `'Shipped'` whose amount (`Sales`) is between 20 and 60 inclusive, sorted by `OrderID`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, OrderStatus, Sales\nFROM Sales.Orders\nWHERE OrderStatus = 'Shipped'\n  AND Sales BETWEEN 20 AND 60\nORDER BY OrderID"
+      ordered: true
+      names: false
+    - id: sb07-s04-x1
+      group: sb07-s04-lab
+      title: {fr: "Mélanger AND et OR", en: "Mixing AND and OR"}
+      prompt:
+        fr: "Affiche tous les clients qui viennent d'Allemagne ou du Royaume-Uni (`'UK'`), **et** dont le score dépasse 400. Attention à l'ordre d'évaluation."
+        en: "Show all the customers who come from Germany or the United Kingdom (`'UK'`), **and** whose score is above 400. Watch the order of evaluation."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT *\nFROM customers\nWHERE (country = 'Germany' OR country = 'UK')\n  AND score > 400"
+      ordered: false
+      names: false
+    - id: sb07-s05-x1
+      group: sb07-s05-lab
+      title: {fr: "Tous sauf les Américains, triés", en: "Everyone but the Americans, sorted"}
+      prompt:
+        fr: "Avec `NOT`, affiche le prénom, le pays et le score des clients qui ne viennent **pas** des USA, du score le plus élevé au plus bas."
+        en: "Using `NOT`, show the first name, country and score of the customers who do **not** come from the USA, from the highest score to the lowest."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name, country, score\nFROM customers\nWHERE NOT country = 'USA'\nORDER BY score DESC"
+      ordered: true
+      names: false
+    - id: sb07-s06-x1
+      group: sb07-s06-lab
+      title: {fr: "En dehors de la plage", en: "Outside the range"}
+      prompt:
+        fr: "Affiche tous les clients dont le score n'est **pas** compris entre 100 et 500 (bornes incluses dans la plage)."
+        en: "Show all the customers whose score is **not** between 100 and 500 (limits included in the range)."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT *\nFROM customers\nWHERE score NOT BETWEEN 100 AND 500"
+      ordered: false
+      names: false
+    - id: sb07-s07-x1
+      group: sb07-s07-lab
+      title: {fr: "Une liste d'identifiants", en: "A list of ids"}
+      prompt:
+        fr: "Affiche l'`id` et le prénom des clients n° 1, 3 et 5 dont le score dépasse 300. Utilise `IN` pour la liste des numéros."
+        en: "Show the `id` and first name of customers no. 1, 3 and 5 whose score is above 300. Use `IN` for the list of numbers."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT id, first_name\nFROM customers\nWHERE id IN (1, 3, 5) AND score > 300"
+      ordered: false
+      names: false
+    - id: sb07-s08-x1
+      group: sb07-s08-lab
+      title: {fr: "Ne commence pas par M", en: "Does not start with M"}
+      prompt:
+        fr: "Affiche tous les clients dont le prénom ne commence **pas** par un M."
+        en: "Show all the customers whose first name does **not** start with an M."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT *\nFROM customers\nWHERE first_name NOT LIKE 'M%'"
+      ordered: false
+      names: false
+    - id: sb07-s08-x2
+      group: sb07-s08-lab
+      title: {fr: "Des prénoms de cinq lettres", en: "Five-letter first names"}
+      prompt:
+        fr: "Avec un motif `LIKE` qui n'utilise que le joker `_`, affiche le prénom des clients dont le prénom compte exactement cinq caractères."
+        en: "With a `LIKE` pattern that uses only the `_` wildcard, show the first name of the customers whose first name has exactly five characters."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name\nFROM customers\nWHERE first_name LIKE '_____'"
+      ordered: false
+      names: false

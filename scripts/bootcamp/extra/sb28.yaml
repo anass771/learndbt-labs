@@ -1,0 +1,292 @@
+module: sb28
+quiz:
+  questions:
+    - id: sb28-q01
+      type: single
+      prompt:
+        fr: "Quel est le principal avantage d'une procédure stockée par rapport à un script `.sql` que l'on se transmet entre collègues ?"
+        en: "What is the main advantage of a stored procedure over a `.sql` script passed around between colleagues?"
+      options:
+        fr:
+          - "Elle s'exécute automatiquement dès qu'une table est modifiée."
+          - "Elle est enregistrée côté serveur, dans la base ; un simple `EXEC` lance toutes ses instructions dans l'ordre prévu."
+          - "Elle stocke le résultat de ses requêtes sur disque pour les lire plus vite."
+          - "Elle ne peut contenir qu'une seule requête, ce qui évite les erreurs."
+        en:
+          - "It runs automatically as soon as a table is modified."
+          - "It is saved on the server side, in the database; a simple `EXEC` runs all its statements in the planned order."
+          - "It stores the result of its queries on disk to read them faster."
+          - "It can contain only one query, which avoids errors."
+      answer: [1]
+      explanation:
+        fr: "La procédure regroupe les instructions sous un nom, dans la base : plus de fichiers à recopier, et l'ordre des étapes est figé. Ce qui se déclenche tout seul sur un événement, c'est un trigger ; et une procédure peut enchaîner autant d'instructions qu'on veut."
+        en: "The procedure groups the statements under a name, in the database: no more files to copy, and the order of the steps is fixed. What fires by itself on an event is a trigger; and a procedure can chain as many statements as you want."
+    - id: sb28-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque argument à l'approche qu'il favorise."
+        en: "Match each argument with the approach it favors."
+      options:
+        fr:
+          - "Pas de trajet réseau pour atteindre la base"
+          - "Code pré-compilé, déjà connu de la base"
+          - "Intégration naturelle à Git"
+          - "Logique métier complexe plus simple à écrire"
+        en:
+          - "No network trip to reach the database"
+          - "Precompiled code, already known by the database"
+          - "Natural integration with Git"
+          - "Complex business logic easier to write"
+      right:
+        fr: ["Procédure stockée", "Code Python"]
+        en: ["Stored procedure", "Python code"]
+      answer: [0, 0, 1, 1]
+      explanation:
+        fr: "La procédure vit sur le serveur (pas de connexion réseau) et est pré-compilée. Python offre la flexibilité, la gestion de versions et une écriture plus simple des règles complexes ; c'est pourquoi le formateur le préfère pour les grands projets."
+        en: "The procedure lives on the server (no network connection) and is precompiled. Python offers flexibility, version control and easier writing of complex rules; that is why the instructor prefers it for large projects."
+    - id: sb28-q03
+      type: single
+      prompt:
+        fr: "La procédure `GetCustomerSummary` existe déjà. Tu veux lui ajouter un paramètre. Quelle instruction utiliser ?"
+        en: "The procedure `GetCustomerSummary` already exists. You want to add a parameter to it. Which statement should you use?"
+      options:
+        fr:
+          - "`CREATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+          - "`ALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+          - "`EXEC GetCustomerSummary @Country NVARCHAR(50);`"
+          - "`UPDATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+        en:
+          - "`CREATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+          - "`ALTER PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+          - "`EXEC GetCustomerSummary @Country NVARCHAR(50);`"
+          - "`UPDATE PROCEDURE GetCustomerSummary @Country NVARCHAR(50) AS …`"
+      answer: [1]
+      explanation:
+        fr: "`ALTER PROCEDURE` remplace la définition existante. Un nouveau `CREATE` échouerait car l'objet existe déjà ; `EXEC` appelle la procédure sans la modifier ; `UPDATE PROCEDURE` n'existe pas."
+        en: "`ALTER PROCEDURE` replaces the existing definition. A new `CREATE` would fail because the object already exists; `EXEC` calls the procedure without changing it; `UPDATE PROCEDURE` does not exist."
+    - id: sb28-q04
+      type: single
+      prompt:
+        fr: "La procédure est définie avec `@Country NVARCHAR(50) = 'USA'` et ne contient que la requête « nombre de clients et score moyen ». Que renvoie `EXEC GetCustomerSummary @Country = 'Germany';` ?"
+        en: "The procedure is defined with `@Country NVARCHAR(50) = 'USA'` and only contains the query \"number of customers and average score\". What does `EXEC GetCustomerSummary @Country = 'Germany';` return?"
+      options:
+        fr: ["3 | 825", "2 | 425", "Une erreur : le pays est fixé à 'USA'", "Deux grilles : une pour USA, une pour Germany"]
+        en: ["3 | 825", "2 | 425", "An error: the country is fixed to 'USA'", "Two grids: one for USA, one for Germany"]
+      answer: [1]
+      explanation:
+        fr: "`= 'USA'` est une valeur par défaut, utilisée seulement si l'appelant ne fournit rien. La valeur fournie est prioritaire : clients 1 et 4, (350 + 500) / 2 = 425."
+        en: "`= 'USA'` is a default value, used only when the caller provides nothing. The value provided takes priority: customers 1 and 4, (350 + 500) / 2 = 425."
+    - id: sb28-q05
+      type: single
+      prompt:
+        fr: "La procédure contient deux `SELECT` qui renvoient des données (clients, puis commandes). Que voit-on dans SSMS après `EXEC GetCustomerSummary;` ?"
+        en: "The procedure contains two `SELECT` statements that return data (customers, then orders). What do you see in SSMS after `EXEC GetCustomerSummary;`?"
+      options:
+        fr:
+          - "Une seule grille, celle du dernier `SELECT`"
+          - "Deux grilles de résultats, dans l'ordre d'écriture des `SELECT`"
+          - "Une grille qui combine les deux résultats comme un `UNION`"
+          - "Aucune grille : une procédure ne renvoie que des messages"
+        en:
+          - "A single grid, the one of the last `SELECT`"
+          - "Two result grids, in the order the `SELECT` statements are written"
+          - "One grid that combines both results like a `UNION`"
+          - "No grid: a procedure only returns messages"
+      answer: [1]
+      explanation:
+        fr: "Les instructions s'exécutent de haut en bas et chaque `SELECT` qui renvoie des données produit sa propre grille. Les `PRINT`, eux, vont dans l'onglet Messages."
+        en: "The statements run from top to bottom and each `SELECT` that returns data produces its own grid. `PRINT` statements go to the Messages tab."
+    - id: sb28-q06
+      type: matching
+      prompt:
+        fr: "Paramètre ou variable ? Associe chaque affirmation."
+        en: "Parameter or variable? Match each statement."
+      options:
+        fr:
+          - "Sa valeur vient de l'appelant"
+          - "Se déclare avec `DECLARE`"
+          - "Se déclare dans l'en-tête, après le nom de la procédure"
+          - "Garde en mémoire une valeur calculée par la procédure"
+        en:
+          - "Its value comes from the caller"
+          - "Is declared with `DECLARE`"
+          - "Is declared in the header, after the procedure name"
+          - "Keeps in memory a value computed by the procedure"
+      right:
+        fr: ["Paramètre", "Variable"]
+        en: ["Parameter", "Variable"]
+      answer: [0, 1, 0, 1]
+      explanation:
+        fr: "Les deux commencent par `@`. Le paramètre est déclaré dans l'en-tête et rempli par l'appelant ; la variable est déclarée avec `DECLARE` dans le corps et remplie par le code lui-même, par exemple `SELECT @TotalCustomers = COUNT(*)`."
+        en: "Both start with `@`. The parameter is declared in the header and filled by the caller; the variable is declared with `DECLARE` in the body and filled by the code itself, for example `SELECT @TotalCustomers = COUNT(*)`."
+    - id: sb28-q07
+      type: single
+      prompt:
+        fr: "`@TotalCustomers` est un `INT`. Que se passe-t-il avec cette ligne ?\n\n```sql\nPRINT('Total Customers from ' + @Country + ':' + @TotalCustomers);\n```"
+        en: "`@TotalCustomers` is an `INT`. What happens with this line?\n\n```sql\nPRINT('Total Customers from ' + @Country + ':' + @TotalCustomers);\n```"
+      options:
+        fr:
+          - "Elle affiche « Total Customers from USA:3 »."
+          - "Une erreur de conversion : il faut écrire `CAST(@TotalCustomers AS NVARCHAR)`."
+          - "Elle affiche une ligne vide."
+          - "Une erreur, car `@Country` doit aussi être converti avec `CAST`."
+        en:
+          - "It shows \"Total Customers from USA:3\"."
+          - "A conversion error: you must write `CAST(@TotalCustomers AS NVARCHAR)`."
+          - "It shows an empty line."
+          - "An error, because `@Country` must also be converted with `CAST`."
+      answer: [1]
+      explanation:
+        fr: "Avec `+`, SQL Server essaie de convertir le texte en entier et échoue. On convertit donc explicitement les nombres avec `CAST(… AS NVARCHAR)`. `@Country` est déjà du texte : pas besoin de conversion."
+        en: "With `+`, SQL Server tries to convert the text to an integer and fails. So you convert numbers explicitly with `CAST(… AS NVARCHAR)`. `@Country` is already text: no conversion needed."
+    - id: sb28-q08
+      type: fill
+      prompt:
+        fr: "Pour ne lancer l'`UPDATE` que s'il existe des scores manquants, on écrit : `IF \\_\\_\\_ (SELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = @Country)`."
+        en: "To run the `UPDATE` only when missing scores exist, you write: `IF \\_\\_\\_ (SELECT 1 FROM Sales.Customers WHERE Score IS NULL AND Country = @Country)`."
+      blanks: [["EXISTS", "exists"]]
+      explanation:
+        fr: "`EXISTS` vaut vrai dès que la sous-requête renvoie au moins une ligne, et s'arrête à la première trouvée : c'est une vérification bien plus économe qu'un `UPDATE` lancé à chaque fois."
+        en: "`EXISTS` is true as soon as the subquery returns at least one row, and stops at the first one found: a much cheaper check than an `UPDATE` run every time."
+    - id: sb28-q09
+      type: single
+      prompt:
+        fr: "Après le premier appel `EXEC GetCustomerSummary;` (version IF/ELSE avec nettoyage des NULL), quel score moyen affiche le message pour les États-Unis ?"
+        en: "After the first call `EXEC GetCustomerSummary;` (IF/ELSE version with NULL cleanup), what average score does the message show for the USA?"
+      options:
+        fr: ["825", "550", "683,3", "NULL"]
+        en: ["825", "550", "683.3", "NULL"]
+      answer: [1]
+      explanation:
+        fr: "Le score `NULL` d'Anna est d'abord remplacé par 0 ; la moyenne porte alors sur trois clients : (900 + 750 + 0) / 3 = 550. Avant le nettoyage, `AVG` ignorait le `NULL` et donnait 825."
+        en: "Anna's `NULL` score is first replaced with 0; the average then covers three customers: (900 + 750 + 0) / 3 = 550. Before the cleanup, `AVG` ignored the `NULL` and gave 825."
+    - id: sb28-q10
+      type: single
+      prompt:
+        fr: "Dans un bloc `BEGIN TRY … END TRY`, la troisième instruction provoque une erreur. Que se passe-t-il ?"
+        en: "In a `BEGIN TRY … END TRY` block, the third statement causes an error. What happens?"
+      options:
+        fr:
+          - "Les deux premières sont annulées, puis le bloc `CATCH` s'exécute."
+          - "Les deux premières restent appliquées, la quatrième n'est pas exécutée et SQL Server saute au bloc `CATCH`."
+          - "SQL Server ignore l'erreur et exécute la quatrième instruction."
+          - "Le bloc `CATCH` s'exécute, puis SQL Server reprend à la quatrième instruction."
+        en:
+          - "The first two are undone, then the `CATCH` block runs."
+          - "The first two stay applied, the fourth is not run and SQL Server jumps to the `CATCH` block."
+          - "SQL Server ignores the error and runs the fourth statement."
+          - "The `CATCH` block runs, then SQL Server resumes at the fourth statement."
+      answer: [1]
+      explanation:
+        fr: "Le `CATCH` ne défait rien : ce qui a été exécuté reste appliqué (il faudrait une transaction et un `ROLLBACK` pour l'annuler). Le reste du bloc `TRY` est abandonné, et l'exécution ne revient pas dans le `TRY`."
+        en: "`CATCH` undoes nothing: what has run stays applied (you would need a transaction and a `ROLLBACK` to undo it). The rest of the `TRY` block is abandoned, and execution does not return into the `TRY`."
+    - id: sb28-q11
+      type: multiple
+      prompt:
+        fr: "Dans le bloc `CATCH`, quelles fonctions doivent passer par `CAST(… AS NVARCHAR)` avant d'être concaténées dans un `PRINT` ?"
+        en: "In the `CATCH` block, which functions must go through `CAST(… AS NVARCHAR)` before being concatenated in a `PRINT`?"
+      options:
+        fr: ["`ERROR_MESSAGE()`", "`ERROR_NUMBER()`", "`ERROR_LINE()`", "`ERROR_SEVERITY()`", "`ERROR_PROCEDURE()`"]
+        en: ["`ERROR_MESSAGE()`", "`ERROR_NUMBER()`", "`ERROR_LINE()`", "`ERROR_SEVERITY()`", "`ERROR_PROCEDURE()`"]
+      answer: [1, 2, 3]
+      explanation:
+        fr: "Numéro, ligne et gravité sont des entiers : il faut les convertir. `ERROR_MESSAGE()` et `ERROR_PROCEDURE()` renvoient déjà du texte ; on entoure seulement la seconde d'`ISNULL(…, 'N/A')`, car elle vaut `NULL` hors procédure."
+        en: "Number, line and severity are integers: they must be converted. `ERROR_MESSAGE()` and `ERROR_PROCEDURE()` already return text; you only wrap the second in `ISNULL(…, 'N/A')`, because it is `NULL` outside a procedure."
+    - id: sb28-q12
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les étapes de la démarche proposée pour construire une procédure."
+        en: "Put the steps of the proposed approach for building a procedure in order."
+      options:
+        fr:
+          - "Appeler la procédure avec `EXEC`"
+          - "Écrire et tester la requête seule"
+          - "L'envelopper dans `CREATE PROCEDURE … AS BEGIN … END`"
+          - "La modifier avec `ALTER PROCEDURE` pour ajouter un paramètre"
+        en:
+          - "Call the procedure with `EXEC`"
+          - "Write and test the query on its own"
+          - "Wrap it in `CREATE PROCEDURE … AS BEGIN … END`"
+          - "Change it with `ALTER PROCEDURE` to add a parameter"
+      answer: [1, 2, 0, 3]
+      explanation:
+        fr: "On teste d'abord la requête, on la transforme en procédure (ce qui l'enregistre sans rien renvoyer), on l'appelle avec `EXEC`, puis on la fait évoluer avec `ALTER` (paramètres, variables, IF/ELSE, TRY/CATCH)."
+        en: "You first test the query, turn it into a procedure (which saves it without returning anything), call it with `EXEC`, then evolve it with `ALTER` (parameters, variables, IF/ELSE, TRY/CATCH)."
+labs:
+  groups:
+    - id: sb28-s06-lab
+      lesson: sb28-s06
+      title: {fr: "Un rapport pour chaque valeur du paramètre", en: "A report for each value of the parameter"}
+      concept:
+        fr: "Un paramètre remplace une valeur figée dans le filtre. DuckDB n'a pas de procédures stockées : on pratique ici les requêtes que la procédure contient."
+        en: "A parameter replaces a hard-coded value in the filter. DuckDB has no stored procedures: here you practice the queries the procedure contains."
+    - id: sb28-s08-lab
+      lesson: sb28-s08
+      title: {fr: "Les deux rapports de la procédure", en: "The two reports of the procedure"}
+      concept:
+        fr: "Une procédure enchaîne plusieurs requêtes ; la seconde joint les clients pour filtrer les commandes par pays."
+        en: "A procedure chains several queries; the second one joins the customers to filter the orders by country."
+    - id: sb28-s09-lab
+      lesson: sb28-s09
+      title: {fr: "Construire le message du rapport", en: "Building the report message"}
+      concept:
+        fr: "Dans la procédure, les nombres calculés vont dans des variables, puis dans un texte via `CAST`. En SQL standard, on concatène avec `||` ou `CONCAT`."
+        en: "In the procedure, the computed numbers go into variables, then into a text via `CAST`. In standard SQL, you concatenate with `||` or `CONCAT`."
+    - id: sb28-s10-lab
+      lesson: sb28-s10
+      title: {fr: "Nettoyer avant d'agréger", en: "Cleaning before aggregating"}
+      concept:
+        fr: "Avant les rapports, la procédure vérifie avec `EXISTS` s'il y a des scores `NULL` et les remplace par 0 avec un `UPDATE` bien filtré."
+        en: "Before the reports, the procedure checks with `EXISTS` whether there are `NULL` scores and replaces them with 0 using a well-filtered `UPDATE`."
+  exercises:
+    - id: sb28-s06-x1
+      group: sb28-s06-lab
+      title: {fr: "Le rapport pour tous les pays", en: "The report for every country"}
+      prompt:
+        fr: "Plutôt que d'appeler la procédure une fois par pays, calcule en une requête, pour chaque pays de `Sales.Customers` : `Country`, le nombre de clients `TotalCustomers` et le score moyen `AvgScore`, trié par pays."
+        en: "Instead of calling the procedure once per country, compute in one query, for each country of `Sales.Customers`: `Country`, the number of customers `TotalCustomers` and the average score `AvgScore`, sorted by country."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT\n    Country,\n    COUNT(*)   AS TotalCustomers,\n    AVG(Score) AS AvgScore\nFROM Sales.Customers\nGROUP BY Country\nORDER BY Country"
+      ordered: true
+      names: false
+    - id: sb28-s08-x1
+      group: sb28-s08-lab
+      title: {fr: "Commandes et ventes par pays", en: "Orders and sales per country"}
+      prompt:
+        fr: "La seconde requête de la procédure, pour tous les pays à la fois : affiche `Country`, le nombre de commandes `TotalOrders` et le total des ventes `TotalSales` des clients de chaque pays, du plus grand total des ventes au plus petit."
+        en: "The second query of the procedure, for all countries at once: show `Country`, the number of orders `TotalOrders` and the total sales `TotalSales` of the customers of each country, from the largest total sales to the smallest."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Customers`.", en: "Tables: `Sales.Orders`, `Sales.Customers`."}
+      solution: "SELECT\n    c.Country,\n    COUNT(o.OrderID) AS TotalOrders,\n    SUM(o.Sales)     AS TotalSales\nFROM Sales.Orders AS o\nJOIN Sales.Customers AS c\n    ON c.CustomerID = o.CustomerID\nGROUP BY c.Country\nORDER BY TotalSales DESC"
+      ordered: true
+      names: false
+    - id: sb28-s09-x1
+      group: sb28-s09-lab
+      title: {fr: "Le message « Total Customers from Germany:2 »", en: "The message \"Total Customers from Germany:2\""}
+      prompt:
+        fr: "Pour les clients allemands, produis une seule colonne `Message` contenant exactement le texte que le `PRINT` de la procédure affiche : `Total Customers from Germany:2` (le nombre doit être calculé, pas écrit en dur)."
+        en: "For the German customers, produce a single column `Message` holding exactly the text the procedure's `PRINT` shows: `Total Customers from Germany:2` (the number must be computed, not hard-coded)."
+      hint: {fr: "Tables : `Sales.Customers`. `CAST(COUNT(*) AS VARCHAR)` et `||` ou `CONCAT`.", en: "Tables: `Sales.Customers`. `CAST(COUNT(*) AS VARCHAR)` and `||` or `CONCAT`."}
+      solution: "SELECT 'Total Customers from ' || Country || ':' || CAST(COUNT(*) AS VARCHAR) AS Message\nFROM Sales.Customers\nWHERE Country = 'Germany'\nGROUP BY Country"
+      ordered: false
+      names: false
+    - id: sb28-s10-x1
+      group: sb28-s10-lab
+      title: {fr: "Quelle branche du IF ?", en: "Which branch of the IF?"}
+      prompt:
+        fr: "Pour chaque pays de `Sales.Customers`, affiche `Country` et une colonne `Action` qui vaut `'Updating NULL Scores to 0'` s'il existe au moins un client de ce pays au score `NULL`, et `'No NULL Scores found'` sinon. Trie par pays."
+        en: "For each country of `Sales.Customers`, show `Country` and a column `Action` that is `'Updating NULL Scores to 0'` if at least one customer of that country has a `NULL` score, and `'No NULL Scores found'` otherwise. Sort by country."
+      hint: {fr: "Tables : `Sales.Customers`. `CASE WHEN EXISTS (SELECT 1 …)`.", en: "Tables: `Sales.Customers`. `CASE WHEN EXISTS (SELECT 1 …)`."}
+      solution: "SELECT DISTINCT\n    c.Country,\n    CASE WHEN EXISTS (SELECT 1 FROM Sales.Customers AS n WHERE n.Score IS NULL AND n.Country = c.Country)\n         THEN 'Updating NULL Scores to 0'\n         ELSE 'No NULL Scores found'\n    END AS Action\nFROM Sales.Customers AS c\nORDER BY c.Country"
+      ordered: true
+      names: false
+    - id: sb28-s10-x2
+      group: sb28-s10-lab
+      title: {fr: "Nettoyer puis produire le rapport", en: "Clean, then produce the report"}
+      prompt:
+        fr: "Fais l'étape de nettoyage de la procédure pour les États-Unis : remplace par 0 les scores `NULL` des clients américains uniquement. La vérification relancera le rapport (nombre de clients et score moyen des USA) et lira aussi le score total de l'Allemagne, qui ne doit pas avoir changé."
+        en: "Do the cleanup step of the procedure for the USA: replace with 0 the `NULL` scores of the American customers only. The check will rerun the report (number of customers and average score of the USA) and also read the total score of Germany, which must not have changed."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "UPDATE Sales.Customers\nSET Score = 0\nWHERE Score IS NULL AND Country = 'USA';"
+      check: "SELECT Country, COUNT(*) AS TotalCustomers, AVG(Score) AS AvgScore, SUM(Score) AS TotalScore FROM Sales.Customers GROUP BY Country ORDER BY Country"
+      ordered: false
+      names: false

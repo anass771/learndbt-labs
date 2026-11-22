@@ -1,0 +1,286 @@
+module: sb21
+quiz:
+  questions:
+    - id: sb21-q01
+      type: single
+      prompt:
+        fr: "Les ventes mensuelles sont : janvier 20, février 10, mars 30, avril 5. Que vaut `LAG(Sales, 2) OVER (ORDER BY Month)` sur la ligne d'avril ?"
+        en: "Monthly sales are: January 20, February 10, March 30, April 5. What is `LAG(Sales, 2) OVER (ORDER BY Month)` on the April row?"
+      options:
+        fr: ["30", "10", "20", "NULL"]
+        en: ["30", "10", "20", "NULL"]
+      answer: [1]
+      explanation:
+        fr: "`LAG` regarde en arrière ; avec un offset de 2, il remonte de deux lignes depuis avril : on saute mars et on lit février, soit 10. 30 serait la réponse avec l'offset par défaut (1), et `NULL` n'apparaît que sur les deux premières lignes (janvier et février), qui n'ont pas deux mois avant elles."
+        en: "`LAG` looks back; with an offset of 2, it goes up two rows from April: it skips March and reads February, so 10. 30 would be the answer with the default offset (1), and `NULL` only appears on the first two rows (January and February), which do not have two months before them."
+    - id: sb21-q02
+      type: single
+      prompt:
+        fr: "Dans la requête suivante, quelles lignes reçoivent `NULL` dans la colonne `NextOrder` ?\n\n```sql\nSELECT OrderID, CustomerID, OrderDate,\n       LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder\nFROM Sales.Orders\n```"
+        en: "In the following query, which rows get `NULL` in the `NextOrder` column?\n\n```sql\nSELECT OrderID, CustomerID, OrderDate,\n       LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS NextOrder\nFROM Sales.Orders\n```"
+      options:
+        fr:
+          - "Uniquement la toute dernière commande de la table"
+          - "La dernière commande de chaque client"
+          - "La première commande de chaque client"
+          - "Aucune ligne : `LEAD` trouve toujours une valeur"
+        en:
+          - "Only the very last order of the table"
+          - "The last order of each customer"
+          - "The first order of each customer"
+          - "No row: `LEAD` always finds a value"
+      answer: [1]
+      explanation:
+        fr: "Avec `PARTITION BY CustomerID`, chaque client forme une fenêtre indépendante. `LEAD` lit la ligne suivante dans la même partition : la dernière commande de chaque client n'a pas de suivante, donc `NULL` (le client 4, qui n'a qu'une commande, n'a que cette ligne `NULL`). La première ligne de chaque partition, elle, aurait `NULL` avec `LAG`, pas avec `LEAD`."
+        en: "With `PARTITION BY CustomerID`, each customer forms an independent window. `LEAD` reads the next row in the same partition: the last order of each customer has no next one, hence `NULL` (customer 4, who has only one order, has only this `NULL` row). The first row of each partition would get `NULL` with `LAG`, not with `LEAD`."
+    - id: sb21-q03
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur les fonctions de valeur sont exactes ?"
+        en: "Which statements about value functions are correct?"
+      options:
+        fr:
+          - "Les quatre fonctions (`LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE`) exigent un `ORDER BY` dans `OVER()`."
+          - "`LEAD` et `LAG` acceptent un cadre `ROWS BETWEEN …`."
+          - "`LAST_VALUE` a presque toujours besoin d'un cadre explicite."
+          - "On peut leur passer une colonne de n'importe quel type, par exemple une date."
+          - "Sans offset, `LAG` lit la ligne courante (offset 0)."
+        en:
+          - "The four functions (`LEAD`, `LAG`, `FIRST_VALUE`, `LAST_VALUE`) require an `ORDER BY` in `OVER()`."
+          - "`LEAD` and `LAG` accept a `ROWS BETWEEN …` frame."
+          - "`LAST_VALUE` almost always needs an explicit frame."
+          - "You can pass them a column of any type, for example a date."
+          - "Without an offset, `LAG` reads the current row (offset 0)."
+      answer: [0, 2, 3]
+      explanation:
+        fr: "Le tri est obligatoire pour les quatre, et elles acceptent tout type (nombre, texte, date). `LAST_VALUE` doit recevoir un cadre qui va jusqu'à la fin de la fenêtre. En revanche, `LEAD`/`LAG` refusent tout cadre (c'est l'offset qui désigne la ligne), et l'offset par défaut vaut 1, la ligne voisine, pas 0."
+        en: "Sorting is mandatory for all four, and they accept any type (number, text, date). `LAST_VALUE` must get a frame that goes to the end of the window. On the other hand, `LEAD`/`LAG` refuse any frame (the offset designates the row), and the default offset is 1, the neighbouring row, not 0."
+    - id: sb21-q04
+      type: single
+      prompt:
+        fr: "Avec les ventes janvier 20, février 10, mars 30, avril 5, que renvoie `LAST_VALUE(Sales) OVER (ORDER BY Month)` (sans cadre) sur la ligne de février ?"
+        en: "With sales January 20, February 10, March 30, April 5, what does `LAST_VALUE(Sales) OVER (ORDER BY Month)` (without a frame) return on the February row?"
+      options:
+        fr: ["5", "10", "20", "NULL"]
+        en: ["5", "10", "20", "NULL"]
+      answer: [1]
+      explanation:
+        fr: "Avec un `ORDER BY` et sans cadre, le cadre par défaut est `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` : il s'arrête à la ligne courante. Pour février, le cadre est {janvier, février} et sa dernière ligne est février lui-même : 10. On attendait 5 (avril), qu'on n'obtient qu'avec `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`."
+        en: "With an `ORDER BY` and no frame, the default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`: it stops at the current row. For February, the frame is {January, February} and its last row is February itself: 10. You expected 5 (April), which you only get with `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`."
+    - id: sb21-q05
+      type: fill
+      prompt:
+        fr: "Pour que `LAST_VALUE` lise vraiment la dernière ligne de la fenêtre, on écrit le cadre `ROWS BETWEEN CURRENT ROW AND UNBOUNDED \\_\\_\\_`."
+        en: "For `LAST_VALUE` to really read the last row of the window, you write the frame `ROWS BETWEEN CURRENT ROW AND UNBOUNDED \\_\\_\\_`."
+      blanks: [["FOLLOWING", "following"]]
+      explanation:
+        fr: "`UNBOUNDED FOLLOWING` étend le cadre jusqu'à la dernière ligne de la fenêtre : la fin du cadre est fixe, son début suit la ligne courante. `UNBOUNDED PRECEDING` désigne au contraire la première ligne."
+        en: "`UNBOUNDED FOLLOWING` extends the frame to the last row of the window: the end of the frame is fixed, its start follows the current row. `UNBOUNDED PRECEDING`, on the contrary, designates the first row."
+    - id: sb21-q06
+      type: single
+      prompt:
+        fr: "Dans l'analyse MoM, `(CurrentMonthSales - PreviousMonthSales) / PreviousMonthSales * 100` affiche 0 pour février (90 / 105) dans SQL Server. Pourquoi ?"
+        en: "In the MoM analysis, `(CurrentMonthSales - PreviousMonthSales) / PreviousMonthSales * 100` shows 0 for February (90 / 105) in SQL Server. Why?"
+      options:
+        fr:
+          - "Parce que `LAG` renvoie `NULL` pour janvier"
+          - "Parce que les deux colonnes sont des `INT` : SQL Server fait une division entière, 90 / 105 = 0"
+          - "Parce qu'il manque un `ROUND(..., 1)`"
+          - "Parce que la fonction de fenêtrage s'exécute avant le `GROUP BY`"
+        en:
+          - "Because `LAG` returns `NULL` for January"
+          - "Because both columns are `INT`: SQL Server does an integer division, 90 / 105 = 0"
+          - "Because a `ROUND(..., 1)` is missing"
+          - "Because the window function runs before the `GROUP BY`"
+      answer: [1]
+      explanation:
+        fr: "Entier divisé par entier donne un entier tronqué : 90 / 105 vaut 0, et 0 × 100 reste 0. On convertit un opérande, par exemple `CAST(... AS FLOAT)`. `ROUND` ne fait qu'arrondir un résultat déjà faux, et le `NULL` de janvier ne concerne que la ligne de janvier."
+        en: "An integer divided by an integer gives a truncated integer: 90 / 105 is 0, and 0 × 100 stays 0. You convert one operand, for example `CAST(... AS FLOAT)`. `ROUND` only rounds a result that is already wrong, and January's `NULL` only affects the January row."
+    - id: sb21-q07
+      type: single
+      prompt:
+        fr: "Pourquoi la requête suivante est-elle valide ?\n\n```sql\nSELECT MONTH(OrderDate) AS OrderMonth,\n       SUM(Sales) AS CurrentMonthSales,\n       LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```"
+        en: "Why is the following query valid?\n\n```sql\nSELECT MONTH(OrderDate) AS OrderMonth,\n       SUM(Sales) AS CurrentMonthSales,\n       LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\nFROM Sales.Orders\nGROUP BY MONTH(OrderDate)\n```"
+      options:
+        fr:
+          - "Parce que la fonction de fenêtrage s'exécute après le `GROUP BY`, sur les lignes déjà agrégées (une par mois)"
+          - "Parce que `LAG` calcule lui-même la somme des ventes"
+          - "Elle n'est pas valide : on ne peut pas imbriquer un agrégat dans `LAG`"
+          - "Parce que `SUM(Sales)` est recalculé pour chaque commande"
+        en:
+          - "Because the window function runs after the `GROUP BY`, on the rows already aggregated (one per month)"
+          - "Because `LAG` computes the sum of sales itself"
+          - "It is not valid: you cannot nest an aggregate inside `LAG`"
+          - "Because `SUM(Sales)` is recomputed for each order"
+      answer: [0]
+      explanation:
+        fr: "Le `GROUP BY` produit d'abord une ligne par mois avec `SUM(Sales)` ; la fonction de fenêtrage travaille ensuite sur ces trois lignes et va chercher la somme du mois précédent. On obtient (1, 105, NULL), (2, 195, 105), (3, 80, 195). `LAG` ne calcule rien : il recopie une valeur."
+        en: "The `GROUP BY` first produces one row per month with `SUM(Sales)`; the window function then works on these three rows and fetches the previous month's sum. You get (1, 105, NULL), (2, 195, 105), (3, 80, 195). `LAG` computes nothing: it copies a value."
+    - id: sb21-q08
+      type: matching
+      prompt:
+        fr: "Associe chaque fonction à la ligne dont elle lit la valeur."
+        en: "Match each function with the row whose value it reads."
+      options:
+        fr: ["`LAG()`", "`LEAD()`", "`FIRST_VALUE()`", "`LAST_VALUE()`"]
+        en: ["`LAG()`", "`LEAD()`", "`FIRST_VALUE()`", "`LAST_VALUE()`"]
+      right:
+        fr: ["une ligne située avant la ligne courante", "une ligne située après la ligne courante", "la première ligne du cadre", "la dernière ligne du cadre"]
+        en: ["a row located before the current row", "a row located after the current row", "the first row of the frame", "the last row of the frame"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "*Lag* = traîner derrière : la ligne précédente ; *lead* = mener : la ligne suivante. `FIRST_VALUE` et `LAST_VALUE` visent les bords du cadre, ce qui explique pourquoi le cadre par défaut piège `LAST_VALUE`."
+        en: "*Lag* = to trail behind: the previous row; *lead* = to be ahead: the next row. `FIRST_VALUE` and `LAST_VALUE` target the edges of the frame, which explains why the default frame traps `LAST_VALUE`."
+    - id: sb21-q09
+      type: single
+      prompt:
+        fr: "Quelle expression donne, sur chaque commande, la date de la plus grosse vente de son produit ?"
+        en: "Which expression gives, on each order, the date of the biggest sale of its product?"
+      options:
+        fr:
+          - "`MAX(OrderDate) OVER (PARTITION BY ProductID)`"
+          - "`FIRST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales DESC)`"
+          - "`LAST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales)`"
+          - "`MAX(Sales) OVER (PARTITION BY ProductID)`"
+        en:
+          - "`MAX(OrderDate) OVER (PARTITION BY ProductID)`"
+          - "`FIRST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales DESC)`"
+          - "`LAST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales)`"
+          - "`MAX(Sales) OVER (PARTITION BY ProductID)`"
+      answer: [1]
+      explanation:
+        fr: "Trier par ventes décroissantes place la plus grosse vente en tête de chaque partition, et `FIRST_VALUE` lit sa date (une autre colonne que celle du tri). `MAX(OrderDate)` donne la date la plus récente, pas celle de la plus grosse vente ; `MAX(Sales)` donne le montant, pas la date ; `LAST_VALUE` sans cadre renvoie la date de la ligne courante."
+        en: "Sorting by descending sales puts the biggest sale first in each partition, and `FIRST_VALUE` reads its date (another column than the sort column). `MAX(OrderDate)` gives the most recent date, not the date of the biggest sale; `MAX(Sales)` gives the amount, not the date; `LAST_VALUE` without a frame returns the date of the current row."
+    - id: sb21-q10
+      type: single
+      prompt:
+        fr: "Dans l'analyse de fidélité, on oublie le `PARTITION BY` : `DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (ORDER BY OrderDate))`. Que vaut le résultat pour la commande 2 (client 3, le 2025-01-05), sachant que la commande suivante dans le temps est la commande 3 (client 1, le 2025-01-10) et que la commande suivante du client 3 date du 2025-02-05 ?"
+        en: "In the loyalty analysis, you forget the `PARTITION BY`: `DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (ORDER BY OrderDate))`. What is the result for order 2 (customer 3, on 2025-01-05), knowing that the next order in time is order 3 (customer 1, on 2025-01-10) and that customer 3's next order is dated 2025-02-05?"
+      options:
+        fr: ["31", "5", "NULL", "0"]
+        en: ["31", "5", "NULL", "0"]
+      answer: [1]
+      explanation:
+        fr: "Sans partition, la « commande suivante » est la suivante dans l'ordre global des dates, quel que soit le client : la commande 3 du client 1, cinq jours plus tard. Le 31 correct (jusqu'au 2025-02-05) n'apparaît qu'avec `PARTITION BY CustomerID`. Les écarts calculés sans partition mélangent les clients et n'ont aucun sens."
+        en: "Without a partition, the \"next order\" is the next one in the global order of dates, whatever the customer: order 3 of customer 1, five days later. The correct 31 (until 2025-02-05) only appears with `PARTITION BY CustomerID`. Gaps computed without a partition mix customers and make no sense."
+labs:
+  groups:
+    - id: sb21-s02-lab
+      lesson: sb21-s02
+      title: {fr: "LEAD et LAG : lire la ligne voisine", en: "LEAD and LAG: reading the neighbouring row"}
+      concept:
+        fr: "`LAG` lit une ligne précédente, `LEAD` une ligne suivante, selon le tri de `OVER (ORDER BY …)`. L'offset (1 par défaut) donne le nombre de lignes à franchir, et le troisième argument remplace le `NULL` quand la ligne visée n'existe pas."
+        en: "`LAG` reads a previous row, `LEAD` a next row, according to the sort of `OVER (ORDER BY …)`. The offset (1 by default) gives the number of rows to skip, and the third argument replaces the `NULL` when the target row does not exist."
+      syntax: "LAG(expression, offset, défaut) OVER (PARTITION BY … ORDER BY …)\nLEAD(expression, offset, défaut) OVER (PARTITION BY … ORDER BY …)"
+    - id: sb21-s03-lab
+      lesson: sb21-s03
+      title: {fr: "Analyse mois par mois (MoM)", en: "Month-over-month (MoM) analysis"}
+      concept:
+        fr: "On agrège d'abord par mois, puis `LAG(SUM(Sales))` pose le total du mois précédent sur la même ligne (la fonction de fenêtrage s'exécute après le `GROUP BY`). Une sous-requête permet ensuite de calculer la variation à partir des alias."
+        en: "You first aggregate by month, then `LAG(SUM(Sales))` places the previous month's total on the same row (the window function runs after the `GROUP BY`). A subquery then lets you compute the change from the aliases."
+    - id: sb21-s04-lab
+      lesson: sb21-s04
+      title: {fr: "Écart entre les commandes d'un client", en: "Gap between a customer's orders"}
+      concept:
+        fr: "Avec `PARTITION BY CustomerID ORDER BY OrderDate`, `LAG`/`LEAD` vont chercher la commande précédente ou suivante du même client ; l'écart en jours se calcule ensuite entre les deux dates (avec DuckDB : `DATE_DIFF('day', début, fin)`)."
+        en: "With `PARTITION BY CustomerID ORDER BY OrderDate`, `LAG`/`LEAD` fetch the previous or next order of the same customer; the gap in days is then computed between the two dates (with DuckDB: `DATE_DIFF('day', start, end)`)."
+    - id: sb21-s05-lab
+      lesson: sb21-s05
+      title: {fr: "FIRST_VALUE : la première ligne de la fenêtre", en: "FIRST_VALUE: the first row of the window"}
+      concept:
+        fr: "`FIRST_VALUE(expr)` recopie sur chaque ligne la valeur de la première ligne de la fenêtre, selon le tri choisi. Le cadre par défaut lui convient très bien."
+        en: "`FIRST_VALUE(expr)` copies onto each row the value of the first row of the window, according to the chosen sort. The default frame suits it very well."
+    - id: sb21-s06-lab
+      lesson: sb21-s06
+      title: {fr: "LAST_VALUE avec un cadre personnalisé", en: "LAST_VALUE with a custom frame"}
+      concept:
+        fr: "Avec le cadre par défaut, `LAST_VALUE` renvoie la ligne courante. Il faut un cadre qui va jusqu'à la fin de la fenêtre : `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`."
+        en: "With the default frame, `LAST_VALUE` returns the current row. You need a frame that goes to the end of the window: `ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING`."
+      syntax: "LAST_VALUE(expression) OVER (\n    PARTITION BY …\n    ORDER BY …\n    ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING\n)"
+    - id: sb21-s07-lab
+      lesson: sb21-s07
+      title: {fr: "Valeurs extrêmes et écart à l'extrême", en: "Extreme values and the gap to the extreme"}
+      concept:
+        fr: "Une fois l'extrême d'un groupe posé sur chaque ligne (`FIRST_VALUE` avec le bon tri, ou `MIN`/`MAX` de fenêtre), la comparaison est une simple soustraction. `FIRST_VALUE` sert aussi à lire une autre colonne que celle du tri."
+        en: "Once a group's extreme is placed on each row (`FIRST_VALUE` with the right sort, or window `MIN`/`MAX`), the comparison is a simple subtraction. `FIRST_VALUE` can also read a column other than the sort column."
+  exercises:
+    - id: sb21-s02-x1
+      group: sb21-s02-lab
+      title: {fr: "Les ventes de la commande précédente", en: "Sales of the previous order"}
+      prompt:
+        fr: "Affiche l'identifiant (`OrderID`), la date (`OrderDate`) et les ventes (`Sales`) de chaque commande, ainsi que les ventes de la commande précédente dans l'ordre chronologique des dates de commande (`NULL` pour la toute première)."
+        en: "Show the ID (`OrderID`), the date (`OrderDate`) and the sales (`Sales`) of each order, as well as the sales of the previous order in chronological order of the order dates (`NULL` for the very first one)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    OrderDate,\n    Sales,\n    LAG(Sales) OVER (ORDER BY OrderDate) AS PreviousSales\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb21-s02-x2
+      group: sb21-s02-lab
+      title: {fr: "Deux commandes plus loin, 0 par défaut", en: "Two orders later, 0 by default"}
+      prompt:
+        fr: "Pour chaque commande, affiche `OrderID`, `Sales` et les ventes de la commande située deux lignes plus loin dans l'ordre des `OrderID`. Quand cette commande n'existe pas, affiche 0 au lieu de `NULL`."
+        en: "For each order, show `OrderID`, `Sales` and the sales of the order located two rows further in `OrderID` order. When that order does not exist, show 0 instead of `NULL`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    Sales,\n    LEAD(Sales, 2, 0) OVER (ORDER BY OrderID) AS SalesTwoLater\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb21-s03-x1
+      group: sb21-s03-lab
+      title: {fr: "Variation mensuelle des ventes archivées", en: "Monthly change of the archived sales"}
+      prompt:
+        fr: "À partir des commandes archivées, affiche pour chaque mois : le numéro du mois, le total des ventes du mois, le total du mois précédent et la variation absolue (total du mois − total du mois précédent). Trie par mois."
+        en: "From the archived orders, show for each month: the month number, the month's total sales, the previous month's total and the absolute change (month's total − previous month's total). Sort by month."
+      hint: {fr: "Tables : `Sales.OrdersArchive`.", en: "Tables: `Sales.OrdersArchive`."}
+      solution: "SELECT\n    *,\n    CurrentMonthSales - PreviousMonthSales AS MoM_Change\nFROM (\n    SELECT\n        MONTH(OrderDate)                                 AS OrderMonth,\n        SUM(Sales)                                       AS CurrentMonthSales,\n        LAG(SUM(Sales)) OVER (ORDER BY MONTH(OrderDate)) AS PreviousMonthSales\n    FROM Sales.OrdersArchive\n    GROUP BY MONTH(OrderDate)\n) AS MonthlySales\nORDER BY OrderMonth"
+      ordered: true
+      names: false
+    - id: sb21-s04-x1
+      group: sb21-s04-lab
+      title: {fr: "Jours depuis la commande précédente", en: "Days since the previous order"}
+      prompt:
+        fr: "Pour chaque commande, affiche `OrderID`, `CustomerID`, `OrderDate` et le nombre de jours écoulés depuis la commande précédente du même client (`NULL` pour la première commande de chaque client)."
+        en: "For each order, show `OrderID`, `CustomerID`, `OrderDate` and the number of days elapsed since the same customer's previous order (`NULL` for each customer's first order)."
+      hint: {fr: "Tables : `Sales.Orders`. Avec DuckDB, l'écart en jours s'écrit `DATE_DIFF('day', début, fin)`.", en: "Tables: `Sales.Orders`. With DuckDB, the gap in days is written `DATE_DIFF('day', start, end)`."}
+      solution: "SELECT\n    OrderID,\n    CustomerID,\n    OrderDate,\n    DATE_DIFF('day', LAG(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate), OrderDate) AS DaysSincePrevious\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb21-s04-x2
+      group: sb21-s04-lab
+      title: {fr: "Les clients les plus fidèles", en: "The most loyal customers"}
+      prompt:
+        fr: "Pour chaque client ayant passé au moins deux commandes, calcule le nombre moyen de jours entre deux commandes successives, arrondi à une décimale. Affiche `CustomerID` et cette moyenne, du client le plus fidèle (la plus petite moyenne) au moins fidèle ; à égalité, trie par `CustomerID`."
+        en: "For each customer who placed at least two orders, compute the average number of days between two successive orders, rounded to one decimal. Show `CustomerID` and this average, from the most loyal customer (the smallest average) to the least loyal; in case of a tie, sort by `CustomerID`."
+      hint: {fr: "Tables : `Sales.Orders`. Avec DuckDB : `DATE_DIFF('day', début, fin)`, et `AVG` renvoie un nombre décimal.", en: "Tables: `Sales.Orders`. With DuckDB: `DATE_DIFF('day', start, end)`, and `AVG` returns a decimal number."}
+      solution: "SELECT\n    CustomerID,\n    ROUND(AVG(DaysUntilNextOrder), 1) AS AvgDays\nFROM (\n    SELECT\n        CustomerID,\n        DATE_DIFF('day', OrderDate, LEAD(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate)) AS DaysUntilNextOrder\n    FROM Sales.Orders\n) AS CustomerOrdersWithNext\nGROUP BY CustomerID\nHAVING AVG(DaysUntilNextOrder) IS NOT NULL\nORDER BY AvgDays, CustomerID"
+      ordered: true
+      names: false
+    - id: sb21-s05-x1
+      group: sb21-s05-lab
+      title: {fr: "La date de la première commande du client", en: "The date of the customer's first order"}
+      prompt:
+        fr: "Pour chaque commande, affiche `OrderID`, `CustomerID`, `OrderDate` et la date de la toute première commande de ce client."
+        en: "For each order, show `OrderID`, `CustomerID`, `OrderDate` and the date of this customer's very first order."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    CustomerID,\n    OrderDate,\n    FIRST_VALUE(OrderDate) OVER (PARTITION BY CustomerID ORDER BY OrderDate) AS FirstOrderDate\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb21-s06-x1
+      group: sb21-s06-lab
+      title: {fr: "Les ventes de la dernière commande du client", en: "Sales of the customer's last order"}
+      prompt:
+        fr: "Pour chaque commande, affiche `OrderID`, `CustomerID`, `OrderDate`, `Sales` et les ventes de la dernière commande (la plus récente) du même client, en utilisant `LAST_VALUE`."
+        en: "For each order, show `OrderID`, `CustomerID`, `OrderDate`, `Sales` and the sales of the same customer's last (most recent) order, using `LAST_VALUE`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    CustomerID,\n    OrderDate,\n    Sales,\n    LAST_VALUE(Sales) OVER (\n        PARTITION BY CustomerID\n        ORDER BY OrderDate\n        ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING\n    ) AS LastOrderSales\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb21-s07-x1
+      group: sb21-s07-lab
+      title: {fr: "Date et écart à la plus grosse vente", en: "Date of and gap to the biggest sale"}
+      prompt:
+        fr: "Pour chaque commande, affiche `OrderID`, `ProductID`, `Sales`, la date de commande de la plus grosse vente de son produit, et l'écart entre la vente de la commande et la plus grosse vente du produit (vente − plus grosse vente, donc 0 ou négatif)."
+        en: "For each order, show `OrderID`, `ProductID`, `Sales`, the order date of its product's biggest sale, and the gap between the order's sale and the product's biggest sale (sale − biggest sale, so 0 or negative)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    OrderID,\n    ProductID,\n    Sales,\n    FIRST_VALUE(OrderDate) OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS BestSaleDate,\n    Sales - MAX(Sales) OVER (PARTITION BY ProductID)                          AS GapToHighest\nFROM Sales.Orders"
+      ordered: false
+      names: false

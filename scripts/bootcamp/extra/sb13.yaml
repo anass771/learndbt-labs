@@ -1,0 +1,166 @@
+module: sb13
+quiz:
+  questions:
+    - id: sb13-q01
+      type: single
+      prompt:
+        fr: "Que renvoie `ROUND(3.516, 1)` ?"
+        en: "What does `ROUND(3.516, 1)` return?"
+      options:
+        fr: ["3.6", "3.5", "3.52", "4"]
+        en: ["3.6", "3.5", "3.52", "4"]
+      answer: [1]
+      explanation:
+        fr: "On garde une décimale (3,5) et seul le chiffre suivant décide : c'est le 1, inférieur à 5, donc rien ne change. Le 6 plus loin n'a aucune influence ; 3.6 serait le piège de celui qui regarde le dernier chiffre."
+        en: "You keep one decimal place (3.5) and only the next digit decides: it is the 1, less than 5, so nothing changes. The 6 further on has no influence; 3.6 is the trap for someone who looks at the last digit."
+    - id: sb13-q02
+      type: matching
+      prompt:
+        fr: "Associe chaque appel à son résultat."
+        en: "Match each call with its result."
+      options:
+        fr: ["`ROUND(3.516, 2)`", "`ROUND(3.516, 0)`", "`ROUND(7.449, 1)`", "`ROUND(1234, -2)`"]
+        en: ["`ROUND(3.516, 2)`", "`ROUND(3.516, 0)`", "`ROUND(7.449, 1)`", "`ROUND(1234, -2)`"]
+      right:
+        fr: ["3.52", "4", "7.4", "1200", "7.5"]
+        en: ["3.52", "4", "7.4", "1200", "7.5"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "3,51 suivi de 6 donne 3,52 ; 3 suivi de 5 donne 4 (5 suffit) ; 7,4 suivi de 4 reste 7,4, car on ne regarde que le chiffre juste après la décimale conservée (pas d'arrondi en cascade vers 7,5) ; avec −2 décimales, on arrondit à la centaine : 1200."
+        en: "3.51 followed by 6 gives 3.52; 3 followed by 5 gives 4 (5 is enough); 7.4 followed by 4 stays 7.4, because only the digit right after the kept decimal place counts (no cascade rounding to 7.5); with −2 decimal places, you round to the hundred: 1200."
+    - id: sb13-q03
+      type: fill
+      prompt:
+        fr: "Pour arrondir un nombre à l'entier le plus proche, on écrit `ROUND(nombre, \\_\\_\\_)`."
+        en: "To round a number to the nearest integer, you write `ROUND(number, \\_\\_\\_)`."
+      blanks: [["0"]]
+      explanation:
+        fr: "Le deuxième argument est le nombre de décimales à conserver : avec 0, on n'en garde aucune, donc on arrondit à l'entier (`ROUND(3.516, 0)` donne 4)."
+        en: "The second argument is the number of decimal places to keep: with 0 you keep none, so you round to the integer (`ROUND(3.516, 0)` gives 4)."
+    - id: sb13-q04
+      type: single
+      prompt:
+        fr: "Dans SQL Server, `SELECT ROUND(3.516, 2)` affiche `3.520`. Pourquoi ce zéro final ?"
+        en: "In SQL Server, `SELECT ROUND(3.516, 2)` displays `3.520`. Why this trailing zero?"
+      options:
+        fr: ["Parce que `ROUND` ajoute toujours une décimale de sécurité.", "Parce que le résultat garde le même nombre de décimales que la valeur d'origine, les positions abandonnées étant remplies de zéros.", "Parce que le 6 a été remplacé par 0 sans arrondir.", "Parce que le résultat est du texte."]
+        en: ["Because `ROUND` always adds one safety decimal place.", "Because the result keeps the same number of decimal places as the original value, the dropped positions being filled with zeros.", "Because the 6 was replaced by 0 without rounding.", "Because the result is text."]
+      answer: [1]
+      explanation:
+        fr: "SQL Server conserve le type de la valeur d'origine (trois décimales) : l'arrondi a bien eu lieu (3,52), et la position abandonnée est affichée comme un zéro. Pour supprimer ce zéro, on convertit, par exemple avec `CAST(… AS DECIMAL(10,2))`."
+        en: "SQL Server keeps the type of the original value (three decimal places): the rounding did happen (3.52), and the dropped position is displayed as a zero. To remove this zero, you convert, for example with `CAST(… AS DECIMAL(10,2))`."
+    - id: sb13-q05
+      type: single
+      prompt:
+        fr: "Quelle est la différence entre arrondir et tronquer 3,516 à deux décimales ?"
+        en: "What is the difference between rounding and truncating 3.516 to two decimal places?"
+      options:
+        fr: ["Aucune : les deux donnent 3,51.", "Arrondir donne 3,52, tronquer donne 3,51.", "Arrondir donne 3,51, tronquer donne 3,52.", "Arrondir donne 4, tronquer donne 3."]
+        en: ["None: both give 3.51.", "Rounding gives 3.52, truncating gives 3.51.", "Rounding gives 3.51, truncating gives 3.52.", "Rounding gives 4, truncating gives 3."]
+      answer: [1]
+      explanation:
+        fr: "`ROUND` peut augmenter le dernier chiffre conservé (le 6 qui suit fait passer 3,51 à 3,52), alors qu'une troncature coupe simplement après la deuxième décimale : 3,51."
+        en: "`ROUND` can increase the last kept digit (the following 6 turns 3.51 into 3.52), whereas truncation simply cuts after the second decimal place: 3.51."
+    - id: sb13-q06
+      type: multiple
+      prompt:
+        fr: "Lesquelles de ces expressions valent 25 ?"
+        en: "Which of these expressions are equal to 25?"
+      options:
+        fr: ["`ABS(-25)`", "`ABS(25)`", "`-ABS(25)`", "`ABS(10 - 35)`", "`ABS(0)`"]
+        en: ["`ABS(-25)`", "`ABS(25)`", "`-ABS(25)`", "`ABS(10 - 35)`", "`ABS(0)`"]
+      answer: [0, 1, 3]
+      explanation:
+        fr: "`ABS` renvoie la distance à zéro : −25 et 25 donnent 25, et 10 − 35 = −25 donne aussi 25. `-ABS(25)` remet un signe moins devant le résultat (−25), et `ABS(0)` vaut 0."
+        en: "`ABS` returns the distance from zero: −25 and 25 give 25, and 10 − 35 = −25 also gives 25. `-ABS(25)` puts a minus sign back in front of the result (−25), and `ABS(0)` is 0."
+    - id: sb13-q07
+      type: single
+      prompt:
+        fr: "Une table de ventes contient des montants négatifs qui correspondent à des remboursements. Que se passe-t-il si on calcule `SUM(ABS(Sales))` ?"
+        en: "A sales table contains negative amounts that are refunds. What happens if you compute `SUM(ABS(Sales))`?"
+      options:
+        fr: ["Le total est corrigé, car une vente négative n'a jamais de sens.", "Le total est faussé : les remboursements sont comptés comme des ventes.", "La requête échoue, car `ABS` ne s'applique pas à une colonne.", "Le résultat est identique à `SUM(Sales)`."]
+        en: ["The total is corrected, because a negative sale never makes sense.", "The total is distorted: refunds are counted as sales.", "The query fails, because `ABS` does not apply to a column.", "The result is identical to `SUM(Sales)`."]
+      answer: [1]
+      explanation:
+        fr: "`ABS` ne doit « corriger » un signe que si le négatif est une erreur de saisie. Ici, le négatif a un sens métier (remboursement) : le rendre positif gonfle le total au lieu de le diminuer."
+        en: "`ABS` should only \"fix\" a sign if the negative is a data entry error. Here, the negative has a business meaning (refund): making it positive inflates the total instead of lowering it."
+    - id: sb13-q08
+      type: single
+      prompt:
+        fr: "Une prévision vaut 120 et la valeur réelle 135. Quelle expression mesure la taille de l'erreur, quel que soit son sens ?"
+        en: "A forecast is 120 and the actual value is 135. Which expression measures the size of the error, whatever its direction?"
+      options:
+        fr: ["`ROUND(120 - 135, 0)`", "`ABS(120 - 135)`", "`ABS(120) - ABS(135)`", "`ROUND(ABS(120), 135)`"]
+        en: ["`ROUND(120 - 135, 0)`", "`ABS(120 - 135)`", "`ABS(120) - ABS(135)`", "`ROUND(ABS(120), 135)`"]
+      answer: [1]
+      explanation:
+        fr: "On calcule d'abord l'écart (−15), puis `ABS` en retire le signe : 15. `ABS(120) - ABS(135)` applique `ABS` trop tôt, sur des nombres déjà positifs, et donne encore −15."
+        en: "You first compute the gap (−15), then `ABS` removes its sign: 15. `ABS(120) - ABS(135)` applies `ABS` too early, on numbers that are already positive, and still gives −15."
+labs:
+  groups:
+    - id: sb13-s01-lab
+      lesson: sb13-s01
+      title: {fr: "ROUND : arrondir un nombre", en: "ROUND: rounding a number"}
+      concept:
+        fr: "`ROUND(nombre, n)` garde n décimales ; le chiffre suivant décide (5 ou plus : on arrondit au-dessus). Avec n négatif, on arrondit à la dizaine, à la centaine…"
+        en: "`ROUND(number, n)` keeps n decimal places; the next digit decides (5 or more: round up). With a negative n, you round to the ten, the hundred…"
+      syntax: "ROUND(nombre, 2)\nROUND(nombre, -3)"
+    - id: sb13-s02-lab
+      lesson: sb13-s02
+      title: {fr: "ABS : la valeur absolue", en: "ABS: the absolute value"}
+      concept:
+        fr: "`ABS` renvoie la distance à zéro, sans signe ; `ABS(a - b)` mesure un écart sans se soucier de son sens."
+        en: "`ABS` returns the distance from zero, without a sign; `ABS(a - b)` measures a gap regardless of its direction."
+      syntax: "ABS(valeur_prevue - valeur_reelle)"
+  exercises:
+    - id: sb13-s01-x1
+      group: sb13-s01-lab
+      title: {fr: "Le salaire mensuel", en: "The monthly salary"}
+      prompt:
+        fr: "Affiche l'identifiant, le prénom et le salaire mensuel de chaque employé : son salaire annuel (`Salary`) divisé par 12, arrondi à deux décimales."
+        en: "Display the ID, the first name and the monthly salary of each employee: their annual salary (`Salary`) divided by 12, rounded to two decimal places."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT EmployeeID, FirstName, ROUND(Salary / 12.0, 2) AS MonthlySalary\nFROM Sales.Employees"
+      ordered: false
+      names: false
+    - id: sb13-s01-x2
+      group: sb13-s01-lab
+      title: {fr: "Arrondir à la dizaine de milliers", en: "Rounding to the ten thousand"}
+      prompt:
+        fr: "Affiche l'identifiant et le salaire de chaque employé, ainsi que ce salaire arrondi à la dizaine de milliers la plus proche (par exemple 65000 donne 70000)."
+        en: "Display the ID and the salary of each employee, as well as this salary rounded to the nearest ten thousand (for example 65000 gives 70000)."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT EmployeeID, Salary, ROUND(Salary, -4) AS SalaryRounded\nFROM Sales.Employees"
+      ordered: false
+      names: false
+    - id: sb13-s01-x3
+      group: sb13-s01-lab
+      title: {fr: "La vente moyenne par client, arrondie", en: "The average sale per customer, rounded"}
+      prompt:
+        fr: "Pour chaque client de `Sales.Orders`, affiche `CustomerID` et le montant moyen de ses ventes (`Sales`) arrondi à une décimale. Trie par `CustomerID`."
+        en: "For each customer in `Sales.Orders`, display `CustomerID` and the average amount of their sales (`Sales`) rounded to one decimal place. Sort by `CustomerID`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT CustomerID, ROUND(AVG(Sales), 1) AS AvgSales\nFROM Sales.Orders\nGROUP BY CustomerID\nORDER BY CustomerID"
+      ordered: true
+      names: false
+    - id: sb13-s02-x1
+      group: sb13-s02-lab
+      title: {fr: "L'écart au prix de référence", en: "The gap from the reference price"}
+      prompt:
+        fr: "Affiche le nom et le prix de chaque produit, ainsi que l'écart entre ce prix et 20, toujours positif (un produit à 10 et un produit à 30 sont tous deux à 10 de distance)."
+        en: "Display the name and price of each product, as well as the gap between this price and 20, always positive (a product at 10 and a product at 30 are both at a distance of 10)."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT Product, Price, ABS(Price - 20) AS PriceGap\nFROM Sales.Products"
+      ordered: false
+      names: false
+    - id: sb13-s02-x2
+      group: sb13-s02-lab
+      title: {fr: "L'écart en pourcentage", en: "The gap as a percentage"}
+      prompt:
+        fr: "Pour chaque employé, affiche l'identifiant, le salaire et l'écart entre son salaire et 70000, exprimé en pourcentage de 70000, sans signe et arrondi à une décimale (par exemple 21.4 pour 55000)."
+        en: "For each employee, display the ID, the salary and the gap between their salary and 70000, expressed as a percentage of 70000, without a sign and rounded to one decimal place (for example 21.4 for 55000)."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: "SELECT EmployeeID, Salary, ROUND(ABS(Salary - 70000) * 100.0 / 70000, 1) AS GapPct\nFROM Sales.Employees"
+      ordered: false
+      names: false

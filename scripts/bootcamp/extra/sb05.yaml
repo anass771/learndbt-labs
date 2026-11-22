@@ -1,0 +1,268 @@
+module: sb05
+quiz:
+  questions:
+    - id: sb05-q01
+      type: matching
+      prompt:
+        fr: "Associe chaque commande à sa famille."
+        en: "Match each command with its family."
+      options:
+        fr: ["`ALTER`", "`UPDATE`", "`SELECT`", "`DROP`", "`INSERT`"]
+        en: ["`ALTER`", "`UPDATE`", "`SELECT`", "`DROP`", "`INSERT`"]
+      right:
+        fr: ["DDL (définir la structure)", "DML (modifier le contenu)", "DQL (interroger)"]
+        en: ["DDL (defining the structure)", "DML (changing the content)", "DQL (querying)"]
+      answer: [0, 1, 2, 0, 1]
+      explanation:
+        fr: "Le DDL compte `CREATE`, `ALTER` et `DROP` ; le DML `INSERT`, `UPDATE` et `DELETE` ; le DQL une seule commande, `SELECT`. Piège classique : `ALTER` (structure) et `UPDATE` (valeurs) « modifient » tous les deux, mais pas la même chose."
+        en: "DDL has `CREATE`, `ALTER` and `DROP`; DML has `INSERT`, `UPDATE` and `DELETE`; DQL has a single command, `SELECT`. Classic trap: `ALTER` (structure) and `UPDATE` (values) both \"change\" something, but not the same thing."
+    - id: sb05-q02
+      type: single
+      prompt:
+        fr: "Tu exécutes un `CREATE TABLE persons (…)` sans erreur. Qu'affiche SQL ?"
+        en: "You run a `CREATE TABLE persons (…)` without error. What does SQL show?"
+      options:
+        fr:
+          - "Un simple message de réussite, sans aucune donnée"
+          - "Les en-têtes des colonnes et une ligne vide par colonne"
+          - "Le contenu de la nouvelle table, déjà remplie de données d'exemple"
+          - "Le nombre de lignes insérées dans la table"
+        en:
+          - "Just a success message, with no data"
+          - "The column headers and one empty row per column"
+          - "The content of the new table, already filled with sample data"
+          - "The number of rows inserted into the table"
+      answer: [0]
+      explanation:
+        fr: "Une commande DDL ne renvoie jamais de données : elle change la structure de la base et répond par un message du type « Commands completed successfully ». Pour voir les colonnes (et constater que la table est vide), il faut lancer ensuite `SELECT * FROM persons`."
+        en: "A DDL command never returns data: it changes the structure of the database and answers with a message such as \"Commands completed successfully\". To see the columns (and check that the table is empty), you then run `SELECT * FROM persons`."
+    - id: sb05-q03
+      type: single
+      prompt:
+        fr: "Dans cette table, quelle colonne accepte les valeurs `NULL` ?\n\n```sql\nCREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n)\n```"
+        en: "In this table, which column accepts `NULL` values?\n\n```sql\nCREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n)\n```"
+      options:
+        fr: ["`birth_date`", "`phone`", "`id`", "Aucune : toutes les colonnes sont obligatoires"]
+        en: ["`birth_date`", "`phone`", "`id`", "None: every column is mandatory"]
+      answer: [0]
+      explanation:
+        fr: "Quand on n'écrit rien après le type, la colonne accepte les `NULL` : c'est le cas de `birth_date`, laissée facultative. `phone` porte `NOT NULL`, et `id` est à la fois `NOT NULL` et clé primaire."
+        en: "When nothing is written after the type, the column accepts `NULL`: that is the case of `birth_date`, left optional. `phone` has `NOT NULL`, and `id` is both `NOT NULL` and the primary key."
+    - id: sb05-q04
+      type: single
+      prompt:
+        fr: "Quelle commande ajoute une colonne `email` obligatoire à la table `persons` ?"
+        en: "Which command adds a mandatory `email` column to the `persons` table?"
+      options:
+        fr:
+          - "`ALTER TABLE persons ADD email VARCHAR(50) NOT NULL`"
+          - "`UPDATE persons ADD email VARCHAR(50) NOT NULL`"
+          - "`ALTER TABLE persons ADD email`"
+          - "`CREATE TABLE persons ADD email VARCHAR(50) NOT NULL`"
+        en:
+          - "`ALTER TABLE persons ADD email VARCHAR(50) NOT NULL`"
+          - "`UPDATE persons ADD email VARCHAR(50) NOT NULL`"
+          - "`ALTER TABLE persons ADD email`"
+          - "`CREATE TABLE persons ADD email VARCHAR(50) NOT NULL`"
+      answer: [0]
+      explanation:
+        fr: "On retouche la définition d'une table existante avec `ALTER TABLE … ADD`, et la nouvelle colonne se décrit entièrement : nom, type, contrainte. Sans type (`ADD email`), SQL ne sait pas quoi créer ; `UPDATE` modifie des valeurs, pas la structure ; `CREATE TABLE` fabrique une nouvelle table."
+        en: "You change the definition of an existing table with `ALTER TABLE … ADD`, and the new column is fully described: name, type, constraint. Without a type (`ADD email`), SQL does not know what to create; `UPDATE` changes values, not the structure; `CREATE TABLE` builds a new table."
+    - id: sb05-q05
+      type: single
+      prompt:
+        fr: "La table `persons` a les colonnes `id`, `person_name`, `birth_date`, `phone`. Après `ALTER TABLE persons ADD email VARCHAR(50)`, où se trouve `email` ?"
+        en: "The `persons` table has the columns `id`, `person_name`, `birth_date`, `phone`. After `ALTER TABLE persons ADD email VARCHAR(50)`, where is `email`?"
+      options:
+        fr: ["À la fin, après `phone`", "Au début, avant `id`", "Après `person_name`, car c'est aussi du texte", "À une place choisie au hasard par la base"]
+        en: ["At the end, after `phone`", "At the start, before `id`", "After `person_name`, because it is also text", "At a place chosen at random by the database"]
+      answer: [0]
+      explanation:
+        fr: "Une colonne ajoutée avec `ALTER TABLE … ADD` se place toujours à la fin de la table. Pour la mettre ailleurs, il faudrait supprimer la table et la recréer avec les colonnes dans l'ordre voulu."
+        en: "A column added with `ALTER TABLE … ADD` always goes at the end of the table. To put it elsewhere, you would have to drop the table and recreate it with the columns in the desired order."
+    - id: sb05-q06
+      type: multiple
+      prompt:
+        fr: "Que se passe-t-il quand on exécute `DROP TABLE persons` ? (plusieurs réponses)"
+        en: "What happens when you run `DROP TABLE persons`? (several answers)"
+      options:
+        fr:
+          - "La structure de la table disparaît"
+          - "Toutes les lignes de la table disparaissent"
+          - "SQL demande une confirmation avant de supprimer"
+          - "Seules les lignes sont supprimées, la table vide reste"
+          - "Après un Refresh, `persons` ne figure plus dans le dossier Tables"
+        en:
+          - "The structure of the table disappears"
+          - "All the rows of the table disappear"
+          - "SQL asks for a confirmation before deleting"
+          - "Only the rows are deleted, the empty table remains"
+          - "After a Refresh, `persons` no longer appears in the Tables folder"
+      answer: [0, 1, 4]
+      explanation:
+        fr: "`DROP TABLE` retire complètement la table : structure et données. SQL ne demande aucune confirmation, d'où l'importance de vérifier le nom et la base avant d'exécuter. Supprimer seulement les lignes en gardant la table, c'est le rôle de `DELETE` (DML)."
+        en: "`DROP TABLE` removes the table completely: structure and data. SQL asks for no confirmation, which is why you check the name and the database before running it. Deleting only the rows while keeping the table is the job of `DELETE` (DML)."
+    - id: sb05-q07
+      type: fill
+      prompt:
+        fr: "Pour faire de `id` la clé primaire de `persons`, on ajoute après la dernière colonne : `CONSTRAINT pk_persons \\_\\_\\_ \\_\\_\\_ (id)`."
+        en: "To make `id` the primary key of `persons`, you add after the last column: `CONSTRAINT pk_persons \\_\\_\\_ \\_\\_\\_ (id)`."
+      blanks:
+        - ["PRIMARY", "primary"]
+        - ["KEY", "key"]
+      explanation:
+        fr: "`CONSTRAINT` annonce une règle, `pk_persons` est son nom, et `PRIMARY KEY (id)` indique le type de règle et la colonne concernée. La clé primaire garantit qu'aucun `id` n'est vide ni répété."
+        en: "`CONSTRAINT` introduces a rule, `pk_persons` is its name, and `PRIMARY KEY (id)` gives the kind of rule and the column it applies to. The primary key guarantees that no `id` is empty or repeated."
+    - id: sb05-q08
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre les trois éléments d'une définition de colonne dans un `CREATE TABLE`."
+        en: "Put the three parts of a column definition in a `CREATE TABLE` in order."
+      options:
+        fr: ["`NOT NULL` (la contrainte)", "`phone` (le nom)", "`VARCHAR(15)` (le type)"]
+        en: ["`NOT NULL` (the constraint)", "`phone` (the name)", "`VARCHAR(15)` (the type)"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "Chaque colonne se décrit toujours dans le même ordre : nom, type, puis contrainte éventuelle : `phone VARCHAR(15) NOT NULL`."
+        en: "Each column is always described in the same order: name, type, then the optional constraint: `phone VARCHAR(15) NOT NULL`."
+    - id: sb05-q09
+      type: single
+      prompt:
+        fr: "Pourquoi le cours stocke-t-il le téléphone en `VARCHAR(15)` plutôt qu'en `INT` ?"
+        en: "Why does the course store the phone number as `VARCHAR(15)` rather than `INT`?"
+      options:
+        fr:
+          - "Un numéro peut contenir autre chose que des chiffres : `+`, espaces, tirets"
+          - "`INT` ne peut pas être `NOT NULL`"
+          - "`VARCHAR` prend toujours moins de place qu'`INT`"
+          - "Une clé primaire ne peut pas être de type `INT`"
+        en:
+          - "A number can contain more than digits: `+`, spaces, dashes"
+          - "`INT` cannot be `NOT NULL`"
+          - "`VARCHAR` always takes less space than `INT`"
+          - "A primary key cannot be of type `INT`"
+      answer: [0]
+      explanation:
+        fr: "Le type dit quelles valeurs la colonne a le droit de contenir. Un numéro comme `+49 151-234` contient des signes qu'un `INT` refuserait : on le range donc comme du texte. `INT` accepte parfaitement `NOT NULL` (c'est le cas de `id`, qui est d'ailleurs la clé primaire)."
+        en: "The type says which values the column may contain. A number like `+49 151-234` contains signs an `INT` would refuse, so it is stored as text. `INT` works perfectly with `NOT NULL` (that is the case of `id`, which is also the primary key)."
+    - id: sb05-q10
+      type: single
+      prompt:
+        fr: "Quelle est la différence entre `ALTER TABLE persons DROP COLUMN phone` et `DROP TABLE persons` ?"
+        en: "What is the difference between `ALTER TABLE persons DROP COLUMN phone` and `DROP TABLE persons`?"
+      options:
+        fr:
+          - "La première retire une seule colonne (et ses valeurs), la table continue d'exister ; la seconde supprime toute la table"
+          - "La première vide la colonne `phone` mais la garde ; la seconde vide la table mais la garde"
+          - "Aucune : les deux suppriment la table `persons`"
+          - "La première demande le type de la colonne, sinon elle échoue"
+        en:
+          - "The first removes a single column (and its values), the table still exists; the second deletes the whole table"
+          - "The first empties the `phone` column but keeps it; the second empties the table but keeps it"
+          - "None: both delete the `persons` table"
+          - "The first needs the column's type, otherwise it fails"
+      answer: [0]
+      explanation:
+        fr: "`DROP COLUMN` supprime la colonne entière, valeurs comprises, mais les autres colonnes et la table restent. `DROP TABLE` fait disparaître la table, structure et données. Pour supprimer une colonne, son nom suffit : le type et la contrainte ne servent qu'à la création."
+        en: "`DROP COLUMN` removes the whole column, values included, but the other columns and the table remain. `DROP TABLE` makes the table disappear, structure and data. To drop a column, its name is enough: the type and constraint are only needed to create it."
+labs:
+  groups:
+    - id: sb05-s02-lab
+      lesson: sb05-s02
+      title: {fr: "CREATE : créer une nouvelle table", en: "CREATE: create a new table"}
+      concept:
+        fr: "`CREATE TABLE` fabrique une table vide. Chaque colonne se décrit par son nom, son type et une contrainte éventuelle (`NOT NULL` = obligatoire) ; la clé primaire s'ajoute à la fin avec `CONSTRAINT … PRIMARY KEY`."
+        en: "`CREATE TABLE` builds an empty table. Each column is described by its name, its type and an optional constraint (`NOT NULL` = mandatory); the primary key is added at the end with `CONSTRAINT … PRIMARY KEY`."
+      syntax: "CREATE TABLE nom_table (\n    colonne1 INT NOT NULL,\n    colonne2 VARCHAR(50),\n    CONSTRAINT pk_nom_table PRIMARY KEY (colonne1)\n)"
+    - id: sb05-s03-lab
+      lesson: sb05-s03
+      title: {fr: "ALTER : modifier la définition d'une table", en: "ALTER: change a table's definition"}
+      concept:
+        fr: "`ALTER TABLE … ADD` ajoute une colonne (toujours à la fin) et `ALTER TABLE … DROP COLUMN` en retire une, avec toutes ses valeurs. Pour ajouter, on donne nom et type ; pour retirer, le nom suffit."
+        en: "`ALTER TABLE … ADD` adds a column (always at the end) and `ALTER TABLE … DROP COLUMN` removes one, with all its values. To add, you give the name and type; to remove, the name is enough."
+      syntax: "ALTER TABLE nom_table\nADD colonne VARCHAR(50);\n\nALTER TABLE nom_table\nDROP COLUMN colonne;"
+    - id: sb05-s04-lab
+      lesson: sb05-s04
+      title: {fr: "DROP : supprimer une table", en: "DROP: delete a table"}
+      concept:
+        fr: "`DROP TABLE` retire la table de la base, structure et données, sans demander de confirmation."
+        en: "`DROP TABLE` removes the table from the database, structure and data, without asking for confirmation."
+      syntax: "DROP TABLE nom_table"
+  exercises:
+    - id: sb05-s02-x1
+      group: sb05-s02-lab
+      title: {fr: "La table persons", en: "The persons table"}
+      prompt:
+        fr: "Crée la table `persons` du cours : `id` entier obligatoire, `person_name` texte de 50 caractères au plus, obligatoire, `birth_date` date facultative, `phone` texte de 15 caractères au plus, obligatoire, et une clé primaire `pk_persons` sur `id`. La vérification compare le nom, le type et le caractère obligatoire de chaque colonne."
+        en: "Create the course's `persons` table: `id` mandatory integer, `person_name` text of at most 50 characters, mandatory, `birth_date` optional date, `phone` text of at most 15 characters, mandatory, and a primary key `pk_persons` on `id`. The check compares the name, type and mandatory status of each column."
+      hint: {fr: "Tables : `persons` (à créer).", en: "Tables: `persons` (to create)."}
+      solution: "CREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n)"
+      check: "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'main' AND table_name = 'persons' ORDER BY ordinal_position"
+      ordered: true
+      names: false
+    - id: sb05-s02-x2
+      group: sb05-s02-lab
+      title: {fr: "Une table de villes", en: "A table of cities"}
+      prompt:
+        fr: "Crée une table `cities` avec, dans cet ordre : `city_id` (entier, obligatoire), `city_name` (texte de 40 caractères au plus, obligatoire), `country` (texte de 50 caractères au plus, facultatif) et `population` (entier, facultatif). Ajoute une clé primaire `pk_cities` sur `city_id`."
+        en: "Create a `cities` table with, in this order: `city_id` (integer, mandatory), `city_name` (text of at most 40 characters, mandatory), `country` (text of at most 50 characters, optional) and `population` (integer, optional). Add a primary key `pk_cities` on `city_id`."
+      hint: {fr: "Tables : `cities` (à créer).", en: "Tables: `cities` (to create)."}
+      solution: "CREATE TABLE cities (\n    city_id INT NOT NULL,\n    city_name VARCHAR(40) NOT NULL,\n    country VARCHAR(50),\n    population INT,\n    CONSTRAINT pk_cities PRIMARY KEY (city_id)\n)"
+      check: "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'main' AND table_name = 'cities' ORDER BY ordinal_position"
+      ordered: true
+      names: false
+    - id: sb05-s02-x3
+      group: sb05-s02-lab
+      title: {fr: "Une table de livraisons", en: "A table of deliveries"}
+      prompt:
+        fr: "Crée une table `deliveries` avec : `delivery_id` (entier, obligatoire), `order_id` (entier, obligatoire), `delivery_date` (date, obligatoire), `amount` (nombre décimal, facultatif) et `note` (texte de 100 caractères au plus, facultatif). La clé primaire `pk_deliveries` porte sur `delivery_id`."
+        en: "Create a `deliveries` table with: `delivery_id` (integer, mandatory), `order_id` (integer, mandatory), `delivery_date` (date, mandatory), `amount` (decimal number, optional) and `note` (text of at most 100 characters, optional). The primary key `pk_deliveries` is on `delivery_id`."
+      hint: {fr: "Tables : `deliveries` (à créer). Types : `INT`, `DATE`, `DECIMAL`, `VARCHAR`.", en: "Tables: `deliveries` (to create). Types: `INT`, `DATE`, `DECIMAL`, `VARCHAR`."}
+      solution: "CREATE TABLE deliveries (\n    delivery_id INT NOT NULL,\n    order_id INT NOT NULL,\n    delivery_date DATE NOT NULL,\n    amount DECIMAL(10, 2),\n    note VARCHAR(100),\n    CONSTRAINT pk_deliveries PRIMARY KEY (delivery_id)\n)"
+      check: "SELECT column_name, CASE WHEN data_type LIKE 'DECIMAL%' THEN 'DECIMAL' ELSE data_type END AS data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'main' AND table_name = 'deliveries' ORDER BY ordinal_position"
+      ordered: true
+      names: false
+    - id: sb05-s03-x1
+      group: sb05-s03-lab
+      title: {fr: "Ajouter une colonne à persons", en: "Add a column to persons"}
+      prompt:
+        fr: "Crée la table `persons` (`id` entier obligatoire, `person_name` texte de 50 caractères obligatoire, `birth_date` date, `phone` texte de 15 caractères obligatoire, clé primaire sur `id`), puis, avec une seconde commande, ajoute-lui une colonne `city` facultative, texte de 30 caractères au plus."
+        en: "Create the `persons` table (`id` mandatory integer, `person_name` mandatory text of 50 characters, `birth_date` date, `phone` mandatory text of 15 characters, primary key on `id`), then, with a second command, add an optional `city` column to it, text of at most 30 characters."
+      hint: {fr: "Tables : `persons` (à créer). Deux commandes séparées par `;`.", en: "Tables: `persons` (to create). Two commands separated by `;`."}
+      solution: "CREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n);\nALTER TABLE persons\nADD city VARCHAR(30);"
+      check: "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'main' AND table_name = 'persons' ORDER BY ordinal_position"
+      ordered: true
+      names: false
+    - id: sb05-s03-x2
+      group: sb05-s03-lab
+      title: {fr: "Ajouter puis retirer", en: "Add, then remove"}
+      prompt:
+        fr: "Rejoue la vie de `persons` : crée la table (`id`, `person_name`, `birth_date`, `phone` comme dans le cours), ajoute une colonne `email` (texte de 50 caractères, facultative), puis retire la colonne `phone`."
+        en: "Replay the life of `persons`: create the table (`id`, `person_name`, `birth_date`, `phone` as in the course), add an `email` column (text of 50 characters, optional), then remove the `phone` column."
+      hint: {fr: "Tables : `persons` (à créer). Un `CREATE TABLE` et deux `ALTER TABLE`.", en: "Tables: `persons` (to create). One `CREATE TABLE` and two `ALTER TABLE`."}
+      solution: "CREATE TABLE persons (\n    id INT NOT NULL,\n    person_name VARCHAR(50) NOT NULL,\n    birth_date DATE,\n    phone VARCHAR(15) NOT NULL,\n    CONSTRAINT pk_persons PRIMARY KEY (id)\n);\nALTER TABLE persons\nADD email VARCHAR(50);\nALTER TABLE persons\nDROP COLUMN phone;"
+      check: "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'main' AND table_name = 'persons' ORDER BY ordinal_position"
+      ordered: true
+      names: false
+    - id: sb05-s03-x3
+      group: sb05-s03-lab
+      title: {fr: "Une colonne de plus sur une table remplie", en: "One more column on a filled table"}
+      prompt:
+        fr: "Ajoute à la table existante `customers` une colonne `email` (texte de 50 caractères au plus, facultative). Les lignes déjà présentes, que deviennent-elles ? La vérification affiche toute la table `customers` triée par `id`."
+        en: "Add an `email` column (text of at most 50 characters, optional) to the existing `customers` table. What happens to the rows already there? The check shows the whole `customers` table sorted by `id`."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "ALTER TABLE customers\nADD email VARCHAR(50)"
+      check: "SELECT * FROM customers ORDER BY id"
+      ordered: true
+      names: true
+    - id: sb05-s04-x1
+      group: sb05-s04-lab
+      title: {fr: "Supprimer la table des commandes", en: "Delete the orders table"}
+      prompt:
+        fr: "Supprime la table `orders` de la base. La vérification liste les tables qui restent dans le schéma par défaut (`main`)."
+        en: "Delete the `orders` table from the database. The check lists the tables left in the default schema (`main`)."
+      hint: {fr: "Tables : `orders`.", en: "Tables: `orders`."}
+      solution: "DROP TABLE orders"
+      check: "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name"
+      ordered: true
+      names: false

@@ -1,0 +1,286 @@
+module: sb14
+quiz:
+  questions:
+    - id: sb14-q01
+      type: ordering
+      prompt:
+        fr: "Remets les composantes d'un horodatage dans l'ordre de sa hiérarchie, de la plus grossière à la plus fine."
+        en: "Put the components of a timestamp in the order of its hierarchy, from the coarsest to the finest."
+      options:
+        fr: ["jour", "minute", "année", "seconde", "mois", "heure"]
+        en: ["day", "minute", "year", "second", "month", "hour"]
+      answer: [2, 4, 0, 5, 1, 3]
+      explanation:
+        fr: "Une date a trois composantes (année, mois, jour), une heure aussi (heure, minute, seconde) ; réunies, elles forment une hiérarchie de l'année à la seconde. C'est cette hiérarchie que `DATETRUNC` parcourt pour choisir le niveau de détail."
+        en: "A date has three components (year, month, day), and so does a time (hour, minute, second); together they form a hierarchy from the year down to the second. This is the hierarchy that `DATETRUNC` walks through to choose the level of detail."
+    - id: sb14-q02
+      type: matching
+      prompt:
+        fr: "Pour la date `2025-08-20`, associe chaque appel (SQL Server) à son résultat."
+        en: "For the date `2025-08-20`, match each call (SQL Server) with its result."
+      options:
+        fr: ["`MONTH(d)`", "`DATENAME(month, d)`", "`EOMONTH(d)`", "`DATETRUNC(year, d)`", "`DATEPART(quarter, d)`"]
+        en: ["`MONTH(d)`", "`DATENAME(month, d)`", "`EOMONTH(d)`", "`DATETRUNC(year, d)`", "`DATEPART(quarter, d)`"]
+      right:
+        fr: ["8", "'August'", "2025-08-31", "2025-01-01 00:00:00", "3"]
+        en: ["8", "'August'", "2025-08-31", "2025-01-01 00:00:00", "3"]
+      answer: [0, 1, 2, 3, 4]
+      explanation:
+        fr: "`MONTH` et `DATEPART` renvoient des entiers (8, et 3 pour le troisième trimestre), `DATENAME` un texte (`'August'`), `EOMONTH` le dernier jour du mois sous forme de `DATE`, et `DATETRUNC(year, …)` une date-heure complète ramenée au 1er janvier à minuit."
+        en: "`MONTH` and `DATEPART` return integers (8, and 3 for the third quarter), `DATENAME` a text (`'August'`), `EOMONTH` the last day of the month as a `DATE`, and `DATETRUNC(year, …)` a full datetime brought back to January 1st at midnight."
+    - id: sb14-q03
+      type: single
+      prompt:
+        fr: "`DATENAME(year, '2025-08-20')` et `DATEPART(year, '2025-08-20')` affichent tous deux 2025. Quelle est la différence ?"
+        en: "`DATENAME(year, '2025-08-20')` and `DATEPART(year, '2025-08-20')` both display 2025. What is the difference?"
+      options:
+        fr: ["Aucune, les deux renvoient un entier.", "`DATENAME` renvoie une chaîne, `DATEPART` un entier.", "`DATENAME` renvoie un entier, `DATEPART` une chaîne.", "`DATENAME` renvoie une date complète."]
+        en: ["None, both return an integer.", "`DATENAME` returns a string, `DATEPART` an integer.", "`DATENAME` returns an integer, `DATEPART` a string.", "`DATENAME` returns a full date."]
+      answer: [1]
+      explanation:
+        fr: "Une année n'a pas de « nom » : `DATENAME` renvoie donc les chiffres, mais sous forme de **texte** (`'2025'`). `DATEPART` renvoie toujours un `INT`. La différence se voit au tri, aux calculs et au stockage."
+        en: "A year has no \"name\": `DATENAME` therefore returns the digits, but as **text** (`'2025'`). `DATEPART` always returns an `INT`. The difference shows in sorting, calculations and storage."
+    - id: sb14-q04
+      type: single
+      prompt:
+        fr: "Que renvoie `DATETRUNC(month, '2025-08-20 18:55:45')` ?"
+        en: "What does `DATETRUNC(month, '2025-08-20 18:55:45')` return?"
+      options:
+        fr: ["`8`", "`2025-08-31`", "`2025-08-01 00:00:00`", "`2025-08-00 00:00:00`"]
+        en: ["`8`", "`2025-08-31`", "`2025-08-01 00:00:00`", "`2025-08-00 00:00:00`"]
+      answer: [2]
+      explanation:
+        fr: "`DATETRUNC` renvoie une date-heure complète : l'année et le mois sont gardés, tout ce qui est plus fin est remis à zéro. Il n'existe pas de jour 00, donc le jour repart à 01. `8` serait `MONTH`, et `2025-08-31` serait `EOMONTH`."
+        en: "`DATETRUNC` returns a full datetime: the year and month are kept, everything finer is reset. There is no day 00, so the day goes back to 01. `8` would be `MONTH`, and `2025-08-31` would be `EOMONTH`."
+    - id: sb14-q05
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête renvoie-t-elle 10 lignes avec `OrderCount = 1` partout ?\n\n```sql\nSELECT CreationTime, COUNT(*) AS OrderCount\nFROM Sales.Orders\nGROUP BY CreationTime\n```"
+        en: "Why does this query return 10 rows with `OrderCount = 1` everywhere?\n\n```sql\nSELECT CreationTime, COUNT(*) AS OrderCount\nFROM Sales.Orders\nGROUP BY CreationTime\n```"
+      options:
+        fr: ["Parce que `COUNT(*)` ne fonctionne pas sur des dates.", "Parce que la granularité de `CreationTime` est la seconde et qu'aucune commande ne partage la même valeur.", "Parce qu'il manque un `ORDER BY`.", "Parce que `GROUP BY` ignore les colonnes de type date-heure."]
+        en: ["Because `COUNT(*)` does not work on dates.", "Because the granularity of `CreationTime` is the second and no two orders share the same value.", "Because an `ORDER BY` is missing.", "Because `GROUP BY` ignores datetime columns."]
+      answer: [1]
+      explanation:
+        fr: "Chaque horodatage est unique à la seconde près : chaque groupe ne contient qu'une commande. Pour agréger, on remonte d'un niveau, par exemple avec `DATETRUNC(month, CreationTime)` dans le `SELECT` **et** le `GROUP BY`."
+        en: "Each timestamp is unique down to the second: each group contains a single order. To aggregate, you move up a level, for example with `DATETRUNC(month, CreationTime)` in the `SELECT` **and** the `GROUP BY`."
+    - id: sb14-q06
+      type: single
+      prompt:
+        fr: "Une table contient des commandes de 2025 et de 2026. Pourquoi grouper par `DATETRUNC(month, OrderDate)` plutôt que par `MONTH(OrderDate)` ?"
+        en: "A table contains orders from 2025 and 2026. Why group by `DATETRUNC(month, OrderDate)` rather than by `MONTH(OrderDate)`?"
+      options:
+        fr: ["Parce que `MONTH` est plus lent.", "Parce que `MONTH` fusionnerait janvier 2025 et janvier 2026 dans le même groupe.", "Parce que `MONTH` renvoie le nom du mois.", "Il n'y a aucune différence de résultat."]
+        en: ["Because `MONTH` is slower.", "Because `MONTH` would merge January 2025 and January 2026 into the same group.", "Because `MONTH` returns the name of the month.", "There is no difference in the result."]
+      answer: [1]
+      explanation:
+        fr: "`MONTH` ne renvoie que le numéro du mois (1 pour les deux janviers), alors que le mois tronqué garde son année (`2025-01-01` et `2026-01-01` sont deux groupes distincts)."
+        en: "`MONTH` only returns the month number (1 for both Januaries), whereas the truncated month keeps its year (`2025-01-01` and `2026-01-01` are two separate groups)."
+    - id: sb14-q07
+      type: fill
+      prompt:
+        fr: "Pour afficher le 20 août 2025 sous la forme `20/08/2025` dans SQL Server, on écrit `FORMAT(OrderDate, 'dd/\\_\\_\\_/yyyy')`."
+        en: "To display August 20, 2025 as `20/08/2025` in SQL Server, you write `FORMAT(OrderDate, 'dd/\\_\\_\\_/yyyy')`."
+      blanks: [["MM"]]
+      explanation:
+        fr: "Les spécificateurs sont sensibles à la casse : `MM` (majuscules) désigne le mois, `mm` (minuscules) les minutes. Avec `'dd/mm/yyyy'`, on obtiendrait `20/55/2025` pour une commande créée à 18:55."
+        en: "Format specifiers are case-sensitive: `MM` (uppercase) means the month, `mm` (lowercase) the minutes. With `'dd/mm/yyyy'`, you would get `20/55/2025` for an order created at 18:55."
+    - id: sb14-q08
+      type: multiple
+      prompt:
+        fr: "Lesquelles de ces affirmations sur `CAST`, `CONVERT` et `FORMAT` sont vraies ?"
+        en: "Which of these statements about `CAST`, `CONVERT` and `FORMAT` are true?"
+      options:
+        fr: ["`FORMAT` renvoie toujours du texte.", "`CAST` peut appliquer un numéro de style à une date.", "`CONVERT` change le type et peut, en plus, appliquer un style de date.", "Une date passée par `FORMAT` se trie toujours chronologiquement.", "`CAST(CreationTime AS DATE)` fait perdre l'information horaire."]
+        en: ["`FORMAT` always returns text.", "`CAST` can apply a style number to a date.", "`CONVERT` changes the type and can also apply a date style.", "A date passed through `FORMAT` always sorts chronologically.", "`CAST(CreationTime AS DATE)` loses the time information."]
+      answer: [0, 2, 4]
+      explanation:
+        fr: "`FORMAT` produit du texte : une date formatée se trie alphabétiquement (« Apr » avant « Jan »), pas chronologiquement. `CAST` change seulement le type, sans style ; c'est `CONVERT` (propre à SQL Server) qui accepte un style. Convertir une date-heure en `DATE` supprime l'heure."
+        en: "`FORMAT` produces text: a formatted date sorts alphabetically (\"Apr\" before \"Jan\"), not chronologically. `CAST` only changes the type, without a style; it is `CONVERT` (specific to SQL Server) that accepts a style. Converting a datetime to `DATE` removes the time."
+    - id: sb14-q09
+      type: single
+      prompt:
+        fr: "Que renvoie `DATEADD(day, -10, '2025-01-01')` ?"
+        en: "What does `DATEADD(day, -10, '2025-01-01')` return?"
+      options:
+        fr: ["`2025-01-11`", "`2024-12-22`", "`2025-01--09`", "Une erreur : il faut utiliser une fonction de soustraction"]
+        en: ["`2025-01-11`", "`2024-12-22`", "`2025-01--09`", "An error: you must use a subtraction function"]
+      answer: [1]
+      explanation:
+        fr: "Il n'existe pas de « DATESUBTRACT » : pour reculer, on passe un intervalle négatif. SQL gère lui-même le changement de mois et d'année : dix jours avant le 1er janvier 2025, c'est le 22 décembre 2024. `2025-01-11` serait le résultat de `+10`."
+        en: "There is no \"DATESUBTRACT\": to go back, you pass a negative interval. SQL handles the change of month and year itself: ten days before January 1, 2025 is December 22, 2024. `2025-01-11` would be the result of `+10`."
+    - id: sb14-q10
+      type: single
+      prompt:
+        fr: "Combien vaut `DATEDIFF(year, '2024-12-31', '2025-01-01')` ?"
+        en: "What is the value of `DATEDIFF(year, '2024-12-31', '2025-01-01')`?"
+      options:
+        fr: ["0, car moins d'une année complète s'est écoulée", "1", "-1", "0.003"]
+        en: ["0, because less than a full year has passed", "1", "-1", "0.003"]
+      answer: [1]
+      explanation:
+        fr: "`DATEDIFF` compte les **frontières** franchies, pas les durées complètes : entre ces deux dates, on passe un 1er janvier, donc le résultat est 1, alors qu'un seul jour s'est écoulé. Le résultat serait négatif seulement si la date de fin précédait la date de début."
+        en: "`DATEDIFF` counts the **boundaries** crossed, not complete durations: between these two dates you cross one January 1st, so the result is 1, although a single day has passed. The result would be negative only if the end date came before the start date."
+    - id: sb14-q11
+      type: single
+      prompt:
+        fr: "Pour la durée d'expédition, quelle écriture respecte l'ordre des arguments de `DATEDIFF` et donne un résultat positif ?"
+        en: "For the shipping time, which form follows the order of the arguments of `DATEDIFF` and gives a positive result?"
+      options:
+        fr: ["`DATEDIFF(day, ShipDate, OrderDate)`", "`DATEDIFF(day, OrderDate, ShipDate)`", "`DATEDIFF(OrderDate, ShipDate, day)`", "`DATEDIFF(ShipDate - OrderDate, day)`"]
+        en: ["`DATEDIFF(day, ShipDate, OrderDate)`", "`DATEDIFF(day, OrderDate, ShipDate)`", "`DATEDIFF(OrderDate, ShipDate, day)`", "`DATEDIFF(ShipDate - OrderDate, day)`"]
+      answer: [1]
+      explanation:
+        fr: "On donne la partie, puis la date de **début** (la plus ancienne), puis la date de **fin**. On commande d'abord, on expédie ensuite : `OrderDate` puis `ShipDate`. En inversant les deux dates, on obtient un nombre négatif."
+        en: "You give the part, then the **start** date (the older one), then the **end** date. You order first and ship afterwards: `OrderDate` then `ShipDate`. Swapping the two dates gives a negative number."
+    - id: sb14-q12
+      type: single
+      prompt:
+        fr: "Pour laquelle de ces valeurs `ISDATE` renvoie-t-il 1 dans SQL Server ?"
+        en: "For which of these values does `ISDATE` return 1 in SQL Server?"
+      options:
+        fr: ["`'123'`", "`'20-08-2025'`", "`'2025'`", "`'08'`"]
+        en: ["`'123'`", "`'20-08-2025'`", "`'2025'`", "`'08'`"]
+      answer: [2]
+      explanation:
+        fr: "Une année seule est acceptée : SQL l'interprète comme le 1er janvier 2025. `'20-08-2025'` ressemble à une date pour un humain, mais SQL ne reconnaît pas ce format jour en premier ; `'08'` (un mois seul) et `'123'` ne sont pas des dates."
+        en: "A year alone is accepted: SQL interprets it as January 1, 2025. `'20-08-2025'` looks like a date to a human, but SQL does not recognize this day-first format; `'08'` (a month alone) and `'123'` are not dates."
+labs:
+  groups:
+    - id: sb14-s05-lab
+      lesson: sb14-s05
+      title: {fr: "DATENAME : le nom de la partie", en: "DATENAME: the name of the part"}
+      concept:
+        fr: "`DATENAME` renvoie le nom d'une partie de date sous forme de texte (`'January'`, `'Monday'`) ; dans DuckDB, on utilise `MONTHNAME` et `DAYNAME`."
+        en: "`DATENAME` returns the name of a date part as text (`'January'`, `'Monday'`); in DuckDB, you use `MONTHNAME` and `DAYNAME`."
+      syntax: "DAYNAME(OrderDate)\nMONTHNAME(OrderDate)"
+    - id: sb14-s06-lab
+      lesson: sb14-s06
+      title: {fr: "DATETRUNC : changer de granularité", en: "DATETRUNC: changing the granularity"}
+      concept:
+        fr: "Tronquer une date (`DATE_TRUNC` dans DuckDB) remet à zéro tout ce qui est plus fin que le niveau choisi : mise dans le `SELECT` et le `GROUP BY`, elle fixe le niveau d'agrégation."
+        en: "Truncating a date (`DATE_TRUNC` in DuckDB) resets everything finer than the chosen level: placed in the `SELECT` and the `GROUP BY`, it sets the level of aggregation."
+      syntax: "SELECT DATE_TRUNC('month', OrderDate) AS OrderMonth, …\nFROM …\nGROUP BY DATE_TRUNC('month', OrderDate)"
+    - id: sb14-s07-lab
+      lesson: sb14-s07
+      title: {fr: "EOMONTH : le dernier jour du mois", en: "EOMONTH: the last day of the month"}
+      concept:
+        fr: "`EOMONTH` (`LAST_DAY` dans DuckDB) renvoie le dernier jour du mois de la date reçue, sous forme de `DATE`."
+        en: "`EOMONTH` (`LAST_DAY` in DuckDB) returns the last day of the month of the given date, as a `DATE`."
+      syntax: "LAST_DAY(OrderDate)"
+    - id: sb14-s11-lab
+      lesson: sb14-s11
+      title: {fr: "FORMAT : présenter une date", en: "FORMAT: presenting a date"}
+      concept:
+        fr: "`FORMAT` transforme une date en texte selon un motif ; dans DuckDB, la fonction équivalente est `STRFTIME`, avec des motifs comme `%d`, `%m`, `%Y`."
+        en: "`FORMAT` turns a date into text following a pattern; in DuckDB, the equivalent function is `STRFTIME`, with patterns such as `%d`, `%m`, `%Y`."
+      syntax: "STRFTIME(OrderDate, '%d/%m/%Y')"
+    - id: sb14-s13-lab
+      lesson: sb14-s13
+      title: {fr: "CAST : changer le type", en: "CAST: changing the type"}
+      concept:
+        fr: "`CAST(valeur AS type)` change le type d'une valeur ; convertir une date-heure en `DATE` supprime l'heure."
+        en: "`CAST(value AS type)` changes the type of a value; converting a datetime to `DATE` removes the time."
+      syntax: "CAST(CreationTime AS DATE)"
+    - id: sb14-s15-lab
+      lesson: sb14-s15
+      title: {fr: "DATEADD : ajouter un intervalle", en: "DATEADD: adding an interval"}
+      concept:
+        fr: "`DATEADD` avance ou recule une date d'un certain nombre d'unités ; dans DuckDB, on ajoute un `INTERVAL` à la date."
+        en: "`DATEADD` moves a date forward or back by a number of units; in DuckDB, you add an `INTERVAL` to the date."
+      syntax: "OrderDate + INTERVAL 7 DAY"
+    - id: sb14-s16-lab
+      lesson: sb14-s16
+      title: {fr: "DATEDIFF : l'écart entre deux dates", en: "DATEDIFF: the gap between two dates"}
+      concept:
+        fr: "`DATEDIFF(partie, début, fin)` (`DATE_DIFF('partie', début, fin)` dans DuckDB) compte les frontières franchies entre une date de début et une date de fin."
+        en: "`DATEDIFF(part, start, end)` (`DATE_DIFF('part', start, end)` in DuckDB) counts the boundaries crossed between a start date and an end date."
+      syntax: "DATE_DIFF('year', BirthDate, DATE '2025-01-01')"
+    - id: sb14-s17-lab
+      lesson: sb14-s17
+      title: {fr: "Valider avant de convertir", en: "Validating before converting"}
+      concept:
+        fr: "Une seule valeur invalide suffit à faire échouer un `CAST`. SQL Server teste avec `ISDATE` ; DuckDB offre `TRY_CAST`, qui renvoie NULL au lieu d'une erreur."
+        en: "A single invalid value is enough to make a `CAST` fail. SQL Server tests with `ISDATE`; DuckDB offers `TRY_CAST`, which returns NULL instead of an error."
+      syntax: "TRY_CAST(valeur AS DATE)"
+  exercises:
+    - id: sb14-s05-x1
+      group: sb14-s05-lab
+      title: {fr: "Les commandes par jour de la semaine", en: "Orders per day of the week"}
+      prompt:
+        fr: "Compte les commandes de `Sales.Orders` par nom du jour de la semaine de `OrderDate` (`Monday`, `Tuesday`…). Affiche le nom du jour et le nombre de commandes."
+        en: "Count the orders in `Sales.Orders` by the name of the weekday of `OrderDate` (`Monday`, `Tuesday`…). Display the name of the day and the number of orders."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `DAYNAME`.", en: "Tables: `Sales.Orders`. In DuckDB: `DAYNAME`."}
+      solution: "SELECT DAYNAME(OrderDate) AS OrderWeekday, COUNT(*) AS TotalOrders\nFROM Sales.Orders\nGROUP BY DAYNAME(OrderDate)"
+      ordered: false
+      names: false
+    - id: sb14-s06-x1
+      group: sb14-s06-lab
+      title: {fr: "Le chiffre d'affaires par mois", en: "Sales per month"}
+      prompt:
+        fr: "Calcule le total des ventes (`Sales`) par mois de commande, en tronquant `OrderDate` au mois. Affiche le mois tronqué et le total, du mois le plus ancien au plus récent."
+        en: "Compute the total sales (`Sales`) per order month, truncating `OrderDate` to the month. Display the truncated month and the total, from the oldest month to the most recent."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `DATE_TRUNC('month', …)`.", en: "Tables: `Sales.Orders`. In DuckDB: `DATE_TRUNC('month', …)`."}
+      solution: "SELECT DATE_TRUNC('month', OrderDate) AS OrderMonth, SUM(Sales) AS TotalSales\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', OrderDate)\nORDER BY OrderMonth"
+      ordered: true
+      names: false
+    - id: sb14-s07-x1
+      group: sb14-s07-lab
+      title: {fr: "Jours restants avant la fin du mois", en: "Days left before the end of the month"}
+      prompt:
+        fr: "Affiche, pour chaque commande, l'identifiant, `OrderDate`, le dernier jour du mois de la commande et le nombre de jours qui séparent `OrderDate` de ce dernier jour."
+        en: "Display, for each order, the ID, `OrderDate`, the last day of the order's month and the number of days between `OrderDate` and this last day."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `LAST_DAY` et `DATE_DIFF('day', début, fin)`.", en: "Tables: `Sales.Orders`. In DuckDB: `LAST_DAY` and `DATE_DIFF('day', start, end)`."}
+      solution: "SELECT OrderID, OrderDate, LAST_DAY(OrderDate) AS EndOfMonth, DATE_DIFF('day', OrderDate, LAST_DAY(OrderDate)) AS DaysLeft\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb14-s11-x1
+      group: sb14-s11-lab
+      title: {fr: "Le format européen", en: "The European format"}
+      prompt:
+        fr: "Affiche l'identifiant de chaque commande et sa date de commande au format européen jour/mois/année, sur deux chiffres pour le jour et le mois et quatre pour l'année (par exemple `05/01/2025`)."
+        en: "Display the ID of each order and its order date in the European day/month/year format, with two digits for the day and month and four for the year (for example `05/01/2025`)."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `STRFTIME(date, '%d/%m/%Y')`.", en: "Tables: `Sales.Orders`. In DuckDB: `STRFTIME(date, '%d/%m/%Y')`."}
+      solution: "SELECT OrderID, STRFTIME(OrderDate, '%d/%m/%Y') AS EuroDate\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb14-s13-x1
+      group: sb14-s13-lab
+      title: {fr: "Créées un autre jour", en: "Created on another day"}
+      prompt:
+        fr: "Liste l'identifiant, `OrderDate` et `CreationTime` des commandes dont la date de création (sans l'heure) est différente de la date de commande."
+        en: "List the ID, `OrderDate` and `CreationTime` of the orders whose creation date (without the time) is different from the order date."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, OrderDate, CreationTime\nFROM Sales.Orders\nWHERE CAST(CreationTime AS DATE) <> OrderDate"
+      ordered: false
+      names: false
+    - id: sb14-s15-x1
+      group: sb14-s15-lab
+      title: {fr: "Les expéditions en retard", en: "Late shipments"}
+      prompt:
+        fr: "Une commande doit être expédiée au plus tard 7 jours après `OrderDate`. Affiche l'identifiant, `OrderDate`, la date limite (`OrderDate` + 7 jours) et `ShipDate` des commandes expédiées après cette date limite."
+        en: "An order must be shipped at the latest 7 days after `OrderDate`. Display the ID, `OrderDate`, the deadline (`OrderDate` + 7 days) and `ShipDate` of the orders shipped after this deadline."
+      hint: {fr: "Tables : `Sales.Orders`. Dans DuckDB : `OrderDate + INTERVAL 7 DAY`.", en: "Tables: `Sales.Orders`. In DuckDB: `OrderDate + INTERVAL 7 DAY`."}
+      solution: "SELECT OrderID, OrderDate, CAST(OrderDate + INTERVAL 7 DAY AS DATE) AS Deadline, ShipDate\nFROM Sales.Orders\nWHERE ShipDate > OrderDate + INTERVAL 7 DAY"
+      ordered: false
+      names: false
+    - id: sb14-s16-x1
+      group: sb14-s16-lab
+      title: {fr: "L'âge au 1er janvier 2025", en: "Age on January 1, 2025"}
+      prompt:
+        fr: "Affiche l'identifiant, le prénom et la date de naissance de chaque employé, ainsi que le nombre d'années (frontières d'années franchies) entre sa date de naissance et le 1er janvier 2025."
+        en: "Display the ID, the first name and the birth date of each employee, as well as the number of years (year boundaries crossed) between their birth date and January 1, 2025."
+      hint: {fr: "Tables : `Sales.Employees`. Dans DuckDB : `DATE_DIFF('year', début, DATE '2025-01-01')`.", en: "Tables: `Sales.Employees`. In DuckDB: `DATE_DIFF('year', start, DATE '2025-01-01')`."}
+      solution: "SELECT EmployeeID, FirstName, BirthDate, DATE_DIFF('year', BirthDate, DATE '2025-01-01') AS Age\nFROM Sales.Employees"
+      ordered: false
+      names: false
+    - id: sb14-s17-x1
+      group: sb14-s17-lab
+      title: {fr: "Convertir sans échouer", en: "Converting without failing"}
+      prompt:
+        fr: "Les valeurs texte `'2025-08-20'`, `'2025-08-21'`, `'2025-08-23'` et `'2025-08'` sont fournies par une CTE (colonne `OrderDate`). Affiche chaque valeur et, à côté, sa conversion en `DATE` : NULL pour la valeur invalide, sans que la requête échoue."
+        en: "The text values `'2025-08-20'`, `'2025-08-21'`, `'2025-08-23'` and `'2025-08'` are provided by a CTE (column `OrderDate`). Display each value and, next to it, its conversion to `DATE`: NULL for the invalid value, without the query failing."
+      hint: {fr: "Tables : aucune (CTE `WITH t AS (SELECT '2025-08-20' AS OrderDate UNION ALL …)`). Dans DuckDB : `TRY_CAST`.", en: "Tables: none (CTE `WITH t AS (SELECT '2025-08-20' AS OrderDate UNION ALL …)`). In DuckDB: `TRY_CAST`."}
+      solution: "WITH t AS (\n    SELECT '2025-08-20' AS OrderDate UNION ALL\n    SELECT '2025-08-21' UNION ALL\n    SELECT '2025-08-23' UNION ALL\n    SELECT '2025-08'\n)\nSELECT OrderDate, TRY_CAST(OrderDate AS DATE) AS NewOrderDate\nFROM t"
+      ordered: false
+      names: false

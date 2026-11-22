@@ -1,0 +1,171 @@
+module: sb27
+quiz:
+  questions:
+    - id: sb27-q01
+      type: matching
+      prompt:
+        fr: "Associe chaque technique à l'endroit où elle stocke son résultat."
+        en: "Match each technique with where it stores its result."
+      options:
+        fr: ["Sous-requête", "CTE", "Table temporaire", "CTAS", "Vue"]
+        en: ["Subquery", "CTE", "Temporary table", "CTAS", "View"]
+      right:
+        fr: ["En mémoire (cache)", "Sur disque", "Aucun stockage de données"]
+        en: ["In memory (cache)", "On disk", "No data storage"]
+      answer: [0, 0, 1, 1, 2]
+      explanation:
+        fr: "Sous-requête et CTE placent leur résultat intermédiaire en mémoire pour la requête principale ; table temporaire et CTAS écrivent une vraie table sur disque ; la vue n'enregistre que la requête."
+        en: "Subquery and CTE put their intermediate result in memory for the main query; temporary table and CTAS write a real table on disk; the view only saves the query."
+    - id: sb27-q02
+      type: single
+      prompt:
+        fr: "Quand une table temporaire est-elle supprimée ?"
+        en: "When is a temporary table dropped?"
+      options:
+        fr:
+          - "Dès la fin de l'exécution de la requête qui l'a créée"
+          - "À la fin de la session"
+          - "Seulement quand on lance un `DROP`"
+          - "Jamais : elle est rafraîchie automatiquement"
+        en:
+          - "As soon as the query that created it has finished running"
+          - "At the end of the session"
+          - "Only when you run a `DROP`"
+          - "Never: it is refreshed automatically"
+      answer: [1]
+      explanation:
+        fr: "La table temporaire vit jusqu'à la fin de la session. C'est la sous-requête et la CTE qui disparaissent dès la fin de la requête, et la vue et le CTAS qui ne partent qu'avec un `DROP`."
+        en: "The temporary table lives until the end of the session. It is the subquery and the CTE that disappear at the end of the query, and the view and CTAS that only go away with a `DROP`."
+    - id: sb27-q03
+      type: multiple
+      prompt:
+        fr: "Quelles techniques garantissent des données toujours à jour ?"
+        en: "Which techniques guarantee always up-to-date data?"
+      options:
+        fr: ["Sous-requête", "CTE", "Table temporaire", "CTAS", "Vue"]
+        en: ["Subquery", "CTE", "Temporary table", "CTAS", "View"]
+      answer: [0, 1, 4]
+      explanation:
+        fr: "Sous-requête, CTE et vue exécutent leur logique à chaque utilisation. Table temporaire et CTAS ont exécuté leur requête une seule fois : les modifications ultérieures des tables d'origine n'y apparaissent pas."
+        en: "Subquery, CTE and view run their logic at every use. Temporary table and CTAS ran their query only once: later changes to the source tables do not show up in them."
+    - id: sb27-q04
+      type: single
+      prompt:
+        fr: "Pourquoi la CTE est-elle jugée plus réutilisable que la sous-requête, alors que les deux sont limitées à une seule requête ?"
+        en: "Why is the CTE considered more reusable than the subquery, even though both are limited to a single query?"
+      options:
+        fr:
+          - "Parce que la CTE est stockée sur disque."
+          - "Parce que la CTE peut être référencée à plusieurs endroits de la même requête sans répéter sa logique."
+          - "Parce que la CTE reste disponible jusqu'à la fin de la session."
+          - "Parce que d'autres utilisateurs peuvent l'appeler."
+        en:
+          - "Because the CTE is stored on disk."
+          - "Because the CTE can be referenced in several places of the same query without repeating its logic."
+          - "Because the CTE stays available until the end of the session."
+          - "Because other users can call it."
+      answer: [1]
+      explanation:
+        fr: "La sous-requête ne sert qu'à un seul endroit : si on en a besoin ailleurs, il faut la réécrire. La CTE est en mémoire et disparaît à la fin de la requête, comme la sous-requête, mais on peut l'appeler plusieurs fois dans cette requête."
+        en: "The subquery serves in one place only: if you need it elsewhere, you must rewrite it. The CTE is in memory and disappears at the end of the query, like the subquery, but you can call it several times in that query."
+    - id: sb27-q05
+      type: single
+      prompt:
+        fr: "Quelle est la seule technique à la fois permanente et sans stockage de données ?"
+        en: "Which is the only technique that is both permanent and stores no data?"
+      options:
+        fr: ["La CTE", "La table temporaire", "La table CTAS", "La vue"]
+        en: ["The CTE", "The temporary table", "The CTAS table", "The view"]
+      answer: [3]
+      explanation:
+        fr: "La vue reste dans la base jusqu'à un `DROP` mais n'enregistre que sa requête : elle est donc à la fois réutilisable et toujours à jour. La table CTAS est permanente aussi, mais stocke ses données sur disque."
+        en: "The view stays in the database until a `DROP` but only saves its query: it is therefore both reusable and always up to date. The CTAS table is permanent too, but stores its data on disk."
+    - id: sb27-q06
+      type: single
+      prompt:
+        fr: "Une logique est utilisée par toute l'équipe et s'exécute en 2 secondes. Quelle technique choisir ?"
+        en: "A piece of logic is used by the whole team and runs in 2 seconds. Which technique should you choose?"
+      options:
+        fr: ["Une sous-requête recopiée par chacun", "Une vue", "Une table CTAS rafraîchie chaque nuit", "Une table temporaire"]
+        en: ["A subquery copied by everyone", "A view", "A CTAS table refreshed every night", "A temporary table"]
+      answer: [1]
+      explanation:
+        fr: "La vue est réutilisable par tous et toujours à jour ; à 2 secondes, la performance n'est pas un problème. Le CTAS ne se justifie que si la logique est trop lente (par exemple 30 minutes), après avoir tenté d'optimiser la requête."
+        en: "The view is reusable by everyone and always up to date; at 2 seconds, performance is not an issue. CTAS is only justified when the logic is too slow (for example 30 minutes), after trying to optimize the query."
+    - id: sb27-q07
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre de préférence du formateur (de la technique favorite à la moins utilisée)."
+        en: "Put in the instructor's order of preference (from the favorite technique to the least used)."
+      options:
+        fr: ["Sous-requêtes", "Tables temporaires", "Vues", "CTAS", "CTE"]
+        en: ["Subqueries", "Temporary tables", "Views", "CTAS", "CTEs"]
+      answer: [2, 4, 0, 3, 1]
+      explanation:
+        fr: "Vues (réutilisables et toujours à jour), CTE (cinq au plus par requête), sous-requêtes, CTAS (seulement si une vue est trop lente), puis tables temporaires, qu'il utilise rarement."
+        en: "Views (reusable and always up to date), CTEs (five at most per query), subqueries, CTAS (only when a view is too slow), then temporary tables, which he rarely uses."
+    - id: sb27-q08
+      type: fill
+      prompt:
+        fr: "Une table CTAS et une vue ne sont jamais supprimées automatiquement : il faut la commande DDL \\_\\_\\_."
+        en: "A CTAS table and a view are never dropped automatically: you need the DDL command \\_\\_\\_."
+      blanks: [["DROP", "drop"]]
+      explanation:
+        fr: "`DROP` supprime les objets permanents (`DROP TABLE`, `DROP VIEW`). Les sous-requêtes et CTE disparaissent à la fin de la requête, la table temporaire à la fin de la session."
+        en: "`DROP` removes permanent objects (`DROP TABLE`, `DROP VIEW`). Subqueries and CTEs disappear at the end of the query, the temporary table at the end of the session."
+labs:
+  groups:
+    - id: sb27-s02-lab
+      lesson: sb27-s02
+      title: {fr: "Sous-requête ou CTE", en: "Subquery or CTE"}
+      concept:
+        fr: "Une sous-requête sert à un seul endroit ; une CTE se définit une fois avec `WITH` et peut être appelée à plusieurs endroits de la même requête."
+        en: "A subquery serves in one place only; a CTE is defined once with `WITH` and can be called in several places of the same query."
+      syntax: "WITH nom_cte AS (\n    SELECT ...\n)\nSELECT ...\nFROM nom_cte\nWHERE ... (SELECT ... FROM nom_cte)"
+    - id: sb27-s04-lab
+      lesson: sb27-s04
+      title: {fr: "Combiner les techniques dans un projet", en: "Combining the techniques in a project"}
+      concept:
+        fr: "Dans un vrai projet, la requête finale combine des tables, des vues, des tables CTAS et des CTE, chacune pour un besoin précis."
+        en: "In a real project, the final query combines tables, views, CTAS tables and CTEs, each for a precise need."
+  exercises:
+    - id: sb27-s02-x1
+      group: sb27-s02-lab
+      title: {fr: "Moyenne des totaux par client (sous-requête)", en: "Average of the totals per customer (subquery)"}
+      prompt:
+        fr: "Avec une sous-requête dans le `FROM` qui calcule le total des ventes de chaque client, affiche la moyenne de ces totaux dans une colonne `AvgCustomerSales`."
+        en: "With a subquery in the `FROM` that computes the total sales of each customer, show the average of these totals in a column `AvgCustomerSales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT AVG(TotalSales) AS AvgCustomerSales\nFROM (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n) AS t"
+      ordered: false
+      names: false
+    - id: sb27-s02-x2
+      group: sb27-s02-lab
+      title: {fr: "Une CTE appelée deux fois", en: "A CTE called twice"}
+      prompt:
+        fr: "Définis une CTE qui calcule le total des ventes (`TotalSales`) de chaque client, puis utilise-la deux fois : affiche `CustomerID` et `TotalSales` des clients dont le total dépasse la moyenne des totaux, du plus grand total au plus petit."
+        en: "Define a CTE that computes the total sales (`TotalSales`) of each customer, then use it twice: show `CustomerID` and `TotalSales` of the customers whose total is above the average of the totals, from the largest total to the smallest."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "WITH CustomerTotals AS (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT CustomerID, TotalSales\nFROM CustomerTotals\nWHERE TotalSales > (SELECT AVG(TotalSales) FROM CustomerTotals)\nORDER BY TotalSales DESC"
+      ordered: true
+      names: false
+    - id: sb27-s04-x1
+      group: sb27-s04-lab
+      title: {fr: "Table, vue et requête finale", en: "Table, view and final query"}
+      prompt:
+        fr: "Comme dans l'histoire du projet : crée la table `Sales.Targets (Country VARCHAR(50), Target INT)` et insère `('Germany', 150)` et `('USA', 200)`. Crée ensuite la vue `Sales.V_CountrySales` qui donne `Country` et `TotalSales` (total des ventes des clients de chaque pays). Enfin, affiche `Country`, `TotalSales`, `Target` et l'écart `Gap` (= TotalSales - Target), trié par pays."
+        en: "As in the project story: create the table `Sales.Targets (Country VARCHAR(50), Target INT)` and insert `('Germany', 150)` and `('USA', 200)`. Then create the view `Sales.V_CountrySales` giving `Country` and `TotalSales` (total sales of the customers of each country). Finally, show `Country`, `TotalSales`, `Target` and the gap `Gap` (= TotalSales - Target), sorted by country."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Customers`.", en: "Tables: `Sales.Orders`, `Sales.Customers`."}
+      solution: "CREATE TABLE Sales.Targets (Country VARCHAR(50), Target INT);\nINSERT INTO Sales.Targets VALUES ('Germany', 150), ('USA', 200);\nCREATE VIEW Sales.V_CountrySales AS\nSELECT c.Country, SUM(o.Sales) AS TotalSales\nFROM Sales.Orders AS o\nJOIN Sales.Customers AS c\n    ON c.CustomerID = o.CustomerID\nGROUP BY c.Country;\nSELECT v.Country, v.TotalSales, t.Target, v.TotalSales - t.Target AS Gap\nFROM Sales.V_CountrySales AS v\nJOIN Sales.Targets AS t\n    ON t.Country = v.Country\nORDER BY v.Country;"
+      ordered: true
+      names: false
+    - id: sb27-s04-x2
+      group: sb27-s04-lab
+      title: {fr: "CTAS puis CTE : le meilleur produit par catégorie", en: "CTAS then CTE: the best product per category"}
+      prompt:
+        fr: "Crée la table CTAS `Sales.ProductSales` avec `ProductID` et le total des ventes `TotalSales` de chaque produit commandé. Puis, avec une CTE qui classe les produits de chaque catégorie, affiche pour chaque catégorie le produit qui a le plus vendu : `Category`, `Product`, `TotalSales`, trié par catégorie."
+        en: "Create the CTAS table `Sales.ProductSales` with `ProductID` and the total sales `TotalSales` of each ordered product. Then, with a CTE that ranks the products of each category, show for each category the product that sold the most: `Category`, `Product`, `TotalSales`, sorted by category."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Products`.", en: "Tables: `Sales.Orders`, `Sales.Products`."}
+      solution: "CREATE TABLE Sales.ProductSales AS\nSELECT ProductID, SUM(Sales) AS TotalSales\nFROM Sales.Orders\nGROUP BY ProductID;\nWITH Ranked AS (\n    SELECT p.Category, p.Product, ps.TotalSales,\n           ROW_NUMBER() OVER (PARTITION BY p.Category ORDER BY ps.TotalSales DESC) AS rn\n    FROM Sales.ProductSales AS ps\n    JOIN Sales.Products AS p\n        ON p.ProductID = ps.ProductID\n)\nSELECT Category, Product, TotalSales\nFROM Ranked\nWHERE rn = 1\nORDER BY Category;"
+      ordered: true
+      names: false

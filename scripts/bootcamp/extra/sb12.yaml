@@ -1,0 +1,254 @@
+module: sb12
+quiz:
+  questions:
+    - id: sb12-q01
+      type: matching
+      prompt:
+        fr: "Range chaque fonction de chaînes dans son groupe."
+        en: "Put each string function in its group."
+      options:
+        fr: ["`CONCAT`", "`LEN`", "`SUBSTRING`", "`REPLACE`", "`RIGHT`", "`TRIM`"]
+        en: ["`CONCAT`", "`LEN`", "`SUBSTRING`", "`REPLACE`", "`RIGHT`", "`TRIM`"]
+      right:
+        fr: ["manipulation", "calcul", "extraction"]
+        en: ["manipulation", "calculation", "extraction"]
+      answer: [0, 1, 2, 0, 2, 0]
+      explanation:
+        fr: "`CONCAT`, `TRIM` et `REPLACE` modifient ou combinent la valeur (manipulation). `LEN` est seule dans le groupe calcul : elle renvoie un nombre. `LEFT`, `RIGHT` et `SUBSTRING` extraient une partie de la valeur."
+        en: "`CONCAT`, `TRIM` and `REPLACE` change or combine the value (manipulation). `LEN` is alone in the calculation group: it returns a number. `LEFT`, `RIGHT` and `SUBSTRING` extract a part of the value."
+    - id: sb12-q02
+      type: single
+      prompt:
+        fr: "Que renvoie cette requête pour Maria (pays : Germany) ?\n\n```sql\nSELECT CONCAT(first_name, country) AS name_country\nFROM customers\n```"
+        en: "What does this query return for Maria (country: Germany)?\n\n```sql\nSELECT CONCAT(first_name, country) AS name_country\nFROM customers\n```"
+      options:
+        fr: ["`Maria Germany`", "`MariaGermany`", "`Maria-Germany`", "Une erreur : il faut un séparateur"]
+        en: ["`Maria Germany`", "`MariaGermany`", "`Maria-Germany`", "An error: a separator is required"]
+      answer: [1]
+      explanation:
+        fr: "`CONCAT` colle les valeurs bout à bout, sans rien ajouter. Pour obtenir `Maria Germany`, il faut passer un séparateur comme argument supplémentaire : `CONCAT(first_name, ' ', country)`. L'absence de séparateur ne provoque aucune erreur, seulement un résultat peu lisible."
+        en: "`CONCAT` glues the values end to end, adding nothing. To get `Maria Germany`, you must pass a separator as an extra argument: `CONCAT(first_name, ' ', country)`. A missing separator causes no error, only a hard-to-read result."
+    - id: sb12-q03
+      type: single
+      prompt:
+        fr: "Dans `Sales.Customers`, Mary n'a pas de nom (`LastName` est NULL). Que renvoie `CONCAT(FirstName, ' ', LastName)` pour elle ?"
+        en: "In `Sales.Customers`, Mary has no last name (`LastName` is NULL). What does `CONCAT(FirstName, ' ', LastName)` return for her?"
+      options:
+        fr: ["NULL", "`'Mary '` (Mary suivie d'une espace)", "`'Mary NULL'`", "Une erreur de conversion"]
+        en: ["NULL", "`'Mary '` (Mary followed by a space)", "`'Mary NULL'`", "A conversion error"]
+      answer: [1]
+      explanation:
+        fr: "`CONCAT` traite une valeur NULL comme une chaîne vide : on obtient le prénom et le séparateur. C'est l'opérateur `+` de SQL Server qui, lui, rendrait tout le résultat NULL."
+        en: "`CONCAT` treats a NULL value as an empty string: you get the first name and the separator. It is SQL Server's `+` operator that would make the whole result NULL."
+    - id: sb12-q04
+      type: single
+      prompt:
+        fr: "Que renvoie `UPPER(LOWER(' John'))` ?"
+        en: "What does `UPPER(LOWER(' John'))` return?"
+      options:
+        fr: ["`' john'`", "`' JOHN'`", "`'JOHN'`", "`' John'`"]
+        en: ["`' john'`", "`' JOHN'`", "`'JOHN'`", "`' John'`"]
+      answer: [1]
+      explanation:
+        fr: "`LOWER` s'applique d'abord (`' john'`), puis `UPPER` écrase son effet : seule la fonction extérieure compte pour la casse. Aucune des deux ne supprime l'espace de début : il faudrait `TRIM` pour obtenir `'JOHN'`."
+        en: "`LOWER` applies first (`' john'`), then `UPPER` overrides its effect: only the outer function counts for the case. Neither of them removes the leading space: you would need `TRIM` to get `'JOHN'`."
+    - id: sb12-q05
+      type: single
+      prompt:
+        fr: "Que fait ce filtre ?\n\n```sql\nSELECT first_name\nFROM customers\nWHERE first_name != TRIM(first_name)\n```"
+        en: "What does this filter do?\n\n```sql\nSELECT first_name\nFROM customers\nWHERE first_name != TRIM(first_name)\n```"
+      options:
+        fr: ["Il supprime les espaces de tous les prénoms.", "Il liste les prénoms qui ont des espaces au début ou à la fin.", "Il liste les prénoms qui contiennent une espace au milieu.", "Il ne renvoie jamais aucune ligne."]
+        en: ["It removes the spaces from all first names.", "It lists the first names that have spaces at the start or at the end.", "It lists the first names that contain a space in the middle.", "It never returns any row."]
+      answer: [1]
+      explanation:
+        fr: "Un prénom propre est identique à sa version nettoyée ; seul un prénom avec des espaces en début ou en fin diffère de `TRIM(first_name)`. Le filtre ne modifie rien, il détecte. Et `TRIM` ne touche pas les espaces au milieu d'une chaîne."
+        en: "A clean first name is identical to its trimmed version; only a first name with leading or trailing spaces differs from `TRIM(first_name)`. The filter changes nothing, it detects. And `TRIM` does not touch spaces in the middle of a string."
+    - id: sb12-q06
+      type: fill
+      prompt:
+        fr: "Pour transformer `'123-456-7890'` en `'1234567890'`, on écrit `REPLACE('123-456-7890', '-', \\_\\_\\_)`."
+        en: "To turn `'123-456-7890'` into `'1234567890'`, you write `REPLACE('123-456-7890', '-', \\_\\_\\_)`."
+      blanks: [["''", "\"\""]]
+      explanation:
+        fr: "Pour supprimer un caractère, on le remplace par une chaîne vide : deux apostrophes collées `''`, sans rien entre elles, pas même une espace. Avec `' '`, chaque tiret deviendrait une espace."
+        en: "To remove a character, you replace it with an empty string: two quotes side by side `''`, with nothing in between, not even a space. With `' '`, each hyphen would become a space."
+    - id: sb12-q07
+      type: single
+      prompt:
+        fr: "Que renvoie `REPLACE('a.txt.backup.txt', '.txt', '.csv')` ?"
+        en: "What does `REPLACE('a.txt.backup.txt', '.txt', '.csv')` return?"
+      options:
+        fr: ["`'a.csv.backup.txt'`", "`'a.txt.backup.csv'`", "`'a.csv.backup.csv'`", "`'a.txt.backup.txt'`"]
+        en: ["`'a.csv.backup.txt'`", "`'a.txt.backup.csv'`", "`'a.csv.backup.csv'`", "`'a.txt.backup.txt'`"]
+      answer: [2]
+      explanation:
+        fr: "`REPLACE` remplace **toutes** les occurrences trouvées, où qu'elles soient dans la chaîne, pas seulement la première ni seulement la dernière : les deux `.txt` deviennent `.csv`."
+        en: "`REPLACE` replaces **all** the occurrences found, wherever they are in the string, not only the first or the last one: both `.txt` become `.csv`."
+    - id: sb12-q08
+      type: multiple
+      prompt:
+        fr: "Lesquelles de ces expressions valent 10 ?"
+        en: "Which of these expressions are equal to 10?"
+      options:
+        fr: ["`LEN('2026-01-23')`", "`LEN('Maria')`", "`LEN('1234567890')`", "`LEN(REPLACE('2026-01-23', '-', ''))`", "`LEN(CONCAT('Maria', 'Peter'))`"]
+        en: ["`LEN('2026-01-23')`", "`LEN('Maria')`", "`LEN('1234567890')`", "`LEN(REPLACE('2026-01-23', '-', ''))`", "`LEN(CONCAT('Maria', 'Peter'))`"]
+      answer: [0, 2, 4]
+      explanation:
+        fr: "`LEN` compte tous les caractères, séparateurs compris : la date fait 8 chiffres + 2 tirets = 10, le numéro 10 chiffres, et `'MariaPeter'` 10 lettres. Sans ses tirets, la date ne compte plus que 8 caractères, et `'Maria'` en compte 5."
+        en: "`LEN` counts all the characters, separators included: the date has 8 digits + 2 hyphens = 10, the number 10 digits, and `'MariaPeter'` 10 letters. Without its hyphens, the date has only 8 characters, and `'Maria'` has 5."
+    - id: sb12-q09
+      type: single
+      prompt:
+        fr: "Que renvoient `LEFT('Georg', 3)` et `RIGHT('Georg', 3)` ?"
+        en: "What do `LEFT('Georg', 3)` and `RIGHT('Georg', 3)` return?"
+      options:
+        fr: ["`'Geo'` et `'org'`", "`'Geo'` et `'gro'`", "`'org'` et `'Geo'`", "`'Ge'` et `'rg'`"]
+        en: ["`'Geo'` and `'org'`", "`'Geo'` and `'gro'`", "`'org'` and `'Geo'`", "`'Ge'` and `'rg'`"]
+      answer: [0]
+      explanation:
+        fr: "`LEFT` prend les n premiers caractères, `RIGHT` les n derniers, et les deux gardent l'ordre normal de lecture : `RIGHT` ne renverse pas la chaîne, d'où `'org'` et non `'gro'`."
+        en: "`LEFT` takes the first n characters, `RIGHT` the last n, and both keep the normal reading order: `RIGHT` does not reverse the string, hence `'org'` and not `'gro'`."
+    - id: sb12-q10
+      type: single
+      prompt:
+        fr: "Que renvoie `SUBSTRING('Maria', 3, 2)` ?"
+        en: "What does `SUBSTRING('Maria', 3, 2)` return?"
+      options:
+        fr: ["`'ar'`", "`'ri'`", "`'ria'`", "`'ia'`"]
+        en: ["`'ar'`", "`'ri'`", "`'ria'`", "`'ia'`"]
+      answer: [1]
+      explanation:
+        fr: "Le premier caractère porte le numéro 1 : la position 3 est le r. On prend 2 caractères à partir de là : r et i. `'ar'` serait le résultat d'un départ en position 2."
+        en: "The first character is number 1: position 3 is the r. You take 2 characters from there: r and i. `'ar'` would be the result of starting at position 2."
+    - id: sb12-q11
+      type: single
+      prompt:
+        fr: "Pourquoi écrire `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` plutôt que `SUBSTRING(first_name, 2, 4)` pour retirer le premier caractère ?"
+        en: "Why write `SUBSTRING(TRIM(first_name), 2, LEN(first_name))` rather than `SUBSTRING(first_name, 2, 4)` to remove the first character?"
+      options:
+        fr: ["Parce que `SUBSTRING` exige une fonction comme troisième argument.", "Parce que `TRIM` évite de retirer une espace au lieu de la première lettre, et `LEN` donne une longueur toujours suffisante.", "Parce que demander plus de caractères qu'il n'en reste provoque une erreur.", "Parce que `LEN` renvoie exactement le nombre de caractères restants après la position 2."]
+        en: ["Because `SUBSTRING` requires a function as its third argument.", "Because `TRIM` avoids removing a space instead of the first letter, and `LEN` gives a length that is always enough.", "Because asking for more characters than remain causes an error.", "Because `LEN` returns exactly the number of characters left after position 2."]
+      answer: [1]
+      explanation:
+        fr: "Une longueur fixe de 4 tronque les prénoms plus longs (Martin devient `arti`), et sans `TRIM` l'espace initiale est prise pour le premier caractère. `LEN(first_name)` est un majorant : c'est un peu plus que nécessaire, mais demander trop de caractères ne déclenche aucune erreur, SQL renvoie simplement tout ce qui reste."
+        en: "A fixed length of 4 cuts the longer first names (Martin becomes `arti`), and without `TRIM` the leading space is taken as the first character. `LEN(first_name)` is an upper bound: a bit more than needed, but asking for too many characters raises no error, SQL simply returns everything that remains."
+    - id: sb12-q12
+      type: ordering
+      prompt:
+        fr: "Pour obtenir `'JOH'` à partir de `' John'`, l'expression `UPPER(LEFT(TRIM(first_name), 3))` applique trois traitements. Remets-les dans l'ordre d'exécution."
+        en: "To get `'JOH'` from `' John'`, the expression `UPPER(LEFT(TRIM(first_name), 3))` applies three steps. Put them in the order of execution."
+      options:
+        fr: ["passer en majuscules (`UPPER`)", "supprimer les espaces (`TRIM`)", "garder les trois premiers caractères (`LEFT`)"]
+        en: ["convert to uppercase (`UPPER`)", "remove the spaces (`TRIM`)", "keep the first three characters (`LEFT`)"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "La fonction la plus intérieure s'exécute en premier : `TRIM` donne `'John'`, `LEFT(…, 3)` donne `'Joh'`, puis `UPPER` donne `'JOH'`. Nettoyer avant d'extraire évite que l'espace compte parmi les trois caractères."
+        en: "The innermost function runs first: `TRIM` gives `'John'`, `LEFT(…, 3)` gives `'Joh'`, then `UPPER` gives `'JOH'`. Cleaning before extracting prevents the space from counting among the three characters."
+labs:
+  groups:
+    - id: sb12-s02-lab
+      lesson: sb12-s02
+      title: {fr: "CONCAT : assembler plusieurs valeurs", en: "CONCAT: combining several values"}
+      concept:
+        fr: "`CONCAT` colle plusieurs valeurs en une seule chaîne ; on ajoute un séparateur littéral entre elles pour un résultat lisible. Une valeur NULL y est traitée comme une chaîne vide."
+        en: "`CONCAT` glues several values into a single string; you add a literal separator between them for a readable result. A NULL value is treated as an empty string."
+      syntax: "CONCAT(valeur1, ' ', valeur2)"
+    - id: sb12-s05-lab
+      lesson: sb12-s05
+      title: {fr: "REPLACE : remplacer ou supprimer", en: "REPLACE: replacing or removing"}
+      concept:
+        fr: "`REPLACE(valeur, ancien, nouveau)` remplace toutes les occurrences de l'ancienne suite de caractères ; avec `''` comme nouvelle valeur, elle les supprime."
+        en: "`REPLACE(value, old, new)` replaces all the occurrences of the old sequence of characters; with `''` as the new value, it removes them."
+      syntax: "REPLACE(valeur, '-', '')"
+    - id: sb12-s06-lab
+      lesson: sb12-s06
+      title: {fr: "LEN : compter les caractères", en: "LEN: counting characters"}
+      concept:
+        fr: "`LEN` (`LENGTH` dans DuckDB) compte les caractères d'une valeur et renvoie un entier ; on peut s'en servir dans un `WHERE` pour contrôler la qualité des données."
+        en: "`LEN` (`LENGTH` in DuckDB) counts the characters of a value and returns an integer; you can use it in a `WHERE` to check data quality."
+      syntax: "SELECT …\nFROM …\nWHERE LENGTH(colonne) = 4"
+    - id: sb12-s08-lab
+      lesson: sb12-s08
+      title: {fr: "SUBSTRING avec une longueur dynamique", en: "SUBSTRING with a dynamic length"}
+      concept:
+        fr: "`SUBSTRING(valeur, départ, longueur)` coupe n'importe où ; `LEN(valeur)` sert de longueur dynamique, toujours suffisante, et `TRIM` nettoie avant d'extraire."
+        en: "`SUBSTRING(value, start, length)` cuts anywhere; `LEN(value)` serves as a dynamic length that is always enough, and `TRIM` cleans before extracting."
+      syntax: "SUBSTRING(TRIM(colonne), 2, LENGTH(colonne))"
+    - id: sb12-s09-lab
+      lesson: sb12-s09
+      title: {fr: "Combiner les fonctions de chaînes", en: "Combining string functions"}
+      concept:
+        fr: "On résout les tâches complexes en imbriquant plusieurs fonctions simples, de l'intérieur vers l'extérieur."
+        en: "You solve complex tasks by nesting several simple functions, from the inside out."
+  exercises:
+    - id: sb12-s02-x1
+      group: sb12-s02-lab
+      title: {fr: "Le nom complet des clients", en: "The customers' full name"}
+      prompt:
+        fr: "Affiche l'identifiant de chaque client de `Sales.Customers` et son nom complet dans une seule colonne : le prénom, une espace, puis le nom (par exemple `Jossef Goldberg`). Utilise `CONCAT`, pour que Mary, qui n'a pas de nom, ne donne pas NULL."
+        en: "Display the ID of each customer in `Sales.Customers` and their full name in a single column: the first name, a space, then the last name (for example `Jossef Goldberg`). Use `CONCAT`, so that Mary, who has no last name, does not give NULL."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT CustomerID, CONCAT(FirstName, ' ', LastName) AS FullName\nFROM Sales.Customers"
+      ordered: false
+      names: false
+    - id: sb12-s05-x1
+      group: sb12-s05-lab
+      title: {fr: "Des dates sans tirets", en: "Dates without hyphens"}
+      prompt:
+        fr: "Affiche l'identifiant de chaque commande de `Sales.Orders` et sa date de commande écrite sans tirets (par exemple `20250101`). Convertis d'abord la date en texte."
+        en: "Display the ID of each order in `Sales.Orders` and its order date written without hyphens (for example `20250101`). First convert the date to text."
+      hint: {fr: "Tables : `Sales.Orders`. La conversion en texte s'écrit `CAST(OrderDate AS VARCHAR)`.", en: "Tables: `Sales.Orders`. The conversion to text is written `CAST(OrderDate AS VARCHAR)`."}
+      solution: "SELECT OrderID, REPLACE(CAST(OrderDate AS VARCHAR), '-', '') AS OrderDateCompact\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb12-s05-x2
+      group: sb12-s05-lab
+      title: {fr: "Des adresses sans espaces", en: "Addresses without spaces"}
+      prompt:
+        fr: "Pour les commandes qui ont une adresse de livraison (`ShipAddress` non NULL), affiche l'identifiant de la commande et l'adresse dans laquelle chaque espace est remplacée par un trait de soulignement `_` (par exemple `250_Race_Court`)."
+        en: "For the orders that have a shipping address (`ShipAddress` not NULL), display the order ID and the address in which each space is replaced by an underscore `_` (for example `250_Race_Court`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, REPLACE(ShipAddress, ' ', '_') AS ShipAddressCode\nFROM Sales.Orders\nWHERE ShipAddress IS NOT NULL"
+      ordered: false
+      names: false
+    - id: sb12-s06-x1
+      group: sb12-s06-lab
+      title: {fr: "Les produits au nom court", en: "Products with a short name"}
+      prompt:
+        fr: "Liste le nom des produits de `Sales.Products` dont le nom compte exactement 4 caractères."
+        en: "List the names of the products in `Sales.Products` whose name has exactly 4 characters."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT Product\nFROM Sales.Products\nWHERE LENGTH(Product) = 4"
+      ordered: false
+      names: false
+    - id: sb12-s08-x1
+      group: sb12-s08-lab
+      title: {fr: "Retirer la première lettre, pour tous les prénoms", en: "Removing the first letter, for every first name"}
+      prompt:
+        fr: "Affiche le prénom de chaque client de `customers` et, à côté, ce prénom nettoyé privé de son premier caractère, sans rien perdre à la fin (Martin doit donner `artin`). Utilise une longueur dynamique plutôt qu'un nombre fixe."
+        en: "Display the first name of each customer in `customers` and, next to it, this trimmed first name without its first character, losing nothing at the end (Martin must give `artin`). Use a dynamic length rather than a fixed number."
+      hint: {fr: "Tables : `customers`.", en: "Tables: `customers`."}
+      solution: "SELECT first_name, SUBSTRING(TRIM(first_name), 2, LENGTH(first_name)) AS sub_name\nFROM customers"
+      ordered: false
+      names: false
+    - id: sb12-s09-x1
+      group: sb12-s09-lab
+      title: {fr: "Initiale et nom en majuscules", en: "Initial and last name in uppercase"}
+      prompt:
+        fr: "Pour les clients de `Sales.Customers` dont le nom est connu (`LastName` non NULL), affiche l'identifiant et une colonne de la forme `J. GOLDBERG` : l'initiale du prénom, un point, une espace, puis le nom en majuscules."
+        en: "For the customers in `Sales.Customers` whose last name is known (`LastName` not NULL), display the ID and a column of the form `J. GOLDBERG`: the initial of the first name, a period, a space, then the last name in uppercase."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT CustomerID, CONCAT(LEFT(FirstName, 1), '. ', UPPER(LastName)) AS ShortName\nFROM Sales.Customers\nWHERE LastName IS NOT NULL"
+      ordered: false
+      names: false
+    - id: sb12-s09-x2
+      group: sb12-s09-lab
+      title: {fr: "Un code produit", en: "A product code"}
+      prompt:
+        fr: "Construis pour chaque produit de `Sales.Products` un code de la forme `ACC-BOTTLE` : les trois premières lettres de la catégorie en majuscules, un tiret, puis le nom du produit en majuscules. Affiche `ProductID` et ce code, triés par `ProductID`."
+        en: "Build for each product in `Sales.Products` a code of the form `ACC-BOTTLE`: the first three letters of the category in uppercase, a hyphen, then the product name in uppercase. Display `ProductID` and this code, sorted by `ProductID`."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT ProductID, CONCAT(UPPER(LEFT(Category, 3)), '-', UPPER(Product)) AS ProductCode\nFROM Sales.Products\nORDER BY ProductID"
+      ordered: true
+      names: false

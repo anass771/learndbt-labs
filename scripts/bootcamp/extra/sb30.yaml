@@ -1,0 +1,329 @@
+module: sb30
+quiz:
+  questions:
+    - id: sb30-q01
+      type: single
+      prompt:
+        fr: "Une table `Customers` sans aucun index (un heap) occupe quatre pages. Pourquoi la recherche du client 14 oblige-t-elle à lire les quatre pages ?"
+        en: "A `Customers` table with no index at all (a heap) takes four pages. Why does looking for customer 14 force SQL Server to read the four pages?"
+      options:
+        fr:
+          - "Parce que les pages d'un heap sont compressées et doivent toutes être décompressées."
+          - "Parce que les lignes sont rangées dans l'ordre d'arrivée, sans repère : SQL Server doit balayer toute la table (full table scan)."
+          - "Parce que le client 14 est forcément dans la dernière page."
+          - "Parce qu'un heap stocke chaque colonne dans une page différente."
+        en:
+          - "Because the pages of a heap are compressed and must all be decompressed."
+          - "Because the rows are stored in arrival order, with no landmark: SQL Server must scan the whole table (full table scan)."
+          - "Because customer 14 is necessarily in the last page."
+          - "Because a heap stores each column in a different page."
+      answer: [1]
+      explanation:
+        fr: "Dans un heap, rien n'indique où se trouve une ligne : SQL Server lit page après page jusqu'à la trouver. Dans l'exemple du cours, elle est dans la dernière page par hasard, pas par construction. Stocker par colonne, c'est le columnstore."
+        en: "In a heap, nothing tells where a row is: SQL Server reads page after page until it finds it. In the course example, it happens to be in the last page, not by design. Storing by column is columnstore."
+    - id: sb30-q02
+      type: single
+      prompt:
+        fr: "Que contiennent les feuilles (leaf nodes) d'un index cluster ?"
+        en: "What do the leaf nodes of a clustered index contain?"
+      options:
+        fr:
+          - "Les pages de données elles-mêmes, triées physiquement selon la clé"
+          - "Un RID (fichier:page:décalage) par ligne"
+          - "Un dictionnaire de codes compressés"
+          - "Les clés et un pointeur vers la racine"
+        en:
+          - "The data pages themselves, physically sorted by the key"
+          - "One RID (file:page:offset) per row"
+          - "A dictionary of compressed codes"
+          - "The keys and a pointer to the root"
+      answer: [0]
+      explanation:
+        fr: "Dans un index cluster, la table *est* le niveau feuille : les pages de données triées. Le RID par ligne, c'est le niveau feuille d'un index non cluster sur un heap, qui ajoute donc un niveau à traverser."
+        en: "In a clustered index, the table *is* the leaf level: the sorted data pages. One RID per row is the leaf level of a non-clustered index on a heap, which therefore adds one level to cross."
+    - id: sb30-q03
+      type: single
+      prompt:
+        fr: "Pourquoi ne peut-on créer qu'un seul index cluster par table, mais plusieurs index non cluster ?"
+        en: "Why can you create only one clustered index per table, but several non-clustered indexes?"
+      options:
+        fr:
+          - "Parce que l'index cluster est plus volumineux et SQL Server limite l'espace."
+          - "Parce que l'index cluster trie physiquement les lignes, ce qui n'est possible que d'une façon ; les index non cluster ne contiennent que des pointeurs."
+          - "Parce que l'index cluster est toujours créé sur la clé primaire."
+          - "C'est faux : on peut créer autant d'index cluster qu'on veut."
+        en:
+          - "Because the clustered index is bigger and SQL Server limits space."
+          - "Because the clustered index physically sorts the rows, which is only possible in one way; non-clustered indexes only hold pointers."
+          - "Because the clustered index is always created on the primary key."
+          - "That is false: you can create as many clustered indexes as you want."
+      answer: [1]
+      explanation:
+        fr: "Les données ne peuvent être rangées physiquement que dans un seul ordre. Plusieurs listes de pointeurs peuvent en revanche viser les mêmes pages. La clé primaire est la candidate idéale, mais pas une obligation."
+        en: "The data can only be physically stored in one order. Several lists of pointers, on the other hand, can target the same pages. The primary key is the ideal candidate, but not a requirement."
+    - id: sb30-q04
+      type: single
+      prompt:
+        fr: "Que crée exactement cette instruction ?\n\n```sql\nCREATE INDEX idx_DBCustomers_LastName ON Sales.DBCustomers (LastName);\n```"
+        en: "What exactly does this statement create?\n\n```sql\nCREATE INDEX idx_DBCustomers_LastName ON Sales.DBCustomers (LastName);\n```"
+      options:
+        fr:
+          - "Un index cluster, rowstore, unique"
+          - "Un index non cluster, rowstore, non unique"
+          - "Un index non cluster, columnstore, non unique"
+          - "Un index cluster, rowstore, non unique"
+        en:
+          - "A clustered, rowstore, unique index"
+          - "A non-clustered, rowstore, non-unique index"
+          - "A non-clustered, columnstore, non-unique index"
+          - "A clustered, rowstore, non-unique index"
+      answer: [1]
+      explanation:
+        fr: "Sans mot-clé, SQL Server prend les valeurs par défaut : `NONCLUSTERED`, rowstore (il n'existe pas de mot-clé « ROWSTORE », il faut écrire `COLUMNSTORE` pour l'autre mode) et doublons autorisés (pas de `UNIQUE`)."
+        en: "With no keyword, SQL Server uses the defaults: `NONCLUSTERED`, rowstore (there is no \"ROWSTORE\" keyword, you must write `COLUMNSTORE` for the other mode) and duplicates allowed (no `UNIQUE`)."
+    - id: sb30-q05
+      type: ordering
+      prompt:
+        fr: "Classe les structures de la plus rapide à la plus lente pour l'écriture (insertions, mises à jour)."
+        en: "Rank the structures from the fastest to the slowest for writing (inserts, updates)."
+      options:
+        fr: ["Index cluster", "Heap", "Index non cluster"]
+        en: ["Clustered index", "Heap", "Non-clustered index"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "Le heap n'a aucune structure à maintenir ; l'index non cluster ajoute seulement des pointeurs ; l'index cluster doit garder les lignes triées et parfois réorganiser les pages. C'est l'inverse du classement en lecture."
+        en: "The heap has no structure to maintain; the non-clustered index only adds pointers; the clustered index must keep the rows sorted and sometimes reorganize the pages. It is the reverse of the read ranking."
+    - id: sb30-q06
+      type: multiple
+      prompt:
+        fr: "Un index est défini sur `(Country, Score)`. Quelles requêtes peuvent s'en servir pour une recherche ?"
+        en: "An index is defined on `(Country, Score)`. Which queries can use it for a search?"
+      options:
+        fr:
+          - "`WHERE Country = 'USA'`"
+          - "`WHERE Score > 500`"
+          - "`WHERE Country = 'USA' AND Score > 500`"
+          - "`WHERE Score > 500 AND Country = 'USA'`"
+        en:
+          - "`WHERE Country = 'USA'`"
+          - "`WHERE Score > 500`"
+          - "`WHERE Country = 'USA' AND Score > 500`"
+          - "`WHERE Score > 500 AND Country = 'USA'`"
+      answer: [0, 2, 3]
+      explanation:
+        fr: "Règle du préfixe gauche : la requête doit filtrer sur la colonne de tête, `Country`. L'ordre d'écriture des conditions reliées par `AND` ne compte pas pour l'optimiseur. `Score` seul ne peut pas en profiter : les scores ne sont triés qu'à l'intérieur de chaque pays."
+        en: "Leftmost prefix rule: the query must filter on the leading column, `Country`. The order in which conditions joined by `AND` are written does not matter to the optimizer. `Score` alone cannot benefit: scores are only sorted within each country."
+    - id: sb30-q07
+      type: matching
+      prompt:
+        fr: "Associe chaque usage au mode de stockage qui convient."
+        en: "Match each use with the suitable storage mode."
+      options:
+        fr:
+          - "Système OLTP de traitement des commandes"
+          - "Entrepôt de données et reporting BI"
+          - "Agrégations sur des millions de lignes en lisant peu de colonnes"
+          - "Accès rapide à des enregistrements complets"
+        en:
+          - "OLTP order processing system"
+          - "Data warehouse and BI reporting"
+          - "Aggregations over millions of rows reading few columns"
+          - "Fast access to complete records"
+      right:
+        fr: ["Rowstore", "Columnstore"]
+        en: ["Rowstore", "Columnstore"]
+      answer: [0, 1, 1, 0]
+      explanation:
+        fr: "Le rowstore range les lignes entières ensemble : idéal pour les transactions qui lisent ou écrivent des enregistrements complets. Le columnstore ne lit que les colonnes utiles, compressées : idéal pour l'analyse (OLAP), mais lent en écriture."
+        en: "Rowstore keeps whole rows together: ideal for transactions that read or write complete records. Columnstore only reads the useful columns, compressed: ideal for analysis (OLAP), but slow to write."
+    - id: sb30-q08
+      type: single
+      prompt:
+        fr: "Pourquoi cette instruction échoue-t-elle ?\n\n```sql\nCREATE CLUSTERED COLUMNSTORE INDEX idx_DBCustomers_CS\nON Sales.DBCustomers (CustomerID);\n```"
+        en: "Why does this statement fail?\n\n```sql\nCREATE CLUSTERED COLUMNSTORE INDEX idx_DBCustomers_CS\nON Sales.DBCustomers (CustomerID);\n```"
+      options:
+        fr:
+          - "Parce qu'un columnstore cluster englobe toute la table et n'accepte pas de liste de colonnes."
+          - "Parce que `CustomerID` contient des doublons."
+          - "Parce qu'il faut écrire `ROWSTORE` avant `COLUMNSTORE`."
+          - "Parce qu'un columnstore ne peut porter que sur des colonnes de texte."
+        en:
+          - "Because a clustered columnstore covers the whole table and accepts no column list."
+          - "Because `CustomerID` contains duplicates."
+          - "Because you must write `ROWSTORE` before `COLUMNSTORE`."
+          - "Because a columnstore can only cover text columns."
+      answer: [0]
+      explanation:
+        fr: "Le columnstore cluster convertit toutes les colonnes : préciser des colonnes provoque une erreur. Il échouerait aussi si la table avait déjà un index cluster (un seul par table). `ROWSTORE` n'est pas un mot-clé."
+        en: "The clustered columnstore converts every column: listing columns causes an error. It would also fail if the table already had a clustered index (only one per table). `ROWSTORE` is not a keyword."
+    - id: sb30-q09
+      type: single
+      prompt:
+        fr: "Pourquoi `CREATE UNIQUE INDEX idx_Products_Category ON Sales.Products (Category);` échoue-t-il, alors que le même index sur `Product` réussit ?"
+        en: "Why does `CREATE UNIQUE INDEX idx_Products_Category ON Sales.Products (Category);` fail, while the same index on `Product` succeeds?"
+      options:
+        fr:
+          - "Parce qu'un index unique doit être cluster."
+          - "Parce que `Category` contient déjà des doublons (Accessories ×2, Clothing ×3), alors que les cinq noms de produits sont distincts."
+          - "Parce qu'un index unique ne peut porter que sur une colonne numérique."
+          - "Parce que `Sales.Products` a déjà un index unique."
+        en:
+          - "Because a unique index must be clustered."
+          - "Because `Category` already contains duplicates (Accessories ×2, Clothing ×3), while the five product names are distinct."
+          - "Because a unique index can only cover a numeric column."
+          - "Because `Sales.Products` already has a unique index."
+      answer: [1]
+      explanation:
+        fr: "SQL Server ne peut pas garantir l'unicité de données qui ne sont pas uniques : la création est refusée. Sur `Product`, les noms sont tous différents ; ensuite, toute insertion d'un nom existant (par exemple `'Caps'`) est rejetée."
+        en: "SQL Server cannot guarantee the uniqueness of data that is not unique: the creation is refused. On `Product`, the names are all different; afterwards, any insert of an existing name (for example `'Caps'`) is rejected."
+    - id: sb30-q10
+      type: fill
+      prompt:
+        fr: "Pour n'indexer que les clients américains, on ajoute une clause à la fin : `CREATE NONCLUSTERED INDEX idx_Customers_Country ON Sales.Customers (Country) \\_\\_\\_ Country = 'USA';`"
+        en: "To index only the American customers, you add a clause at the end: `CREATE NONCLUSTERED INDEX idx_Customers_Country ON Sales.Customers (Country) \\_\\_\\_ Country = 'USA';`"
+      blanks: [["WHERE", "where"]]
+      explanation:
+        fr: "Un index filtré se termine par un `WHERE`, comme un `SELECT`. Il est forcément non cluster : un index cluster réorganise toute la table et ne peut pas porter sur une partie des lignes."
+        en: "A filtered index ends with a `WHERE`, like a `SELECT`. It is necessarily non-clustered: a clustered index reorganizes the whole table and cannot cover only part of the rows."
+    - id: sb30-q11
+      type: matching
+      prompt:
+        fr: "Associe chaque taux de fragmentation à l'action recommandée par le formateur."
+        en: "Match each fragmentation rate with the action recommended by the instructor."
+      options:
+        fr: ["5 %", "22 %", "45 %"]
+        en: ["5%", "22%", "45%"]
+      right:
+        fr: ["Aucune action", "`ALTER INDEX … REORGANIZE`", "`ALTER INDEX … REBUILD`"]
+        en: ["No action", "`ALTER INDEX … REORGANIZE`", "`ALTER INDEX … REBUILD`"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "De 0 à 10 % tout va bien ; de 10 à 30 % on réorganise (opération légère qui rétablit l'ordre) ; au-delà de 30 % on reconstruit (plus lourd, mais élimine aussi les espaces vides)."
+        en: "From 0 to 10% all is well; from 10 to 30% you reorganize (a light operation that restores the order); above 30% you rebuild (heavier, but also removes the empty space)."
+    - id: sb30-q12
+      type: single
+      prompt:
+        fr: "Dans le rapport d'utilisation des index, pourquoi `sys.dm_db_index_usage_stats` est-elle rattachée par un `LEFT JOIN` plutôt qu'une jointure interne ?"
+        en: "In the index usage report, why is `sys.dm_db_index_usage_stats` attached with a `LEFT JOIN` rather than an inner join?"
+      options:
+        fr:
+          - "Pour garder aussi les index jamais utilisés, qui n'ont pas de ligne dans la DMV et apparaissent avec des NULL."
+          - "Parce qu'une jointure interne est interdite sur les vues système."
+          - "Pour trier les index par nombre d'utilisations."
+          - "Pour éliminer les index en double."
+        en:
+          - "To also keep the indexes never used, which have no row in the DMV and show up with NULLs."
+          - "Because an inner join is forbidden on system views."
+          - "To sort the indexes by number of uses."
+          - "To remove duplicate indexes."
+      answer: [0]
+      explanation:
+        fr: "La DMV n'a de ligne que pour les index qui ont servi. Une jointure interne ferait disparaître justement ceux qu'on cherche : les index inutilisés, candidats à la suppression (après discussion avec l'équipe)."
+        en: "The DMV only has rows for indexes that were used. An inner join would remove exactly the ones you are looking for: unused indexes, candidates for removal (after discussing with the team)."
+labs:
+  groups:
+    - id: sb30-s07-lab
+      lesson: sb30-s07
+      title: {fr: "Créer un index sur une copie", en: "Creating an index on a copy"}
+      concept:
+        fr: "Une copie CTAS ne reprend ni la clé primaire ni les index : c'est un heap. On y ajoute ensuite des index sur les colonnes souvent filtrées. DuckDB ne connaît pas `CLUSTERED`/`NONCLUSTERED` : on écrit simplement `CREATE INDEX`."
+        en: "A CTAS copy keeps neither the primary key nor the indexes: it is a heap. You then add indexes on the frequently filtered columns. DuckDB does not know `CLUSTERED`/`NONCLUSTERED`: you simply write `CREATE INDEX`."
+      syntax: "CREATE TABLE Sales.DBCustomers AS\nSELECT * FROM Sales.Customers;\nCREATE INDEX idx_DBCustomers_LastName\nON Sales.DBCustomers (LastName);"
+    - id: sb30-s08-lab
+      lesson: sb30-s08
+      title: {fr: "L'index composite", en: "The composite index"}
+      concept:
+        fr: "Un index composite trie d'abord par sa première colonne, puis par la suivante ; la requête doit filtrer sur la colonne de tête (règle du préfixe gauche)."
+        en: "A composite index sorts first by its first column, then by the next one; the query must filter on the leading column (leftmost prefix rule)."
+      syntax: "CREATE INDEX idx_DBCustomers_CountryScore\nON Sales.DBCustomers (Country, Score);"
+    - id: sb30-s13-lab
+      lesson: sb30-s13
+      title: {fr: "L'index unique", en: "The unique index"}
+      concept:
+        fr: "Un index unique interdit les doublons ; il ne peut être créé que si la colonne n'en contient pas déjà. On vérifie donc les doublons avant de le créer."
+        en: "A unique index forbids duplicates; it can only be created if the column does not already contain any. So you check for duplicates before creating it."
+      syntax: "CREATE UNIQUE INDEX idx_Products_Product\nON Sales.Products (Product);"
+    - id: sb30-s14-lab
+      lesson: sb30-s14
+      title: {fr: "Les requêtes d'un index filtré", en: "The queries of a filtered index"}
+      concept:
+        fr: "Un index filtré n'indexe que les lignes d'une condition : il sert les requêtes qui commencent toutes par le même filtre. DuckDB n'a pas d'index filtré : on pratique ces requêtes."
+        en: "A filtered index only indexes the rows of a condition: it serves queries that all start with the same filter. DuckDB has no filtered index: you practice these queries."
+    - id: sb30-s18-lab
+      lesson: sb30-s18
+      title: {fr: "Repérer les index en double", en: "Finding duplicate indexes"}
+      concept:
+        fr: "Un `COUNT(*) OVER (PARTITION BY …)` sur la liste des index compte combien d'index portent sur les mêmes colonnes d'une même table. Dans DuckDB, le catalogue des index est la fonction `duckdb_indexes()` (colonnes `table_name`, `index_name`, `expressions`)."
+        en: "A `COUNT(*) OVER (PARTITION BY …)` over the list of indexes counts how many indexes cover the same columns of the same table. In DuckDB, the index catalog is the function `duckdb_indexes()` (columns `table_name`, `index_name`, `expressions`)."
+  exercises:
+    - id: sb30-s07-x1
+      group: sb30-s07-lab
+      title: {fr: "Un heap, un index, une recherche", en: "A heap, an index, a search"}
+      prompt:
+        fr: "Copie `Sales.Customers` dans `Sales.DBCustomers` avec un CTAS, crée l'index `idx_DBCustomers_CustomerID` sur `CustomerID`, puis affiche toutes les colonnes du client 1."
+        en: "Copy `Sales.Customers` into `Sales.DBCustomers` with a CTAS, create the index `idx_DBCustomers_CustomerID` on `CustomerID`, then show all the columns of customer 1."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "CREATE TABLE Sales.DBCustomers AS\nSELECT *\nFROM Sales.Customers;\nCREATE INDEX idx_DBCustomers_CustomerID\nON Sales.DBCustomers (CustomerID);\nSELECT *\nFROM Sales.DBCustomers\nWHERE CustomerID = 1;"
+      ordered: false
+      names: false
+    - id: sb30-s07-x2
+      group: sb30-s07-lab
+      title: {fr: "Indexer les recherches par nom", en: "Indexing searches by name"}
+      prompt:
+        fr: "Copie `Sales.Customers` dans `Sales.DBCustomers`, crée l'index `idx_DBCustomers_LastName` sur `LastName`, puis affiche `CustomerID`, `FirstName` et `LastName` des clients dont le nom de famille est `'Brown'` ou `'Adams'`, triés par `CustomerID`."
+        en: "Copy `Sales.Customers` into `Sales.DBCustomers`, create the index `idx_DBCustomers_LastName` on `LastName`, then show `CustomerID`, `FirstName` and `LastName` of the customers whose last name is `'Brown'` or `'Adams'`, sorted by `CustomerID`."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "CREATE TABLE Sales.DBCustomers AS\nSELECT *\nFROM Sales.Customers;\nCREATE INDEX idx_DBCustomers_LastName\nON Sales.DBCustomers (LastName);\nSELECT CustomerID, FirstName, LastName\nFROM Sales.DBCustomers\nWHERE LastName IN ('Brown', 'Adams')\nORDER BY CustomerID;"
+      ordered: true
+      names: false
+    - id: sb30-s08-x1
+      group: sb30-s08-lab
+      title: {fr: "La requête de l'index (Country, Score)", en: "The query of the (Country, Score) index"}
+      prompt:
+        fr: "Copie `Sales.Customers` dans `Sales.DBCustomers`, crée l'index composite `idx_DBCustomers_CountryScore` sur `(Country, Score)`, puis affiche `CustomerID`, `FirstName`, `Country` et `Score` des clients américains dont le score dépasse 500, du score le plus élevé au plus bas."
+        en: "Copy `Sales.Customers` into `Sales.DBCustomers`, create the composite index `idx_DBCustomers_CountryScore` on `(Country, Score)`, then show `CustomerID`, `FirstName`, `Country` and `Score` of the American customers whose score is above 500, from the highest score to the lowest."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "CREATE TABLE Sales.DBCustomers AS\nSELECT *\nFROM Sales.Customers;\nCREATE INDEX idx_DBCustomers_CountryScore\nON Sales.DBCustomers (Country, Score);\nSELECT CustomerID, FirstName, Country, Score\nFROM Sales.DBCustomers\nWHERE Country = 'USA'\n  AND Score > 500\nORDER BY Score DESC;"
+      ordered: true
+      names: false
+    - id: sb30-s13-x1
+      group: sb30-s13-lab
+      title: {fr: "Quelles valeurs empêchent un index unique ?", en: "Which values prevent a unique index?"}
+      prompt:
+        fr: "Avant de tenter un index unique sur `Category`, affiche les catégories de `Sales.Products` qui apparaissent plusieurs fois, avec leur nombre de produits `NbProducts`, triées par catégorie."
+        en: "Before trying a unique index on `Category`, show the categories of `Sales.Products` that appear several times, with their number of products `NbProducts`, sorted by category."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "SELECT Category, COUNT(*) AS NbProducts\nFROM Sales.Products\nGROUP BY Category\nHAVING COUNT(*) > 1\nORDER BY Category"
+      ordered: true
+      names: false
+    - id: sb30-s13-x2
+      group: sb30-s13-lab
+      title: {fr: "Un index unique sur le nom du produit", en: "A unique index on the product name"}
+      prompt:
+        fr: "Crée l'index unique `idx_Products_Product` sur `Product` dans `Sales.Products`, puis ajoute le produit `(106, 'Hat', 'Clothing', 35)`, dont le nom est nouveau. La vérification lit tous les produits de la catégorie `Clothing`."
+        en: "Create the unique index `idx_Products_Product` on `Product` in `Sales.Products`, then add the product `(106, 'Hat', 'Clothing', 35)`, whose name is new. The check reads all the products of the `Clothing` category."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: "CREATE UNIQUE INDEX idx_Products_Product\nON Sales.Products (Product);\nINSERT INTO Sales.Products VALUES (106, 'Hat', 'Clothing', 35);"
+      check: "SELECT ProductID, Product, Price FROM Sales.Products WHERE Category = 'Clothing' ORDER BY ProductID"
+      ordered: false
+      names: false
+    - id: sb30-s14-x1
+      group: sb30-s14-lab
+      title: {fr: "Les meilleurs clients américains", en: "The best American customers"}
+      prompt:
+        fr: "Une requête du projet « USA » : affiche `FirstName` et `Score` des clients américains qui ont un score renseigné, du meilleur score au moins bon."
+        en: "A query of the \"USA\" project: show `FirstName` and `Score` of the American customers who have a score, from the best score to the lowest."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT FirstName, Score\nFROM Sales.Customers\nWHERE Country = 'USA'\n  AND Score IS NOT NULL\nORDER BY Score DESC"
+      ordered: true
+      names: false
+    - id: sb30-s18-x1
+      group: sb30-s18-lab
+      title: {fr: "Compter les index par colonne", en: "Counting indexes per column"}
+      prompt:
+        fr: "Copie `Sales.Customers` dans `Sales.DBCustomers`, puis crée trois index : `idx_DBCustomers_FirstName` et `idx_DBCustomers_FN` (tous deux sur `FirstName`) et `idx_DBCustomers_LastName` (sur `LastName`). Liste ensuite les index de la base avec `table_name`, `index_name`, les colonnes indexées (`expressions` converti en texte, alias `IndexColumns`) et `ColumnCount`, le nombre d'index qui portent sur les mêmes colonnes de la même table. Trie par `ColumnCount` décroissant puis par `index_name`."
+        en: "Copy `Sales.Customers` into `Sales.DBCustomers`, then create three indexes: `idx_DBCustomers_FirstName` and `idx_DBCustomers_FN` (both on `FirstName`) and `idx_DBCustomers_LastName` (on `LastName`). Then list the indexes of the database with `table_name`, `index_name`, the indexed columns (`expressions` cast to text, alias `IndexColumns`) and `ColumnCount`, the number of indexes covering the same columns of the same table. Sort by `ColumnCount` descending, then by `index_name`."
+      hint: {fr: "Tables : `Sales.Customers`, `duckdb_indexes()`.", en: "Tables: `Sales.Customers`, `duckdb_indexes()`."}
+      solution: "CREATE TABLE Sales.DBCustomers AS\nSELECT * FROM Sales.Customers;\nCREATE INDEX idx_DBCustomers_FirstName ON Sales.DBCustomers (FirstName);\nCREATE INDEX idx_DBCustomers_FN ON Sales.DBCustomers (FirstName);\nCREATE INDEX idx_DBCustomers_LastName ON Sales.DBCustomers (LastName);\nSELECT\n    table_name,\n    index_name,\n    CAST(expressions AS VARCHAR) AS IndexColumns,\n    COUNT(*) OVER (PARTITION BY table_name, CAST(expressions AS VARCHAR)) AS ColumnCount\nFROM duckdb_indexes()\nORDER BY ColumnCount DESC, index_name;"
+      ordered: true
+      names: false

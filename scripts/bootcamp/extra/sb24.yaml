@@ -1,0 +1,324 @@
+module: sb24
+quiz:
+  questions:
+    - id: sb24-q01
+      type: single
+      prompt:
+        fr: "Quelle est la différence majeure entre une CTE et une sous-requête ?"
+        en: "What is the major difference between a CTE and a subquery?"
+      options:
+        fr:
+          - "Le résultat d'une CTE est nommé et peut être utilisé plusieurs fois dans la requête principale ; celui d'une sous-requête ne sert qu'à un seul endroit"
+          - "Une CTE est stockée dans la base et reste disponible pour les autres requêtes"
+          - "Une sous-requête est toujours plus lente qu'une CTE"
+          - "Une CTE ne peut lire qu'une seule table"
+        en:
+          - "A CTE's result is named and can be used several times in the main query; a subquery's result only serves in one place"
+          - "A CTE is stored in the database and stays available to other queries"
+          - "A subquery is always slower than a CTE"
+          - "A CTE can only read one table"
+      answer: [0]
+      explanation:
+        fr: "La CTE est une table virtuelle nommée : on peut la sélectionner, la joindre et la rejoindre autant de fois qu'on veut, alors qu'une sous-requête doit être réécrite à chaque endroit où l'on en a besoin. Elle reste toutefois temporaire et locale : elle n'est pas stockée dans la base (c'est le rôle d'une vue)."
+        en: "The CTE is a named virtual table: you can select it, join it and join it again as many times as you like, whereas a subquery must be rewritten everywhere you need it. It still remains temporary and local: it is not stored in the database (that is the role of a view)."
+    - id: sb24-q02
+      type: single
+      prompt:
+        fr: "On exécute ces deux instructions à la suite. Que se passe-t-il pour la seconde ?\n\n```sql\nWITH CTE_Total_Sales AS (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT * FROM CTE_Total_Sales;\n\nSELECT * FROM CTE_Total_Sales WHERE TotalSales > 100;\n```"
+        en: "You run these two statements one after the other. What happens to the second one?\n\n```sql\nWITH CTE_Total_Sales AS (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT * FROM CTE_Total_Sales;\n\nSELECT * FROM CTE_Total_Sales WHERE TotalSales > 100;\n```"
+      options:
+        fr:
+          - "Elle renvoie les clients 1 et 3"
+          - "Elle échoue : la CTE n'existe que dans la première instruction"
+          - "Elle renvoie les quatre clients, car le filtre est ignoré"
+          - "Elle renvoie le résultat mis en cache de la première instruction"
+        en:
+          - "It returns customers 1 and 3"
+          - "It fails: the CTE only exists in the first statement"
+          - "It returns the four customers, because the filter is ignored"
+          - "It returns the cached result of the first statement"
+      answer: [1]
+      explanation:
+        fr: "Une CTE est locale (visible uniquement par la requête principale qui la suit) et éphémère (détruite à la fin de l'instruction). La seconde instruction ne la connaît pas : SQL répond que l'objet n'existe pas. Pour réutiliser la logique dans plusieurs requêtes, on en ferait une vue."
+        en: "A CTE is local (only visible to the main query that follows it) and ephemeral (destroyed at the end of the statement). The second statement does not know it: SQL answers that the object does not exist. To reuse the logic in several queries, you would make it a view."
+    - id: sb24-q03
+      type: matching
+      prompt:
+        fr: "Associe chaque type de CTE à sa définition."
+        en: "Match each type of CTE with its definition."
+      options:
+        fr: ["CTE autonome", "CTE imbriquée", "CTE récursive"]
+        en: ["Standalone CTE", "Nested CTE", "Recursive CTE"]
+      right:
+        fr: ["ne lit que les tables de la base et peut s'exécuter seule", "lit le résultat d'une autre CTE", "se lit elle-même, de façon répétée, jusqu'à une condition d'arrêt"]
+        en: ["only reads the database tables and can run on its own", "reads the result of another CTE", "reads itself, repeatedly, until a stop condition"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Le résultat d'une CTE peut être utilisé par la requête principale (CTE autonome), par une autre CTE (CTE imbriquée, qui ne peut pas être testée seule) ou par elle-même (CTE récursive)."
+        en: "A CTE's result can be used by the main query (standalone CTE), by another CTE (nested CTE, which cannot be tested alone) or by itself (recursive CTE)."
+    - id: sb24-q04
+      type: multiple
+      prompt:
+        fr: "Dans SQL Server, quels éléments peut-on utiliser à l'intérieur de la requête d'une CTE ?"
+        en: "In SQL Server, which elements can you use inside a CTE's query?"
+      options:
+        fr: ["Des `JOIN`", "Un `GROUP BY`", "Une fonction de fenêtrage", "Un `ORDER BY` (sans `TOP` ni `OFFSET`)", "Un `HAVING`"]
+        en: ["`JOIN`s", "A `GROUP BY`", "A window function", "An `ORDER BY` (without `TOP` or `OFFSET`)", "A `HAVING`"]
+      answer: [0, 1, 2, 4]
+      explanation:
+        fr: "Presque tout est permis dans une CTE : jointures, filtres, `GROUP BY`, `HAVING`, agrégats, fonctions de fenêtrage. La seule clause refusée est `ORDER BY` (sauf avec `TOP`, `OFFSET` ou `FOR XML`) : le tri se fait dans la requête principale."
+        en: "Almost everything is allowed in a CTE: joins, filters, `GROUP BY`, `HAVING`, aggregates, window functions. The only clause refused is `ORDER BY` (except with `TOP`, `OFFSET` or `FOR XML`): sorting is done in the main query."
+    - id: sb24-q05
+      type: single
+      prompt:
+        fr: "Quelle est la dernière valeur produite par cette CTE récursive ?\n\n```sql\nWITH Series AS (\n    SELECT 1 AS N\n    UNION ALL\n    SELECT N + 3\n    FROM Series\n    WHERE N < 10\n)\nSELECT * FROM Series\n```"
+        en: "What is the last value produced by this recursive CTE?\n\n```sql\nWITH Series AS (\n    SELECT 1 AS N\n    UNION ALL\n    SELECT N + 3\n    FROM Series\n    WHERE N < 10\n)\nSELECT * FROM Series\n```"
+      options:
+        fr: ["7", "10", "13", "9"]
+        en: ["7", "10", "13", "9"]
+      answer: [1]
+      explanation:
+        fr: "La suite est 1, 4, 7, 10. Quand la valeur courante vaut 7, `7 < 10` est vrai : on produit 10. Quand elle vaut 10, `10 < 10` est faux : la requête récursive ne renvoie plus rien et la boucle s'arrête. La condition porte sur la valeur courante, pas sur la valeur produite, d'où le fait que 10 apparaisse mais pas 13."
+        en: "The sequence is 1, 4, 7, 10. When the current value is 7, `7 < 10` is true: 10 is produced. When it is 10, `10 < 10` is false: the recursive query returns nothing more and the loop stops. The condition applies to the current value, not to the produced value, which is why 10 appears but not 13."
+    - id: sb24-q06
+      type: ordering
+      prompt:
+        fr: "Remets dans l'ordre le déroulement d'une CTE récursive."
+        en: "Put in order how a recursive CTE runs."
+      options:
+        fr:
+          - "La requête récursive s'exécute et ses nouvelles lignes s'ajoutent au résultat"
+          - "La requête d'ancrage s'exécute une seule fois et produit les lignes de départ"
+          - "La requête principale lit le résultat complet, une seule fois"
+          - "On répète tant que la requête récursive renvoie des lignes (condition d'arrêt non atteinte)"
+        en:
+          - "The recursive query runs and its new rows are added to the result"
+          - "The anchor query runs only once and produces the starting rows"
+          - "The main query reads the complete result, only once"
+          - "This repeats as long as the recursive query returns rows (stop condition not reached)"
+      answer: [1, 0, 3, 2]
+      explanation:
+        fr: "L'ancrage fournit le point de départ ; la requête récursive tourne ensuite en boucle, chaque itération ajoutant des lignes, jusqu'à ce que la condition d'arrêt (un `WHERE` ou un `INNER JOIN`) ne laisse plus rien passer. La boucle n'a lieu que dans la CTE : la requête principale ne s'exécute qu'une fois, sur le résultat complet."
+        en: "The anchor provides the starting point; the recursive query then loops, each iteration adding rows, until the stop condition (a `WHERE` or an `INNER JOIN`) lets nothing through anymore. The loop only happens in the CTE: the main query runs only once, on the complete result."
+    - id: sb24-q07
+      type: fill
+      prompt:
+        fr: "Dans une CTE récursive, la requête d'ancrage et la requête récursive sont reliées par l'opérateur \\_\\_\\_ (qui garde les doublons)."
+        en: "In a recursive CTE, the anchor query and the recursive query are linked by the operator \\_\\_\\_ (which keeps duplicates)."
+      blanks: [["UNION ALL", "union all"]]
+      explanation:
+        fr: "Deux `SELECT` ne peuvent pas se suivre directement : on les combine avec `UNION ALL` (ou `UNION` si l'on veut éliminer les doublons)."
+        en: "Two `SELECT`s cannot follow each other directly: you combine them with `UNION ALL` (or `UNION` if you want to remove duplicates)."
+    - id: sb24-q08
+      type: single
+      prompt:
+        fr: "Dans la CTE récursive de la hiérarchie des employés, qu'est-ce qui joue le rôle de condition d'arrêt ?\n\n```sql\nSELECT e.EmployeeID, e.FirstName, e.ManagerID, Level + 1\nFROM Sales.Employees AS e\nINNER JOIN CTE_Emp_Hierarchy AS ceh\n    ON e.ManagerID = ceh.EmployeeID\n```"
+        en: "In the recursive CTE of the employee hierarchy, what acts as the stop condition?\n\n```sql\nSELECT e.EmployeeID, e.FirstName, e.ManagerID, Level + 1\nFROM Sales.Employees AS e\nINNER JOIN CTE_Emp_Hierarchy AS ceh\n    ON e.ManagerID = ceh.EmployeeID\n```"
+      options:
+        fr:
+          - "Le `WHERE ManagerID IS NULL` de la requête d'ancrage"
+          - "L'`INNER JOIN` : quand plus aucun employé n'a pour manager une des nouvelles lignes, il ne renvoie rien"
+          - "La limite de 100 récursions de SQL Server"
+          - "Le calcul `Level + 1`"
+        en:
+          - "The `WHERE ManagerID IS NULL` of the anchor query"
+          - "The `INNER JOIN`: when no employee has one of the new rows as manager anymore, it returns nothing"
+          - "SQL Server's limit of 100 recursions"
+          - "The `Level + 1` calculation"
+      answer: [1]
+      explanation:
+        fr: "L'`INNER JOIN` filtre les lignes comme un `WHERE` : à la troisième récursion, aucun employé n'a pour manager 4 ou 5, la jointure ne renvoie rien et la boucle s'arrête d'elle-même. Le `WHERE` de l'ancrage ne fixe que le point de départ, et la limite de 100 n'est qu'un garde-fou contre les boucles infinies."
+        en: "The `INNER JOIN` filters rows like a `WHERE`: at the third recursion, no employee has 4 or 5 as manager, the join returns nothing and the loop stops by itself. The anchor's `WHERE` only sets the starting point, and the limit of 100 is only a safeguard against infinite loops."
+    - id: sb24-q09
+      type: single
+      prompt:
+        fr: "Dans SQL Server, une CTE récursive doit générer les nombres de 1 à 1 000. Où place-t-on `OPTION (MAXRECURSION 5000)` ?"
+        en: "In SQL Server, a recursive CTE must generate the numbers from 1 to 1,000. Where do you put `OPTION (MAXRECURSION 5000)`?"
+      options:
+        fr:
+          - "Juste après `WITH Series AS`"
+          - "Entre la requête d'ancrage et `UNION ALL`"
+          - "À la fin de la requête principale"
+          - "Dans le `WHERE` de la requête récursive"
+        en:
+          - "Right after `WITH Series AS`"
+          - "Between the anchor query and `UNION ALL`"
+          - "At the end of the main query"
+          - "In the `WHERE` of the recursive query"
+      answer: [2]
+      explanation:
+        fr: "La clause `OPTION (MAXRECURSION n)` s'ajoute à la fin de la requête principale. Sans elle, la limite par défaut de 100 récursions provoque une erreur bien avant 1 000."
+        en: "The `OPTION (MAXRECURSION n)` clause is added at the end of the main query. Without it, the default limit of 100 recursions causes an error well before 1,000."
+    - id: sb24-q10
+      type: single
+      prompt:
+        fr: "Dans le rapport client, on remplace `LEFT JOIN CTE_Total_Sales AS cts` par `INNER JOIN CTE_Total_Sales AS cts` (les autres jointures restent des `LEFT JOIN`). Combien de lignes renvoie le rapport ?"
+        en: "In the customer report, you replace `LEFT JOIN CTE_Total_Sales AS cts` with `INNER JOIN CTE_Total_Sales AS cts` (the other joins stay `LEFT JOIN`s). How many rows does the report return?"
+      options:
+        fr: ["5 : tous les clients", "4 : Anna disparaît", "1 : seul le meilleur client reste", "0 : la requête échoue"]
+        en: ["5: all the customers", "4: Anna disappears", "1: only the best customer remains", "0: the query fails"]
+      answer: [1]
+      explanation:
+        fr: "Anna n'a passé aucune commande : elle n'a pas de ligne dans `CTE_Total_Sales`. Avec un `INNER JOIN`, sa ligne de `Customers` n'a pas de correspondance et disparaît ; le `LEFT JOIN` la gardait avec des `NULL`. On joint une CTE exactement comme une table."
+        en: "Anna has placed no order: she has no row in `CTE_Total_Sales`. With an `INNER JOIN`, her `Customers` row has no match and disappears; the `LEFT JOIN` kept it with `NULL`s. You join a CTE exactly like a table."
+    - id: sb24-q11
+      type: single
+      prompt:
+        fr: "Ta requête empile neuf CTE, dont plusieurs lisent la même table avec le même `GROUP BY CustomerID`. Que conseille le formateur ?"
+        en: "Your query stacks nine CTEs, several of which read the same table with the same `GROUP BY CustomerID`. What does the instructor advise?"
+      options:
+        fr:
+          - "Rien : plus il y a de CTE, plus le code est organisé"
+          - "Fusionner les CTE qui peuvent l'être et viser 3 à 5 CTE ; au-delà, découper le travail en plusieurs requêtes"
+          - "Remplacer toutes les CTE par des sous-requêtes imbriquées"
+          - "Transformer chaque CTE en CTE récursive"
+        en:
+          - "Nothing: the more CTEs, the more organized the code"
+          - "Merge the CTEs that can be merged and aim for 3 to 5 CTEs; beyond that, split the work into several queries"
+          - "Replace all the CTEs with nested subqueries"
+          - "Turn each CTE into a recursive CTE"
+      answer: [1]
+      explanation:
+        fr: "Trop de CTE rendent la requête illisible et peuvent consommer beaucoup de mémoire. Deux CTE qui lisent la même table avec le même regroupement (comme `CTE_Total_Sales` et `CTE_Last_Order`) peuvent calculer `SUM(Sales)` et `MAX(OrderDate)` dans un seul bloc. 3 à 5 CTE restent lisibles."
+        en: "Too many CTEs make the query unreadable and can use a lot of memory. Two CTEs that read the same table with the same grouping (like `CTE_Total_Sales` and `CTE_Last_Order`) can compute `SUM(Sales)` and `MAX(OrderDate)` in a single block. 3 to 5 CTEs remain readable."
+    - id: sb24-q12
+      type: single
+      prompt:
+        fr: "Que manque-t-il dans cette requête pour qu'elle s'exécute ?\n\n```sql\nWITH CTE_Total_Sales AS (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nCTE_Last_Order AS (\n    SELECT CustomerID, MAX(OrderDate) AS Last_Order\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT * FROM CTE_Total_Sales JOIN CTE_Last_Order USING (CustomerID)\n```"
+        en: "What is missing in this query for it to run?\n\n```sql\nWITH CTE_Total_Sales AS (\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nCTE_Last_Order AS (\n    SELECT CustomerID, MAX(OrderDate) AS Last_Order\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT * FROM CTE_Total_Sales JOIN CTE_Last_Order USING (CustomerID)\n```"
+      options:
+        fr:
+          - "Un second `WITH` devant `CTE_Last_Order`"
+          - "Une virgule devant `CTE_Last_Order`"
+          - "Une virgule après la parenthèse de `CTE_Last_Order`"
+          - "Un `ORDER BY` dans chaque CTE"
+        en:
+          - "A second `WITH` before `CTE_Last_Order`"
+          - "A comma before `CTE_Last_Order`"
+          - "A comma after the parenthesis of `CTE_Last_Order`"
+          - "An `ORDER BY` in each CTE"
+      answer: [1]
+      explanation:
+        fr: "Seule la première CTE commence par `WITH` ; chaque CTE suivante est introduite par une virgule. Un second `WITH` serait une erreur, et une virgule après la dernière CTE ferait attendre à SQL une CTE de plus."
+        en: "Only the first CTE starts with `WITH`; each following CTE is introduced by a comma. A second `WITH` would be an error, and a comma after the last CTE would make SQL expect one more CTE."
+labs:
+  groups:
+    - id: sb24-s03-lab
+      lesson: sb24-s03
+      title: {fr: "Réutiliser une CTE plusieurs fois", en: "Reusing a CTE several times"}
+      concept:
+        fr: "Une CTE est une table virtuelle nommée : la requête principale peut la lire à plusieurs endroits (dans le `FROM` et dans une sous-requête, par exemple) sans réécrire sa logique."
+        en: "A CTE is a named virtual table: the main query can read it in several places (in the `FROM` and in a subquery, for example) without rewriting its logic."
+    - id: sb24-s06-lab
+      lesson: sb24-s06
+      title: {fr: "La CTE autonome", en: "The standalone CTE"}
+      concept:
+        fr: "`WITH Nom AS ( SELECT … )` prépare un résultat intermédiaire à partir des tables de la base ; la requête principale, juste en dessous, le joint comme une table. Le tri se fait dans la requête principale."
+        en: "`WITH Name AS ( SELECT … )` prepares an intermediate result from the database tables; the main query, right below, joins it like a table. Sorting is done in the main query."
+      syntax: "WITH CTE_Name AS\n(\n    SELECT ...\n    FROM ...\n)\nSELECT ...\nFROM table1\nLEFT JOIN CTE_Name\n    ON ..."
+    - id: sb24-s07-lab
+      lesson: sb24-s07
+      title: {fr: "Plusieurs CTE autonomes", en: "Several standalone CTEs"}
+      concept:
+        fr: "Seule la première CTE prend `WITH` ; les suivantes s'introduisent par une virgule. Chacune lit la base de son côté, et la requête principale assemble leurs résultats."
+        en: "Only the first CTE takes `WITH`; the following ones are introduced by a comma. Each one reads the database on its own, and the main query assembles their results."
+    - id: sb24-s08-lab
+      lesson: sb24-s08
+      title: {fr: "Les CTE imbriquées", en: "Nested CTEs"}
+      concept:
+        fr: "Une CTE imbriquée cite une autre CTE dans son `FROM` : on construit une chaîne d'étapes sans répéter la logique déjà écrite."
+        en: "A nested CTE cites another CTE in its `FROM`: you build a chain of steps without repeating the logic already written."
+    - id: sb24-s11-lab
+      lesson: sb24-s11
+      title: {fr: "CTE récursive : générer une suite", en: "Recursive CTE: generating a sequence"}
+      concept:
+        fr: "Une requête d'ancrage fournit la première valeur, puis une requête récursive qui lit la CTE elle-même calcule la suivante, jusqu'à la condition d'arrêt du `WHERE`. Avec DuckDB, on écrit `WITH RECURSIVE`."
+        en: "An anchor query provides the first value, then a recursive query that reads the CTE itself computes the next one, until the stop condition in the `WHERE`. With DuckDB, you write `WITH RECURSIVE`."
+      syntax: "WITH RECURSIVE Series AS (\n    SELECT 1 AS MyNumber\n    UNION ALL\n    SELECT MyNumber + 1\n    FROM Series\n    WHERE MyNumber < 20\n)\nSELECT *\nFROM Series"
+    - id: sb24-s12-lab
+      lesson: sb24-s12
+      title: {fr: "CTE récursive : parcourir une hiérarchie", en: "Recursive CTE: walking a hierarchy"}
+      concept:
+        fr: "L'ancrage sélectionne le sommet (`ManagerID IS NULL`) ; la requête récursive joint la table à la CTE sur `e.ManagerID = ceh.EmployeeID` pour descendre d'un niveau à chaque itération. L'`INNER JOIN` sert de condition d'arrêt."
+        en: "The anchor selects the top (`ManagerID IS NULL`); the recursive query joins the table to the CTE on `e.ManagerID = ceh.EmployeeID` to go down one level at each iteration. The `INNER JOIN` acts as the stop condition."
+  exercises:
+    - id: sb24-s03-x1
+      group: sb24-s03-lab
+      title: {fr: "Les mois au-dessus de la moyenne", en: "Months above the average"}
+      prompt:
+        fr: "Avec une CTE qui calcule le total des ventes de chaque mois (numéro du mois et total), affiche les mois dont le total est strictement supérieur à la moyenne des totaux mensuels. La CTE doit servir deux fois : pour lister les mois et pour calculer la moyenne."
+        en: "With a CTE that computes the total sales of each month (month number and total), show the months whose total is strictly higher than the average of the monthly totals. The CTE must be used twice: to list the months and to compute the average."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "WITH CTE_Monthly AS\n(\n    SELECT MONTH(OrderDate) AS OrderMonth, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY MONTH(OrderDate)\n)\nSELECT OrderMonth, TotalSales\nFROM CTE_Monthly\nWHERE TotalSales > (SELECT AVG(TotalSales) FROM CTE_Monthly)"
+      ordered: false
+      names: false
+    - id: sb24-s06-x1
+      group: sb24-s06-lab
+      title: {fr: "Les ventes de chaque vendeur", en: "Each salesperson's sales"}
+      prompt:
+        fr: "Avec une CTE qui calcule le total des ventes par vendeur (`SalesPersonID`), affiche tous les employés (`EmployeeID`, `FirstName`) avec le total de leurs ventes ; les employés qui n'ont rien vendu gardent `NULL`."
+        en: "With a CTE that computes the total sales per salesperson (`SalesPersonID`), show all the employees (`EmployeeID`, `FirstName`) with their total sales; the employees who sold nothing keep `NULL`."
+      hint: {fr: "Tables : `Sales.Orders`, `Sales.Employees`.", en: "Tables: `Sales.Orders`, `Sales.Employees`."}
+      solution: "WITH CTE_Sales_By_Employee AS\n(\n    SELECT SalesPersonID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY SalesPersonID\n)\nSELECT\n    e.EmployeeID,\n    e.FirstName,\n    cse.TotalSales\nFROM Sales.Employees AS e\nLEFT JOIN CTE_Sales_By_Employee AS cse\n    ON cse.SalesPersonID = e.EmployeeID"
+      ordered: false
+      names: false
+    - id: sb24-s07-x1
+      group: sb24-s07-lab
+      title: {fr: "Ventes 2024 et 2025 côte à côte", en: "2024 and 2025 sales side by side"}
+      prompt:
+        fr: "Avec deux CTE autonomes, l'une sur les commandes archivées (2024), l'autre sur les commandes actuelles (2025), affiche pour chaque client (`CustomerID`, `FirstName`) son total des ventes 2024 et son total des ventes 2025 (`NULL` quand il n'a rien acheté)."
+        en: "With two standalone CTEs, one on the archived orders (2024), the other on the current orders (2025), show for each customer (`CustomerID`, `FirstName`) their 2024 total sales and their 2025 total sales (`NULL` when they bought nothing)."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.OrdersArchive`, `Sales.Orders`.", en: "Tables: `Sales.Customers`, `Sales.OrdersArchive`, `Sales.Orders`."}
+      solution: "WITH CTE_Sales_2024 AS\n(\n    SELECT CustomerID, SUM(Sales) AS Sales2024\n    FROM Sales.OrdersArchive\n    GROUP BY CustomerID\n)\n, CTE_Sales_2025 AS\n(\n    SELECT CustomerID, SUM(Sales) AS Sales2025\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\nSELECT\n    c.CustomerID,\n    c.FirstName,\n    s24.Sales2024,\n    s25.Sales2025\nFROM Sales.Customers AS c\nLEFT JOIN CTE_Sales_2024 AS s24\n    ON s24.CustomerID = c.CustomerID\nLEFT JOIN CTE_Sales_2025 AS s25\n    ON s25.CustomerID = c.CustomerID"
+      ordered: false
+      names: false
+    - id: sb24-s08-x1
+      group: sb24-s08-lab
+      title: {fr: "Combien de clients par segment ?", en: "How many customers per segment?"}
+      prompt:
+        fr: "Avec une CTE qui calcule le total des ventes par client, puis une CTE imbriquée qui range chaque client dans un segment (`High` au-dessus de 100, `Medium` au-dessus de 80, `Low` sinon), affiche chaque segment et son nombre de clients."
+        en: "With a CTE that computes the total sales per customer, then a nested CTE that puts each customer in a segment (`High` above 100, `Medium` above 80, `Low` otherwise), show each segment and its number of customers."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "WITH CTE_Total_Sales AS\n(\n    SELECT CustomerID, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY CustomerID\n)\n, CTE_Customer_Segments AS\n(\n    SELECT\n        CustomerID,\n        CASE\n            WHEN TotalSales > 100 THEN 'High'\n            WHEN TotalSales > 80  THEN 'Medium'\n            ELSE 'Low'\n        END AS CustomerSegments\n    FROM CTE_Total_Sales\n)\nSELECT CustomerSegments, COUNT(*) AS TotalCustomers\nFROM CTE_Customer_Segments\nGROUP BY CustomerSegments"
+      ordered: false
+      names: false
+    - id: sb24-s11-x1
+      group: sb24-s11-lab
+      title: {fr: "Les multiples de 5", en: "Multiples of 5"}
+      prompt:
+        fr: "Avec une CTE récursive, génère les multiples de 5 de 5 à 50 (une colonne, dix lignes)."
+        en: "With a recursive CTE, generate the multiples of 5 from 5 to 50 (one column, ten rows)."
+      hint: {fr: "Aucune table : la CTE se suffit à elle-même. Avec DuckDB, écris `WITH RECURSIVE`.", en: "No table: the CTE is self-sufficient. With DuckDB, write `WITH RECURSIVE`."}
+      solution: "WITH RECURSIVE Fives AS (\n    SELECT 5 AS N\n    UNION ALL\n    SELECT N + 5\n    FROM Fives\n    WHERE N < 50\n)\nSELECT *\nFROM Fives"
+      ordered: false
+      names: false
+    - id: sb24-s11-x2
+      group: sb24-s11-lab
+      title: {fr: "Un calendrier sans trous", en: "A calendar without gaps"}
+      prompt:
+        fr: "Génère avec une CTE récursive les numéros de mois de 1 à 6, puis affiche pour chacun le total des ventes du mois dans les commandes de 2025, avec 0 pour les mois sans commande. Trie par numéro de mois."
+        en: "Generate with a recursive CTE the month numbers from 1 to 6, then show for each one the month's total sales in the 2025 orders, with 0 for the months without orders. Sort by month number."
+      hint: {fr: "Tables : `Sales.Orders`. Avec DuckDB, écris `WITH RECURSIVE` ; `MONTH(OrderDate)` donne le numéro du mois.", en: "Tables: `Sales.Orders`. With DuckDB, write `WITH RECURSIVE`; `MONTH(OrderDate)` gives the month number."}
+      solution: "WITH RECURSIVE Months AS (\n    SELECT 1 AS MonthNumber\n    UNION ALL\n    SELECT MonthNumber + 1\n    FROM Months\n    WHERE MonthNumber < 6\n)\n, CTE_Monthly AS (\n    SELECT MONTH(OrderDate) AS OrderMonth, SUM(Sales) AS TotalSales\n    FROM Sales.Orders\n    GROUP BY MONTH(OrderDate)\n)\nSELECT\n    m.MonthNumber,\n    COALESCE(cm.TotalSales, 0) AS TotalSales\nFROM Months AS m\nLEFT JOIN CTE_Monthly AS cm\n    ON cm.OrderMonth = m.MonthNumber\nORDER BY m.MonthNumber"
+      ordered: true
+      names: false
+    - id: sb24-s12-x1
+      group: sb24-s12-lab
+      title: {fr: "Le chemin hiérarchique de chaque employé", en: "Each employee's hierarchical path"}
+      prompt:
+        fr: "Avec une CTE récursive, affiche pour chaque employé `EmployeeID`, `FirstName`, son niveau (1 pour le sommet) et son chemin depuis le sommet, sous la forme `Frank > Kevin > Michael`. Trie par `EmployeeID`."
+        en: "With a recursive CTE, show for each employee `EmployeeID`, `FirstName`, their level (1 for the top) and their path from the top, in the form `Frank > Kevin > Michael`. Sort by `EmployeeID`."
+      hint: {fr: "Tables : `Sales.Employees`. Avec DuckDB, écris `WITH RECURSIVE` ; on concatène avec `||` ou `CONCAT`.", en: "Tables: `Sales.Employees`. With DuckDB, write `WITH RECURSIVE`; you concatenate with `||` or `CONCAT`."}
+      solution: "WITH RECURSIVE CTE_Emp_Hierarchy AS\n(\n    SELECT\n        EmployeeID,\n        FirstName,\n        1 AS Level,\n        FirstName AS Path\n    FROM Sales.Employees\n    WHERE ManagerID IS NULL\n    UNION ALL\n    SELECT\n        e.EmployeeID,\n        e.FirstName,\n        ceh.Level + 1,\n        ceh.Path || ' > ' || e.FirstName\n    FROM Sales.Employees AS e\n    INNER JOIN CTE_Emp_Hierarchy AS ceh\n        ON e.ManagerID = ceh.EmployeeID\n)\nSELECT *\nFROM CTE_Emp_Hierarchy\nORDER BY EmployeeID"
+      ordered: true
+      names: false
+    - id: sb24-s12-x2
+      group: sb24-s12-lab
+      title: {fr: "Combien d'employés par niveau ?", en: "How many employees per level?"}
+      prompt:
+        fr: "À partir de la hiérarchie des employés construite avec une CTE récursive, affiche chaque niveau (1 pour le sommet) et le nombre d'employés qu'il compte, trié par niveau."
+        en: "From the employee hierarchy built with a recursive CTE, show each level (1 for the top) and the number of employees it has, sorted by level."
+      hint: {fr: "Tables : `Sales.Employees`. Avec DuckDB, écris `WITH RECURSIVE`.", en: "Tables: `Sales.Employees`. With DuckDB, write `WITH RECURSIVE`."}
+      solution: "WITH RECURSIVE CTE_Emp_Hierarchy AS\n(\n    SELECT EmployeeID, ManagerID, 1 AS Level\n    FROM Sales.Employees\n    WHERE ManagerID IS NULL\n    UNION ALL\n    SELECT e.EmployeeID, e.ManagerID, ceh.Level + 1\n    FROM Sales.Employees AS e\n    INNER JOIN CTE_Emp_Hierarchy AS ceh\n        ON e.ManagerID = ceh.EmployeeID\n)\nSELECT Level, COUNT(*) AS TotalEmployees\nFROM CTE_Emp_Hierarchy\nGROUP BY Level\nORDER BY Level"
+      ordered: true
+      names: false

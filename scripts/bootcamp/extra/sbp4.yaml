@@ -1,0 +1,265 @@
+module: sbp4
+quiz:
+  questions:
+    - id: sbp4-q01
+      type: single
+      prompt:
+        fr: "Tu regroupes les ventes par mois avec `FORMAT(order_date, 'yyyy-MMM')` et tu tries sur ce libellé. Quel problème vas-tu rencontrer ?"
+        en: "You group sales by month with `FORMAT(order_date, 'yyyy-MMM')` and sort on that label. What problem will you hit?"
+      options:
+        fr: ["Aucun : le libellé se trie dans l'ordre chronologique", "Le libellé est du texte : il se trie par ordre alphabétique (`2013-Apr` avant `2013-Feb`)", "`FORMAT` mélange les années entre elles dans le regroupement", "`FORMAT` renvoie toujours le 1er du mois"]
+        en: ["None: the label sorts in chronological order", "The label is text: it sorts alphabetically (`2013-Apr` before `2013-Feb`)", "`FORMAT` mixes the years together in the grouping", "`FORMAT` always returns the 1st of the month"]
+      answer: [1]
+      explanation:
+        fr: "Le texte est joli mais se trie par ordre alphabétique des noms de mois. La troncature (`DATETRUNC(month, …)`) renvoie une vraie date au 1er du mois, qui se trie correctement : on trie sur elle et on affiche le libellé à côté. L'année fait partie du libellé, donc les années ne sont pas mélangées."
+        en: "The text looks nice but sorts alphabetically by month name. Truncation (`DATETRUNC(month, …)`) returns a real date on the 1st of the month, which sorts correctly: you sort on it and show the label next to it. The year is part of the label, so the years are not mixed."
+    - id: sbp4-q02
+      type: single
+      prompt:
+        fr: "Que calcule `running_total` dans cette requête ?\n\n```sql\nSELECT order_year, total_sales,\n       SUM(total_sales) OVER (ORDER BY order_year) AS running_total\nFROM (SELECT YEAR(order_date) AS order_year, SUM(sales_amount) AS total_sales\n      FROM gold.fact_sales\n      WHERE order_date IS NOT NULL\n      GROUP BY YEAR(order_date)) AS t;\n```"
+        en: "What does `running_total` compute in this query?\n\n```sql\nSELECT order_year, total_sales,\n       SUM(total_sales) OVER (ORDER BY order_year) AS running_total\nFROM (SELECT YEAR(order_date) AS order_year, SUM(sales_amount) AS total_sales\n      FROM gold.fact_sales\n      WHERE order_date IS NOT NULL\n      GROUP BY YEAR(order_date)) AS t;\n```"
+      options:
+        fr: ["Le total général répété sur chaque ligne", "Le cumul du chiffre d'affaires depuis la première année jusqu'à l'année de la ligne", "Le chiffre d'affaires de l'année précédente", "La moyenne des années"]
+        en: ["The grand total repeated on every row", "The cumulative revenue from the first year up to the row's year", "The previous year's revenue", "The average of the years"]
+      answer: [1]
+      explanation:
+        fr: "Quand une fenêtre contient un `ORDER BY`, son cadre par défaut va du début de la partition jusqu'à la ligne courante : on obtient un cumul. C'est `SUM(…) OVER ()`, sans `ORDER BY`, qui répéterait le total général sur chaque ligne."
+        en: "When a window has an `ORDER BY`, its default frame goes from the start of the partition to the current row: you get a running total. It is `SUM(…) OVER ()`, with no `ORDER BY`, that would repeat the grand total on every row."
+    - id: sbp4-q03
+      type: fill
+      prompt:
+        fr: "Pour une moyenne mobile sur 3 mois (le mois courant et les deux précédents), on écrit `AVG(total_sales) OVER (ORDER BY order_month ROWS BETWEEN \\_\\_\\_ PRECEDING AND \\_\\_\\_ ROW)`."
+        en: "For a 3-month moving average (the current month and the two previous ones), you write `AVG(total_sales) OVER (ORDER BY order_month ROWS BETWEEN \\_\\_\\_ PRECEDING AND \\_\\_\\_ ROW)`."
+      blanks: [["2"], ["CURRENT", "current"]]
+      explanation:
+        fr: "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limite la fenêtre à trois lignes : la ligne courante et les deux précédentes. Sans cadre explicite, la moyenne porterait sur tout l'historique depuis le début."
+        en: "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` limits the window to three rows: the current row and the two before it. Without an explicit frame, the average would cover the whole history from the start."
+    - id: sbp4-q04
+      type: single
+      prompt:
+        fr: "Dans une analyse de performance par produit et par année, quelle expression va chercher les ventes de l'année précédente du **même** produit ?"
+        en: "In a performance analysis per product and per year, which expression fetches the previous year's sales of the **same** product?"
+      options:
+        fr: ["`LAG(current_sales) OVER (ORDER BY order_year)`", "`LAG(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`", "`LEAD(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`", "`AVG(current_sales) OVER (PARTITION BY product_name)`"]
+        en: ["`LAG(current_sales) OVER (ORDER BY order_year)`", "`LAG(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`", "`LEAD(current_sales) OVER (PARTITION BY product_name ORDER BY order_year)`", "`AVG(current_sales) OVER (PARTITION BY product_name)`"]
+      answer: [1]
+      explanation:
+        fr: "`LAG` lit la ligne précédente ; `PARTITION BY product_name` l'empêche d'aller chercher la ligne d'un autre produit. Sans partition, la « ligne précédente » peut appartenir à un autre produit. `LEAD` lit l'année **suivante**, et `AVG … OVER (PARTITION BY …)` donne la moyenne du produit, l'autre référence de comparaison."
+        en: "`LAG` reads the previous row; `PARTITION BY product_name` stops it from fetching another product's row. Without a partition, the \"previous row\" may belong to another product. `LEAD` reads the **next** year, and `AVG … OVER (PARTITION BY …)` gives the product's average, the other comparison reference."
+    - id: sbp4-q05
+      type: single
+      prompt:
+        fr: "Pourquoi écrire `(current_sales - py_sales) * 100.0 / NULLIF(py_sales, 0)` pour l'évolution en pourcentage ?"
+        en: "Why write `(current_sales - py_sales) * 100.0 / NULLIF(py_sales, 0)` for the percentage change?"
+      options:
+        fr: ["Pour remplacer les `NULL` par 0", "Parce que `NULLIF(py_sales, 0)` renvoie `NULL` quand `py_sales` vaut 0 : le résultat devient `NULL` au lieu d'une erreur de division par zéro", "Pour arrondir le résultat à une décimale", "Pour ignorer les produits sans ventes l'année courante"]
+        en: ["To replace `NULL`s with 0", "Because `NULLIF(py_sales, 0)` returns `NULL` when `py_sales` is 0: the result becomes `NULL` instead of a division-by-zero error", "To round the result to one decimal", "To ignore products with no sales in the current year"]
+      answer: [1]
+      explanation:
+        fr: "`NULLIF(a, b)` renvoie `NULL` si `a = b`, sinon `a`. Diviser par `NULL` donne `NULL`, alors que diviser par 0 fait échouer la requête. Le `* 100.0` force un calcul décimal ; l'arrondi se fait avec `ROUND`."
+        en: "`NULLIF(a, b)` returns `NULL` if `a = b`, otherwise `a`. Dividing by `NULL` gives `NULL`, whereas dividing by 0 makes the query fail. The `* 100.0` forces a decimal computation; rounding is done with `ROUND`."
+    - id: sbp4-q06
+      type: matching
+      prompt:
+        fr: "Associe chaque fenêtre au total de référence qu'elle répète sur chaque ligne d'une analyse « part du tout » par sous-catégorie."
+        en: "Match each window to the reference total it repeats on every row of a part-to-whole analysis by subcategory."
+      options:
+        fr: ["`SUM(total_sales) OVER ()`", "`SUM(total_sales) OVER (PARTITION BY category)`", "`SUM(total_sales) OVER (ORDER BY total_sales DESC)`"]
+        en: ["`SUM(total_sales) OVER ()`", "`SUM(total_sales) OVER (PARTITION BY category)`", "`SUM(total_sales) OVER (ORDER BY total_sales DESC)`"]
+      right:
+        fr: ["le total général de toutes les lignes", "le total de la catégorie de la ligne", "un cumul, pas un total de référence"]
+        en: ["the grand total of all rows", "the total of the row's category", "a running total, not a reference total"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "La fenêtre vide `OVER ()` porte sur toutes les lignes du résultat : c'est le « tout » général. `PARTITION BY category` fait de la catégorie le « tout » : les parts d'une même catégorie font alors 100. Avec un `ORDER BY`, la fenêtre devient cumulative."
+        en: "The empty window `OVER ()` covers all rows of the result: it is the overall \"whole\". `PARTITION BY category` makes the category the \"whole\": the shares within one category then add up to 100. With an `ORDER BY`, the window becomes cumulative."
+    - id: sbp4-q07
+      type: single
+      prompt:
+        fr: "Selon les règles du projet, quel segment reçoit un client dont l'historique d'achat dure 14 mois et qui a dépensé 3 200 au total ?"
+        en: "According to the project's rules, which segment does a customer get whose purchase history lasts 14 months and who spent 3,200 in total?"
+      options:
+        fr: ["VIP", "Regular", "New", "Aucun : il manque une règle"]
+        en: ["VIP", "Regular", "New", "None: a rule is missing"]
+      answer: [1]
+      explanation:
+        fr: "Au moins 12 mois d'historique : le client n'est pas New. Sa dépense (3 200) ne dépasse pas 5 000 : il n'est pas VIP. Il est donc Regular. Les trois règles couvrent tous les cas : New dépend seulement de l'ancienneté."
+        en: "At least 12 months of history: the customer is not New. Their spending (3,200) does not exceed 5,000: they are not VIP. So they are Regular. The three rules cover every case: New depends only on the seniority."
+    - id: sbp4-q08
+      type: single
+      prompt:
+        fr: "Cette requête échoue dans SQL Server. Pourquoi ?\n\n```sql\nSELECT customer_key,\n       CASE WHEN lifespan >= 12 AND total_spending > 5000 THEN 'VIP'\n            WHEN lifespan >= 12 THEN 'Regular'\n            ELSE 'New'\n       END AS segment_client,\n       COUNT(*) AS nb\nFROM customer_spending\nGROUP BY segment_client;\n```"
+        en: "This query fails in SQL Server. Why?\n\n```sql\nSELECT customer_key,\n       CASE WHEN lifespan >= 12 AND total_spending > 5000 THEN 'VIP'\n            WHEN lifespan >= 12 THEN 'Regular'\n            ELSE 'New'\n       END AS segment_client,\n       COUNT(*) AS nb\nFROM customer_spending\nGROUP BY segment_client;\n```"
+      options:
+        fr: ["Parce que `CASE` est interdit dans un `SELECT` qui contient un `GROUP BY`", "Parce que le `GROUP BY` est évalué avant le `SELECT` : l'alias `segment_client` n'existe pas encore (et `customer_key` n'est ni agrégé ni regroupé)", "Parce que `COUNT(*)` doit porter sur une colonne", "Parce qu'il manque un `ORDER BY`"]
+        en: ["Because `CASE` is not allowed in a `SELECT` that has a `GROUP BY`", "Because `GROUP BY` is evaluated before the `SELECT`: the alias `segment_client` does not exist yet (and `customer_key` is neither aggregated nor grouped)", "Because `COUNT(*)` must target a column", "Because an `ORDER BY` is missing"]
+      answer: [1]
+      explanation:
+        fr: "Le `GROUP BY` ne peut pas utiliser un alias défini dans le même `SELECT`. On empile donc des CTE : la première calcule l'historique, la deuxième le segment, et la requête finale regroupe sur `segment_client`. De plus, toute colonne non agrégée du `SELECT` doit figurer dans le `GROUP BY`."
+        en: "`GROUP BY` cannot use an alias defined in the same `SELECT`. So you stack CTEs: the first computes the history, the second the segment, and the final query groups on `segment_client`. Also, every non-aggregated column of the `SELECT` must appear in the `GROUP BY`."
+    - id: sbp4-q09
+      type: multiple
+      prompt:
+        fr: "La vue `gold.report_customers` est construite en couches de CTE à partir de `gold.fact_sales`. Quelles affirmations sont vraies ?"
+        en: "The view `gold.report_customers` is built in layers of CTEs from `gold.fact_sales`. Which statements are true?"
+      options:
+        fr: ["Elle contient une ligne par client : attributs, agrégats, segments et KPI dérivés", "Les clients qui n'ont jamais commandé n'y apparaissent pas, car on part de la table des faits", "Elle stocke une copie des données, qu'il faut recharger chaque nuit", "Le plan suit trois couches : requête de base, agrégation au niveau client, `SELECT` final avec segments et KPI"]
+        en: ["It holds one row per customer: attributes, aggregates, segments and derived KPIs", "Customers who never ordered do not appear in it, because you start from the fact table", "It stores a copy of the data, which must be reloaded every night", "The plan follows three layers: base query, aggregation at customer level, final `SELECT` with segments and KPIs"]
+      answer: [0, 1, 3]
+      explanation:
+        fr: "Une ligne par client = attributs + agrégats + segments + KPI, construite en trois couches. Comme on part des faits, seuls les clients ayant acheté y figurent (il faudrait partir de la dimension avec un `LEFT JOIN` pour les autres). Une vue ne stocke rien : elle est recalculée à chaque requête."
+        en: "One row per customer = attributes + aggregates + segments + KPIs, built in three layers. Since you start from the facts, only customers who bought appear (you would start from the dimension with a `LEFT JOIN` for the others). A view stores nothing: it is recomputed on every query."
+    - id: sbp4-q10
+      type: single
+      prompt:
+        fr: "Dans `gold.report_products`, `avg_monthly_revenue` vaut « CA ÷ `lifespan` (ou CA si `lifespan` = 0) ». Pour un produit vendu une seule fois, pour 1 200, quelle valeur obtient-on ?"
+        en: "In `gold.report_products`, `avg_monthly_revenue` is \"revenue ÷ `lifespan` (or revenue if `lifespan` = 0)\". For a product sold only once, for 1,200, what value do you get?"
+      options:
+        fr: ["`NULL`", "`0`", "`1200`", "Une erreur de division par zéro"]
+        en: ["`NULL`", "`0`", "`1200`", "A division-by-zero error"]
+      answer: [2]
+      explanation:
+        fr: "Vendu une seule fois, le produit a une première et une dernière vente identiques : `lifespan` = 0 mois. La règle évite alors la division par zéro en renvoyant le CA lui-même, 1 200, au lieu d'une erreur ou d'un `NULL`."
+        en: "Sold only once, the product has the same first and last sale: `lifespan` = 0 months. The rule then avoids the division by zero by returning the revenue itself, 1,200, instead of an error or a `NULL`."
+labs:
+  groups:
+    - id: sbp4-l4-1-lab
+      lesson: sbp4-l4-1
+      title: {fr: "Évolution dans le temps", en: "Change over time"}
+      concept:
+        fr: "Une mesure agrégée par une dimension date. On ramène chaque date au 1er du mois en la tronquant : la date tronquée se trie correctement. En DuckDB, `DATE_TRUNC('month', date)` joue le rôle de `DATETRUNC(month, date)`."
+        en: "A measure aggregated by a date dimension. Each date is brought back to the 1st of the month by truncating it: the truncated date sorts correctly. In DuckDB, `DATE_TRUNC('month', date)` plays the role of `DATETRUNC(month, date)`."
+      syntax: "SELECT DATE_TRUNC('month', OrderDate) AS order_month, SUM(Sales) AS total_sales\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', OrderDate)\nORDER BY order_month"
+    - id: sbp4-l4-2-lab
+      lesson: sbp4-l4-2
+      title: {fr: "Analyse cumulative", en: "Cumulative analysis"}
+      concept:
+        fr: "On agrège d'abord par période (CTE ou sous-requête), puis une fonction de fenêtrage avec `ORDER BY` produit un cumul. Un cadre `ROWS BETWEEN n PRECEDING AND CURRENT ROW` donne une fenêtre glissante."
+        en: "You first aggregate by period (CTE or subquery), then a window function with `ORDER BY` produces a running total. A `ROWS BETWEEN n PRECEDING AND CURRENT ROW` frame gives a sliding window."
+      syntax: "SUM(total_sales) OVER (ORDER BY order_month) AS running_total"
+    - id: sbp4-l4-3-lab
+      lesson: sbp4-l4-3
+      title: {fr: "Analyse de performance", en: "Performance analysis"}
+      concept:
+        fr: "On compare la valeur actuelle à une référence : la moyenne (`AVG(…) OVER (…)`) ou la période précédente (`LAG`). Un `CASE` traduit l'écart en mots."
+        en: "You compare the current value with a reference: the average (`AVG(…) OVER (…)`) or the previous period (`LAG`). A `CASE` turns the gap into words."
+      syntax: "current_sales - AVG(current_sales) OVER () AS diff_avg,\nLAG(current_sales) OVER (ORDER BY periode) AS previous_sales"
+    - id: sbp4-l4-4-lab
+      lesson: sbp4-l4-4
+      title: {fr: "Part du tout", en: "Part-to-whole"}
+      concept:
+        fr: "(mesure / total) × 100 par dimension : la fenêtre vide `SUM(…) OVER ()` répète le total général sur chaque ligne."
+        en: "(measure / total) × 100 by dimension: the empty window `SUM(…) OVER ()` repeats the grand total on every row."
+      syntax: "ROUND(total_sales * 100.0 / SUM(total_sales) OVER (), 2) AS pct_of_total"
+    - id: sbp4-l4-5-lab
+      lesson: sbp4-l4-5
+      title: {fr: "Segmentation", en: "Segmentation"}
+      concept:
+        fr: "Segmenter, c'est transformer une mesure en dimension avec `CASE WHEN`, puis agréger par segment. Comme le `GROUP BY` ne voit pas l'alias du `SELECT`, on calcule le segment dans une CTE."
+        en: "Segmenting means turning a measure into a dimension with `CASE WHEN`, then aggregating by segment. Since `GROUP BY` cannot see the `SELECT` alias, you compute the segment in a CTE."
+      syntax: "WITH t AS (SELECT …, CASE WHEN … THEN 'A' ELSE 'B' END AS segment FROM …)\nSELECT segment, COUNT(*) FROM t GROUP BY segment"
+    - id: sbp4-l4-6-lab
+      lesson: sbp4-l4-6
+      title: {fr: "Le rapport clients", en: "The customer report"}
+      concept:
+        fr: "Un rapport rassemble autour d'une entité ses attributs, ses agrégats et ses KPI, en couches de CTE, puis il est enregistré comme vue pour être interrogé par un simple `SELECT`."
+        en: "A report gathers around one entity its attributes, aggregates and KPIs, in layers of CTEs, then it is saved as a view to be queried with a simple `SELECT`."
+      syntax: "CREATE VIEW gold.report_xxx AS\nWITH base AS (…), agg AS (…)\nSELECT … FROM agg"
+  exercises:
+    - id: sbp4-l4-1-x1
+      group: sbp4-l4-1-lab
+      title: {fr: "Ventes, clients et quantités par mois", en: "Sales, customers and quantities per month"}
+      prompt:
+        fr: "Affiche, pour chaque mois de commande de `Sales.Orders`, le mois (date tronquée au 1er du mois), le chiffre d'affaires, le nombre de clients distincts et la quantité totale, dans l'ordre chronologique."
+        en: "Show, for each order month of `Sales.Orders`, the month (date truncated to the 1st of the month), the revenue, the number of distinct customers and the total quantity, in chronological order."
+      hint:
+        fr: "Tables : `Sales.Orders`. En DuckDB : `DATE_TRUNC('month', OrderDate)`."
+        en: "Tables: `Sales.Orders`. In DuckDB: `DATE_TRUNC('month', OrderDate)`."
+      solution: "SELECT DATE_TRUNC('month', OrderDate) AS order_month,\n       SUM(Sales)                 AS total_sales,\n       COUNT(DISTINCT CustomerID) AS total_customers,\n       SUM(Quantity)              AS total_quantity\nFROM Sales.Orders\nGROUP BY DATE_TRUNC('month', OrderDate)\nORDER BY order_month"
+      ordered: true
+      names: false
+    - id: sbp4-l4-2-x1
+      group: sbp4-l4-2-lab
+      title: {fr: "Le cumul mensuel", en: "The monthly running total"}
+      prompt:
+        fr: "Pour chaque mois de `Sales.Orders`, affiche le mois (tronqué), le chiffre d'affaires du mois et le cumul du chiffre d'affaires depuis le premier mois (`running_total`), dans l'ordre chronologique."
+        en: "For each month of `Sales.Orders`, show the month (truncated), the month's revenue and the running total of revenue since the first month (`running_total`), in chronological order."
+      hint:
+        fr: "Tables : `Sales.Orders`. Agrège par mois dans une sous-requête, puis `SUM(…) OVER (ORDER BY …)`."
+        en: "Tables: `Sales.Orders`. Aggregate by month in a subquery, then `SUM(…) OVER (ORDER BY …)`."
+      solution: "SELECT order_month,\n       total_sales,\n       SUM(total_sales) OVER (ORDER BY order_month) AS running_total\nFROM (\n    SELECT DATE_TRUNC('month', OrderDate) AS order_month,\n           SUM(Sales) AS total_sales\n    FROM Sales.Orders\n    GROUP BY DATE_TRUNC('month', OrderDate)\n) AS t\nORDER BY order_month"
+      ordered: true
+      names: false
+    - id: sbp4-l4-2-x2
+      group: sbp4-l4-2-lab
+      title: {fr: "Une moyenne mobile sur 3 mois", en: "A 3-month moving average"}
+      prompt:
+        fr: "Pour chaque mois de `Sales.Orders`, affiche le mois (tronqué), le chiffre d'affaires du mois et la moyenne mobile du chiffre d'affaires sur 3 mois (le mois courant et les deux précédents), arrondie à 2 décimales, dans l'ordre chronologique."
+        en: "For each month of `Sales.Orders`, show the month (truncated), the month's revenue and the 3-month moving average of revenue (the current month and the two previous ones), rounded to 2 decimals, in chronological order."
+      hint:
+        fr: "Tables : `Sales.Orders`. `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`."
+        en: "Tables: `Sales.Orders`. `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`."
+      solution: "SELECT order_month,\n       total_sales,\n       ROUND(AVG(total_sales) OVER (ORDER BY order_month\n                                    ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS moving_avg_3m\nFROM (\n    SELECT DATE_TRUNC('month', OrderDate) AS order_month,\n           SUM(Sales) AS total_sales\n    FROM Sales.Orders\n    GROUP BY DATE_TRUNC('month', OrderDate)\n) AS t\nORDER BY order_month"
+      ordered: true
+      names: false
+    - id: sbp4-l4-3-x1
+      group: sbp4-l4-3-lab
+      title: {fr: "Chaque produit face à la moyenne", en: "Each product against the average"}
+      prompt:
+        fr: "Pour chaque produit vendu, affiche son nom, son chiffre d'affaires total (`current_sales`), la moyenne des chiffres d'affaires de tous les produits vendus (`avg_sales`), l'écart entre les deux (`diff_avg`) et un libellé `'Above Avg'`, `'Below Avg'` ou `'Avg'`. Trie par chiffre d'affaires décroissant."
+        en: "For each product sold, show its name, its total revenue (`current_sales`), the average revenue of all products sold (`avg_sales`), the gap between the two (`diff_avg`) and a label `'Above Avg'`, `'Below Avg'` or `'Avg'`. Sort by revenue in descending order."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`. Une CTE qui agrège par produit, puis `AVG(current_sales) OVER ()`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`. A CTE that aggregates by product, then `AVG(current_sales) OVER ()`."
+      solution: "WITH product_sales AS (\n    SELECT p.Product,\n           SUM(o.Sales) AS current_sales\n    FROM Sales.Orders AS o\n    JOIN Sales.Products AS p\n      ON p.ProductID = o.ProductID\n    GROUP BY p.Product\n)\nSELECT Product,\n       current_sales,\n       AVG(current_sales) OVER () AS avg_sales,\n       current_sales - AVG(current_sales) OVER () AS diff_avg,\n       CASE WHEN current_sales > AVG(current_sales) OVER () THEN 'Above Avg'\n            WHEN current_sales < AVG(current_sales) OVER () THEN 'Below Avg'\n            ELSE 'Avg'\n       END AS avg_change\nFROM product_sales\nORDER BY current_sales DESC"
+      ordered: true
+      names: false
+    - id: sbp4-l4-3-x2
+      group: sbp4-l4-3-lab
+      title: {fr: "Comparer au mois précédent", en: "Comparing with the previous month"}
+      prompt:
+        fr: "Pour chaque mois de `Sales.Orders`, affiche le mois (tronqué), le chiffre d'affaires du mois, celui du mois précédent (`previous_sales`, `NULL` pour le premier mois) et l'écart entre les deux (`diff_previous`), dans l'ordre chronologique."
+        en: "For each month of `Sales.Orders`, show the month (truncated), the month's revenue, the previous month's (`previous_sales`, `NULL` for the first month) and the gap between the two (`diff_previous`), in chronological order."
+      hint:
+        fr: "Tables : `Sales.Orders`. `LAG(total_sales) OVER (ORDER BY order_month)`."
+        en: "Tables: `Sales.Orders`. `LAG(total_sales) OVER (ORDER BY order_month)`."
+      solution: "WITH monthly AS (\n    SELECT DATE_TRUNC('month', OrderDate) AS order_month,\n           SUM(Sales) AS total_sales\n    FROM Sales.Orders\n    GROUP BY DATE_TRUNC('month', OrderDate)\n)\nSELECT order_month,\n       total_sales,\n       LAG(total_sales) OVER (ORDER BY order_month) AS previous_sales,\n       total_sales - LAG(total_sales) OVER (ORDER BY order_month) AS diff_previous\nFROM monthly\nORDER BY order_month"
+      ordered: true
+      names: false
+    - id: sbp4-l4-4-x1
+      group: sbp4-l4-4-lab
+      title: {fr: "Part de chaque catégorie", en: "Share of each category"}
+      prompt:
+        fr: "Pour chaque catégorie de produits, affiche le chiffre d'affaires (somme de `Sales` dans `Sales.Orders`), le chiffre d'affaires total de toutes les catégories et la part de la catégorie en pourcentage, arrondie à 2 décimales. Trie par chiffre d'affaires décroissant."
+        en: "For each product category, show the revenue (sum of `Sales` in `Sales.Orders`), the total revenue of all categories and the category's share as a percentage, rounded to 2 decimals. Sort by revenue in descending order."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Products`. `SUM(total_sales) OVER ()`."
+        en: "Tables: `Sales.Orders`, `Sales.Products`. `SUM(total_sales) OVER ()`."
+      solution: "WITH category_sales AS (\n    SELECT p.Category,\n           SUM(o.Sales) AS total_sales\n    FROM Sales.Orders AS o\n    JOIN Sales.Products AS p\n      ON p.ProductID = o.ProductID\n    GROUP BY p.Category\n)\nSELECT Category,\n       total_sales,\n       SUM(total_sales) OVER () AS overall_sales,\n       ROUND(total_sales * 100.0 / SUM(total_sales) OVER (), 2) AS pct_of_total\nFROM category_sales\nORDER BY total_sales DESC"
+      ordered: true
+      names: false
+    - id: sbp4-l4-5-x1
+      group: sbp4-l4-5-lab
+      title: {fr: "Segmenter les clients", en: "Segmenting the customers"}
+      prompt:
+        fr: "Pour les clients de `Sales.Orders`, calcule l'ancienneté (nombre de mois entre la première et la dernière commande) et la dépense totale. Segment : `'VIP'` si l'ancienneté est d'au moins 2 mois et la dépense supérieure à 100, `'Regular'` si l'ancienneté est d'au moins 2 mois et la dépense de 100 ou moins, `'New'` sinon. Affiche le nombre de clients par segment (`segment_client`, `nb_clients`), trié par nombre de clients décroissant puis par segment."
+        en: "For the customers of `Sales.Orders`, compute the seniority (number of months between the first and the last order) and the total spending. Segment: `'VIP'` if the seniority is at least 2 months and the spending is above 100, `'Regular'` if the seniority is at least 2 months and the spending is 100 or less, `'New'` otherwise. Show the number of customers per segment (`segment_client`, `nb_clients`), sorted by number of customers in descending order then by segment."
+      hint:
+        fr: "Tables : `Sales.Orders`. Deux CTE (historique, puis segment). En DuckDB : `DATE_DIFF('month', MIN(OrderDate), MAX(OrderDate))`."
+        en: "Tables: `Sales.Orders`. Two CTEs (history, then segment). In DuckDB: `DATE_DIFF('month', MIN(OrderDate), MAX(OrderDate))`."
+      solution: "WITH customer_spending AS (\n    SELECT CustomerID,\n           SUM(Sales) AS total_spending,\n           DATE_DIFF('month', MIN(OrderDate), MAX(OrderDate)) AS lifespan\n    FROM Sales.Orders\n    GROUP BY CustomerID\n),\nsegments AS (\n    SELECT CustomerID,\n           CASE WHEN lifespan >= 2 AND total_spending > 100 THEN 'VIP'\n                WHEN lifespan >= 2 THEN 'Regular'\n                ELSE 'New'\n           END AS segment_client\n    FROM customer_spending\n)\nSELECT segment_client,\n       COUNT(*) AS nb_clients\nFROM segments\nGROUP BY segment_client\nORDER BY nb_clients DESC, segment_client"
+      ordered: true
+      names: false
+    - id: sbp4-l4-6-x1
+      group: sbp4-l4-6-lab
+      title: {fr: "La vue gold.report_customers", en: "The view gold.report_customers"}
+      prompt:
+        fr: "Crée le schéma `gold` puis la vue `gold.report_customers` : une ligne par client ayant commandé, avec dans cet ordre `customer_id`, `first_name`, `country` (de `Sales.Customers`), `total_orders` (commandes distinctes), `total_sales`, `total_quantity`, `last_order_date`, `lifespan` (mois entre première et dernière commande) et `avg_order_value` (ventes ÷ commandes, arrondi à 2 décimales). Le contrôle affiche la vue triée par `customer_id`."
+        en: "Create the schema `gold`, then the view `gold.report_customers`: one row per customer who ordered, with in this order `customer_id`, `first_name`, `country` (from `Sales.Customers`), `total_orders` (distinct orders), `total_sales`, `total_quantity`, `last_order_date`, `lifespan` (months between first and last order) and `avg_order_value` (sales ÷ orders, rounded to 2 decimals). The check shows the view sorted by `customer_id`."
+      hint:
+        fr: "Tables : `Sales.Orders`, `Sales.Customers`. Une CTE de base (jointure), une CTE d'agrégation, puis le `SELECT` final avec le KPI."
+        en: "Tables: `Sales.Orders`, `Sales.Customers`. A base CTE (join), an aggregation CTE, then the final `SELECT` with the KPI."
+      solution: "CREATE SCHEMA IF NOT EXISTS gold;\nCREATE VIEW gold.report_customers AS\nWITH base_query AS (\n    SELECT o.OrderID, o.OrderDate, o.Sales, o.Quantity,\n           c.CustomerID, c.FirstName, c.Country\n    FROM Sales.Orders AS o\n    LEFT JOIN Sales.Customers AS c\n      ON c.CustomerID = o.CustomerID\n),\ncustomer_aggregation AS (\n    SELECT CustomerID, FirstName, Country,\n           COUNT(DISTINCT OrderID) AS total_orders,\n           SUM(Sales)              AS total_sales,\n           SUM(Quantity)           AS total_quantity,\n           MAX(OrderDate)          AS last_order_date,\n           DATE_DIFF('month', MIN(OrderDate), MAX(OrderDate)) AS lifespan\n    FROM base_query\n    GROUP BY CustomerID, FirstName, Country\n)\nSELECT CustomerID AS customer_id,\n       FirstName  AS first_name,\n       Country    AS country,\n       total_orders,\n       total_sales,\n       total_quantity,\n       last_order_date,\n       lifespan,\n       ROUND(total_sales * 1.0 / total_orders, 2) AS avg_order_value\nFROM customer_aggregation;"
+      check: "SELECT * FROM gold.report_customers ORDER BY customer_id"
+      ordered: true
+      names: true

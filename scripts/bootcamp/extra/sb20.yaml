@@ -1,0 +1,349 @@
+module: sb20
+quiz:
+  questions:
+    - id: sb20-q01
+      type: single
+      prompt:
+        fr: "Pourquoi la requête `SELECT RANK() OVER () FROM Sales.Orders` échoue-t-elle ?"
+        en: "Why does the query `SELECT RANK() OVER () FROM Sales.Orders` fail?"
+      options:
+        fr: ["Parce que `RANK` exige une colonne entre ses parenthèses", "Parce qu'une fonction de classement exige un `ORDER BY` dans `OVER`", "Parce qu'il manque un `PARTITION BY`", "Parce qu'il faut un cadre `ROWS BETWEEN …`"]
+        en: ["Because `RANK` requires a column between its parentheses", "Because a ranking function requires an `ORDER BY` in `OVER`", "Because a `PARTITION BY` is missing", "Because a `ROWS BETWEEN …` frame is needed"]
+      answer: [1]
+      explanation:
+        fr: "SQL trie toujours avant de classer : sans `ORDER BY`, la notion de position n'existe pas. Les parenthèses de `RANK` restent vides, `PARTITION BY` est facultatif et le cadre est même interdit pour les fonctions de classement."
+        en: "SQL always sorts before ranking: without `ORDER BY`, there is no notion of position. `RANK`'s parentheses stay empty, `PARTITION BY` is optional and the frame is even forbidden for ranking functions."
+    - id: sb20-q02
+      type: matching
+      prompt:
+        fr: "Sur les ventes 100, 80, 80, 50, 20 triées par ordre décroissant, associe chaque fonction à la suite de rangs qu'elle produit."
+        en: "On the sales 100, 80, 80, 50, 20 sorted in descending order, match each function with the sequence of ranks it produces."
+      options:
+        fr: ["`ROW_NUMBER()`", "`RANK()`", "`DENSE_RANK()`"]
+        en: ["`ROW_NUMBER()`", "`RANK()`", "`DENSE_RANK()`"]
+      right:
+        fr: ["1, 2, 3, 4, 5", "1, 2, 2, 4, 5", "1, 2, 2, 3, 4"]
+        en: ["1, 2, 3, 4, 5", "1, 2, 2, 4, 5", "1, 2, 2, 3, 4"]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "`ROW_NUMBER` ignore les égalités (numéros uniques) ; `RANK` partage le rang 2 puis reprend à la position réelle (4), en laissant un trou ; `DENSE_RANK` partage le rang 2 puis continue avec 3, sans trou."
+        en: "`ROW_NUMBER` ignores ties (unique numbers); `RANK` shares rank 2 then resumes at the actual position (4), leaving a gap; `DENSE_RANK` shares rank 2 then goes on with 3, with no gap."
+    - id: sb20-q03
+      type: single
+      prompt:
+        fr: "Sur les ventes 70, 50, 50, 50, 20 triées par ordre décroissant, que donne `RANK()` ?"
+        en: "On the sales 70, 50, 50, 50, 20 sorted in descending order, what does `RANK()` give?"
+      options:
+        fr: ["1, 2, 3, 4, 5", "1, 2, 2, 2, 3", "1, 2, 2, 2, 5", "1, 2, 2, 2, 4"]
+        en: ["1, 2, 3, 4, 5", "1, 2, 2, 2, 3", "1, 2, 2, 2, 5", "1, 2, 2, 2, 4"]
+      answer: [2]
+      explanation:
+        fr: "Les trois 50 partagent le rang 2 ; la valeur 20 est en cinquième position, elle reçoit 5 (les rangs 3 et 4 sont sautés). 1, 2, 2, 2, 3 serait `DENSE_RANK`, et 1 à 5 `ROW_NUMBER`."
+        en: "The three 50s share rank 2; the value 20 is in fifth position, so it gets 5 (ranks 3 and 4 are skipped). 1, 2, 2, 2, 3 would be `DENSE_RANK`, and 1 to 5 `ROW_NUMBER`."
+    - id: sb20-q04
+      type: single
+      prompt:
+        fr: "Que renvoie la valeur maximale de `DENSE_RANK() OVER (ORDER BY Sales DESC)` sur `Sales.Orders` (10 commandes, avec deux ventes à 60 et deux à 20) ?"
+        en: "What is the maximum value of `DENSE_RANK() OVER (ORDER BY Sales DESC)` on `Sales.Orders` (10 orders, with two sales of 60 and two of 20)?"
+      options:
+        fr: ["10", "9", "8", "4"]
+        en: ["10", "9", "8", "4"]
+      answer: [2]
+      explanation:
+        fr: "Le maximum de `DENSE_RANK` est égal au nombre de valeurs distinctes du critère de tri : chacun des deux groupes ex æquo « consomme » un rang de moins, 10 − 2 = 8. `ROW_NUMBER` et `RANK` finiraient à 10, car ils reposent sur la position."
+        en: "The maximum of `DENSE_RANK` equals the number of distinct values of the sort criterion: each of the two tie groups 'uses up' one rank less, 10 − 2 = 8. `ROW_NUMBER` and `RANK` would end at 10, since they rely on position."
+    - id: sb20-q05
+      type: single
+      prompt:
+        fr: "Pourquoi ne peut-on pas écrire `WHERE ROW_NUMBER() OVER (ORDER BY Sales DESC) = 1` ?"
+        en: "Why can't you write `WHERE ROW_NUMBER() OVER (ORDER BY Sales DESC) = 1`?"
+      options:
+        fr: ["Parce que `ROW_NUMBER` commence à 0", "Parce que le `WHERE` est évalué avant les fonctions de fenêtrage : il faut calculer le rang dans une sous-requête puis filtrer à l'extérieur", "Parce qu'il faut écrire `HAVING` à la place de `WHERE`", "Parce qu'un filtre sur un rang exige `RANK` et non `ROW_NUMBER`"]
+        en: ["Because `ROW_NUMBER` starts at 0", "Because `WHERE` is evaluated before window functions: you must compute the rank in a subquery, then filter outside", "Because you must write `HAVING` instead of `WHERE`", "Because filtering on a rank requires `RANK`, not `ROW_NUMBER`"]
+      answer: [1]
+      explanation:
+        fr: "Top N, Bottom N et dédoublonnage suivent toujours le même schéma : rang calculé dans une sous-requête (ou une CTE), filtre dans la requête externe. Les rangs commencent à 1, et toutes les fonctions de classement peuvent être filtrées ainsi."
+        en: "Top N, Bottom N and deduplication always follow the same pattern: rank computed in a subquery (or a CTE), filter in the outer query. Ranks start at 1, and every ranking function can be filtered this way."
+    - id: sb20-q06
+      type: single
+      prompt:
+        fr: "Combien de lignes reçoit chaque paquet avec `NTILE(3)` sur 11 lignes ?"
+        en: "How many rows does each bucket get with `NTILE(3)` on 11 rows?"
+      options:
+        fr: ["4, 4, 3", "3, 4, 4", "4, 3, 4", "3, 3, 5"]
+        en: ["4, 4, 3", "3, 4, 4", "4, 3, 4", "3, 3, 5"]
+      answer: [0]
+      explanation:
+        fr: "11 ÷ 3 = 3 reste 2 : chaque paquet reçoit 3 lignes et les 2 premiers en reçoivent une de plus. Les paquets les plus grands viennent toujours en premier, et l'écart n'est jamais de plus d'une ligne."
+        en: "11 ÷ 3 = 3 remainder 2: each bucket gets 3 rows and the first 2 get one more. The larger buckets always come first, and the difference is never more than one row."
+    - id: sb20-q07
+      type: single
+      prompt:
+        fr: "Sur 100, 80, 80, 50, 20 (tri décroissant), que vaut `CUME_DIST()` pour le premier 80 ?"
+        en: "On 100, 80, 80, 50, 20 (descending sort), what is `CUME_DIST()` for the first 80?"
+      options:
+        fr: ["0,4", "0,6", "0,25", "0,5"]
+        en: ["0.4", "0.6", "0.25", "0.5"]
+      answer: [1]
+      explanation:
+        fr: "`CUME_DIST` = position ÷ N, et en cas d'égalité il retient la **dernière** position de la valeur : 80 occupe les positions 2 et 3, d'où 3 ÷ 5 = 0,6 pour les deux 80. 0,4 utiliserait la position 2 ; 0,25 est le `PERCENT_RANK`."
+        en: "`CUME_DIST` = position ÷ N, and with ties it keeps the **last** position of the value: 80 holds positions 2 and 3, hence 3 ÷ 5 = 0.6 for both 80s. 0.4 would use position 2; 0.25 is the `PERCENT_RANK`."
+    - id: sb20-q08
+      type: single
+      prompt:
+        fr: "Sur 100, 80, 80, 50, 30 (tri décroissant), que vaut `PERCENT_RANK()` pour 50 ?"
+        en: "On 100, 80, 80, 50, 30 (descending sort), what is `PERCENT_RANK()` for 50?"
+      options:
+        fr: ["0,8", "0,6", "0,75", "1"]
+        en: ["0.8", "0.6", "0.75", "1"]
+      answer: [2]
+      explanation:
+        fr: "`PERCENT_RANK` = (position − 1) ÷ (N − 1) : 50 est en position 4, d'où 3 ÷ 4 = 0,75. 0,8 serait le `CUME_DIST` (4 ÷ 5). La dernière ligne (30) vaut 1."
+        en: "`PERCENT_RANK` = (position − 1) ÷ (N − 1): 50 is in position 4, hence 3 ÷ 4 = 0.75. 0.8 would be the `CUME_DIST` (4 ÷ 5). The last row (30) is 1."
+    - id: sb20-q09
+      type: multiple
+      prompt:
+        fr: "Quelles affirmations sur la syntaxe des fonctions de classement sont vraies ?"
+        en: "Which statements about the syntax of ranking functions are true?"
+      options:
+        fr: ["Les parenthèses restent vides, sauf pour `NTILE(n)`.", "`ORDER BY` est obligatoire dans `OVER`.", "`PARTITION BY` est facultatif : sans lui, le classement est global.", "On peut restreindre le calcul avec `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW`.", "`ROW_NUMBER` donne le même numéro à deux lignes ex æquo."]
+        en: ["The parentheses stay empty, except for `NTILE(n)`.", "`ORDER BY` is mandatory in `OVER`.", "`PARTITION BY` is optional: without it, the ranking is global.", "You can restrict the calculation with `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW`.", "`ROW_NUMBER` gives the same number to two tied rows."]
+      answer: [0, 1, 2]
+      explanation:
+        fr: "Expression vide (sauf `NTILE`), `ORDER BY` obligatoire, `PARTITION BY` facultatif. Le cadre est interdit : le rang se calcule toujours par rapport à toute la partition. Et `ROW_NUMBER` donne toujours des numéros uniques, même pour des valeurs identiques."
+        en: "Empty expression (except `NTILE`), mandatory `ORDER BY`, optional `PARTITION BY`. The frame is forbidden: the rank is always computed against the whole partition. And `ROW_NUMBER` always gives unique numbers, even for identical values."
+    - id: sb20-q10
+      type: fill
+      prompt:
+        fr: "Pour ne garder, par commande, que la version la plus récente de `Sales.OrdersArchive`, complète :\n\n`ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime \\_\\_\\_) AS rn` … puis `WHERE rn = 1`"
+        en: "To keep only the most recent version of each order in `Sales.OrdersArchive`, complete:\n\n`ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime \\_\\_\\_) AS rn` … then `WHERE rn = 1`"
+      blanks: [["DESC", "desc"]]
+      explanation:
+        fr: "On partitionne par ce qui devrait être la clé et on trie du plus récent au plus ancien : la ligne la plus à jour reçoit `rn = 1`. Avec l'ordre croissant (par défaut), on garderait la plus ancienne version."
+        en: "You partition by what should be the key and sort from newest to oldest: the most up-to-date row gets `rn = 1`. With ascending order (the default), you would keep the oldest version."
+    - id: sb20-q11
+      type: single
+      prompt:
+        fr: "Combien de lignes renvoie cette requête (les commandes portent sur 4 produits différents) ?\n\n```sql\nSELECT *\nFROM (\n    SELECT OrderID, ProductID, Sales,\n           ROW_NUMBER() OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS RankByProduct\n    FROM Sales.Orders\n) AS t\nWHERE RankByProduct = 1\n```"
+        en: "How many rows does this query return (the orders cover 4 different products)?\n\n```sql\nSELECT *\nFROM (\n    SELECT OrderID, ProductID, Sales,\n           ROW_NUMBER() OVER (PARTITION BY ProductID ORDER BY Sales DESC) AS RankByProduct\n    FROM Sales.Orders\n) AS t\nWHERE RankByProduct = 1\n```"
+      options:
+        fr: ["1", "4", "10", "Cela dépend du nombre d'ex æquo"]
+        en: ["1", "4", "10", "It depends on the number of ties"]
+      answer: [1]
+      explanation:
+        fr: "Le compteur repart à 1 dans chaque partition et `ROW_NUMBER` ne donne qu'un seul 1 par partition, même en cas d'égalité : une ligne par produit, la meilleure vente de chacun, soit 4. Avec `RANK`, des ex æquo en tête pourraient ajouter des lignes."
+        en: "The counter restarts at 1 in each partition and `ROW_NUMBER` gives only one 1 per partition, even with ties: one row per product, each one's best sale, so 4. With `RANK`, ties at the top could add rows."
+    - id: sb20-q12
+      type: single
+      prompt:
+        fr: "On doit exporter une très grosse table en 10 lots de taille équivalente. Quelle expression prépare le numéro de lot ?"
+        en: "You must export a very large table in 10 batches of similar size. Which expression prepares the batch number?"
+      options:
+        fr: ["`NTILE(10) OVER (ORDER BY <clé primaire>)`", "`ROW_NUMBER(10) OVER (ORDER BY <clé primaire>)`", "`CUME_DIST() OVER (ORDER BY <clé primaire>) * 10`", "`NTILE() OVER (PARTITION BY 10)`"]
+        en: ["`NTILE(10) OVER (ORDER BY <primary key>)`", "`ROW_NUMBER(10) OVER (ORDER BY <primary key>)`", "`CUME_DIST() OVER (ORDER BY <primary key>) * 10`", "`NTILE() OVER (PARTITION BY 10)`"]
+      answer: [0]
+      explanation:
+        fr: "`NTILE(n)` répartit les lignes en n paquets quasi égaux ; trier par la clé primaire donne des lots qui sont des plages continues d'identifiants. `ROW_NUMBER` n'accepte pas d'argument, et `NTILE()` vide ou sans `ORDER BY` est une erreur."
+        en: "`NTILE(n)` spreads the rows into n nearly equal buckets; sorting by the primary key gives batches that are continuous ranges of ids. `ROW_NUMBER` takes no argument, and an empty `NTILE()` or one without `ORDER BY` is an error."
+labs:
+  groups:
+    - id: sb20-s05-lab
+      lesson: sb20-s05
+      title: {fr: "RANK et DENSE_RANK face aux égalités", en: "RANK and DENSE_RANK with ties"}
+      concept:
+        fr: "`RANK` et `DENSE_RANK` donnent le même rang aux ex æquo ; `RANK` saute ensuite des numéros, `DENSE_RANK` non."
+        en: "`RANK` and `DENSE_RANK` give tied rows the same rank; `RANK` then skips numbers, `DENSE_RANK` does not."
+    - id: sb20-s07-lab
+      lesson: sb20-s07
+      title: {fr: "Top N par groupe", en: "Top N per group"}
+      concept:
+        fr: "On numérote dans chaque partition avec `ROW_NUMBER` (avec un critère de départage si besoin), puis on filtre le rang dans une requête externe."
+        en: "You number within each partition with `ROW_NUMBER` (with a tie-breaker if needed), then filter on the rank in an outer query."
+      syntax: "SELECT *\nFROM (\n    SELECT …, ROW_NUMBER() OVER (PARTITION BY groupe ORDER BY critère DESC) AS rn\n    FROM table\n) AS t\nWHERE rn <= N"
+    - id: sb20-s08-lab
+      lesson: sb20-s08
+      title: {fr: "Bottom N avec égalités", en: "Bottom N with ties"}
+      concept:
+        fr: "Le tri croissant place les plus faibles en tête ; `DENSE_RANK` garde tous les ex æquo d'un même niveau."
+        en: "An ascending sort puts the lowest first; `DENSE_RANK` keeps every tied row of the same level."
+    - id: sb20-s10-lab
+      lesson: sb20-s10
+      title: {fr: "Extraire les doublons", en: "Extracting the duplicates"}
+      concept:
+        fr: "Après `ROW_NUMBER() OVER (PARTITION BY clé ORDER BY CreationTime DESC)`, `rn = 1` donne la version à jour et `rn > 1` les lignes à signaler."
+        en: "After `ROW_NUMBER() OVER (PARTITION BY key ORDER BY CreationTime DESC)`, `rn = 1` gives the current version and `rn > 1` the rows to report."
+    - id: sb20-s12-lab
+      lesson: sb20-s12
+      title: {fr: "Segmenter avec NTILE et CASE", en: "Segmenting with NTILE and CASE"}
+      concept:
+        fr: "`NTILE(n)` répartit les lignes en n paquets ; un `CASE` dans la requête externe traduit les numéros de paquet en libellés métier."
+        en: "`NTILE(n)` spreads the rows into n buckets; a `CASE` in the outer query translates the bucket numbers into business labels."
+    - id: sb20-s16-lab
+      lesson: sb20-s16
+      title: {fr: "CUME_DIST et PERCENT_RANK côte à côte", en: "CUME_DIST and PERCENT_RANK side by side"}
+      concept:
+        fr: "`CUME_DIST` = position ÷ N (dernière position en cas d'égalité) ; `PERCENT_RANK` = (position − 1) ÷ (N − 1) (première position)."
+        en: "`CUME_DIST` = position ÷ N (last position with ties); `PERCENT_RANK` = (position − 1) ÷ (N − 1) (first position)."
+    - id: sb20-s17-lab
+      lesson: sb20-s17
+      title: {fr: "Filtrer sur un rang en pourcentage", en: "Filtering on a percentage rank"}
+      concept:
+        fr: "Comme pour les rangs entiers, on calcule le pourcentage dans une sous-requête puis on filtre sur un seuil entre 0 et 1."
+        en: "As with integer ranks, you compute the percentage in a subquery, then filter on a threshold between 0 and 1."
+  exercises:
+    - id: sb20-s05-x1
+      group: sb20-s05-lab
+      title: {fr: "Classer les commandes par quantité", en: "Ranking orders by quantity"}
+      prompt:
+        fr: "Affiche `OrderID`, `Quantity`, le rang de chaque commande selon sa quantité, de la plus grande à la plus petite, calculé avec `RANK` (`RankQty`) puis avec `DENSE_RANK` (`DenseRankQty`)."
+        en: "Show `OrderID`, `Quantity`, and the rank of each order by quantity, from largest to smallest, computed with `RANK` (`RankQty`) then with `DENSE_RANK` (`DenseRankQty`)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT
+            OrderID,
+            Quantity,
+            RANK()       OVER (ORDER BY Quantity DESC) AS RankQty,
+            DENSE_RANK() OVER (ORDER BY Quantity DESC) AS DenseRankQty
+        FROM Sales.Orders
+      ordered: false
+      names: false
+    - id: sb20-s07-x1
+      group: sb20-s07-lab
+      title: {fr: "Les deux meilleures ventes de chaque statut", en: "The two best sales of each status"}
+      prompt:
+        fr: "Pour chaque statut de commande, affiche les deux commandes aux ventes les plus élevées : `OrderID`, `OrderStatus`, `Sales` et leur rang (1 ou 2) dans le statut. En cas d'égalité de ventes, la commande au plus petit `OrderID` passe en premier."
+        en: "For each order status, show the two orders with the highest sales: `OrderID`, `OrderStatus`, `Sales` and their rank (1 or 2) within the status. When sales are tied, the order with the smallest `OrderID` comes first."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT *
+        FROM (
+            SELECT
+                OrderID,
+                OrderStatus,
+                Sales,
+                ROW_NUMBER() OVER (PARTITION BY OrderStatus ORDER BY Sales DESC, OrderID) AS RankInStatus
+            FROM Sales.Orders
+        ) AS t
+        WHERE RankInStatus <= 2
+      ordered: false
+      names: false
+    - id: sb20-s07-x2
+      group: sb20-s07-lab
+      title: {fr: "La dernière commande de chaque client", en: "Each customer's latest order"}
+      prompt:
+        fr: "Pour chaque client, affiche sa commande la plus récente : `OrderID`, `CustomerID`, `OrderDate` et `Sales`."
+        en: "For each customer, show their most recent order: `OrderID`, `CustomerID`, `OrderDate` and `Sales`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: |-
+        SELECT OrderID, CustomerID, OrderDate, Sales
+        FROM (
+            SELECT
+                OrderID,
+                CustomerID,
+                OrderDate,
+                Sales,
+                ROW_NUMBER() OVER (PARTITION BY CustomerID ORDER BY OrderDate DESC) AS rn
+            FROM Sales.Orders
+        ) AS t
+        WHERE rn = 1
+      ordered: false
+      names: false
+    - id: sb20-s08-x1
+      group: sb20-s08-lab
+      title: {fr: "Les deux plus bas niveaux de salaire", en: "The two lowest salary levels"}
+      prompt:
+        fr: "Affiche `EmployeeID`, `FirstName`, `Salary` et le rang dense du salaire du plus bas au plus haut (`SalaryLevel`), uniquement pour les employés dont le salaire fait partie des **deux plus bas niveaux de salaire** (tous les ex æquo inclus)."
+        en: "Show `EmployeeID`, `FirstName`, `Salary` and the dense rank of the salary from lowest to highest (`SalaryLevel`), only for the employees whose salary belongs to the **two lowest salary levels** (all ties included)."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: |-
+        SELECT *
+        FROM (
+            SELECT
+                EmployeeID,
+                FirstName,
+                Salary,
+                DENSE_RANK() OVER (ORDER BY Salary) AS SalaryLevel
+            FROM Sales.Employees
+        ) AS t
+        WHERE SalaryLevel <= 2
+      ordered: false
+      names: false
+    - id: sb20-s10-x1
+      group: sb20-s10-lab
+      title: {fr: "La liste des lignes à corriger", en: "The list of rows to fix"}
+      prompt:
+        fr: "Dans `Sales.OrdersArchive`, numérote les versions de chaque commande de la plus récente à la plus ancienne (selon `CreationTime`) et affiche uniquement les anciennes versions : `rn`, `OrderID`, `OrderStatus` et `CreationTime`."
+        en: "In `Sales.OrdersArchive`, number the versions of each order from newest to oldest (by `CreationTime`) and show only the old versions: `rn`, `OrderID`, `OrderStatus` and `CreationTime`."
+      hint: {fr: "Tables : `Sales.OrdersArchive`.", en: "Tables: `Sales.OrdersArchive`."}
+      solution: |-
+        SELECT rn, OrderID, OrderStatus, CreationTime
+        FROM (
+            SELECT
+                ROW_NUMBER() OVER (PARTITION BY OrderID ORDER BY CreationTime DESC) AS rn,
+                *
+            FROM Sales.OrdersArchive
+        ) AS t
+        WHERE rn > 1
+      ordered: false
+      names: false
+    - id: sb20-s12-x1
+      group: sb20-s12-lab
+      title: {fr: "Segmenter les produits par prix", en: "Segmenting products by price"}
+      prompt:
+        fr: "Répartis les produits en trois paquets selon leur prix, du plus cher au moins cher, puis affiche `Product`, `Price`, le numéro de paquet (`Buckets`) et un libellé `PriceSegment` : `Premium` pour le paquet 1, `Standard` pour le 2, `Budget` pour le 3."
+        en: "Spread the products into three buckets by price, from most to least expensive, then show `Product`, `Price`, the bucket number (`Buckets`) and a label `PriceSegment`: `Premium` for bucket 1, `Standard` for 2, `Budget` for 3."
+      hint: {fr: "Tables : `Sales.Products`.", en: "Tables: `Sales.Products`."}
+      solution: |-
+        SELECT
+            Product,
+            Price,
+            Buckets,
+            CASE
+                WHEN Buckets = 1 THEN 'Premium'
+                WHEN Buckets = 2 THEN 'Standard'
+                ELSE 'Budget'
+            END AS PriceSegment
+        FROM (
+            SELECT
+                Product,
+                Price,
+                NTILE(3) OVER (ORDER BY Price DESC) AS Buckets
+            FROM Sales.Products
+        ) AS t
+      ordered: false
+      names: false
+    - id: sb20-s16-x1
+      group: sb20-s16-lab
+      title: {fr: "La distribution des salaires", en: "The salary distribution"}
+      prompt:
+        fr: "Affiche `FirstName`, `Salary`, le `CUME_DIST` (`DistRank`) et le `PERCENT_RANK` (`PercentRank`) de chaque employé, avec un tri des salaires du plus élevé au plus bas."
+        en: "Show `FirstName`, `Salary`, the `CUME_DIST` (`DistRank`) and the `PERCENT_RANK` (`PercentRank`) of each employee, sorting salaries from highest to lowest."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: |-
+        SELECT
+            FirstName,
+            Salary,
+            CUME_DIST()    OVER (ORDER BY Salary DESC) AS DistRank,
+            PERCENT_RANK() OVER (ORDER BY Salary DESC) AS PercentRank
+        FROM Sales.Employees
+      ordered: false
+      names: false
+    - id: sb20-s17-x1
+      group: sb20-s17-lab
+      title: {fr: "La moitié haute des salaires", en: "The top half of salaries"}
+      prompt:
+        fr: "Avec `PERCENT_RANK` sur les salaires triés du plus élevé au plus bas, affiche `FirstName`, `Salary` et ce rang (`PercentRank`) pour les employés dont le rang en pourcentage vaut au plus 0,5."
+        en: "Using `PERCENT_RANK` on salaries sorted from highest to lowest, show `FirstName`, `Salary` and that rank (`PercentRank`) for the employees whose percentage rank is at most 0.5."
+      hint: {fr: "Tables : `Sales.Employees`.", en: "Tables: `Sales.Employees`."}
+      solution: |-
+        SELECT *
+        FROM (
+            SELECT
+                FirstName,
+                Salary,
+                PERCENT_RANK() OVER (ORDER BY Salary DESC) AS PercentRank
+            FROM Sales.Employees
+        ) AS t
+        WHERE PercentRank <= 0.5
+      ordered: false
+      names: false

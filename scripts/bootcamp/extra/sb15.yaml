@@ -1,0 +1,284 @@
+module: sb15
+quiz:
+  questions:
+    - id: sb15-q01
+      type: single
+      prompt:
+        fr: "Que renvoie `COALESCE(NULL, NULL, 'X', 'Y')` ?"
+        en: "What does `COALESCE(NULL, NULL, 'X', 'Y')` return?"
+      options:
+        fr: ["NULL", "`'X'`", "`'Y'`", "`'XY'`"]
+        en: ["NULL", "`'X'`", "`'Y'`", "`'XY'`"]
+      answer: [1]
+      explanation:
+        fr: "`COALESCE` lit la liste de gauche à droite et s'arrête au premier candidat non NULL : `'X'`. `'Y'` n'est même pas examiné, et `COALESCE` ne concatène rien."
+        en: "`COALESCE` reads the list from left to right and stops at the first non-NULL candidate: `'X'`. `'Y'` is not even examined, and `COALESCE` concatenates nothing."
+    - id: sb15-q02
+      type: single
+      prompt:
+        fr: "Dans quel cas `ISNULL(ShipAddress, BillAddress)` renvoie-t-il encore NULL ?"
+        en: "In which case does `ISNULL(ShipAddress, BillAddress)` still return NULL?"
+      options:
+        fr: ["Jamais : `ISNULL` garantit l'absence de NULL.", "Quand `ShipAddress` est NULL mais pas `BillAddress`.", "Quand `ShipAddress` et `BillAddress` sont tous deux NULL.", "Quand `ShipAddress` est une chaîne vide."]
+        en: ["Never: `ISNULL` guarantees there is no NULL.", "When `ShipAddress` is NULL but `BillAddress` is not.", "When `ShipAddress` and `BillAddress` are both NULL.", "When `ShipAddress` is an empty string."]
+      answer: [2]
+      explanation:
+        fr: "Si la colonne de secours est elle aussi vide, le remplacement vaut NULL. Seule une constante garantit l'absence de NULL : `COALESCE(ShipAddress, BillAddress, 'N/A')`. Une chaîne vide n'est pas un NULL : elle est renvoyée telle quelle."
+        en: "If the fallback column is also empty, the replacement is NULL. Only a constant guarantees there is no NULL: `COALESCE(ShipAddress, BillAddress, 'N/A')`. An empty string is not a NULL: it is returned as is."
+    - id: sb15-q03
+      type: single
+      prompt:
+        fr: "Les scores de `Sales.Customers` sont 350, 900, 750, 500 et NULL. Que renvoient `AVG(Score)` et `AVG(COALESCE(Score, 0))` ?"
+        en: "The scores in `Sales.Customers` are 350, 900, 750, 500 and NULL. What do `AVG(Score)` and `AVG(COALESCE(Score, 0))` return?"
+      options:
+        fr: ["500 et 500", "625 et 625", "625 et 500", "NULL et 500"]
+        en: ["500 and 500", "625 and 625", "625 and 500", "NULL and 500"]
+      answer: [2]
+      explanation:
+        fr: "Les agrégats ignorent les NULL : `AVG(Score)` divise 2500 par 4, soit 625. Une fois le NULL remplacé par 0, la cinquième ligne compte : 2500 / 5 = 500. Un seul NULL ne rend pas la moyenne NULL."
+        en: "Aggregates ignore NULLs: `AVG(Score)` divides 2500 by 4, i.e. 625. Once the NULL is replaced by 0, the fifth row counts: 2500 / 5 = 500. A single NULL does not make the average NULL."
+    - id: sb15-q04
+      type: fill
+      prompt:
+        fr: "Sur `Sales.Customers` (5 clients, dont Anna sans score), `COUNT(*)` vaut 5 et `COUNT(Score)` vaut \\_\\_\\_."
+        en: "On `Sales.Customers` (5 customers, including Anna with no score), `COUNT(*)` is 5 and `COUNT(Score)` is \\_\\_\\_."
+      blanks: [["4"]]
+      explanation:
+        fr: "`COUNT(colonne)` ignore les NULL, comme les autres agrégats ; seul `COUNT(*)` compte toutes les lignes, quel que soit leur contenu."
+        en: "`COUNT(column)` ignores NULLs, like the other aggregates; only `COUNT(*)` counts every row, whatever its content."
+    - id: sb15-q05
+      type: multiple
+      prompt:
+        fr: "Lesquelles de ces expressions renvoient NULL ?"
+        en: "Which of these expressions return NULL?"
+      options:
+        fr: ["`NULLIF(250, 250)`", "`NULLIF(150, 50)`", "`NULL * 0`", "`COALESCE(NULL, 0)`", "`10 + NULL`"]
+        en: ["`NULLIF(250, 250)`", "`NULLIF(150, 50)`", "`NULL * 0`", "`COALESCE(NULL, 0)`", "`10 + NULL`"]
+      answer: [0, 2, 4]
+      explanation:
+        fr: "`NULLIF(a, b)` renvoie NULL si a = b, sinon a : 250 = 250 donne NULL, mais `NULLIF(150, 50)` renvoie 150. Toute opération mathématique avec un NULL donne NULL, même une multiplication par 0. `COALESCE(NULL, 0)` renvoie 0."
+        en: "`NULLIF(a, b)` returns NULL if a = b, otherwise a: 250 = 250 gives NULL, but `NULLIF(150, 50)` returns 150. Any mathematical operation with a NULL gives NULL, even a multiplication by 0. `COALESCE(NULL, 0)` returns 0."
+    - id: sb15-q06
+      type: single
+      prompt:
+        fr: "Pourquoi cette requête ne renvoie-t-elle aucune ligne, alors qu'Anna n'a pas de score ?\n\n```sql\nSELECT *\nFROM Sales.Customers\nWHERE Score = NULL\n```"
+        en: "Why does this query return no row, although Anna has no score?\n\n```sql\nSELECT *\nFROM Sales.Customers\nWHERE Score = NULL\n```"
+      options:
+        fr: ["Parce qu'il faut écrire `NULL` entre apostrophes.", "Parce que la comparaison avec NULL vaut « inconnu », jamais « vrai » ; il faut écrire `IS NULL`.", "Parce que `WHERE` ignore les colonnes numériques.", "Parce que le score d'Anna vaut 0."]
+        en: ["Because `NULL` must be written between quotes.", "Because a comparison with NULL is \"unknown\", never \"true\"; you must write `IS NULL`.", "Because `WHERE` ignores numeric columns.", "Because Anna's score is 0."]
+      answer: [1]
+      explanation:
+        fr: "Un NULL n'est égal à rien, pas même à un autre NULL : `Score = NULL` vaut « inconnu » sur toutes les lignes, et `WHERE` ne garde que les lignes vraies. On teste l'absence de valeur avec `WHERE Score IS NULL`. `'NULL'` entre apostrophes serait le texte « NULL », pas l'absence de valeur."
+        en: "A NULL is equal to nothing, not even another NULL: `Score = NULL` is \"unknown\" on every row, and `WHERE` keeps only true rows. You test for a missing value with `WHERE Score IS NULL`. `'NULL'` between quotes would be the text \"NULL\", not a missing value."
+    - id: sb15-q07
+      type: single
+      prompt:
+        fr: "Deux tables ont chacune quatre lignes avec les mêmes clés (Year, Type), dont deux avec `Type` NULL. Une `INNER JOIN ... ON t1.Year = t2.Year AND t1.Type = t2.Type` ne renvoie que deux lignes. Quelle condition récupère les quatre ?"
+        en: "Two tables each have four rows with the same keys (Year, Type), two of them with `Type` NULL. An `INNER JOIN ... ON t1.Year = t2.Year AND t1.Type = t2.Type` returns only two rows. Which condition gets all four?"
+      options:
+        fr: ["`ON t1.Year = t2.Year AND t1.Type IS NULL`", "`ON t1.Year = t2.Year AND ISNULL(t1.Type, '') = ISNULL(t2.Type, '')`", "`ON t1.Year = t2.Year AND ISNULL(t1.Type, 'x') = t2.Type`", "Utiliser `LEFT JOIN` sans rien changer"]
+        en: ["`ON t1.Year = t2.Year AND t1.Type IS NULL`", "`ON t1.Year = t2.Year AND ISNULL(t1.Type, '') = ISNULL(t2.Type, '')`", "`ON t1.Year = t2.Year AND ISNULL(t1.Type, 'x') = t2.Type`", "Use `LEFT JOIN` without changing anything"]
+      answer: [1]
+      explanation:
+        fr: "`NULL = NULL` n'est jamais vrai, donc les lignes à clé NULL ne trouvent pas leur partenaire. On remplace les NULL par la même valeur **des deux côtés** dans le `ON`. Remplacer d'un seul côté compare `'x'` à NULL, toujours inconnu ; un `LEFT JOIN` garderait les lignes de gauche, mais sans les `Sales` de droite."
+        en: "`NULL = NULL` is never true, so rows with a NULL key do not find their partner. You replace NULLs with the same value **on both sides** in the `ON`. Replacing on one side only compares `'x'` with NULL, always unknown; a `LEFT JOIN` would keep the left rows, but without the `Sales` from the right."
+    - id: sb15-q08
+      type: matching
+      prompt:
+        fr: "Associe chaque situation à la parade vue dans le chapitre."
+        en: "Match each situation with the remedy seen in the chapter."
+      options:
+        fr: ["Une moyenne biaisée parce que NULL signifie 0", "Une division par zéro", "Des NULL en tête d'un tri croissant (SQL Server)", "Trouver les lignes sans correspondance"]
+        en: ["An average biased because NULL means 0", "A division by zero", "NULLs at the top of an ascending sort (SQL Server)", "Finding the rows with no match"]
+      right:
+        fr: ["`AVG(COALESCE(col, 0))`", "`x / NULLIF(y, 0)`", "`ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`", "`LEFT JOIN … WHERE droite.cle IS NULL`"]
+        en: ["`AVG(COALESCE(col, 0))`", "`x / NULLIF(y, 0)`", "`ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`", "`LEFT JOIN … WHERE right.key IS NULL`"]
+      answer: [0, 1, 2, 3]
+      explanation:
+        fr: "`COALESCE` fait compter les NULL comme 0 dans la moyenne ; `NULLIF(y, 0)` transforme le diviseur nul en NULL, ce qui donne NULL au lieu d'une erreur ; le drapeau `CASE` repousse les NULL à la fin sans valeur magique ; l'anti-jointure garde les lignes de gauche dont la clé de droite est NULL."
+        en: "`COALESCE` makes NULLs count as 0 in the average; `NULLIF(y, 0)` turns a zero divisor into NULL, which gives NULL instead of an error; the `CASE` flag pushes NULLs to the end without a magic value; the anti-join keeps the left rows whose right key is NULL."
+    - id: sb15-q09
+      type: single
+      prompt:
+        fr: "Pour trier les clients par score croissant avec les clients sans score à la fin, pourquoi préférer un drapeau `CASE WHEN Score IS NULL THEN 1 ELSE 0 END` à `ORDER BY COALESCE(Score, 999999)` ?"
+        en: "To sort customers by ascending score with the customers without a score at the end, why prefer a flag `CASE WHEN Score IS NULL THEN 1 ELSE 0 END` to `ORDER BY COALESCE(Score, 999999)`?"
+      options:
+        fr: ["Parce que `COALESCE` est interdit dans un `ORDER BY`.", "Parce que la valeur 999999 est arbitraire : si un vrai score la dépasse un jour, le tri devient faux.", "Parce que le drapeau doit obligatoirement figurer dans le `SELECT`.", "Parce que `COALESCE` modifie les données de la table."]
+        en: ["Because `COALESCE` is not allowed in an `ORDER BY`.", "Because the value 999999 is arbitrary: if a real score ever exceeds it, the sort becomes wrong.", "Because the flag must appear in the `SELECT`.", "Because `COALESCE` changes the data in the table."]
+      answer: [1]
+      explanation:
+        fr: "La solution « paresseuse » fonctionne aujourd'hui mais repose sur une valeur magique. Le drapeau trie d'abord 0 avant 1, puis départage par le score, sans hypothèse sur les données. Il peut vivre uniquement dans le `ORDER BY`."
+        en: "The \"lazy\" solution works today but relies on a magic value. The flag sorts 0 before 1 first, then breaks ties by score, with no assumption about the data. It can live only in the `ORDER BY`."
+    - id: sb15-q10
+      type: ordering
+      prompt:
+        fr: "Pour transformer NULL, `''` et `'  '` en `'unknown'` (politique 3), remets les étapes du nettoyage dans l'ordre d'exécution."
+        en: "To turn NULL, `''` and `'  '` into `'unknown'` (policy 3), put the cleaning steps in the order of execution."
+      options:
+        fr: ["`COALESCE` remplace les NULL par `'unknown'`", "`TRIM` supprime les espaces", "`NULLIF` transforme les chaînes vides en NULL"]
+        en: ["`COALESCE` replaces NULLs with `'unknown'`", "`TRIM` removes the spaces", "`NULLIF` turns empty strings into NULL"]
+      answer: [1, 2, 0]
+      explanation:
+        fr: "`COALESCE(NULLIF(TRIM(Category), ''), 'unknown')` se lit de l'intérieur vers l'extérieur : `TRIM` ramène les espaces à une chaîne vide, `NULLIF` ramène la chaîne vide à NULL, et `COALESCE` remplace enfin le NULL. Dans un autre ordre, certaines formes de vide passeraient au travers."
+        en: "`COALESCE(NULLIF(TRIM(Category), ''), 'unknown')` reads from the inside out: `TRIM` turns spaces into an empty string, `NULLIF` turns the empty string into NULL, and `COALESCE` finally replaces the NULL. In another order, some forms of emptiness would slip through."
+    - id: sb15-q11
+      type: single
+      prompt:
+        fr: "Une colonne contient `'B'`, NULL, `''` et `' '`. Que renvoie `COALESCE(col, 'n/a')` pour ces quatre valeurs ?"
+        en: "A column contains `'B'`, NULL, `''` and `' '`. What does `COALESCE(col, 'n/a')` return for these four values?"
+      options:
+        fr: ["`'B'`, `'n/a'`, `'n/a'`, `'n/a'`", "`'B'`, `'n/a'`, `''`, `' '`", "`'n/a'` partout", "`'B'`, NULL, `''`, `' '`"]
+        en: ["`'B'`, `'n/a'`, `'n/a'`, `'n/a'`", "`'B'`, `'n/a'`, `''`, `' '`", "`'n/a'` everywhere", "`'B'`, NULL, `''`, `' '`"]
+      answer: [1]
+      explanation:
+        fr: "`COALESCE` ne remplace que le vrai NULL : une chaîne vide et une chaîne d'espaces sont de vraies valeurs, de longueur 0 et 1. Pour les remplacer aussi, il faut d'abord `TRIM`, puis `NULLIF(…, '')`."
+        en: "`COALESCE` only replaces the real NULL: an empty string and a string of spaces are real values, of length 0 and 1. To replace them too, you first need `TRIM`, then `NULLIF(…, '')`."
+    - id: sb15-q12
+      type: single
+      prompt:
+        fr: "Quelle pratique le formateur recommande-t-il pour les valeurs manquantes ?"
+        en: "Which practice does the instructor recommend for missing values?"
+      options:
+        fr: ["Stocker `'unknown'` dans les tables et afficher NULL dans les rapports.", "Stocker des NULL au chargement des données, et afficher une valeur par défaut comme `'unknown'` juste avant le rapport.", "Laisser coexister NULL et chaînes vides partout.", "Remplacer tous les NULL par des espaces."]
+        en: ["Store `'unknown'` in the tables and display NULL in the reports.", "Store NULLs when loading the data, and display a default value such as `'unknown'` just before the report.", "Let NULLs and empty strings coexist everywhere.", "Replace all NULLs with spaces."]
+      answer: [1]
+      explanation:
+        fr: "Les NULL coûtent le moins en stockage et en performance : on les garde au chargement (politique 2). Un NULL étant peu parlant dans un rapport, on affiche `'unknown'` à la dernière étape (politique 3). Stocker le mot `'unknown'` des milliers de fois gaspillerait de la place."
+        en: "NULLs cost the least in storage and performance: you keep them when loading (policy 2). As a NULL says little in a report, you display `'unknown'` at the last step (policy 3). Storing the word `'unknown'` thousands of times would waste space."
+labs:
+  groups:
+    - id: sb15-s02-lab
+      lesson: sb15-s02
+      title: {fr: "COALESCE : remplacer un NULL", en: "COALESCE: replacing a NULL"}
+      concept:
+        fr: "`COALESCE` renvoie la première valeur non NULL d'une liste ; une constante en dernier recours garantit l'absence de NULL."
+        en: "`COALESCE` returns the first non-NULL value of a list; a constant as the last resort guarantees there is no NULL."
+      syntax: "COALESCE(colonne1, colonne2, 'N/A')"
+    - id: sb15-s03-lab
+      lesson: sb15-s03
+      title: {fr: "Les NULL dans les agrégations", en: "NULLs in aggregations"}
+      concept:
+        fr: "Les agrégats ignorent les NULL, sauf `COUNT(*)` qui compte toutes les lignes."
+        en: "Aggregates ignore NULLs, except `COUNT(*)`, which counts every row."
+    - id: sb15-s05-lab
+      lesson: sb15-s05
+      title: {fr: "Les NULL dans les clés de jointure", en: "NULLs in join keys"}
+      concept:
+        fr: "`NULL = NULL` n'est jamais vrai : pour que des NULL s'apparient, on les remplace par la même valeur des deux côtés dans le `ON`."
+        en: "`NULL = NULL` is never true: for NULLs to match, you replace them with the same value on both sides in the `ON`."
+      syntax: "ON COALESCE(a.cle, '') = COALESCE(b.cle, '')"
+    - id: sb15-s06-lab
+      lesson: sb15-s06
+      title: {fr: "Les NULL dans le tri", en: "NULLs in sorting"}
+      concept:
+        fr: "Un drapeau `CASE WHEN col IS NULL THEN … END` placé en premier dans le `ORDER BY` décide où vont les NULL, quel que soit le moteur."
+        en: "A flag `CASE WHEN col IS NULL THEN … END` placed first in the `ORDER BY` decides where NULLs go, whatever the engine."
+      syntax: "ORDER BY CASE WHEN col IS NULL THEN 0 ELSE 1 END, col DESC"
+    - id: sb15-s07-lab
+      lesson: sb15-s07
+      title: {fr: "NULLIF : transformer une valeur en NULL", en: "NULLIF: turning a value into NULL"}
+      concept:
+        fr: "`NULLIF(a, b)` renvoie NULL si a = b, sinon a : utile pour écarter une valeur d'un calcul."
+        en: "`NULLIF(a, b)` returns NULL if a = b, otherwise a: useful to leave a value out of a calculation."
+      syntax: "AVG(NULLIF(colonne, 0))"
+    - id: sb15-s08-lab
+      lesson: sb15-s08
+      title: {fr: "IS NULL et IS NOT NULL", en: "IS NULL and IS NOT NULL"}
+      concept:
+        fr: "On teste l'absence de valeur avec `IS NULL` et sa présence avec `IS NOT NULL`, jamais avec `=`."
+        en: "You test for a missing value with `IS NULL` and for a present one with `IS NOT NULL`, never with `=`."
+      syntax: "WHERE colonne IS NULL"
+    - id: sb15-s09-lab
+      lesson: sb15-s09
+      title: {fr: "NULL, chaîne vide et espaces", en: "NULL, empty string and spaces"}
+      concept:
+        fr: "NULL (inconnu), `''` (connu, vide) et `' '` (des espaces) se ressemblent à l'écran mais se testent différemment : `IS NULL`, `= ''`, `= ' '`."
+        en: "NULL (unknown), `''` (known, empty) and `' '` (spaces) look alike on screen but are tested differently: `IS NULL`, `= ''`, `= ' '`."
+    - id: sb15-s10-lab
+      lesson: sb15-s10
+      title: {fr: "Appliquer une politique de données", en: "Applying a data policy"}
+      concept:
+        fr: "Pour ramener toutes les formes de vide à une valeur par défaut, on nettoie dans l'ordre : `TRIM`, puis `NULLIF`, puis `COALESCE`."
+        en: "To bring every form of emptiness back to a default value, you clean in this order: `TRIM`, then `NULLIF`, then `COALESCE`."
+      syntax: "COALESCE(NULLIF(TRIM(colonne), ''), 'unknown')"
+  exercises:
+    - id: sb15-s02-x1
+      group: sb15-s02-lab
+      title: {fr: "Une adresse pour chaque commande", en: "An address for every order"}
+      prompt:
+        fr: "Affiche l'identifiant de chaque commande et une adresse : l'adresse de livraison, à défaut l'adresse de facturation, et `'N/A'` si les deux sont NULL."
+        en: "Display the ID of each order and an address: the shipping address, failing that the billing address, and `'N/A'` if both are NULL."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, COALESCE(ShipAddress, BillAddress, 'N/A') AS Address\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb15-s03-x1
+      group: sb15-s03-lab
+      title: {fr: "Compter les scores manquants", en: "Counting missing scores"}
+      prompt:
+        fr: "En une seule ligne, affiche le nombre total de clients de `Sales.Customers`, le nombre de clients qui ont un score, et le nombre de clients sans score (la différence des deux)."
+        en: "In a single row, display the total number of customers in `Sales.Customers`, the number of customers who have a score, and the number of customers without a score (the difference of the two)."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT COUNT(*) AS TotalCustomers, COUNT(Score) AS WithScore, COUNT(*) - COUNT(Score) AS WithoutScore\nFROM Sales.Customers"
+      ordered: false
+      names: false
+    - id: sb15-s05-x1
+      group: sb15-s05-lab
+      title: {fr: "Clients qui sont aussi employés", en: "Customers who are also employees"}
+      prompt:
+        fr: "Trouve les personnes présentes à la fois dans `Sales.Customers` et dans `Sales.Employees` avec le même prénom et le même nom. Un nom absent (NULL) des deux côtés doit compter comme identique. Affiche le prénom et le nom du client."
+        en: "Find the people present both in `Sales.Customers` and in `Sales.Employees` with the same first name and the same last name. A last name missing (NULL) on both sides must count as identical. Display the customer's first name and last name."
+      hint: {fr: "Tables : `Sales.Customers`, `Sales.Employees`.", en: "Tables: `Sales.Customers`, `Sales.Employees`."}
+      solution: "SELECT c.FirstName, c.LastName\nFROM Sales.Customers AS c\nINNER JOIN Sales.Employees AS e\n    ON  c.FirstName = e.FirstName\n    AND COALESCE(c.LastName, '') = COALESCE(e.LastName, '')"
+      ordered: false
+      names: false
+    - id: sb15-s06-x1
+      group: sb15-s06-lab
+      title: {fr: "Les clients sans score d'abord", en: "Customers without a score first"}
+      prompt:
+        fr: "Affiche `CustomerID` et `Score` des clients, triés par score décroissant, mais avec les clients sans score **en tête** de liste."
+        en: "Display `CustomerID` and `Score` of the customers, sorted by descending score, but with the customers without a score **at the top** of the list."
+      hint: {fr: "Tables : `Sales.Customers`.", en: "Tables: `Sales.Customers`."}
+      solution: "SELECT CustomerID, Score\nFROM Sales.Customers\nORDER BY CASE WHEN Score IS NULL THEN 0 ELSE 1 END, Score DESC"
+      ordered: true
+      names: false
+    - id: sb15-s07-x1
+      group: sb15-s07-lab
+      title: {fr: "La quantité moyenne sans les zéros", en: "The average quantity without zeros"}
+      prompt:
+        fr: "Une quantité de 0 est une erreur de saisie. Calcule la quantité moyenne des commandes en écartant ces zéros du calcul, arrondie à deux décimales (une seule valeur)."
+        en: "A quantity of 0 is a data entry error. Compute the average quantity of the orders, leaving these zeros out of the calculation, rounded to two decimal places (a single value)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT ROUND(AVG(NULLIF(Quantity, 0)), 2) AS AvgQuantity\nFROM Sales.Orders"
+      ordered: false
+      names: false
+    - id: sb15-s08-x1
+      group: sb15-s08-lab
+      title: {fr: "Les commandes sans adresse de facturation", en: "Orders without a billing address"}
+      prompt:
+        fr: "Liste l'identifiant et l'adresse de livraison des commandes dont l'adresse de facturation est NULL (les chaînes vides ne comptent pas)."
+        en: "List the ID and the shipping address of the orders whose billing address is NULL (empty strings do not count)."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, ShipAddress\nFROM Sales.Orders\nWHERE BillAddress IS NULL"
+      ordered: false
+      names: false
+    - id: sb15-s09-x1
+      group: sb15-s09-lab
+      title: {fr: "Trois formes d'adresse de facturation", en: "Three forms of billing address"}
+      prompt:
+        fr: "Classe les commandes selon leur adresse de facturation : `'NULL'` si elle est NULL, `'empty'` si c'est une chaîne vide, `'filled'` sinon. Affiche chaque catégorie avec son nombre de commandes."
+        en: "Classify the orders by their billing address: `'NULL'` if it is NULL, `'empty'` if it is an empty string, `'filled'` otherwise. Display each category with its number of orders."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT\n    CASE\n        WHEN BillAddress IS NULL THEN 'NULL'\n        WHEN BillAddress = '' THEN 'empty'\n        ELSE 'filled'\n    END AS BillAddressType,\n    COUNT(*) AS TotalOrders\nFROM Sales.Orders\nGROUP BY\n    CASE\n        WHEN BillAddress IS NULL THEN 'NULL'\n        WHEN BillAddress = '' THEN 'empty'\n        ELSE 'filled'\n    END"
+      ordered: false
+      names: false
+    - id: sb15-s10-x1
+      group: sb15-s10-lab
+      title: {fr: "Une adresse de facturation lisible", en: "A readable billing address"}
+      prompt:
+        fr: "Affiche l'identifiant de chaque commande et son adresse de facturation prête pour un rapport : toute adresse NULL, vide ou faite d'espaces devient `'unknown'`."
+        en: "Display the ID of each order and its billing address ready for a report: any address that is NULL, empty or made of spaces becomes `'unknown'`."
+      hint: {fr: "Tables : `Sales.Orders`.", en: "Tables: `Sales.Orders`."}
+      solution: "SELECT OrderID, COALESCE(NULLIF(TRIM(BillAddress), ''), 'unknown') AS BillAddressClean\nFROM Sales.Orders"
+      ordered: false
+      names: false

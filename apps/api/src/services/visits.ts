@@ -3,12 +3,12 @@ import { createRequire } from 'node:module';
 import { Reader } from 'mmdb-lib';
 import type { Db } from '../db.js';
 
-/** Country of an IP address, read from a local database (geo-whois-asn-country, CC0 / NRO data): nothing leaves the server. */
+/** Country of an IP address, read from a local database (DB-IP Lite, CC BY 4.0, geolocated ranges): nothing leaves the server. */
 let reader: Reader<any> | null | undefined;
 export function countryOf(ip: string | undefined) {
   if (!ip) return null;
   if (reader === undefined) {
-    try { reader = new Reader(fs.readFileSync(createRequire(import.meta.url).resolve('@ip-location-db/geo-whois-asn-country-mmdb/geo-whois-asn-country.mmdb'))); }
+    try { reader = new Reader(fs.readFileSync(createRequire(import.meta.url).resolve('@ip-location-db/dbip-country-mmdb/dbip-country.mmdb'))); }
     catch { reader = null; }
   }
   try { return reader?.get(ip.replace(/^::ffff:/, ''))?.country_code ?? null; } catch { return null; }
@@ -60,4 +60,18 @@ export function recordView(db: Db, v: { visitor: string; userId: number | null; 
   if (v.userId) db.run('UPDATE page_views SET user_id = ? WHERE visitor_id = ? AND user_id IS NULL', v.userId, v.visitor);
   if (++inserts % 500 === 1) db.run("DELETE FROM page_views WHERE created_at < datetime('now', '-180 days')");
   return true;
+}
+
+/** A private or local address (the proxy, the server itself): no country, and a sign the real address was not passed on. */
+export const isPrivateIp = (ip: string | null | undefined) =>
+  !!ip && /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i.test(ip.replace(/^::ffff:/, ''));
+
+/** Recomputes the country of the visits already recorded when the country database changes (once). */
+export function refreshCountries(db: Db, version: string) {
+  db.raw.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  if (db.get<{ value: string }>("SELECT value FROM app_meta WHERE key = 'geo_db'")?.value === version) return;
+  for (const { ip } of db.all<{ ip: string }>('SELECT DISTINCT ip FROM page_views WHERE ip IS NOT NULL')) {
+    db.run('UPDATE page_views SET country = ? WHERE ip = ?', countryOf(ip.replace(/::$/, '::1')), ip);
+  }
+  db.run("INSERT INTO app_meta (key, value) VALUES ('geo_db', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", version);
 }

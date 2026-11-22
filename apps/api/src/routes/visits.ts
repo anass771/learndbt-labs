@@ -9,7 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { config } from '../config.js';
-import { countryOf, isBot, recordView, referrerHost, truncateIp } from '../services/visits.js';
+import { countryOf, isBot, isPrivateIp, recordView, referrerHost, refreshCountries, truncateIp } from '../services/visits.js';
 
 const VISITOR_COOKIE = 'ldl_vid';
 const VISITOR = /^[a-f0-9]{32}$/;
@@ -45,6 +45,7 @@ function summarise(views: View[]) {
 }
 
 export function visitRoutes(app: FastifyInstance, db: Db) {
+  refreshCountries(db, 'dbip-country');
   app.post('/api/track', async (req, reply) => {
     const ua = String(req.headers['user-agent'] ?? '');
     const body = (req.body ?? {}) as { path?: unknown; referrer?: unknown; screen?: unknown };
@@ -83,6 +84,7 @@ export function visitRoutes(app: FastifyInstance, db: Db) {
         landing: { path: first.path, title: title(first.path) }, exit: { path: last.path, title: title(last.path) },
         country: last.country, ip: last.ip, lang: last.lang, screen: last.screen, device: last.device, browser: last.browser, os: last.os,
         source: views.find((v) => v.referrer)?.referrer ?? null,
+        paths: [...new Set(views.map((v) => v.path))].slice(0, 100), internal: isPrivateIp(last.ip),
       };
     }).sort((a, b) => b.last_seen.localeCompare(a.last_seen));
 
@@ -103,12 +105,13 @@ export function visitRoutes(app: FastifyInstance, db: Db) {
       totals: {
         visitors: visitors.length, views: rows.length, visits: visitors.reduce((a, v) => a + v.visits, 0),
         members: visitors.filter((v) => v.user).length, countries: tally((v) => v.country).filter((c) => c.name).length,
+        internal: visitors.filter((v) => v.internal).length,
         avg_seconds: visitors.length ? Math.round(totalSeconds / visitors.length) : 0,
         today_visitors: daily.get(today)?.visitors.size ?? 0, today_views: daily.get(today)?.views ?? 0,
       },
       daily: [...daily.entries()].map(([day, x]) => ({ day, views: x.views, visitors: x.visitors.size })),
       pages: [...pageCount.entries()].map(([path, p]) => ({ path, title: title(path), views: p.views, visitors: p.visitors.size })).sort((a, b) => b.views - a.views).slice(0, 20),
-      sources: tally((v) => v.source).slice(0, 10),
+      sources: tally((v) => v.source).slice(0, 10), languages: tally((v) => v.lang),
       countries: tally((v) => v.country),
       devices: tally((v) => v.device), browsers: tally((v) => v.browser), systems: tally((v) => v.os),
       visitors: visitors.slice(0, 500),

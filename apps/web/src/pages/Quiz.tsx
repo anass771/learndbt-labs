@@ -60,7 +60,7 @@ export default function QuizPage() {
     <div className="page-head">
       <div className="stack" style={{ gap: 6 }}>
         <Eyebrow tone="primary">{tx('Module quiz · pass mark {0}%', d.quiz.pass_score)}</Eyebrow>
-        <h1 className="title-xl">{d.quiz.title}</h1>
+        <h1 className="title-xl">{d.quiz.module_title ? tx('Quiz · {0}', d.quiz.module_title) : d.quiz.title}</h1>
         <p className="muted" style={{ margin: 0, maxWidth: 720 }}>{tx('{0} questions in the formats of the real exam. You are corrected after each answer. Your mistakes go to your Error Notebook and come back in your reviews.', qs.length)}
           {d.attempts.length > 0 && <> {tx('Previous best: {0}% · {1} attempt(s)', Math.max(...d.attempts.map((a: any) => a.score_pct)), d.attempts.length)}</>}</p>
       </div>

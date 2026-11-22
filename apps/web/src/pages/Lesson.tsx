@@ -114,7 +114,7 @@ export default function LessonPage() {
           ))}
           {mod?.labs?.length > 0 && <span className="nav-label" style={{ padding: '12px 10px 4px' }}>{t('Labs')}</span>}
           {mod?.labs?.map((l: any) => <Link key={l.id} to={`/app/labs/${l.id}`} className="toc-item"><StatusIcon status={l.status === 'completed' ? 'completed' : 'available'} small />{l.title}</Link>)}
-          {mod?.quiz && <><span className="nav-label" style={{ padding: '12px 10px 4px' }}>{t('Quiz')}</span><Link to={`/app/quiz/${mod.quiz.id}`} className="toc-item"><StatusIcon status={mod.quiz.passed ? 'completed' : 'available'} small />{mod.quiz.title}</Link></>}
+          {mod?.quiz && <><span className="nav-label" style={{ padding: '12px 10px 4px' }}>{t('Quiz')}</span><Link to={`/app/quiz/${mod.quiz.id}`} className="toc-item"><StatusIcon status={mod.quiz.passed ? 'completed' : 'available'} small />{mod.module?.title ? tx('Quiz · {0}', mod.module.title) : mod.quiz.title}</Link></>}
         </div>
       </nav>
 

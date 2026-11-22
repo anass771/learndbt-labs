@@ -40,7 +40,7 @@ export default function QuizResults() {
             <div className="metric" style={{ fontSize: 44 }}>{a.score_pct}<small>%</small></div>
           </Ring>
           <div className="stack" style={{ gap: 8 }}>
-            <Eyebrow tone="primary">{tx('Quiz results · {0}', a.title)}</Eyebrow>
+            <Eyebrow tone="primary">{tx('Quiz results · {0}', a.module_title ?? a.title)}</Eyebrow>
             <h1 className="title-xl">{a.verdict}</h1>
             <div className="row wrap" style={{ gap: 18, fontSize: 15 }}>
               <span><strong className="num">{a.correct} / {a.total}</strong> <span className="muted">{t('correct answers')}</span></span>

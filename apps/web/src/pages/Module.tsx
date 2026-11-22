@@ -84,7 +84,7 @@ export default function ModulePage() {
             <div className="card-head"><Eyebrow>{t('5 · Quiz & 6 · Results')}</Eyebrow>{d.quiz?.best != null && <span className={`badge ${d.quiz.passed ? 'success' : 'warning'}`}>{tx('Best {0}%', d.quiz.best)}</span>}</div>
             {d.quiz ? (
               <div className="row between">
-                <div><strong>{d.quiz.title}</strong><div className="muted" style={{ fontSize: 13 }}>{tx('{0} questions · pass mark {1}%', d.quiz.questions, d.quiz.pass_score)}</div></div>
+                <div><strong>{tx('Quiz · {0}', m.title)}</strong><div className="muted" style={{ fontSize: 13 }}>{tx('{0} questions · pass mark {1}%', d.quiz.questions, d.quiz.pass_score)}</div></div>
                 <LinkButton to={`/app/quiz/${d.quiz.id}`} variant={d.quiz.passed ? 'secondary' : 'primary'}>{d.quiz.best != null ? t('Retake quiz') : t('Take the quiz')}</LinkButton>
               </div>
             ) : <p className="muted" style={{ margin: 0 }}>{t('The capstone is validated through its milestones.')}</p>}

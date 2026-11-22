@@ -156,7 +156,7 @@ export function portalRoutes(app: FastifyInstance, db: Db) {
       labs: db.all(
         `SELECT s.lab_id, l.title, s.status, s.attempts, s.started_at, s.completed_at, s.step_state, l.data FROM lab_sessions s JOIN labs l ON l.id = s.lab_id WHERE s.user_id = ? ORDER BY s.id DESC`, id)
         .map((r) => { const st = json.parse<Record<string, any>>(r.step_state, {}); const steps = json.parse<any>(r.data, {}).steps ?? []; return { lab_id: r.lab_id, title: r.title, status: r.status, attempts: r.attempts, started_at: r.started_at, completed_at: r.completed_at, steps_passed: steps.filter((x: any) => st[x.id]?.status === 'passed').length, steps_total: steps.length }; }),
-      quizzes: db.all('SELECT a.id, q.title, a.score_pct, a.passed, a.correct, a.total, a.duration_s, a.submitted_at FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT 50', id),
+      quizzes: db.all("SELECT a.id, coalesce('Quiz · ' || m.title, q.title) title, a.score_pct, a.passed, a.correct, a.total, a.duration_s, a.submitted_at FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id LEFT JOIN modules m ON m.id = q.module_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT 50", id),
       mocks: db.all('SELECT m.id, e.title, m.mode, m.score_pct, m.passed, m.submitted_at, m.domain_scores FROM mock_attempts m JOIN mock_exams e ON e.id = m.mock_exam_id WHERE m.user_id = ? AND m.submitted_at IS NOT NULL ORDER BY m.id DESC', id)
         .map((m) => ({ ...m, domain_scores: json.parse(m.domain_scores, {}) })),
       certification: session ? certification(db, id, session.module_ids) : null,

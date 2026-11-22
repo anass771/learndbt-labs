@@ -101,19 +101,39 @@ function exportCsv(visitors: any[]) {
   const a = document.createElement('a'); a.href = url; a.download = `visits-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
 }
 
+interface Filters { q: string; who: 'all' | 'members' | 'anonymous'; country: string; device: string; browser: string; os: string; source: string; lang: string;
+  page: string; entry: string; exit: string; from: string; to: string; minVisits: string; minPages: string; minMinutes: string }
+const EMPTY: Filters = { q: '', who: 'all', country: '', device: '', browser: '', os: '', source: '', lang: '', page: '', entry: '', exit: '', from: '', to: '', minVisits: '', minPages: '', minMinutes: '' };
+type SortKey = 'name' | 'country' | 'last_seen' | 'first_seen' | 'visits' | 'seconds' | 'views';
+
 export default function AdminVisits() {
   const [days, setDays] = useState(30);
   const [open, setOpen] = useState<string | null>(null);
-  const [who, setWho] = useState<'all' | 'members' | 'anonymous'>('all');
-  const [country, setCountry] = useState('');
-  const [q, setQ] = useState('');
   const { data: d } = useApi<any>(`/admin/visits?days=${days}`);
-  const visitors = useMemo(() => (d?.visitors ?? []).filter((v: any) => {
-    if (who === 'members' ? !v.user : who === 'anonymous' ? v.user : false) return false;
-    if (country && (v.country ?? '') !== country) return false;
-    const s = q.trim().toLowerCase();
-    return !s || [v.user?.name, v.user?.email, v.user?.company, v.ip, v.source, countryName(v.country)].some((x) => String(x ?? '').toLowerCase().includes(s));
-  }), [d, who, country, q]);
+  const [f, setF] = useState<Filters>(EMPTY);
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'last_seen', desc: true });
+  const set = (k: keyof Filters) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const active = Object.entries(f).filter(([k, v]) => v !== EMPTY[k as keyof Filters]).length;
+  const visitors = useMemo(() => {
+    const has = (x: unknown, s: string) => String(x ?? '').toLowerCase().includes(s.trim().toLowerCase());
+    const min = (n: number, s: string) => !s || n >= Number(s);
+    const list = (d?.visitors ?? []).filter((v: any) =>
+      (f.who === 'all' || (f.who === 'members' ? v.user : !v.user))
+      && (!f.q || [v.user?.name, v.user?.email, v.user?.company, v.user?.job_title, v.user?.cohort, v.ip, v.source, v.lang, v.screen, countryName(v.country)].some((x) => has(x, f.q)))
+      && (!f.country || (v.country ?? '') === f.country) && (!f.device || v.device === f.device) && (!f.browser || v.browser === f.browser)
+      && (!f.os || v.os === f.os) && (!f.source || (v.source ?? '') === f.source) && (!f.lang || (v.lang ?? '') === f.lang)
+      && (!f.page || (v.paths ?? []).some((p: string) => has(p, f.page) || has(pageName({ path: p }), f.page)))
+      && (!f.entry || has(v.landing.path, f.entry) || has(pageName(v.landing), f.entry)) && (!f.exit || has(v.exit.path, f.exit) || has(pageName(v.exit), f.exit))
+      && (!f.from || v.last_seen.slice(0, 10) >= f.from) && (!f.to || v.first_seen.slice(0, 10) <= f.to)
+      && min(v.visits, f.minVisits) && min(v.pages, f.minPages) && min(v.seconds / 60, f.minMinutes));
+    const val = (v: any) => (sort.key === 'name' ? (v.user?.name ?? '~').toLowerCase() : sort.key === 'country' ? countryName(v.country) : v[sort.key]);
+    return [...list].sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort.desc ? -1 : 1); });
+  }, [d, f, sort]);
+  const th = (key: SortKey, label: string) => (
+    <th aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+      onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' && key !== 'country' }))}>
+      {label}{sort.key === key ? (sort.desc ? ' ↓' : ' ↑') : ''}</th>
+  );
   return (
     <div className="page">
       <PageHead eyebrow={t('Visits')} title={t('Who visits the platform.')}
@@ -126,6 +146,7 @@ export default function AdminVisits() {
         </>} />
       {!d ? <Loading /> : !d.totals.views ? <Empty title={t('No visits recorded yet')} icon="eye">{t('Visits appear here as soon as someone opens the site.')}</Empty> : (
         <>
+          {d.totals.internal > 0 && <div className="alert warning" style={{ marginBottom: 16 }}>{tx('{0} visitor(s) have an internal network address: their real address does not reach the server, so their country is unknown. Check the proxy settings (TRUST_PROXY).', d.totals.internal)}</div>}
           <div className="grid g-4" style={{ marginBottom: 16 }}>
             <div className="card"><Metric value={d.totals.visitors} label={t('Visitors · {0} visits', d.totals.visits)} /></div>
             <div className="card"><Metric value={d.totals.views} label={t('Pages viewed')} /></div>
@@ -161,21 +182,40 @@ export default function AdminVisits() {
             <div className="card"><div className="card-head"><Eyebrow>{t('Systems')}</Eyebrow></div><Bars rows={d.systems} value={(r) => r.visitors} render={(r) => r.name} /></div>
           </div>
 
-          <div className="row wrap" style={{ marginBottom: 12, gap: 10 }}>
-            <Eyebrow>{t('Visitors')}</Eyebrow>
-            <input className="input" style={{ maxWidth: 260 }} placeholder={t('Search: name, email, company, IP…')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search')} />
-            <select className="select" style={{ maxWidth: 200 }} value={who} onChange={(e) => setWho(e.target.value as any)} aria-label={t('Filter')}>
-              <option value="all">{t('Everyone')}</option><option value="members">{t('Signed-in learners')}</option><option value="anonymous">{t('Not signed in')}</option>
-            </select>
-            <select className="select" style={{ maxWidth: 220 }} value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t('Country')}>
-              <option value="">{t('All countries')}</option>
-              {d.countries.map((c: any) => <option key={c.name} value={c.name}>{countryName(c.name)} ({c.visitors})</option>)}
-            </select>
-            <span className="muted" style={{ fontSize: 13 }}>{tx('{0} shown · click a row for the details and the pages viewed', visitors.length)}</span>
+          <div className="card" style={{ marginBottom: 12 }}>
+            <div className="card-head"><Eyebrow>{t('Visitors')}</Eyebrow>
+              <span className="muted" style={{ fontSize: 13 }}>{tx('{0} shown · click a row for the details and the pages viewed', visitors.length)}</span>
+              {active > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setF(EMPTY)}>{tx('Clear the filters ({0})', active)}</button>}</div>
+            <div className="grid g-4" style={{ gap: 10 }}>
+              <input className="input" placeholder={t('Search: name, email, company, IP…')} value={f.q} onChange={set('q')} aria-label={t('Search')} />
+              <select className="select" value={f.who} onChange={set('who')} aria-label={t('Visitor')}>
+                <option value="all">{t('Everyone')}</option><option value="members">{t('Signed-in learners')}</option><option value="anonymous">{t('Not signed in')}</option></select>
+              <select className="select" value={f.country} onChange={set('country')} aria-label={t('Country')}>
+                <option value="">{t('All countries')}</option>{d.countries.map((c: any) => <option key={c.name} value={c.name}>{countryName(c.name)} ({c.visitors})</option>)}</select>
+              <select className="select" value={f.source} onChange={set('source')} aria-label={t('Source')}>
+                <option value="">{t('All sources')}</option>{d.sources.map((c: any) => <option key={c.name} value={c.name}>{c.name || t('Direct')} ({c.visitors})</option>)}</select>
+              <select className="select" value={f.device} onChange={set('device')} aria-label={t('Device')}>
+                <option value="">{t('All devices')}</option>{d.devices.map((c: any) => <option key={c.name} value={c.name}>{DEVICE[c.name] ?? c.name} ({c.visitors})</option>)}</select>
+              <select className="select" value={f.browser} onChange={set('browser')} aria-label={t('Browser')}>
+                <option value="">{t('All browsers')}</option>{d.browsers.map((c: any) => <option key={c.name} value={c.name}>{c.name} ({c.visitors})</option>)}</select>
+              <select className="select" value={f.os} onChange={set('os')} aria-label={t('System')}>
+                <option value="">{t('All systems')}</option>{d.systems.map((c: any) => <option key={c.name} value={c.name}>{c.name} ({c.visitors})</option>)}</select>
+              <select className="select" value={f.lang} onChange={set('lang')} aria-label={t('Language')}>
+                <option value="">{t('All languages')}</option>{(d.languages ?? []).map((c: any) => <option key={c.name} value={c.name}>{c.name || '—'} ({c.visitors})</option>)}</select>
+              <input className="input" placeholder={t('Visited page (name or path)')} value={f.page} onChange={set('page')} aria-label={t('Visited page')} />
+              <input className="input" placeholder={t('Entry page')} value={f.entry} onChange={set('entry')} aria-label={t('Entry page')} />
+              <input className="input" placeholder={t('Last page')} value={f.exit} onChange={set('exit')} aria-label={t('Last page')} />
+              <div className="row" style={{ gap: 6 }}><label className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{t('Between')}</label>
+                <input type="date" className="input" value={f.from} onChange={set('from')} aria-label={t('From')} />
+                <input type="date" className="input" value={f.to} onChange={set('to')} aria-label={t('To')} /></div>
+              <input type="number" min={1} className="input" placeholder={t('At least … visits')} value={f.minVisits} onChange={set('minVisits')} aria-label={t('Minimum visits')} />
+              <input type="number" min={1} className="input" placeholder={t('At least … different pages')} value={f.minPages} onChange={set('minPages')} aria-label={t('Minimum pages')} />
+              <input type="number" min={1} className="input" placeholder={t('At least … minutes')} value={f.minMinutes} onChange={set('minMinutes')} aria-label={t('Minimum time')} />
+            </div>
           </div>
           <div className="card flush" style={{ overflowX: 'auto' }}>
             <table className="table">
-              <thead><tr><th>{t('Visitor')}</th><th>{t('Country')}</th><th>{t('Last visit')}</th><th>{t('Visits')}</th><th>{t('Time')}</th><th>{t('Pages')}</th><th>{t('Entry → last page')}</th><th>{t('Device')}</th><th>{t('Source')}</th></tr></thead>
+              <thead><tr>{th('name', t('Visitor'))}{th('country', t('Country'))}{th('last_seen', t('Last visit'))}{th('visits', t('Visits'))}{th('seconds', t('Time'))}{th('views', t('Pages'))}<th>{t('Entry → last page')}</th><th>{t('Device')}</th><th>{t('Source')}</th></tr></thead>
               <tbody>{visitors.map((v: any) => (
                 <Fragment key={v.id}>
                   <tr onClick={() => setOpen(open === v.id ? null : v.id)} style={{ cursor: 'pointer' }} aria-expanded={open === v.id}>

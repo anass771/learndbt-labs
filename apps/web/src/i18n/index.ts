@@ -18,7 +18,16 @@ const PENDING = 'ldl-locale-pending';
 const read = (k: string, s: Storage | undefined) => { try { return s?.getItem(k) ?? null; } catch { return null; } };
 const write = (k: string, v: string, s: Storage | undefined) => { try { s?.setItem(k, v); } catch { /* private mode */ } };
 
+/** `?lang=fr` / `?lang=en` in the address: the language of a shared or indexed link (one URL per language for search engines). */
+function fromUrl(): Locale | null {
+  if (typeof location === 'undefined') return null;
+  const l = new URLSearchParams(location.search).get('lang');
+  return l === 'fr' || l === 'en' ? l : null;
+}
+
 function initial(): Locale {
+  const url = fromUrl();
+  if (url) { write(KEY, url, typeof localStorage === 'undefined' ? undefined : localStorage); return url; }
   const stored = read(KEY, typeof localStorage === 'undefined' ? undefined : localStorage);
   if (stored === 'fr' || stored === 'en') return stored;
   return typeof navigator !== 'undefined' && /^fr\b/i.test(navigator.language) ? 'fr' : 'en';
@@ -39,7 +48,12 @@ export function setLocale(l: Locale, opts: { pickedLoggedOut?: boolean } = {}) {
   current = l;
   write(KEY, l, typeof localStorage === 'undefined' ? undefined : localStorage);
   if (typeof document !== 'undefined') document.documentElement.lang = l;
-  if (typeof location !== 'undefined') location.reload();
+  if (typeof location !== 'undefined') {
+    // keep a ?lang= of the address in step, or the reload would switch back
+    const u = new URL(location.href);
+    if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(history.state, '', u); }
+    location.reload();
+  }
 }
 export const takePendingPick = () => {
   const s = typeof sessionStorage === 'undefined' ? undefined : sessionStorage;

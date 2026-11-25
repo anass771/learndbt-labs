@@ -6,6 +6,11 @@ COPY apps/api/package.json apps/api/
 COPY services/workspace/package.json services/workspace/
 RUN npm ci --workspace apps/web --include-workspace-root --ignore-scripts
 COPY apps/web apps/web
+# SEO build step (apps/web/scripts/prerender.mjs): the course content and the list of parts, for the static pages
+COPY content content
+COPY apps/api/src/services/analytics.ts apps/api/src/services/analytics.ts
+ARG VITE_SITE_URL=https://training.learndbtlabs.com
+ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build -w apps/web
 
 FROM nginx:1.27-alpine

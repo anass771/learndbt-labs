@@ -21,7 +21,11 @@ services:
     depends_on: [web]
 
   web:
-    build: { context: ., dockerfile: infra/Dockerfile.web }
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+      # public address written in the canonical URLs, sitemap and llms.txt (SEO)
+      args: { VITE_SITE_URL: "https://${DOMAIN:-training.learndbtlabs.com}" }
     restart: unless-stopped
     depends_on: [api, workspace]
 

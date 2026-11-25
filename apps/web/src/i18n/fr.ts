@@ -1,5 +1,6 @@
 /** French texts of the interface. The key is the English text; see ./index.ts. Technical terms stay in English. */
 export const FR: Record<string, string> = {
+  'Frequently asked questions': 'Questions fréquentes',
   "  Terminal": "  Terminal",
   " All {0} options answered.": " Les {0} options sont répondues.",
   " Discussion{0}": " Discussion{0}",

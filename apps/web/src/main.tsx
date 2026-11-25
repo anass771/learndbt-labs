@@ -10,6 +10,7 @@ import { useSyncAccountLocale } from './i18n/LangSwitch';
 import { AppShell } from './components/Shell';
 import { Loading } from './components/ui';
 import Landing from './pages/public/Landing';
+import { Seo } from './seo/Seo';
 import PathsPage from './pages/public/Paths';
 import Demo from './pages/public/Demo';
 import MockExamIntro from './pages/MockExamIntro';
@@ -85,6 +86,7 @@ function App() {
   return (
     <Suspense fallback={<Loading />}>
       <PageTracker />
+      <Seo />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/paths" element={<PathsPage />} />

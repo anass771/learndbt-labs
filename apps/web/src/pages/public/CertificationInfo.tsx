@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/hooks';
 import { Eyebrow, Loading, Progress } from '../../components/ui';
 import { PublicLayout } from './PublicLayout';
+import { Faq } from '../../seo/Faq';
 
 import { tx } from '../../i18n/tx';
 import { t } from '../../i18n';
@@ -39,6 +40,7 @@ export default function CertificationInfo() {
         </div>
         <p className="hint" style={{ marginTop: 16 }}>{tx('Objectives follow the structure of the official study guide (version {0}). They are editable by administrators when dbt Labs updates the guide.', data.certification[0]?.guide_version)}</p>
       </section>
+      <Faq />
     </PublicLayout>
   );
 }

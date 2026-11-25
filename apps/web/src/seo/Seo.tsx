@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getLocale } from '../i18n';
 import SEO from './pages.json';
+import GUIDES from './guides/index.json';
 
 /**
  * Head tags of every page, kept in step with the route: title, description, canonical URL, the two language versions
@@ -35,7 +36,9 @@ export function Seo() {
   const { pathname } = useLocation();
   useEffect(() => {
     const lang = getLocale() as Lang;
-    const page = SEO.pages.find((p) => p.path === pathname);
+    const guide = GUIDES.find((g) => `/guides/${g.slug}` === pathname);
+    const brand = (m: { title: string; description: string }) => ({ ...m, title: `${m.title} — ${SEO.site.name}` });
+    const page = guide ? { path: pathname, index: true, en: brand(guide.en), fr: brand(guide.fr) } : SEO.pages.find((p) => p.path === pathname);
     const indexable = !!page?.index && !PRIVATE.test(pathname);
     const meta = page?.[lang];
     document.title = meta?.title ?? SEO.site.name;

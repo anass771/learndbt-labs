@@ -17,6 +17,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <nav aria-label={t('Public')}>
           <Link to="/paths">{t('Learning paths')}</Link>
           <Link to="/certification">{t('Certification')}</Link>
+          <Link to="/guides">{t('Guides')}</Link>
         </nav>
         <div className="grow" />
         <LangSwitch />

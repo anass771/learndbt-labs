@@ -1,5 +1,14 @@
 /** French texts of the interface. The key is the English text; see ./index.ts. Technical terms stay in English. */
 export const FR: Record<string, string> = {
+  "Guides": "Guides",
+  "dbt and certification guides": "Guides dbt et certification",
+  "Practical answers to the questions people ask before learning dbt and taking the dbt Analytics Engineering certification.": "Des réponses concrètes aux questions qu'on se pose avant d'apprendre dbt et de passer la certification dbt Analytics Engineering.",
+  "Read the guide": "Lire le guide",
+  "Updated on {0}": "Mis à jour le {0}",
+  "Learn dbt by building, in your browser": "Apprends dbt en construisant, dans ton navigateur",
+  "VS Code labs checked automatically, a SQL Bootcamp and three timed mock exams.": "Des labs VS Code corrigés automatiquement, un SQL Bootcamp et trois examens blancs chronométrés.",
+  "Other guides": "Autres guides",
+  "Exam guide": "Guide de l'examen",
   'Frequently asked questions': 'Questions fréquentes',
   "  Terminal": "  Terminal",
   " All {0} options answered.": " Les {0} options sont répondues.",

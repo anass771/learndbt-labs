@@ -16,12 +16,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { marked } from 'marked';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.resolve(here, '..');
 const root = path.resolve(web, '../..');
 const dist = path.join(web, 'dist');
 const SEO = JSON.parse(fs.readFileSync(path.join(web, 'src/seo/pages.json'), 'utf8'));
+const GUIDES = JSON.parse(fs.readFileSync(path.join(web, 'src/seo/guides/index.json'), 'utf8'));
+const guideMd = (slug, lang) => fs.readFileSync(path.join(web, 'src/seo/guides', slug, `${lang}.md`), 'utf8');
+// Guides are pages too: one per article, with its Markdown text
+for (const g of GUIDES) SEO.pages.push({ path: `/guides/${g.slug}`, index: true, priority: 0.8, changefreq: 'monthly', guide: g, en: { ...g.en, title: `${g.en.title} — LearnDBT Labs`, h1: g.en.title }, fr: { ...g.fr, title: `${g.fr.title} — LearnDBT Labs`, h1: g.fr.title } });
 const SITE = (process.env.VITE_SITE_URL || SEO.site.defaultUrl).replace(/\/$/, '');
 const LANGS = ['en', 'fr'];
 const today = new Date().toISOString().slice(0, 10);
@@ -70,7 +75,7 @@ const COUNTS = {
 
 const T = {
   en: {
-    nav: ['Home', 'Learning paths & curriculum', 'Certification', 'Platform tour', 'Request access'],
+    nav: ['Home', 'Learning paths & curriculum', 'Certification', 'Guides', 'Platform tour', 'Request access'],
     other: 'Version française', features: 'What you get',
     feat: [
       `${COUNTS.chapters} dbt chapters from the first project to production, and a SQL Bootcamp of ${COUNTS.sql} modules.`,
@@ -83,7 +88,7 @@ const T = {
     footer: 'LearnDBT Labs — a hands-on training platform for dbt and Analytics Engineering. dbt is a trademark of dbt Labs, Inc.; this platform is independent.',
   },
   fr: {
-    nav: ['Accueil', 'Parcours et programme', 'Certification', 'Visite de la plateforme', 'Demander un accès'],
+    nav: ['Accueil', 'Parcours et programme', 'Certification', 'Guides', 'Visite de la plateforme', 'Demander un accès'],
     other: 'English version', features: 'Ce que tu obtiens',
     feat: [
       `${COUNTS.chapters} chapitres dbt, du premier projet à la production, et un SQL Bootcamp de ${COUNTS.sql} modules.`,
@@ -96,7 +101,7 @@ const T = {
     footer: 'LearnDBT Labs — une plateforme de formation pratique à dbt et à l\'Analytics Engineering. dbt est une marque de dbt Labs, Inc. ; cette plateforme est indépendante.',
   },
 };
-const NAV_PATHS = ['/', '/paths', '/certification', '/demo', '/register'];
+const NAV_PATHS = ['/', '/paths', '/certification', '/guides', '/demo', '/register'];
 
 // ── Page bodies ─────────────────────────────────────────────────────────────────────────────────────────
 function curriculumHtml(lang, withSummaries) {
@@ -132,6 +137,11 @@ function bodyHtml(page, lang) {
   } else if (page.path === '/paths') {
     main += `\n<section><h2>${esc(t.plans)}</h2>${plansHtml(lang)}</section>`;
     main += `\n<section><h2>${esc(t.curriculum)}</h2>${curriculumHtml(lang, true)}</section>`;
+  } else if (page.guide) {
+    main = `<article><h1>${esc(m.h1)}</h1><p><small>${lang === 'fr' ? 'Mis à jour le' : 'Updated on'} ${esc(page.guide.date)}</small></p>\n${marked.parse(guideMd(page.guide.slug, lang))}</article>`;
+    main += `\n<section><h2>${lang === 'fr' ? 'Autres guides' : 'Other guides'}</h2><ul>${GUIDES.filter((x) => x.slug !== page.guide.slug).map((x) => `<li><a href="${esc(url(`/guides/${x.slug}`, lang))}">${esc(x[lang].title)}</a></li>`).join('')}</ul></section>`;
+  } else if (page.path === '/guides') {
+    main += `\n<ul>${GUIDES.map((x) => `<li><a href="${esc(url(`/guides/${x.slug}`, lang))}"><strong>${esc(x[lang].title)}</strong></a> — ${esc(x[lang].description)}</li>`).join('')}</ul>`;
   } else if (page.path === '/certification') {
     main += `\n<section><h2>${esc(t.domains)}</h2><ul>${domainsHtml(lang, true)}</ul></section>`;
     main += '\n' + faqHtml(lang);
@@ -161,13 +171,23 @@ function jsonLd(page, lang) {
     provider: { '@id': `${SITE}/#org` }, url: url('/paths', lang), inLanguage: ['fr', 'en'], educationalLevel: lang === 'fr' ? 'Débutant' : 'Beginner',
     hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
   };
-  if (page.path === '/') {
+  if (page.guide) {
+    graph.push({ '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: T[lang].nav[0], item: url('/', lang) },
+      { '@type': 'ListItem', position: 2, name: 'Guides', item: url('/guides', lang) },
+      { '@type': 'ListItem', position: 3, name: m.h1, item: url(page.path, lang) },
+    ] });
+  } else if (page.path === '/') {
     graph.push({ '@type': 'WebSite', '@id': `${SITE}/#site`, name: SEO.site.name, url: `${SITE}/`, inLanguage: ['en', 'fr'], publisher: { '@id': `${SITE}/#org` } }, course, sql);
   } else {
     graph.push(crumbs(m.h1 ?? m.title));
     if (page.path === '/paths') graph.push(course, sql);
   }
-  if (page.path === '/' || page.path === '/certification') {
+  if (page.guide) {
+    graph.push({ '@type': 'Article', headline: m.h1, description: m.description, inLanguage: lang, datePublished: page.guide.date, dateModified: page.guide.date,
+      author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` }, image: `${SITE}${SEO.site.ogImage[lang]}`, mainEntityOfPage: url(page.path, lang) });
+  }
+  if (page.path === '/certification') {
     graph.push({ '@type': 'FAQPage', mainEntity: SEO.faq[lang].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
   }
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
@@ -270,6 +290,9 @@ ${T.en.feat.map((f) => `- ${f}`).join('\n')}
 ## Pages
 ${SEO.pages.filter((p) => p.index).map((p) => `- [${p.en.h1 ?? p.en.title}](${url(p.path, 'en')}): ${p.en.description}`).join('\n')}
 - French version of each page: add \`?lang=fr\` (for example ${url('/', 'fr')}).
+
+## Guides
+${GUIDES.map((g) => `- [${g.en.title}](${url(`/guides/${g.slug}`, 'en')}): ${g.en.description}`).join('\n')}
 
 ## Exam domains
 ${cert.domains.filter((d) => d.weight > 0).map((d) => `- ${d.name} (${d.weight} %)${full ? `: ${d.objectives.map((o) => md2text(o.text)).join('; ')}` : ''}`).join('\n')}

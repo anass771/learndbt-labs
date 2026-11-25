@@ -17,6 +17,7 @@ export function LandingHeader() {
           <Link to="/paths">{t('Learning paths')}</Link>
           <Link to="/certification">{t('Certification')}</Link>
           <Link to="/demo">{t('Demo')}</Link>
+          <Link to="/guides">{t('Guides')}</Link>
           <a href="/#programme">{t('Curriculum')}</a>
           <a href="/#faq">{t('FAQ')}</a>
         </nav>
@@ -40,7 +41,7 @@ export function LandingFooter() {
     <footer><div className="l-wrap"><div className="cols">
         <div><div className="logo" style={{ color: 'var(--ink)' }}><BrandMark size={32} /> {t('LearnDBT Labs')}</div><p style={{ margin: '14px 0 0', maxWidth: 300 }}>{t('Hands-on training for dbt and the Analytics Engineer job.')}</p></div>
         <div><h5>{t('Training')}</h5><Link to="/paths">{t('Learning paths')}</Link><Link to="/demo">{t('Guided tour')}</Link><a href="/#programme">{t('Curriculum')}</a></div>
-        <div><h5>{t('Certification')}</h5><Link to="/certification">{t('Exam domains')}</Link><Link to="/certification">{t('Mock exams')}</Link></div>
+        <div><h5>{t('Certification')}</h5><Link to="/certification">{t('Exam domains')}</Link><Link to="/certification">{t('Mock exams')}</Link><Link to="/guides/dbt-analytics-engineering-certification">{t('Exam guide')}</Link><Link to="/guides">{t('Guides')}</Link></div>
         <div><h5>{t('Account')}</h5><Link to="/login">{t('Sign in')}</Link><Link to="/register">{t('Request access')}</Link><Link to="/privacy">{t('Privacy')}</Link></div>
       </div><div className="legal"><span>© LearnDBT Labs</span><span>{t('Not affiliated with dbt Labs. “dbt” is a trademark of dbt Labs, Inc.')}</span></div></div></footer>
   );

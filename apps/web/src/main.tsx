@@ -11,6 +11,7 @@ import { AppShell } from './components/Shell';
 import { Loading } from './components/ui';
 import Landing from './pages/public/Landing';
 import { Seo } from './seo/Seo';
+import { GuidePage, GuidesIndex } from './pages/public/Guides';
 import PathsPage from './pages/public/Paths';
 import Demo from './pages/public/Demo';
 import MockExamIntro from './pages/MockExamIntro';
@@ -92,6 +93,8 @@ function App() {
         <Route path="/paths" element={<PathsPage />} />
         <Route path="/demo" element={<Demo />} />
         <Route path="/certification" element={<CertificationInfo />} />
+        <Route path="/guides" element={<GuidesIndex />} />
+        <Route path="/guides/:slug" element={<GuidePage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

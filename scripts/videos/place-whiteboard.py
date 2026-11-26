@@ -84,6 +84,11 @@ def main():
         for name in sorted(os.listdir(folder)):
             m = re.fullmatch(r'en_(c\d\d)_(s\d\d)\.mp4', name)
             if m: files.append((f'{m.group(1)}-{m.group(2)}', os.path.join(folder, name)))
+    # Chapters that are not listed in TITLES yet (only 6 and 7 for now) are left out, not an error.
+    chapters = {l.split('-')[0] for l in TITLES}
+    left_out = sorted({l.split('-')[0] for l, _ in files if l.split('-')[0] not in chapters})
+    if left_out: print(f'Ignored (not placed yet): {", ".join(left_out)}')
+    files = [(l, p) for l, p in files if l.split('-')[0] in chapters]
     unknown = [l for l, _ in files if l not in TITLES]
     if unknown: raise SystemExit(f'no lesson for: {unknown}')
     out, total = {}, 0

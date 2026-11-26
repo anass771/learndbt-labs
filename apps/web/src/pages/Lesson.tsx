@@ -200,12 +200,12 @@ function LessonVideos({ lessonId }: { lessonId: string }) {
       <video key={video.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback
         onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={video.poster} src={video.src} aria-label={t('Video: {0}', video.title)}
         onEnded={() => { if (i < videos.length - 1) setI(i + 1); }} />
-      <figcaption><Icon name="play" size={14} /> {videos.length > 1 ? tx('Video {0}/{1} · {2} · {3}', i + 1, videos.length, video.title, video.minutes) : tx('Video · {0} · {1}', video.title, video.minutes)}</figcaption>
+      <figcaption><Icon name="play" size={14} /> {videos.length > 1 ? tx('Video {0}/{1} · {2} · {3}', i + 1, videos.length, video.title, video.minutes) : tx('Video · {0} · {1}', video.title, video.minutes)}{video.inEnglish && <span className="badge outline" style={{ marginLeft: 8 }}>{t('Narrated in English')}</span>}</figcaption>
       {videos.length > 1 && (
         <div className="row wrap" style={{ gap: 8, marginTop: 8 }} role="tablist" aria-label={t('Videos of this lesson')}>
           {videos.map((v, k) => (
             <button key={v.src} role="tab" aria-selected={k === i} className={`btn btn-sm ${k === i ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setI(k)}>
-              {k + 1}. {v.title} · {v.minutes}
+              {k + 1}. {v.title} · {v.minutes}{v.inEnglish ? ' · EN' : ''}
             </button>
           ))}
         </div>

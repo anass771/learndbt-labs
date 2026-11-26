@@ -1544,6 +1544,8 @@ export const FR: Record<string, string> = {
   "screen by screen.": "écran par écran.",
   "This is what you find when you sign in: {0} features, shown with real screenshots. The SQL Bootcamp is optional.": "Voici ce que tu trouves en te connectant : {0} fonctionnalités, avec de vraies captures. Le SQL Bootcamp est optionnel.",
   "Optional": "Optionnel",
+  "Narrated in English": "Voix en anglais",
+  "Frequently asked questions": "Questions fréquentes",
   "LearnDBT Labs promo video": "Vidéo de présentation de LearnDBT Labs",
   "Play the promo video": "Lancer la vidéo de présentation",
   "Watch the platform in 4 minutes": "Découvre la plateforme en 4 minutes",

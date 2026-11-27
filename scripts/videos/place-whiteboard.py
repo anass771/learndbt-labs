@@ -93,7 +93,8 @@ IMAGES = ('.jpg', '.jpeg', '.png', '.webp')
 
 def duration(path):
     s = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, check=True).stdout)
-    return s, f'{int(s // 60)}:{int(round(s % 60)):02d}'
+    total = int(round(s))   # round first, so 179.6 s reads 3:00, never 2:60
+    return s, f'{total // 60}:{total % 60:02d}'
 
 
 def find_thumbnail(stem, roots):

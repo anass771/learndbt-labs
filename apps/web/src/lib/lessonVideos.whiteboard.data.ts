@@ -12,7 +12,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Ce que fait dbt quand tu tapes une commande"
       },
       "langs": {
-        "en": "7:12"
+        "en": "7:12",
+        "fr": "6:46"
       }
     }
   ],
@@ -24,7 +25,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Avant de commencer : vérifie ton workspace"
       },
       "langs": {
-        "en": "3:06"
+        "en": "3:06",
+        "fr": "3:08"
       }
     }
   ],
@@ -36,7 +38,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Créer un projet avec dbt init"
       },
       "langs": {
-        "en": "4:28"
+        "en": "4:28",
+        "fr": "4:16"
       }
     }
   ],
@@ -48,7 +51,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Anatomie d'un projet dbt"
       },
       "langs": {
-        "en": "4:31"
+        "en": "4:31",
+        "fr": "4:22"
       }
     }
   ],
@@ -60,7 +64,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "dbt_project.yml, ligne par ligne"
       },
       "langs": {
-        "en": "4:48"
+        "en": "4:48",
+        "fr": "4:37"
       }
     }
   ],
@@ -72,7 +77,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "profiles.yml : comment dbt se connecte au warehouse"
       },
       "langs": {
-        "en": "6:47"
+        "en": "6:47",
+        "fr": "6:27"
       }
     }
   ],
@@ -84,7 +90,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "dbt debug : tout est-il connecté ?"
       },
       "langs": {
-        "en": "5:14"
+        "en": "5:14",
+        "fr": "4:47"
       }
     }
   ],
@@ -96,7 +103,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Ton premier dbt run"
       },
       "langs": {
-        "en": "5:19"
+        "en": "5:19",
+        "fr": "5:02"
       }
     }
   ],
@@ -108,7 +116,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "À l'intérieur de target/ et logs/"
       },
       "langs": {
-        "en": "5:14"
+        "en": "5:14",
+        "fr": "4:52"
       }
     }
   ],
@@ -120,7 +129,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Le verrou de fichier DuckDB"
       },
       "langs": {
-        "en": "2:48"
+        "en": "2:48",
+        "fr": "2:38"
       }
     }
   ],
@@ -132,7 +142,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Supprimer les models d'exemple"
       },
       "langs": {
-        "en": "2:37"
+        "en": "2:37",
+        "fr": "2:31"
       }
     }
   ],
@@ -144,7 +155,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Mettre le projet sous Git"
       },
       "langs": {
-        "en": "3:34"
+        "en": "3:34",
+        "fr": "3:26"
       }
     }
   ],
@@ -156,7 +168,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Le chemin de la dbt platform"
       },
       "langs": {
-        "en": "3:50"
+        "en": "3:50",
+        "fr": "3:37"
       }
     }
   ],
@@ -168,7 +181,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Ce qu'est un model"
       },
       "langs": {
-        "en": "2:26"
+        "en": "2:26",
+        "fr": "2:17"
       }
     }
   ],
@@ -180,7 +194,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Les sources : déclarer les données brutes"
       },
       "langs": {
-        "en": "5:18"
+        "en": "5:18",
+        "fr": "5:08"
       }
     }
   ],
@@ -192,7 +207,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Vérifier les dépendances aux objets bruts"
       },
       "langs": {
-        "en": "3:38"
+        "en": "3:38",
+        "fr": "3:23"
       }
     }
   ],
@@ -204,7 +220,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Staging models : une copie propre par table brute"
       },
       "langs": {
-        "en": "4:46"
+        "en": "4:46",
+        "fr": "4:37"
       }
     }
   ],
@@ -216,7 +233,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "ref() et le DAG"
       },
       "langs": {
-        "en": "5:22"
+        "en": "5:22",
+        "fr": "4:55"
       }
     }
   ],
@@ -228,7 +246,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Les marts : fct_orders et dim_customers"
       },
       "langs": {
-        "en": "4:30"
+        "en": "4:30",
+        "fr": "4:17"
       }
     }
   ],
@@ -240,7 +259,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Les commandes de ce chapitre"
       },
       "langs": {
-        "en": "2:45"
+        "en": "2:45",
+        "fr": "2:32"
       }
     }
   ],
@@ -252,7 +272,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Voir le lineage : dbt docs et Catalog"
       },
       "langs": {
-        "en": "2:36"
+        "en": "2:36",
+        "fr": "2:28"
       }
     }
   ],
@@ -264,7 +285,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Le scénario classique : un nom de table écrit en dur"
       },
       "langs": {
-        "en": "3:48"
+        "en": "3:48",
+        "fr": "3:40"
       }
     }
   ],
@@ -276,7 +298,8 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Les erreurs courantes et comment les lire"
       },
       "langs": {
-        "en": "4:39"
+        "en": "4:39",
+        "fr": "4:26"
       }
     }
   ],
@@ -288,7 +311,476 @@ export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
         "fr": "Le même travail dans la dbt platform"
       },
       "langs": {
-        "en": "1:19"
+        "en": "1:19",
+        "fr": "1:15"
+      }
+    }
+  ],
+  "c08-s01": [
+    {
+      "file": "c08-s01",
+      "titles": {
+        "en": "What a materialization is",
+        "fr": "Ce qu'est une materialization"
+      },
+      "langs": {
+        "en": "2:32",
+        "fr": "2:23"
+      }
+    }
+  ],
+  "c08-s02": [
+    {
+      "file": "c08-s02",
+      "titles": {
+        "en": "Where you configure a materialization",
+        "fr": "Où configurer une materialization"
+      },
+      "langs": {
+        "en": "4:25",
+        "fr": "4:09"
+      }
+    }
+  ],
+  "c08-s03": [
+    {
+      "file": "c08-s03",
+      "titles": {
+        "en": "View and table: the SQL behind them",
+        "fr": "View et table : le SQL derrière elles"
+      },
+      "langs": {
+        "en": "4:30",
+        "fr": "4:13"
+      }
+    }
+  ],
+  "c08-s04": [
+    {
+      "file": "c08-s04",
+      "titles": {
+        "en": "Ephemeral models",
+        "fr": "Les models ephemeral"
+      },
+      "langs": {
+        "en": "5:31",
+        "fr": "5:25"
+      }
+    }
+  ],
+  "c08-s05": [
+    {
+      "file": "c08-s05",
+      "titles": {
+        "en": "Which config wins? A first look at precedence",
+        "fr": "Quelle config l'emporte ? Un premier regard sur la priorité"
+      },
+      "langs": {
+        "en": "2:16",
+        "fr": "2:10"
+      }
+    }
+  ],
+  "c08-s06": [
+    {
+      "file": "c08-s06",
+      "titles": {
+        "en": "Changing the materialization of an existing model",
+        "fr": "Changer la materialization d'un model existant"
+      },
+      "langs": {
+        "en": "2:57",
+        "fr": "2:50"
+      }
+    }
+  ],
+  "c08-s07": [
+    {
+      "file": "c08-s07",
+      "titles": {
+        "en": "Incremental models: a preview",
+        "fr": "Les models incrémentaux : un aperçu"
+      },
+      "langs": {
+        "en": "2:40",
+        "fr": "2:30"
+      }
+    }
+  ],
+  "c08-s08": [
+    {
+      "file": "c08-s08",
+      "titles": {
+        "en": "Materialized views and dynamic tables",
+        "fr": "Materialized views et dynamic tables"
+      },
+      "langs": {
+        "en": "2:27",
+        "fr": "2:15"
+      }
+    }
+  ],
+  "c08-s09": [
+    {
+      "file": "c08-s09",
+      "titles": {
+        "en": "What `--full-refresh` does to each materialization",
+        "fr": "Ce que fait `--full-refresh` à chaque materialization"
+      },
+      "langs": {
+        "en": "2:01",
+        "fr": "1:54"
+      }
+    }
+  ],
+  "c08-s10": [
+    {
+      "file": "c08-s10",
+      "titles": {
+        "en": "Choosing a materialization",
+        "fr": "Choisir une materialization"
+      },
+      "langs": {
+        "en": "2:43",
+        "fr": "2:39"
+      }
+    }
+  ],
+  "c08-s11": [
+    {
+      "file": "c08-s11",
+      "titles": {
+        "en": "Python models and custom materializations",
+        "fr": "Python models et materializations personnalisées"
+      },
+      "langs": {
+        "en": "1:38",
+        "fr": "1:37"
+      }
+    }
+  ],
+  "c08-s12": [
+    {
+      "file": "c08-s12",
+      "titles": {
+        "en": "In the dbt platform",
+        "fr": "Dans la dbt platform"
+      },
+      "langs": {
+        "en": "1:19",
+        "fr": "1:12"
+      }
+    }
+  ],
+  "c09-s01": [
+    {
+      "file": "c09-s01",
+      "titles": {
+        "en": "Modularity and DRY, in plain words",
+        "fr": "Modularité et DRY, en mots simples"
+      },
+      "langs": {
+        "en": "2:25",
+        "fr": "2:25"
+      }
+    }
+  ],
+  "c09-s02": [
+    {
+      "file": "c09-s02",
+      "titles": {
+        "en": "The three layers",
+        "fr": "Les trois couches"
+      },
+      "langs": {
+        "en": "4:52",
+        "fr": "4:41"
+      }
+    }
+  ],
+  "c09-s03": [
+    {
+      "file": "c09-s03",
+      "titles": {
+        "en": "The rules of a clean DAG",
+        "fr": "Les règles d'un DAG propre"
+      },
+      "langs": {
+        "en": "3:21",
+        "fr": "3:14"
+      }
+    }
+  ],
+  "c09-s04": [
+    {
+      "file": "c09-s04",
+      "titles": {
+        "en": "Reading the lineage to spot problems",
+        "fr": "Lire le lineage pour repérer les problèmes"
+      },
+      "langs": {
+        "en": "1:52",
+        "fr": "1:46"
+      }
+    }
+  ],
+  "c09-s05": [
+    {
+      "file": "c09-s05",
+      "titles": {
+        "en": "The refactoring method",
+        "fr": "La méthode de refactoring"
+      },
+      "langs": {
+        "en": "2:06",
+        "fr": "2:00"
+      }
+    }
+  ],
+  "c09-s06": [
+    {
+      "file": "c09-s06",
+      "titles": {
+        "en": "Step 1: migrate the legacy query as it is",
+        "fr": "Étape 1 : migrer la requête legacy telle quelle"
+      },
+      "langs": {
+        "en": "2:25",
+        "fr": "2:17"
+      }
+    }
+  ],
+  "c09-s07": [
+    {
+      "file": "c09-s07",
+      "titles": {
+        "en": "Step 2: replace the hard-coded tables by sources",
+        "fr": "Étape 2 : remplacer les tables écrites en dur par des sources"
+      },
+      "langs": {
+        "en": "1:10",
+        "fr": "1:07"
+      }
+    }
+  ],
+  "c09-s08": [
+    {
+      "file": "c09-s08",
+      "titles": {
+        "en": "Step 3: CTE groupings and cosmetic clean-up",
+        "fr": "Étape 3 : regroupement en CTEs et nettoyage cosmétique"
+      },
+      "langs": {
+        "en": "1:54",
+        "fr": "1:47"
+      }
+    }
+  ],
+  "c09-s09": [
+    {
+      "file": "c09-s09",
+      "titles": {
+        "en": "Step 4: move the logic into staging and intermediate models",
+        "fr": "Étape 4 : déplacer la logique dans des models staging et intermediate"
+      },
+      "langs": {
+        "en": "2:28",
+        "fr": "2:23"
+      }
+    }
+  ],
+  "c09-s10": [
+    {
+      "file": "c09-s10",
+      "titles": {
+        "en": "Step 5: audit the result",
+        "fr": "Étape 5 : auditer le résultat"
+      },
+      "langs": {
+        "en": "2:35",
+        "fr": "2:26"
+      }
+    }
+  ],
+  "c09-s11": [
+    {
+      "file": "c09-s11",
+      "titles": {
+        "en": "Step 6: DRY again, `fct_orders` reuses the new model",
+        "fr": "Étape 6 : DRY encore, `fct_orders` réutilise le nouveau model"
+      },
+      "langs": {
+        "en": "1:07",
+        "fr": "1:09"
+      }
+    }
+  ],
+  "c09-s12": [
+    {
+      "file": "c09-s12",
+      "titles": {
+        "en": "Step 7: delete the legacy model",
+        "fr": "Étape 7 : supprimer le model legacy"
+      },
+      "langs": {
+        "en": "1:38",
+        "fr": "1:37"
+      }
+    }
+  ],
+  "c09-s13": [
+    {
+      "file": "c09-s13",
+      "titles": {
+        "en": "In the dbt platform",
+        "fr": "Dans la dbt platform"
+      },
+      "langs": {
+        "en": "1:10",
+        "fr": "1:04"
+      }
+    }
+  ],
+  "c10-s01": [
+    {
+      "file": "c10-s01",
+      "titles": {
+        "en": "Configs and properties: two kinds of settings",
+        "fr": "Configs et propriétés : deux sortes de réglages"
+      },
+      "langs": {
+        "en": "2:22",
+        "fr": "2:18"
+      }
+    }
+  ],
+  "c10-s02": [
+    {
+      "file": "c10-s02",
+      "titles": {
+        "en": "A tour of dbt_project.yml",
+        "fr": "Un tour de dbt_project.yml"
+      },
+      "langs": {
+        "en": "2:20",
+        "fr": "2:10"
+      }
+    }
+  ],
+  "c10-s03": [
+    {
+      "file": "c10-s03",
+      "titles": {
+        "en": "The + prefix",
+        "fr": "Le préfixe +"
+      },
+      "langs": {
+        "en": "2:35",
+        "fr": "2:30"
+      }
+    }
+  ],
+  "c10-s04": [
+    {
+      "file": "c10-s04",
+      "titles": {
+        "en": "Custom schemas, databases and aliases",
+        "fr": "Schemas, databases et alias personnalisés"
+      },
+      "langs": {
+        "en": "4:20",
+        "fr": "4:07"
+      }
+    }
+  ],
+  "c10-s05": [
+    {
+      "file": "c10-s05",
+      "titles": {
+        "en": "Tags, meta, docs and enabled",
+        "fr": "Tags, meta, docs et enabled"
+      },
+      "langs": {
+        "en": "2:43",
+        "fr": "2:40"
+      }
+    }
+  ],
+  "c10-s06": [
+    {
+      "file": "c10-s06",
+      "titles": {
+        "en": "Precedence: which value wins?",
+        "fr": "Priorité : quelle valeur l'emporte ?"
+      },
+      "langs": {
+        "en": "3:09",
+        "fr": "3:02"
+      }
+    }
+  ],
+  "c10-s07": [
+    {
+      "file": "c10-s07",
+      "titles": {
+        "en": "Environment-aware code: target, vars and env_var",
+        "fr": "Du code conscient de l'environment : target, vars et env_var"
+      },
+      "langs": {
+        "en": "4:52",
+        "fr": "4:29"
+      }
+    }
+  ],
+  "c10-s08": [
+    {
+      "file": "c10-s08",
+      "titles": {
+        "en": "Hooks",
+        "fr": "Les hooks"
+      },
+      "langs": {
+        "en": "3:11",
+        "fr": "3:00"
+      }
+    }
+  ],
+  "c10-s09": [
+    {
+      "file": "c10-s09",
+      "titles": {
+        "en": "Grants: who may read your models",
+        "fr": "Grants : qui peut lire tes models"
+      },
+      "langs": {
+        "en": "2:38",
+        "fr": "2:31"
+      }
+    }
+  ],
+  "c10-s11": [
+    {
+      "file": "c10-s11",
+      "titles": {
+        "en": "Configuration on the dbt platform",
+        "fr": "La configuration sur la dbt platform"
+      },
+      "langs": {
+        "en": "1:32",
+        "fr": "1:28"
+      }
+    }
+  ],
+  "c10-s12": [
+    {
+      "file": "c10-s12",
+      "titles": {
+        "en": "Finish the chapter: build, commit, compare",
+        "fr": "Terminer le chapitre : construire, commiter, comparer"
+      },
+      "langs": {
+        "en": "0:46",
+        "fr": "0:43"
       }
     }
   ]

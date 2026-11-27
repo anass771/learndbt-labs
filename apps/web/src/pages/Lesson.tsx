@@ -11,7 +11,7 @@ import { ErrorBox, Eyebrow, Icon, Loading, Progress, StatusIcon } from '../compo
 
 import { tx } from '../i18n/tx';
 import { getLocale, t, tn } from '../i18n';
-import { lessonVideos, pickVersion, saveVideoLang, savedVideoLang, videoLangs, type VideoLang } from '../lib/lessonVideos';
+import { lessonVideos, pickVersion, type VideoLang } from '../lib/lessonVideos';
 // Every card of the side column (Objectives, Practice, Certification, My notes) can be hidden: it folds into a small
 // chip (icon + name) and a click opens it again. Remembered per browser. When every card of the lesson is hidden, the
 // side column shrinks to its chips and the lesson takes the room (wider reading width).
@@ -188,45 +188,28 @@ export default function LessonPage() {
   );
 }
 
-/** The lesson's explanation videos: one player, the language buttons when several languages exist, and when there are several videos, the list to switch between them. */
-const LANG_LABEL: Record<VideoLang, () => string> = { en: () => t('English'), fr: () => t('French'), ar: () => t('Arabic') };
-const NARRATED: Record<VideoLang, () => string> = { en: () => t('Narrated in English'), fr: () => t('Narrated in French'), ar: () => t('Narrated in Arabic') };
+/** The lesson's explanation videos: one player in the language of the interface, and when there are several videos, the list to switch between them. */
+const NARRATED: Record<VideoLang, () => string> = { en: () => t('Narrated in English'), fr: () => t('Narrated in French') };
 
 function LessonVideos({ lessonId }: { lessonId: string }) {
   const locale = getLocale();
   const videos = lessonVideos(lessonId, locale);
   const [i, setI] = useState(0);
-  const [pref, setPref] = useState<VideoLang | null>(savedVideoLang);
-  const langs = videoLangs(videos);
   const video = videos[i];
   if (!video) return null;
-  const v = pickVersion(video, pref, locale);
+  const v = pickVersion(video, locale);
   return (
     <figure className="lesson-video">
       {/* No download button, no "Save video as…" menu, no picture-in-picture: the video stays in the lesson. */}
-      <video key={v.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback lang={v.lang} dir="ltr"
+      <video key={v.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback lang={v.lang}
         onContextMenu={(e) => e.preventDefault()} preload="metadata" playsInline poster={v.poster} src={v.src} aria-label={t('Video: {0}', video.title)}
         onEnded={() => { if (i < videos.length - 1) setI(i + 1); }} />
       <figcaption><Icon name="play" size={14} /> {videos.length > 1 ? tx('Video {0}/{1} · {2} · {3}', i + 1, videos.length, video.title, v.minutes) : tx('Video · {0} · {1}', video.title, v.minutes)}{v.lang !== locale && <span className="badge outline" style={{ marginLeft: 8 }}>{NARRATED[v.lang]()}</span>}</figcaption>
-      {langs.length > 1 && (
-        <div className="row wrap" style={{ gap: 6, marginTop: 8 }} role="group" aria-label={t('Language of the video')}>
-          <span className="subtle" style={{ fontSize: 13 }}>{t('Language of the video')}</span>
-          {langs.map((l) => {
-            const exists = video.versions.some((x) => x.lang === l);
-            return (
-              <button key={l} type="button" className={`btn btn-sm ${v.lang === l ? 'btn-primary' : 'btn-secondary'}`} disabled={!exists} aria-pressed={v.lang === l} aria-label={LANG_LABEL[l]()}
-                title={exists ? LANG_LABEL[l]() : t('Not available in this language yet')} onClick={() => { setPref(l); saveVideoLang(l); }}>
-                {l.toUpperCase()}
-              </button>
-            );
-          })}
-        </div>
-      )}
       {videos.length > 1 && (
         <div className="row wrap" style={{ gap: 8, marginTop: 8 }} role="tablist" aria-label={t('Videos of this lesson')}>
           {videos.map((x, k) => (
             <button key={x.title + k} role="tab" aria-selected={k === i} className={`btn btn-sm ${k === i ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setI(k)}>
-              {k + 1}. {x.title} · {pickVersion(x, pref, locale).minutes}
+              {k + 1}. {x.title} · {pickVersion(x, locale).minutes}
             </button>
           ))}
         </div>

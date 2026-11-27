@@ -3,4 +3,293 @@
 export type VideoLang = 'en' | 'fr' | 'ar';
 /** langs: the languages that exist for this lesson, with the duration of each. */
 export interface WhiteboardVideo { file: string; titles: { en: string; fr: string }; langs: Partial<Record<VideoLang, string>> }
-export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {};
+export const WHITEBOARD_VIDEOS: Record<string, WhiteboardVideo[]> = {
+  "c06-s01": [
+    {
+      "file": "c06-s01",
+      "titles": {
+        "en": "What dbt does when you type a command",
+        "fr": "Ce que fait dbt quand tu tapes une commande"
+      },
+      "langs": {
+        "en": "7:12"
+      }
+    }
+  ],
+  "c06-s02": [
+    {
+      "file": "c06-s02",
+      "titles": {
+        "en": "Before you start: check your workspace",
+        "fr": "Avant de commencer : vérifie ton workspace"
+      },
+      "langs": {
+        "en": "3:06"
+      }
+    }
+  ],
+  "c06-s03": [
+    {
+      "file": "c06-s03",
+      "titles": {
+        "en": "Creating a project with dbt init",
+        "fr": "Créer un projet avec dbt init"
+      },
+      "langs": {
+        "en": "4:28"
+      }
+    }
+  ],
+  "c06-s04": [
+    {
+      "file": "c06-s04",
+      "titles": {
+        "en": "Anatomy of a dbt project",
+        "fr": "Anatomie d'un projet dbt"
+      },
+      "langs": {
+        "en": "4:31"
+      }
+    }
+  ],
+  "c06-s05": [
+    {
+      "file": "c06-s05",
+      "titles": {
+        "en": "dbt_project.yml, line by line",
+        "fr": "dbt_project.yml, ligne par ligne"
+      },
+      "langs": {
+        "en": "4:48"
+      }
+    }
+  ],
+  "c06-s06": [
+    {
+      "file": "c06-s06",
+      "titles": {
+        "en": "profiles.yml: how dbt connects to the warehouse",
+        "fr": "profiles.yml : comment dbt se connecte au warehouse"
+      },
+      "langs": {
+        "en": "6:47"
+      }
+    }
+  ],
+  "c06-s07": [
+    {
+      "file": "c06-s07",
+      "titles": {
+        "en": "dbt debug: is everything connected?",
+        "fr": "dbt debug : tout est-il connecté ?"
+      },
+      "langs": {
+        "en": "5:14"
+      }
+    }
+  ],
+  "c06-s08": [
+    {
+      "file": "c06-s08",
+      "titles": {
+        "en": "Your first dbt run",
+        "fr": "Ton premier dbt run"
+      },
+      "langs": {
+        "en": "5:19"
+      }
+    }
+  ],
+  "c06-s09": [
+    {
+      "file": "c06-s09",
+      "titles": {
+        "en": "Inside target/ and logs/",
+        "fr": "À l'intérieur de target/ et logs/"
+      },
+      "langs": {
+        "en": "5:14"
+      }
+    }
+  ],
+  "c06-s10": [
+    {
+      "file": "c06-s10",
+      "titles": {
+        "en": "The DuckDB file lock",
+        "fr": "Le verrou de fichier DuckDB"
+      },
+      "langs": {
+        "en": "2:48"
+      }
+    }
+  ],
+  "c06-s11": [
+    {
+      "file": "c06-s11",
+      "titles": {
+        "en": "Removing the example models",
+        "fr": "Supprimer les models d'exemple"
+      },
+      "langs": {
+        "en": "2:37"
+      }
+    }
+  ],
+  "c06-s12": [
+    {
+      "file": "c06-s12",
+      "titles": {
+        "en": "Put the project under Git",
+        "fr": "Mettre le projet sous Git"
+      },
+      "langs": {
+        "en": "3:34"
+      }
+    }
+  ],
+  "c06-s13": [
+    {
+      "file": "c06-s13",
+      "titles": {
+        "en": "The dbt platform path",
+        "fr": "Le chemin de la dbt platform"
+      },
+      "langs": {
+        "en": "3:50"
+      }
+    }
+  ],
+  "c07-s01": [
+    {
+      "file": "c07-s01",
+      "titles": {
+        "en": "What a model is",
+        "fr": "Ce qu'est un model"
+      },
+      "langs": {
+        "en": "2:26"
+      }
+    }
+  ],
+  "c07-s02": [
+    {
+      "file": "c07-s02",
+      "titles": {
+        "en": "Sources: declaring the raw data",
+        "fr": "Les sources : déclarer les données brutes"
+      },
+      "langs": {
+        "en": "5:18"
+      }
+    }
+  ],
+  "c07-s03": [
+    {
+      "file": "c07-s03",
+      "titles": {
+        "en": "Verifying raw object dependencies",
+        "fr": "Vérifier les dépendances aux objets bruts"
+      },
+      "langs": {
+        "en": "3:38"
+      }
+    }
+  ],
+  "c07-s04": [
+    {
+      "file": "c07-s04",
+      "titles": {
+        "en": "Staging models: one clean copy per raw table",
+        "fr": "Staging models : une copie propre par table brute"
+      },
+      "langs": {
+        "en": "4:46"
+      }
+    }
+  ],
+  "c07-s05": [
+    {
+      "file": "c07-s05",
+      "titles": {
+        "en": "ref() and the DAG",
+        "fr": "ref() et le DAG"
+      },
+      "langs": {
+        "en": "5:22"
+      }
+    }
+  ],
+  "c07-s06": [
+    {
+      "file": "c07-s06",
+      "titles": {
+        "en": "The marts: fct_orders and dim_customers",
+        "fr": "Les marts : fct_orders et dim_customers"
+      },
+      "langs": {
+        "en": "4:30"
+      }
+    }
+  ],
+  "c07-s07": [
+    {
+      "file": "c07-s07",
+      "titles": {
+        "en": "The commands of this chapter",
+        "fr": "Les commandes de ce chapitre"
+      },
+      "langs": {
+        "en": "2:45"
+      }
+    }
+  ],
+  "c07-s08": [
+    {
+      "file": "c07-s08",
+      "titles": {
+        "en": "Seeing the lineage: dbt docs and Catalog",
+        "fr": "Voir le lineage : dbt docs et Catalog"
+      },
+      "langs": {
+        "en": "2:36"
+      }
+    }
+  ],
+  "c07-s09": [
+    {
+      "file": "c07-s09",
+      "titles": {
+        "en": "The classic scenario: a hard-coded table name",
+        "fr": "Le scénario classique : un nom de table écrit en dur"
+      },
+      "langs": {
+        "en": "3:48"
+      }
+    }
+  ],
+  "c07-s10": [
+    {
+      "file": "c07-s10",
+      "titles": {
+        "en": "Common errors and how to read them",
+        "fr": "Les erreurs courantes et comment les lire"
+      },
+      "langs": {
+        "en": "4:39"
+      }
+    }
+  ],
+  "c07-s11": [
+    {
+      "file": "c07-s11",
+      "titles": {
+        "en": "The same work in the dbt platform",
+        "fr": "Le même travail dans la dbt platform"
+      },
+      "langs": {
+        "en": "1:19"
+      }
+    }
+  ]
+};

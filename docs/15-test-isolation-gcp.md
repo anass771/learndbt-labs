@@ -66,6 +66,17 @@ Pour chaque compte, ouvre le **premier lab** (« Découvrir ton workspace… »)
 - le bouton **Vérifier** valide l'étape ;
 - le lab Git (chapitre 3) fonctionne aussi : `git init`, `git commit`, et le dépôt distant local (`git init --bare ~/remotes/…`).
 
+### Vérification : aucun verrou DuckDB laissé par VS Code
+
+Avec VS Code **ouvert** dans le workspace (laisse-le quelques secondes charger), lance un lab dbt, puis dans le terminal :
+
+```bash
+dbt run && dbt run
+```
+
+Attendu : les deux exécutions réussissent. Une erreur « Could not set lock on file … Conflicting lock is held in … python3 » signifierait qu'un processus de l'image garde la base ouverte : dans ce cas, lance `ps -o pid,etime,args -p <PID affiché>` et envoie-moi la ligne.
+(Corrigé : l'extension dbt Power User, qui gardait la base ouverte, n'est plus dans l'image. Les anciens conteneurs sont recréés avec la nouvelle image au prochain démarrage du workspace, leurs fichiers restent.)
+
 ## 5. Lancer le script de vérification automatique
 
 Avec les deux workspaces ouverts (VS Code chargé dans les deux navigateurs) :
